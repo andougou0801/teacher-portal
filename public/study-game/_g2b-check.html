@@ -75,16 +75,24 @@ for (const size of [48, 110]) {
 document.getElementById("out").innerHTML = h;
 
 /* ---- ⑤ 48pxで ほんとうに どう見えるか（48pxで ラスタライズ → 4ばい拡大） ---- */
-function rasterize(markup, label) {
+function rasterize(markup0, label) {
+  /* data: URL から よみこむ SVG には xmlns が いる */
+  const markup = markup0.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
   return new Promise((res) => {
     const img = new Image();
+    img.onerror = () => {
+      const d = document.createElement("div");
+      d.className = "cell";
+      d.textContent = "× " + label;
+      res(d);
+    };
     img.onload = () => {
       const c = document.createElement("canvas");
       c.width = 48; c.height = 48;
       const g = c.getContext("2d");
       g.fillStyle = "#FFF4E2"; g.fillRect(0, 0, 48, 48);
       g.drawImage(img, 0, 0, 48, 48);
-      c.style.width = "192px"; c.style.height = "192px";
+      c.style.width = "144px"; c.style.height = "144px";
       c.style.imageRendering = "pixelated";
       c.style.border = "1px solid #999";
       const d = document.createElement("div");

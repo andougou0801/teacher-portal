@@ -257,13 +257,17 @@ const PARTS = {
        さかもや（v07）の やじるしと 同じように
        「fill は 白・輪郭は INK の 三角」に した。これで 外に 出ても 見える。
        ★ピンを おなかの まん中（y=56くらい）に 置いたら、口の すぐ下から
-       はりが 出て「した」に 見えたので、ピンを y=64 まで 下げ、
-       顔を 上に 上げて 18pxの あきを 作った。 */
+       はりが 出て「した」に 見えたので、ピンを y=65 まで 下げ、
+       顔を 上に 上げて 19pxの あきを 作った。
+       ★48pxで 見たら、みじかい はりを 左「下」に むけて いたので、
+       2本が 口の 下で 1つの 白い くさびに 見え、「した を 出して いる」
+       ように なって いた。みじかい はりを 左「上」むきに かえて、
+       2本が ハの字に ひらくように した（とけいの はりらしく なった）。 */
     mark:
-      `<path d="M22 52h6M72 52h6M50 75v5" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>` +
-      `<path d="M45 58 36 76 57 66z" fill="#FFF4E2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-      `<path d="M48 60 88 68 50 69z" fill="#FFF4E2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-      `<circle cx="50" cy="64" r="3.2" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>`,
+      `<path d="M22 52h6M72 52h6M50 76v5" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M46 71 34 54 56 63z" fill="#FFF4E2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M48 60 88 70 50 70z" fill="#FFF4E2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+      `<circle cx="50" cy="65" r="3.2" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>`,
     eyes: [[40, 36, 5.2], [60, 36, 5.2]],
     mouth: [50, 46],
     cheek: [[28, 45], [72, 45]],
