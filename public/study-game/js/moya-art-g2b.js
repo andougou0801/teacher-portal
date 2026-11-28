@@ -259,15 +259,22 @@ const PARTS = {
        ★ピンを おなかの まん中（y=56くらい）に 置いたら、口の すぐ下から
        はりが 出て「した」に 見えたので、ピンを y=65 まで 下げ、
        顔を 上に 上げて 19pxの あきを 作った。
-       ★48pxで 見たら、みじかい はりを 左「下」に むけて いたので、
-       2本が 口の 下で 1つの 白い くさびに 見え、「した を 出して いる」
-       ように なって いた。みじかい はりを 左「上」むきに かえて、
-       2本が ハの字に ひらくように した（とけいの はりらしく なった）。 */
+       ★48pxで ならべて 2回 なおした ところ：
+         1回目 … みじかい はりを 左「下」に むけて いたら、長い はりと
+           くっついて 口の 下の 白い くさびに なり、「した を 出して いる」
+           ように 見えた。
+         2回目 … そこで 左「上」むきに したら、こんどは 白い はりが
+           口の すぐよこに 来て、口と つながって「大きく わらった 口」に
+           見えた（口は まっすぐの はずなのに）。
+         3回目（いま） … はりを 2本とも 口より ずっと 下（y=58より下）に
+           おさめ、左へ ゆるく 下がる みじかい はりと、右へ 下がる
+           長い はりの ハの字に した。長い はりは 体から 17pxも
+           とび出すので、48pxでも シルエットで わかる。 */
     mark:
-      `<path d="M22 52h6M72 52h6M50 76v5" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>` +
-      `<path d="M46 71 34 54 56 63z" fill="#FFF4E2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-      `<path d="M48 60 88 70 50 70z" fill="#FFF4E2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-      `<circle cx="50" cy="65" r="3.2" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>`,
+      `<path d="M22 52h6M72 52h6" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M50 73 32 58 54 62z" fill="#FFF4E2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M48 62 88 74 50 72z" fill="#FFF4E2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+      `<circle cx="50" cy="66" r="3.2" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>`,
     eyes: [[40, 36, 5.2], [60, 36, 5.2]],
     mouth: [50, 46],
     cheek: [[28, 45], [72, 45]],
@@ -294,9 +301,9 @@ const PARTS = {
        ★さんかくの 下べりを x=46 まで のばして、しかくの 右うえに 10pxほど
        かさねた。はじめは 2pxしか かさねておらず、くっついて 見えなかった。 */
     mark:
-      `<circle cx="69" cy="25" r="2.6" fill="${INK}"/>` +
-      `<circle cx="86" cy="57" r="2.6" fill="${INK}"/>` +
-      `<circle cx="52" cy="57" r="2.6" fill="${INK}"/>`,
+      `<circle cx="69" cy="26" r="3" fill="${INK}"/>` +
+      `<circle cx="85" cy="56" r="3" fill="${INK}"/>` +
+      `<circle cx="54" cy="56" r="3" fill="${INK}"/>`,
     eyes: [[24, 56, 5], [41, 56, 5]],
     mouth: [32, 68],
     cheek: [[17, 66], [47, 67]],
@@ -317,9 +324,12 @@ const PARTS = {
        すこし まるいので、かどが とがって いる ことが この子の しるしに なる。 */
     body: `<rect x="21" y="22" width="58" height="58" fill="#8C5EA8" stroke="${INK}" stroke-width="3"/>`,
     /* ★長方形の わくを はば44で 書いたら、下の かどの ちょっかくの しるしと
-       くっついて 1つの かたまりに 見えたので はば36に ちぢめた。 */
+       くっついて 1つの かたまりに 見えたので はば36に ちぢめた。
+       ★48pxで 見たら、ちょっかくの しるしを かどの すぐ上に 置いたせいで
+       体の 輪郭（はば3）と かさなって 消えかけて いたので、
+       かどから 4pxずつ 中へ 入れた。 */
     mark:
-      `<path d="M29 22V30H21M71 22V30H79M29 80V72H21M71 80V72H79" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linejoin="round"/>` +
+      `<path d="M30 25V30H25M70 25V30H75M30 77V72H25M70 77V72H75" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linejoin="round"/>` +
       `<rect x="32" y="62" width="36" height="12" fill="none" stroke="#FFF4E2" stroke-width="2.6"/>`,
     eyes: [[38, 40, 5.2], [62, 40, 5.2]],
     mouth: [50, 51],
@@ -368,16 +378,18 @@ const PARTS = {
        見出し線（よこ1本・たて1本）だけ ふとく して、
        「ただの ます目」では なく「ひょう」に 見えるように した。
        ★右べりから ます1つを はみ出させた のは、ひょうもや（v01）と
-       シルエットで 分けるため（ひょうもやは 上に ぼうが 3本 出る）。 */
+       シルエットで 分けるため（ひょうもやは 上に ぼうが 3本 出る）。
+       ★48pxで 見たら、口（y=43）と ふとい 見出し線（y=48）が くっついて
+       口が 2本に 見えたので、顔を 2px 上げて あきを 7pxに した。 */
     mark:
       `<path d="M20 48h60M34 48v34" fill="none" stroke="#FFF4E2" stroke-width="3.2"/>` +
       `<path d="M34 57h46M34 66h46M34 74h46" fill="none" stroke="#FFF4E2" stroke-width="2"/>` +
       `<path d="M46 48v34M58 48v34M70 48v34" fill="none" stroke="#FFF4E2" stroke-width="2"/>` +
       `<rect x="58" y="57" width="12" height="9" fill="#FFF4E2"/>` +
       `<circle cx="87" cy="66" r="3" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>`,
-    eyes: [[38, 33, 5.2], [62, 33, 5.2]],
-    mouth: [50, 43],
-    cheek: [[28, 42], [72, 42]],
+    eyes: [[38, 31, 5.2], [62, 31, 5.2]],
+    mouth: [50, 41],
+    cheek: [[28, 40], [72, 40]],
     sproutAt: [50, 20],
     feet: [40, 60],
     feetY: 88,
@@ -398,11 +410,13 @@ const PARTS = {
        まん中の 点線は 鏡の 線。
        ★はじめは 左右で おなじ ならびに したが、それだと ただの
        「つぶが ある子」で、きまりの いみが 出なかったので、
-       たてよこを 入れかえた ならびに した。 */
+       たてよこを 入れかえた ならびに した。
+       ★点線を つぶより 先に かいたら、つぶに かくれて 見えなく なったので、
+       つぶの 後に かいて いちばん 上に のせた。 */
     mark:
-      `<path d="M50 55v25" fill="none" stroke="#FFF4E2" stroke-width="2.8" stroke-dasharray="4 4"/>` +
       dotGrid([28, 37, 46], [63, 74], 3, "#FFF4E2", 2) +
-      dotGrid([57, 66], [58, 68, 78], 3, "#FFF4E2", 2),
+      dotGrid([57, 66], [58, 68, 78], 3, "#FFF4E2", 2) +
+      `<path d="M50 55v25" fill="none" stroke="#FFF4E2" stroke-width="2.8" stroke-dasharray="4 4"/>`,
     eyes: [[41, 40, 5.2], [59, 40, 5.2]],
     mouth: [50, 50],
     cheek: [[30, 49], [70, 49]],
