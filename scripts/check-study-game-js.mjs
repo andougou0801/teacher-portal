@@ -48,10 +48,26 @@ for (const f of files) {
 }
 rmSync(tmp, { recursive: true, force: true });
 
+// ★オフラインの ための 一覧（sw.js の CORE）に 入れ わすれると、
+//   ネットが つながって いる ときは 動くのに、**オフラインだけ まっ白**に なる。
+//   じっさい figure5.js と moya-art-g2c.js を 入れ わすれた。
+//   手で 気づくのは むりなので 機械で 見る。
+const sw = readFileSync(join(base, "sw.js"), "utf8");
+const core = new Set([...sw.matchAll(/"(js\/[^"]+)"/g)].map((m) => m[1]));
+const notCached = files
+  .map((f) => relative(base, f).split("\\").join("/"))
+  .filter((p) => p.startsWith("js/") && !core.has(p));
+
 console.log(`見たファイル：${files.length}`);
 if (bad.length) {
   console.log(`\n■ 文法の まちがい：${bad.length}件`);
   for (const b of bad) console.log("  ×" + b);
   process.exit(1);
 }
-console.log("文法の まちがい なし");
+if (notCached.length) {
+  console.log(`\n■ sw.js の CORE に 入って いない js：${notCached.length}件`);
+  for (const p of notCached) console.log("  ×" + p);
+  console.log("  （このままだと オフラインで 動かない。sw.js の CORE に 足して、VERSION も 上げること）");
+  process.exit(1);
+}
+console.log("文法の まちがい なし／オフラインの 一覧も そろって いる");

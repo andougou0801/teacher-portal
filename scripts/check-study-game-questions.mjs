@@ -53,6 +53,11 @@ const FIGS = new Set([
   "times",
   "shapes2d",
   "grid",
+  // 2年3学期（figure5.js）
+  "tape",
+  "fraction",
+  "box",
+  "mlen",
 ]);
 const ICONS = new Set([
   "apple",

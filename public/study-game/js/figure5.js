@@ -10,7 +10,6 @@
 //   〔用語・記号〕に 面・辺・頂点 が 入るのも この学年。box で その3つを 見せる。
 
 const ink = "#2B2A28";
-const line = "#D9CDB6";
 const paper = "#FFFDF6";
 
 function wrap(inner, w, h) {
@@ -196,9 +195,13 @@ function boxMitori(f) {
   const w = 300;
   const h = 220;
   const cube = !!f.cube;
-  const bw = cube ? 150 : 190;
-  const bh = cube ? 150 : 110;
-  const d = cube ? 52 : 52;
+  const bw = cube ? 140 : 190;
+  const bh = cube ? 140 : 110;
+  // ★さいころの 形は おくゆきを 半分（140→70）に して 描く。
+  //   ここを はこと 同じ 52に すると、まえの 面だけが 正方形で
+  //   よこの 面が 細長い 長方形に 見えて しまい、
+  //   「面は ぜんぶ 正方形」という 答えと 絵が 食いちがう。
+  const d = cube ? 70 : 52;
   const x = 40;
   const y = 50;
   const faceFill = f.mark === "face" ? "#F2B23C" : "#FFE9C2";
@@ -289,8 +292,11 @@ function boxSticks(f) {
   }
   inner += txt(x + bw / 2, y + bh + 24, `${A}cm`, 19, cA);
   inner += `<text x="${x - 12}" y="${y + bh / 2}" font-size="19" fill="${cB}" font-weight="700" text-anchor="end" dominant-baseline="middle" font-family="sans-serif">${B}cm</text>`;
-  // おくゆきは 右手前の ひごの まんなかに そえる
-  inner += `<text x="${(p.b[0] + p.f[0]) / 2 + 10}" y="${(p.b[1] + p.f[1]) / 2 - 10}" font-size="19" fill="${cC}" font-weight="700" text-anchor="start" dominant-baseline="middle" font-family="sans-serif">${C}cm</text>`;
+  // おくゆきは 右おくの ちょうてんの すぐ上に そえる。
+  // ★ひごの まんなかに 置くと、おくゆきが 短い とき（3cmなど）
+  //   右おくの ねんど玉に 数字が 重なって 読めなく なる。
+  //   p.f の 高さは いつも 54（y = 54 + d*0.55 なので）。
+  inner += `<text x="${(p.f[0] - 4).toFixed(1)}" y="${(p.f[1] - 20).toFixed(1)}" font-size="19" fill="${cC}" font-weight="700" text-anchor="end" dominant-baseline="middle" font-family="sans-serif">${C}cm</text>`;
   return wrap(inner, w, h);
 }
 
@@ -351,4 +357,3 @@ function mlen(f) {
 }
 
 export const KINDS5 = { tape, fraction, box, mlen };
-export const UNUSED_LINE = line;

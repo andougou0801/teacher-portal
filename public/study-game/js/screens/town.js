@@ -122,6 +122,11 @@ export function buildableList(subject = viewSubject) {
     if (state.progress.buildings[b.id]?.built) continue;
     if (!open.includes(b.unit)) continue;
     if (subject && subjectOfUnit(b.unit) !== subject) continue;
+    // ★その子の 学年の 地区の たてものだけ。
+    //   まちに 出すほうは しぼって いたのに ここは しぼって いなくて、
+    //   2年の子に 1年の「かずのいえを たてる」ボタンが 出ていた。
+    //   たてても **まちには うつらない**まま ざいりょうだけ へる。
+    if ((unitMeta(b.unit)?.grade || 1) !== myGrade()) continue;
     const have = state.progress.materials[b.mat] || 0;
     out.push({ ...b, have, ready: have >= b.cost });
   }

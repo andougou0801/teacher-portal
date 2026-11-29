@@ -3,6 +3,7 @@ import { iconShape, icon } from "./icons.js";
 import { KINDS2 } from "./figure2.js";
 import { KINDS3 } from "./figure3.js";
 import { KINDS4 } from "./figure4.js";
+import { KINDS5 } from "./figure5.js";
 
 const ink = "#2B2A28";
 const line = "#D9CDB6";
@@ -62,9 +63,11 @@ function dots(f) {
 function row(f) {
   const icons = f.icons || [];
   const size = icons.length > 5 ? 58 : 66;
-  const w = 400;
   const gap = 6;
   const rowW = icons.length * (size + gap) - gap;
+  // ★はばは 中みから きめる。400に 決めうちして いたので、
+  //   7こ 8こ ならぶと **左右 両はしの ものが 切れて いた**（u02-102 など）。
+  const w = Math.max(400, rowW + 40);
   const x0 = (w - rowW) / 2;
   let inner = "";
   icons.forEach((name, i) => {
@@ -160,15 +163,24 @@ function takeAway(f) {
 }
 
 function twoRows(f) {
-  const size = 52;
-  const w = 400;
+  // ★はばは ものの 数から きめる。
+  //   400に 決めうちして いたので、8こを こえると 右が 切れていた。
+  //   1年3学期の「ちがい」（13〜16こ）では **半分 以上が 見えなく なって いた**。
+  //   ふたつの 列の 長さを 見くらべる 絵なので、おりかえしては いけない。
+  const a = Math.max(0, f.a | 0);
+  const b = Math.max(0, f.b | 0);
+  const n = Math.max(a, b, 1);
+  const size = n > 10 ? 40 : 52; // 数が 多いときは すこし 小さく
+  const gap = 4;
+  const pad = 16;
+  const w = Math.max(400, pad * 2 + n * (size + gap) - gap);
   const h = 2 * (size + 16) + 10;
-  const draw = (name, n, y) => {
+  const draw = (name, count, y) => {
     let s = "";
-    for (let i = 0; i < n; i++) s += at(name, 16 + i * (size + 4), y, size);
+    for (let i = 0; i < count; i++) s += at(name, pad + i * (size + gap), y, size);
     return s;
   };
-  let inner = draw(f.iconA, f.a | 0, 6) + draw(f.iconB, f.b | 0, 6 + size + 16);
+  const inner = draw(f.iconA, a, 6) + draw(f.iconB, b, 6 + size + 16);
   return wrap(inner, w, h);
 }
 
@@ -227,13 +239,16 @@ function graph(f) {
 function numline(f) {
   const from = f.from | 0;
   const to = f.to | 0;
-  const w = 400;
   const h = 110;
   const span = to - from || 1;
-  const step = (w - 60) / span;
-  let inner = `<line x1="30" y1="60" x2="${w - 30}" y2="60" stroke="${ink}" stroke-width="4"/>`;
+  // ★両はしの 数字の ぶんだけ あける。30に 決めうちして いたので、
+  //   10000のような 大きい 数で 字が はみ出して いた（v15-028）。
+  const pad = Math.max(30, String(Math.max(Math.abs(from), Math.abs(to))).length * 8);
+  const w = 400 + (pad - 30) * 2;
+  const step = (w - pad * 2) / span;
+  let inner = `<line x1="${pad}" y1="60" x2="${w - pad}" y2="60" stroke="${ink}" stroke-width="4"/>`;
   for (let v = from; v <= to; v++) {
-    const x = 30 + (v - from) * step;
+    const x = pad + (v - from) * step;
     const isMark = v === (f.mark | 0);
     inner += `<line x1="${x}" y1="52" x2="${x}" y2="68" stroke="${ink}" stroke-width="3"/>`;
     inner += `<text x="${x}" y="${92}" font-size="22" text-anchor="middle" fill="${ink}" font-weight="${isMark ? 700 : 400}">${v}</text>`;
@@ -259,6 +274,7 @@ const KINDS = {
   ...KINDS2,
   ...KINDS3,
   ...KINDS4,
+  ...KINDS5,
 };
 
 /** 知らない kind は何も描かない（その1問が解けなくならないように、絵だけ省く） */
