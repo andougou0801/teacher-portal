@@ -120,6 +120,10 @@ function expectedAnswer(item) {
   //     「7 × 9 は 7 × 8より いくつ おおい？」→ 7（式の 答えは 63）
   if (/□/.test(text)) return null;
   if (/いくつ\s*(おおい|すくない|ふえる|へる)/.test(text)) return null;
+  //   ・たんいが まざって いる …「1m20cm ＋ 30cm」の + を ひろうと
+  //     20+30=50 だと おもって しまう（ほんとうは 150cm）。
+  //     2年3学期の m と cm、2年1学期の L と dL が これに あたる。
+  if (/\d+\s*(?:m|cm|L|dL)\s*\d+\s*(?:cm|mm|dL|mL)/.test(text)) return null;
 
   // ★かけ算（2年から × が つかえる）。
   //   「2 × 4 = 8。2 × 5 は いくつ？」のように さきに 式を 見せる 問題が あるので、
@@ -297,6 +301,45 @@ function checkItem(unitId, item, skillIds, seenIds) {
     for (const ic of icons) if (!ICONS.has(ic)) add(`しらない icon「${ic}」`);
     if (item.figure.kind === "dots" && !(item.figure.count >= 0 && item.figure.count <= 20)) {
       add("dots の count が 0〜20 でない");
+    }
+    // ★2年3学期の 絵。書きまちがえても 絵が 出ないだけで 気づけないので、
+    //   ここで 形を 見る（figure5.js の 中身と そろえる）。
+    const fg = item.figure;
+    if (fg.kind === "fraction") {
+      const list = Array.isArray(fg.items) && fg.items.length ? fg.items : [{ parts: fg.parts, filled: fg.filled }];
+      for (const it of list) {
+        if (!(it.parts >= 1 && it.parts <= 9)) add("fraction の parts が 1〜9 でない");
+        else if (!(it.filled >= 0 && it.filled <= it.parts)) add("fraction の filled が parts を こえている");
+      }
+      if (fg.shape && !["circle", "square", "tape"].includes(fg.shape)) add(`fraction の shape「${fg.shape}」は ない`);
+      if (fg.labels && fg.labels.length !== list.length) add("fraction の labels の数が items と合わない");
+    }
+    if (fg.kind === "tape") {
+      const rws = Array.isArray(fg.rows) && fg.rows.length ? fg.rows : [{ parts: fg.parts }];
+      for (const r of rws) {
+        if (!Array.isArray(r.parts) || !r.parts.length) add("tape に parts がない");
+        else if (r.parts.some((p) => p.label == null || p.label === "")) add("tape の parts に label がない");
+      }
+      // ★「ぜんぶで」の かっこは 行に つける。いちばん上に まとめて 出すと
+      //   どの テープの ことか わからなく なる（figure5.js の コメント参照）。
+      if (fg.total != null && Array.isArray(fg.rows) && fg.rows.length > 1) {
+        add("tape が 2本 あるのに total を ぜんたいに つけている（行の total に する）");
+      }
+    }
+    if (fg.kind === "box") {
+      if (fg.mode && !["mitori", "tenkai", "sticks"].includes(fg.mode)) add(`box の mode「${fg.mode}」は ない`);
+      if (fg.mark && !["face", "edge", "vertex"].includes(fg.mark)) add(`box の mark「${fg.mark}」は ない`);
+      if (fg.mode === "sticks") {
+        for (const k of ["a", "b", "c"]) {
+          if (!(fg[k] >= 2 && fg[k] <= 12)) add(`box(sticks) の ${k} が 2〜12 でない`);
+        }
+      }
+    }
+    if (fg.kind === "mlen") {
+      const list = Array.isArray(fg.items) && fg.items.length ? fg.items : [{ cm: fg.cm }];
+      for (const it of list) {
+        if (!(it.cm >= 1 && it.cm <= 1000)) add("mlen の cm が 1〜1000 でない");
+      }
     }
   }
 

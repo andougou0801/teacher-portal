@@ -73,6 +73,13 @@ export const BUILDINGS = [
   { id: "kimarinoie", name: "きまりのいえ", unit: "v14", shape: "house", mat: "nendo", cost: 16, x: 67, y: 33 },
   { id: "mannokura", name: "まんのくら", unit: "v15", shape: "granary", mat: "nendo", cost: 20, x: 79, y: 33 },
   { id: "ookeisanjo", name: "おおけいさんじょ", unit: "v16", shape: "abacus", mat: "glass", cost: 22, x: 91, y: 33 },
+  // 2年3学期の6棟（まんなかの だん。1年の国語3学期と おなじ ならべかた）
+  { id: "nagasanomichi", name: "ながさのみち", unit: "v17", shape: "pathway", mat: "ishi", cost: 18, x: 10, y: 60 },
+  { id: "zunokoya", name: "ずのこや", unit: "v18", shape: "easel", mat: "ki", cost: 16, x: 26, y: 60 },
+  { id: "wakenohiroba", name: "わけのひろば", unit: "v19", shape: "plaza", mat: "glass", cost: 18, x: 42, y: 60 },
+  { id: "hakonokoubou", name: "はこのこうぼう", unit: "v20", shape: "workshop", mat: "ki", cost: 18, x: 58, y: 60 },
+  { id: "bainotou", name: "ばいのとう", unit: "v21", shape: "uptower", mat: "nendo", cost: 20, x: 74, y: 60 },
+  { id: "shiagenohiroba", name: "しあげのもん", unit: "v22", shape: "archgate", mat: "glass", cost: 24, x: 90, y: 60 },
   { id: "tasizankoujou", name: "たしざんこうじょう", unit: "u04", shape: "factory", mat: "ki", cost: 20, x: 12, y: 76 },
   { id: "hikizansouko", name: "ひきざんそうこ", unit: "u05", shape: "barn", mat: "ishi", cost: 20, x: 35, y: 78 },
   { id: "zeronoizumi", name: "ゼロのいずみ", unit: "u06", shape: "well", mat: "nendo", cost: 14, x: 58, y: 78 },
@@ -162,6 +169,12 @@ export const TITLES = [
   { id: "t-kimari", name: "きまり みつけびと", unit: "v14" },
   { id: "t-man", name: "いちまんの かぞえびと", unit: "v15" },
   { id: "t-ookei", name: "おおきい けいさんの たつじん", unit: "v16" },
+  { id: "t-meetoru", name: "メートルの はかりて", unit: "v17" },
+  { id: "t-zu", name: "ずで かんがえる ひと", unit: "v18" },
+  { id: "t-bunsuu", name: "わけかたの めいじん", unit: "v19" },
+  { id: "t-hako", name: "はこづくりの たつじん", unit: "v20" },
+  { id: "t-bai", name: "ばいの かぞえびと", unit: "v21" },
+  { id: "t-shiage", name: "2年の まとめびと", unit: "v22" },
 ];
 
 export const buildingByUnit = (unitId) => BUILDINGS.find((b) => b.unit === unitId);
