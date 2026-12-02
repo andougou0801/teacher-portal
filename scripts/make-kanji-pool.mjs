@@ -1,0 +1,171 @@
+// すでに ある ポータルの 道具から、漢字の データを 取り出して
+// 勉強ゲームで つかえる 形に 書き出す。
+//
+//   使いかた： node scripts/make-kanji-pool.mjs
+//   出てくる もの： docs/study-game/questions/kanji-pool.json
+//
+// ★なぜ これを 作るか（運営者の 案）
+//   「漢字テストメーカー」と「漢字れんしゅう」に、教育漢字1026字ぜんぶの
+//   **読み・意味・れい文**が すでに 入って いる。
+//   同じ ものを もう一度 手で 書くのは むだだし、**学校で すでに つかって いる
+//   言い回しと そろう**ほうが 子どもに とって わかりやすい。
+//
+// ★データの 形（道具の 中の 書きかた）
+//   [漢字, 語1, 読み1, 意味1, れい文1, 語2, 読み2, 意味2]
+//   語2から あとは 空の ことも ある。れい文は 語1の ぶんだけ。
+//
+// ★気をつける ところ（そのままでは つかえない）
+//   ① **れい文に その学年では ならわない 漢字が 入って いる**。
+//      「公園で 友だちに 会う。」の 友 は 2年だが、
+//      「理科の じかんに …」の 理科 のように 学年が まざる ことも ある。
+//      単元ごとに「出して よい 漢字」で ふるいに かける ひつようが ある。
+//   ② **まちがいの 選たくしが ない**。読みを えらばせる 問題を 作るには、
+//      ほかの 漢字の 読みから 作る ひつようが ある。
+//      この スクリプトは「読みが ちがう ほかの 漢字」を いっしょに 書き出す。
+//   ③ **やさしい 順に ならんで いない**（音読みの 五十音順）。
+//      単元に 分けるのは 人が 決める。
+//
+// ★「漢字テストメーカー」の 中の **児童名の リスト（NAMES）は つかわない**。
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const srcPath = join(root, "public", "tools", "kanji-test-maker.html");
+const altPath = join(root, "public", "tools", "kanji-practice.html");
+const outPath = join(root, "docs", "study-game", "questions", "kanji-pool.json");
+
+// 学習指導要領（平成29年告示）別表 学年別漢字配当表。
+// ★国立教育政策研究所の ページ（erid.nier.go.jp/files/COFS/h29e/chap2-1.htm）の
+//   原文から 写した。道具の 中の 学年わけを **これで 検算する**。
+const HAIT0 = {
+  1: "一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六",
+  2:
+    "引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸" +
+    "古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少" +
+    "場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当" +
+    "東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+};
+
+function pickSource() {
+  if (existsSync(srcPath)) return srcPath;
+  if (existsSync(altPath)) return altPath;
+  throw new Error("漢字の道具が 見つかりません（public/tools/kanji-*.html）");
+}
+
+/**
+ * 道具の HTML から grade ごとの 行を 取り出す。
+ * ★`grade: N,` で きって、つぎの `grade:` までの あいだに ある 行を ひろう。
+ *   はじめは「grade: N … kanji: [ … ]」を ひとかたまりで さがして いたが、
+ *   ファイルの 上のほうに **書きかたの せつめいの コメント**に
+ *   `{ grade: 2, label: "2年生", kanji: [...] } の形で` と 書いて あって、
+ *   そこに 食いついた ぶん **1年ぶんが まるごと 飛ばされて いた**。
+ */
+function parse(html) {
+  const out = new Map(); // grade -> [[...8項目], ...]
+  const marks = [...html.matchAll(/grade:\s*(\d)\s*,/g)];
+  for (let i = 0; i < marks.length; i++) {
+    const grade = Number(marks[i][1]);
+    const from = marks[i].index;
+    const to = i + 1 < marks.length ? marks[i + 1].index : html.length;
+    const seg = html.slice(from, to);
+    const rows = [];
+    for (const m of seg.matchAll(/\[((?:"(?:[^"\\]|\\.)*"\s*,?\s*){8})\]/g)) {
+      const cells = [...m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((c) => c[1]);
+      if (cells.length === 8) rows.push(cells);
+    }
+    // 同じ grade が 2回 出る ことは ない はずだが、多いほうを のこす
+    if (rows.length && rows.length > (out.get(grade)?.length || 0)) out.set(grade, rows);
+  }
+  return out;
+}
+
+function main() {
+  const src = pickSource();
+  const html = readFileSync(src, "utf8");
+  const parsed = parse(html);
+
+  const pool = { source: "public/tools/" + src.split(/[\\/]/).pop(), grades: {} };
+  const notes = [];
+
+  for (const grade of [1, 2]) {
+    const rows = parsed.get(grade);
+    if (!rows) {
+      notes.push(`${grade}年の データが 取れなかった`);
+      continue;
+    }
+    const expect = new Set([...HAIT0[grade]]);
+    const got = new Set(rows.map((r) => r[0]));
+    const missing = [...expect].filter((c) => !got.has(c));
+    const extra = [...got].filter((c) => !expect.has(c));
+    if (missing.length) notes.push(`${grade}年：配当表に あるのに 道具に ない字「${missing.join("")}」`);
+    if (extra.length) notes.push(`${grade}年：道具に あるのに 配当表に ない字「${extra.join("")}」`);
+
+    // 1年と2年で ならう 漢字（これ いがいが 出て きたら 低学年には 出せない）
+    const low = new Set([...HAIT0[1], ...HAIT0[2]]);
+    const outside = (s) => [...(s || "")].filter((c) => /[一-鿿]/.test(c) && !low.has(c));
+
+    const items = rows.map((r) => {
+      const words = [];
+      // ★`ng` は「1・2年では ならわない 漢字」。
+      //   「家族」の 族、「牛乳」の 乳、「場所」の 所 のように、
+      //   **ことばや れい文に 上の学年の 漢字が まざって いる**ので、
+      //   問題係が すぐ よりわけられる ように ここで 出して おく。
+      if (r[1]) {
+        words.push({
+          word: r[1], yomi: r[2], imi: r[3], rei: r[4] || "",
+          ng: [...new Set([...outside(r[1]), ...outside(r[4])])].join(""),
+        });
+      }
+      if (r[5]) {
+        words.push({
+          word: r[5], yomi: r[6], imi: r[7], rei: "",
+          ng: outside(r[5]).join(""),
+        });
+      }
+      return { char: r[0], words };
+    });
+    pool.grades[grade] = {
+      count: items.length,
+      haitou: HAIT0[grade],
+      items,
+    };
+  }
+
+  // 読みの 一覧（まちがいの 選たくしを 作る ための もと）
+  for (const grade of Object.keys(pool.grades)) {
+    const yomi = new Map();
+    for (const it of pool.grades[grade].items) {
+      for (const w of it.words) {
+        if (!yomi.has(w.yomi)) yomi.set(w.yomi, []);
+        yomi.get(w.yomi).push(it.char);
+      }
+    }
+    // おなじ 読みが 2字 いじょうに ある もの（まちがいの 選たくしに すると
+    // どちらも 正しく なって しまう ので、問題係に 知らせる）
+    pool.grades[grade].sameYomi = Object.fromEntries(
+      [...yomi.entries()].filter(([, cs]) => cs.length > 1),
+    );
+  }
+
+  pool.notes = notes;
+  pool.updated = new Date().toISOString().slice(0, 10);
+  writeFileSync(outPath, JSON.stringify(pool, null, 1) + "\n", "utf8");
+
+  console.log(`もとにした もの：${pool.source}`);
+  for (const g of Object.keys(pool.grades)) {
+    const p = pool.grades[g];
+    const withRei = p.items.filter((i) => i.words[0]?.rei).length;
+    const two = p.items.filter((i) => i.words.length > 1).length;
+    console.log(`${g}年：${p.count}字（配当表 ${[...HAIT0[g]].length}字）／れい文つき ${withRei}字／語が2つ ${two}字`);
+  }
+  if (notes.length) {
+    console.log("\n■ 気をつける こと");
+    for (const n of notes) console.log("  ・" + n);
+  } else {
+    console.log("\n配当表と ぴったり 合って いる");
+  }
+  console.log(`\n書いた：${outPath}`);
+}
+
+main();
