@@ -14,6 +14,7 @@ import { moyaArtJp3, MOYA_NAMES_JP3, MOYA_ART_JP3 } from "./moya-art-jp3.js";
 import { moyaArtG2, MOYA_NAMES_G2, MOYA_ART_G2 } from "./moya-art-g2.js";
 import { moyaArtG2b, MOYA_NAMES_G2B, MOYA_ART_G2B } from "./moya-art-g2b.js";
 import { moyaArtG2c, MOYA_NAMES_G2C, MOYA_ART_G2C } from "./moya-art-g2c.js";
+import { moyaArtW1, MOYA_NAMES_W1, MOYA_ART_W1 } from "./moya-art-w1.js";
 
 const ink = "#2B2A28";
 
@@ -138,6 +139,7 @@ export function face(index, wearing, size = 100) {
 // ＋2年さんすう1学期8体（moya-art-g2.js）＝53体
 // ＋2年さんすう2学期8体（moya-art-g2b.js）＝61体
 // ＋2年さんすう3学期6体（moya-art-g2c.js）＝67体
+// ＋2年こくご1学期8体（moya-art-w1.js）＝75体
 // 2学期の かさ・かたち・とけい は moya-art.js の 3体を そのまま 使う。
 export const MOYA_NAMES = {
   ...MOYA_NAMES_12,
@@ -149,6 +151,7 @@ export const MOYA_NAMES = {
   ...MOYA_NAMES_G2,
   ...MOYA_NAMES_G2B,
   ...MOYA_NAMES_G2C,
+  ...MOYA_NAMES_W1,
 };
 
 export function moya(id, mood = "normal", size = 100) {
@@ -160,6 +163,7 @@ export function moya(id, mood = "normal", size = 100) {
   if (MOYA_ART_G2[id]) return moyaArtG2(id, mood, size);
   if (MOYA_ART_G2B[id]) return moyaArtG2b(id, mood, size);
   if (MOYA_ART_G2C[id]) return moyaArtG2c(id, mood, size);
+  if (MOYA_ART_W1[id]) return moyaArtW1(id, mood, size);
   return moyaArt(id, mood, size);
 }
 

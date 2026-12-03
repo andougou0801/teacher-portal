@@ -111,16 +111,30 @@ function main() {
       //   「家族」の 族、「牛乳」の 乳、「場所」の 所 のように、
       //   **ことばや れい文に 上の学年の 漢字が まざって いる**ので、
       //   問題係が すぐ よりわけられる ように ここで 出して おく。
+      // ★`kanji` は その ことば・れい文に 出て くる 漢字 ぜんぶ。
+      //   `ng` は 1・2年では ならわない ぶんだけ。
+      //   単元の allowedKanji は **その単元まで**に しぼられて いる（1学期なら 120字）ので、
+      //   「2年の字では あるが この単元では まだ つかえない」ことが ある。
+      //   それは `ng` では わからないので、`kanji` と allowedKanji を
+      //   つき合わせて もらう（2026-12-02、問題係が 昼の れい文「昼に ごはんを 食べる。」で
+      //   つまずいた）。
+      const kanjiIn = (s) => [...new Set([...(s || "")].filter((c) => /[一-鿿]/.test(c)))].join("");
       if (r[1]) {
         words.push({
           word: r[1], yomi: r[2], imi: r[3], rei: r[4] || "",
-          ng: [...new Set([...outside(r[1]), ...outside(r[4])])].join(""),
+          kanji: kanjiIn(r[1]),
+          reiKanji: kanjiIn(r[4]),
+          ng: outside(r[1]).join(""),
+          reiNg: outside(r[4]).join(""),
         });
       }
       if (r[5]) {
         words.push({
           word: r[5], yomi: r[6], imi: r[7], rei: "",
+          kanji: kanjiIn(r[5]),
+          reiKanji: "",
           ng: outside(r[5]).join(""),
+          reiNg: "",
         });
       }
       return { char: r[0], words };

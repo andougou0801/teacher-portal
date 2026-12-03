@@ -459,6 +459,26 @@ function checkAllowedChars(unit, item) {
   }
 }
 
+/**
+ * 国語の 単元は、**単元の 名まえと スキルの 名まえ**にも
+ * その単元までに ならった 漢字しか つかわない。
+ * ★名まえは 問題文では ないが、まちや きろくの 画面に **そのまま 出る**。
+ *   2026-12-02、w08 の 名まえが「ばめんを 思いうかべて よむ」なのに、
+ *   その単元の 問題では 思 が つかえない、という くいちがいが 見つかった。
+ *   算数は 名まえに 漢字を つかう 決まりなので（「ひっ算」「三角形」）、国語だけ 見る。
+ */
+function checkUnitNames(unit) {
+  if (unit.subject !== "japanese") return;
+  const ok = new Set([...(unit.allowedKanji || "")]);
+  const look = [["単元の名まえ", unit.title], ...(unit.skills || []).map((s) => [`スキル「${s.id}」`, s.name])];
+  for (const [where, text] of look) {
+    const bad = [...new Set([...(text || "")].filter((c) => /[一-鿿]/.test(c) && !ok.has(c)))];
+    if (bad.length) {
+      errors.push(`${unit.unitId} ${where}「${text}」に ならっていない漢字「${bad.join("")}」`);
+    }
+  }
+}
+
 function main() {
   const args = process.argv.slice(2);
   const seenIds = new Set();
@@ -491,6 +511,7 @@ function main() {
     for (const name of readdirSync(unitDir).filter((n) => n.endsWith(".json"))) {
       const data = JSON.parse(readFileSync(join(unitDir, name), "utf8"));
       const skillIds = new Set((data.skills || []).map((s) => s.id));
+      checkUnitNames(data);
       for (const it of data.items || []) {
         checkItem(data.unitId, it, skillIds, seenIds);
         checkAllowedChars(data, it);

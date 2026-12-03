@@ -32,8 +32,24 @@ const POSITIONAL = [
   "ひだりの", "みぎの",
 ];
 
+function labelOf(c) {
+  if (typeof c === "string") return c;
+  if (c && typeof c.label === "string") return c.label;
+  return "";
+}
+
 function isPositional(choices) {
-  return choices.some((c) => typeof c === "string" && POSITIONAL.includes(c.trim()));
+  return choices.some((c) => POSITIONAL.includes(labelOf(c).trim()));
+}
+
+/**
+ * 数だけの 選たくし（「2」「3」「4」など）は、ちらさずに **小さい順に ならべる**。
+ * ★ばらばらに すると 読みにくい（「3／2／4」は 目が すべる）。
+ *   小さい順なら ならびは 答えの 大きさで 決まるので、
+ *   「上を えらべば あたる」には ならない。
+ */
+function isNumeric(choices) {
+  return choices.length > 1 && choices.every((c) => /^\d+$/.test(labelOf(c).trim()));
 }
 
 /** id から 作る たね（いつも おなじ 数に なる） */
@@ -46,16 +62,16 @@ function seedOf(id) {
   return h;
 }
 
-/** たねから 作る 並べかえ（Fisher-Yates を きまった 乱数で まわす） */
-function shuffled(n, seed) {
-  const idx = [...Array(n).keys()];
-  let s = seed || 1;
-  for (let i = n - 1; i > 0; i--) {
-    s = (Math.imul(s, 1103515245) + 12345) >>> 0;
-    const j = s % (i + 1);
-    [idx[i], idx[j]] = [idx[j], idx[i]];
-  }
-  return idx;
+/**
+ * 並べかえ。**選たくしの 中みと id から 決める**ので、
+ * 何回 走らせても おなじ ならびに なる（＝2回目は 何も 変わらない）。
+ * ★さいしょは「いまの ならび」を かきまぜる やり方に して いたが、
+ *   それだと **走らせる たびに ならびが 変わって**、差分が 読めなく なる。
+ */
+function orderOf(id, choices) {
+  return [...Array(choices.length).keys()].sort(
+    (a, b) => seedOf(id + "\u0000" + labelOf(choices[a])) - seedOf(id + "\u0000" + labelOf(choices[b])),
+  );
 }
 
 function fixItem(item) {
@@ -63,7 +79,11 @@ function fixItem(item) {
   if (item.choices.length < 2) return false;
   if (isPositional(item.choices)) return false;
   const n = item.choices.length;
-  const order = shuffled(n, seedOf(item.id));
+  const order = isNumeric(item.choices)
+    ? [...Array(n).keys()].sort(
+        (a, b) => Number(labelOf(item.choices[a])) - Number(labelOf(item.choices[b])),
+      )
+    : orderOf(item.id, item.choices);
   const newChoices = order.map((k) => item.choices[k]);
   const newAnswer = order.indexOf(item.answer);
   if (newAnswer < 0) throw new Error(`${item.id}: answer が 選たくしの 外`);
