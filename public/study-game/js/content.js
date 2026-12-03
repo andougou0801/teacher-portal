@@ -98,6 +98,13 @@ export const BUILDINGS = [
   { id: "ugokinohiroba", name: "うごきのひろば", unit: "w14", shape: "plaza", mat: "glass", cost: 18, x: 67, y: 33 },
   { id: "kikinoyagura", name: "ききのやぐら", unit: "w15", shape: "tower", mat: "nendo", cost: 18, x: 79, y: 33 },
   { id: "daijinokura", name: "だいじのくら", unit: "w16", shape: "granary", mat: "glass", cost: 20, x: 91, y: 33 },
+  // 2年ことばのまちの まんなかの だん（3学期の6棟）。これで 2年が そろう
+  { id: "misenomichi", name: "みせのみち", unit: "w17", shape: "shop", mat: "ki", cost: 18, x: 10, y: 60 },
+  { id: "otonohiroba", name: "おとのひろば", unit: "w18", shape: "plaza", mat: "glass", cost: 16, x: 26, y: 60 },
+  { id: "sugatanokoubou", name: "すがたのこうぼう", unit: "w19", shape: "workshop", mat: "ishi", cost: 18, x: 42, y: 60 },
+  { id: "setsumeinoyakata", name: "せつめいのやかた", unit: "w20", shape: "library", mat: "nendo", cost: 18, x: 58, y: 60 },
+  { id: "houinotou", name: "ほういのとう", unit: "w21", shape: "lighthouse", mat: "glass", cost: 20, x: 74, y: 60 },
+  { id: "tabidachinohiroba", name: "たびだちのひろば", unit: "w22", shape: "archgate", mat: "ishi", cost: 24, x: 90, y: 60 },
   { id: "tasizankoujou", name: "たしざんこうじょう", unit: "u04", shape: "factory", mat: "ki", cost: 20, x: 12, y: 76 },
   { id: "hikizansouko", name: "ひきざんそうこ", unit: "u05", shape: "barn", mat: "ishi", cost: 20, x: 35, y: 78 },
   { id: "zeronoizumi", name: "ゼロのいずみ", unit: "u06", shape: "well", mat: "nendo", cost: 14, x: 58, y: 78 },
@@ -220,6 +227,12 @@ export const TITLES = [
   { id: "t-ugoki", name: "うごきの かん字びと", unit: "w14" },
   { id: "t-kiki", name: "よく きく ひと", unit: "w15" },
   { id: "t-daiji", name: "だいじな ことばの みつけびと", unit: "w16" },
+  { id: "t-mise", name: "まちの かん字びと", unit: "w17" },
+  { id: "t-oto", name: "おとの ききわけびと", unit: "w18" },
+  { id: "t-sugata", name: "かたちの かん字びと", unit: "w19" },
+  { id: "t-setsumei", name: "しくみの よみとき", unit: "w20" },
+  { id: "t-houi", name: "ほうがくの かん字びと", unit: "w21" },
+  { id: "t-tabidachi", name: "2年の ことばびと", unit: "w22" },
 ];
 
 export const buildingByUnit = (unitId) => BUILDINGS.find((b) => b.unit === unitId);
