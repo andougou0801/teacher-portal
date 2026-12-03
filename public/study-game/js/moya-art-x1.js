@@ -356,7 +356,7 @@ function digitCells(xs, y, w, h, fill) {
 function cellLines(xs, y0, y1, color) {
   return (
     `<path d="${xs.map((x) => `M${x} ${y0}V${y1}`).join("")}" fill="none" ` +
-    `stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>`
+    `stroke="${color}" stroke-width="3.4" stroke-linecap="round"/>`
   );
 }
 
@@ -634,9 +634,9 @@ const PARTS = {
        ★柱の めもりは 顔より 下（y64〜82）だけ。顔の よこに 入れたら
        48pxで「目が 4つ」に 見えた。 */
     mark:
-      cellLines([52, 62], 18, 32, "#771287") +
-      cellLines([52, 62, 72, 82], 42, 56, "#771287") +
-      cellLines([51], 66, 80, "#771287") +
+      cellLines([53, 63], 19, 31, "#5A0D68") +
+      cellLines([53, 63, 73, 83], 43, 55, "#5A0D68") +
+      cellLines([51], 67, 79, "#5A0D68") +
       `<path d="M12 66h11M12 74h11M12 82h11" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[18, 40, 5], [32, 40, 5]],
