@@ -26,6 +26,9 @@
         w2: await import("./js/moya-art-w2.js"),
         g2c: await import("./js/moya-art-g2c.js"),
         m2: await import("./js/moya-art-m2.js"),
+        t1: await import("./js/moya-art-t1.js"),
+        t3: await import("./js/moya-art-t3.js"),
+        z1: await import("./js/moya-art-z1.js"),
       };
       const tables = {};
       for (const [k, m] of Object.entries(mods)) {
@@ -39,6 +42,39 @@
       }
       window.TABLES = tables;
       const out = document.getElementById("out");
+      function px48(ids, mood, label) {
+        const h = document.createElement("h3");
+        h.textContent = label + " (48px raster, x4)";
+        out.appendChild(h);
+        const row = document.createElement("div");
+        row.className = "row";
+        out.appendChild(row);
+        for (const id of ids) {
+          const a = tables[id];
+          if (!a) continue;
+          const inner = mood === "friend" ? a.friendSvg : a.svg;
+          const c = document.createElement("div");
+          c.className = "cell";
+          const cv = document.createElement("canvas");
+          cv.width = 48;
+          cv.height = 48;
+          cv.style.width = "192px";
+          cv.style.height = "192px";
+          cv.style.imageRendering = "pixelated";
+          cv.style.background = "#FDF6E8";
+          c.appendChild(cv);
+          const lab = document.createElement("div");
+          lab.textContent = id;
+          c.appendChild(lab);
+          row.appendChild(c);
+          const svg =
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="48" height="48">${inner}</svg>`;
+          const img = new Image();
+          img.onload = () => cv.getContext("2d").drawImage(img, 0, 0, 48, 48);
+          img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        }
+      }
+      window.px48 = px48;
       function draw(ids, size, mood, label) {
         const h = document.createElement("h3");
         h.textContent = label;
@@ -58,10 +94,19 @@
         out.appendChild(row);
       }
       const mine = Object.keys(mods.t2.MOYA_ART_T2);
-      draw(mine, 110, "normal", "mine 110 normal");
-      draw(mine, 48, "normal", "mine 48 normal");
-      draw(mine, 48, "friend", "mine 48 friend");
-      draw(mine, 110, "friend", "mine 110 friend");
+      const view = new URLSearchParams(location.search).get("v") || "all";
+      if (view === "all") {
+        draw(mine, 110, "normal", "mine 110 normal");
+        draw(mine, 48, "normal", "mine 48 normal");
+        draw(mine, 48, "friend", "mine 48 friend");
+        draw(mine, 110, "friend", "mine 110 friend");
+      }
+      if (view === "px") {
+        px48(mine.slice(0, 4), "normal", "mine A");
+        px48(mine.slice(4), "normal", "mine B");
+        px48(mine.slice(0, 4), "friend", "friend A");
+        px48(mine.slice(4), "friend", "friend B");
+      }
       const pairs = [
         ["kojimoya", "kotowazamoya", "mukashimoya"],
         ["youyaku4moya", "youyakumoya", "daijimoya", "matomarimoya"],
@@ -69,10 +114,20 @@
         ["keitai4moya", "keitai3moya", "teineimoya", "teinei2moya"],
         ["haiku4moya", "tankamoya", "meetorumoya", "teepumoya"],
         ["jouhoumoya", "kuraberu3moya", "kurabemoya", "kuramoya2"],
-        ["hanashiai4moya", "nakamamoya", "ichimoya"],
+        ["hanashiai4moya", "nakamamoya", "nakama4moya"],
+        ["haiku4moya", "setsumei4moya", "kojimoya"],
+        ["youyaku4moya", "danraku4moya", "kimochi4moya", "jinbutsu4moya"],
+        ["jouhoumoya", "shime4jpmoya", "kuraberu3moya"],
       ];
-      for (const p of pairs) {
-        draw(p.filter((x) => tables[x]), 48, "normal", "48 compare: " + p.join(" / "));
+      if (view === "all") {
+        for (const p of pairs) {
+          draw(p.filter((x) => tables[x]), 48, "normal", "48 compare: " + p.join(" / "));
+        }
+      }
+      if (/^p[0-9]$/.test(view)) {
+        const p = pairs[Number(view.slice(1))];
+        px48(p, "normal", "compare " + p[0]);
+        draw(p.filter((x) => tables[x]), 110, "normal", "110 compare " + p[0]);
       }
       document.title = "ready";
     </script>

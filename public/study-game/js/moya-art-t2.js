@@ -14,7 +14,14 @@
    ・【色の こと：ここは 正直に 書いておく】
      しじは「色あい 200〜250・彩度 25〜55 の にごった 青〜青むらさき」
      「どの 既存色からも ΔE 25 以上」だった。
-     すでに ある 147体の 色を ぜんぶ CIELab に なおして しらべた ところ、
+     moya-art*.js の 色を ぜんぶ CIELab に なおして しらべた
+     （しらべ はじめた ときは 147体。ほかの 絵係の z1／t1／t3 が
+      そろった さいごに もう一度 測って 170体。
+      ★この さいごの ひと測りで、じょうほうもやの はじめの 色
+      #373154 が t3 の しめ4こくごもや #4D3960 と ΔE 7.6 しか
+      はなれて いない ことが 分かったので、#2C3B58 に 取りかえた
+      （しめ4こくごもや まで ΔE 14.8 に なった）。
+      ほかの 6色は 2回とも 同じ 最小ΔE だった）ところ、
      ★この はんいでは ΔE 25 は どう 置いても 作れない。
        h200〜250・s25〜55・L を 1きざみで ぜんぶ（約 2万 とおり）
        しらべて、既存147色への 最小ΔE が いちばん 大きい 点を さがしても
@@ -41,8 +48,8 @@
        kimochi4moya    #9398BE（h232 s25 l66）最小ΔE 15.3（kasamoya #9AA8E8）
        keitai4moya     #576794（h224 s26 l46）最小ΔE 17.2（jitenmoya #174373）
        haiku4moya      #6153C1（h248 s47 l54）最小ΔE 16.1（baimoya #332EA0）
-       jouhoumoya      #373154（h250 s26 l26）最小ΔE 15.3（jitenmoya #174373）
-       hanashiai4moya  #101032（h239 s52 l13）最小ΔE 22.3（gakumoya #33303C）
+       jouhoumoya      #2C3B58（h220 s33 l26）最小ΔE 13.0（jitenmoya #174373）
+       hanashiai4moya  #101032（h239 s52 l13）最小ΔE 22.1（shime4jpmoya #4D3960）
        → 明度は 13／26／37／46／54／66／81。7体が ぜんぶ ちがう 段に いる。
          48pxで いちばん 効く「明るさの 段ちがい」は これで 作って ある。
        → 7体どうしの ΔE は いちばん 近い 組が 12.9（kimochi4moya ↔
@@ -70,8 +77,22 @@
                       kuramoya2
        なかま系     … nakamamoya（玉 3つが よこに よりそう）／
                       ichimoya（ちいさい体 4つが 手を つないで よこ一れつ）／
-                      nakama4moya（べつの 絵係が 同時に 作って いる。
-                      大きい 輪の 中に 小さい 丸 3つ）
+                      nakama4moya（t1・まん中が ぬけた 大きな 輪の
+                      あなの 中に こい 丸 3つ）
+       ★さいごに z1／t1／t3 が そろって から もう一度 見なおして、
+         つぎの 3つが あたらしく 近いと 分かった。1体ずつの めもに
+         どこが ちがうかを 書いた。
+       たて2つ系   … setsumei4moya（t1・うすい ベージュ #EFDED2 明度88・
+                      たて長の 紙が 2まい よこに ならび、あいだの
+                      すきまに こい たて線が 1本）
+                      → じぶんの kojimoya と haiku4moya が ここ。
+       3だん系     … danraku4moya（t1・茶 #886644 明度40・おなじ
+                      大きさの 四角い ブロック 3つが たてに ならび、
+                      あいだを ほそい つなぎで つなぐ。顔は 上）
+                      → じぶんの youyaku4moya が ここ。
+       まる2つ系   … jinbutsu4moya（t3・おなじ まるが 2つ 左右に）
+                      → じぶんの kimochi4moya は まるが 1つなので
+                        ぶつからない。
 
    ・なかまの姿（friendSvg）の 見分けかたも これまでと 同じ4点：
        ①もやのつぶで浮く → かげの上に あし2本で立つ
@@ -171,7 +192,7 @@ const YOU_MARK = "#20265C";
 
 /* じょうほうもや だけが つかう、紙の 上の もじの 色。
    クリームの 紙（明度95）の 上に のせるので、体と 同じ こい色。 */
-const PAPER_LINE = "#373154";
+const PAPER_LINE = "#2C3B58";
 
 /* ---------- 7体のパーツ表 ---------- */
 /* topBefore … 体より先に描く／body … 体／mark … しるし／topAfter … 体より後に描く */
@@ -197,37 +218,56 @@ const PARTS = {
        ★たびだちもや（2年の まとめ・門・はしら 2本）とは、
        上に かさ木（よこに わたる 屋根）が ない ところでちがう。
        こちらの 2本は てっぺんが つながって いない。
-       ★2本の 高さを わざと そろえなかった（左 y18〜82・右 y30〜74）。
-       そろえると「門」や「はしら 2本」に 見えて しまう。 */
+       ★2本の 高さを わざと そろえなかった（左 y18〜82・右 y32〜72）。
+       そろえると「門」や「はしら 2本」に 見えて しまう。
+       ★★じぶんの はいく4もや（たんざく 2まい）と かぶらない ように
+       ここを 作りなおした。はじめ まきものを ただの
+       「たて長の 四角 2つ＋クリームの よこ線」に したら、
+       48pxで はいく4もや（たんざく 2まい）と ほとんど 同じに 見えた。
+       なおした ところは 2つ：
+       ①まるまった はし（楕円）を **体より ずっと 太く** した
+         （左は 体 26 に たいして はしが 40、右は 体 18 に たいして
+         はしが 30）。シルエットが 上と 下で ふくらむ
+         「糸まき」の かたちに なり、まっすぐな たんざくと
+         ぱっと 見て 分かれる。
+       ②体の クリームの よこ線（もじ）を **ぜんぶ やめた**。
+         まきものは まいて あって もじが 見えない、という 理屈。
+         クリームは 4つの はしの「紙の はし」の 線だけ。
+         これで「おなかに よこ線が ならぶ」のは はいく4もや だけに なる。
+       ★せつめい4もや（t1・うすい ベージュ #EFDED2・たて長の 紙 2まい）
+       とは、
+       ①上と 下の はしが 体より 太く ふくらむ（あちらは まっすぐな
+         角丸の 四角 2まい）
+       ②あいだの すきまに なにも ない（あちらは こい たて線が 1本
+         通って いる）
+       ③明度が 88 → 37 で まっ反対 の 3つでちがう。 */
     body:
-      `<rect x="14" y="18" width="34" height="64" rx="4" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
-      `<rect x="58" y="30" width="26" height="44" rx="4" fill="#2A3892" stroke="${INK}" stroke-width="3"/>`,
-    /* ★もじは 右の まきものだけに 2本。左の まきものは 顔なので
-       1本だけ（y68）。「2本とも おなじ もよう」に すると
-       48pxで ただの しましまに 見えた。 */
-    mark:
-      `<path d="M62 46h18M62 58h14" fill="none" stroke="${CREAM}" stroke-width="4" stroke-linecap="round"/>` +
-      `<path d="M22 68h18" fill="none" stroke="${CREAM}" stroke-width="4" stroke-linecap="round"/>`,
+      `<rect x="19" y="18" width="26" height="64" rx="3" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
+      `<rect x="62" y="32" width="18" height="40" rx="3" fill="#2A3892" stroke="${INK}" stroke-width="3"/>`,
+    mark: "",
     /* ★まるまった はしは **体より あとに** 描く。先に 描くと
        体の 輪郭が 上に のって、はしが 体の うしろに 沈んで 見えた。
        ★はしは よこ長の 楕円（まきものを よこから 見た かたち）。
        上と 下の 両方に つける ので、48pxでも「たてに 立って いる
        まきもの」に 見える。
        ★楕円の 中の クリームの 線は「まいて ある 紙の はし」。
-       上の 2つだけに 入れた（4つ ぜんぶに 入れると こまかすぎた）。 */
+       4つ ぜんぶに 入れた。 */
     topAfter:
-      `<ellipse cx="31" cy="18" rx="19" ry="8.5" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
-      `<ellipse cx="31" cy="82" rx="19" ry="8.5" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
-      `<ellipse cx="71" cy="30" rx="15" ry="7" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
-      `<ellipse cx="71" cy="74" rx="15" ry="7" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
-      `<path d="M24 18h14" fill="none" stroke="${CREAM}" stroke-width="3" stroke-linecap="round"/>` +
-      `<path d="M65 30h12" fill="none" stroke="${CREAM}" stroke-width="3" stroke-linecap="round"/>`,
-    eyes: [[24, 37, 4.8], [38, 37, 4.8]],
-    mouth: [31, 48],
-    cheek: [[17, 47], [45, 47]],
-    sproutAt: [31, 12],
-    feet: [31, 62],
-    feetY: 92,
+      `<ellipse cx="32" cy="18" rx="20" ry="8.5" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
+      `<ellipse cx="32" cy="82" rx="20" ry="8.5" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
+      `<ellipse cx="71" cy="32" rx="15" ry="7" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
+      `<ellipse cx="71" cy="72" rx="15" ry="7" fill="#2A3892" stroke="${INK}" stroke-width="3"/>` +
+      `<path d="M25 18h14M25 82h14" fill="none" stroke="${CREAM}" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M66 32h10M66 72h10" fill="none" stroke="${CREAM}" stroke-width="3" stroke-linecap="round"/>`,
+    eyes: [[25, 40, 4.6], [39, 40, 4.6]],
+    mouth: [32, 51],
+    cheek: [[22, 50], [42, 50]],
+    sproutAt: [32, 12],
+    /* ★あしは 2本とも 左の（大きい ほうの）まきものの 下。
+       はじめ x62 にも 出したら、右の まきものは 下の はしが y79 で
+       高い ので、あしだけが ぽつんと はなれて うかんで 見えた。 */
+    feet: [24, 44],
+    feetY: 93,
     drop: 3,
   },
 
@@ -260,7 +300,16 @@ const PARTS = {
        ②玉が ない の 2つでちがう。
        ★線の 高さは 9、あいだは 8。はじめ 高さ12・あいだ5 に したら
        48pxで くっついて「ふとい 1まいの 板」に 見えた。
-       あいだを 8 まで ひろげて、やっと 3本が 数えられた。 */
+       あいだを 8 まで ひろげて、やっと 3本が 数えられた。
+       ★だんらく4もや（t1・茶 #886644 明度40・おなじ 大きさの
+       四角い ブロックが 3つ たてに ならび、あいだを ほそい つなぎで
+       つなぐ。顔は いちばん 上）とは、
+       ①1つ1つの かたちが ちがう（こちらは 80×9 の **ほそい 線**、
+         あちらは 52×22 の **ずんぐりした ブロック**）
+       ②かずが 4つ（3本の 線＋下の 短い 線）。あちらは 3つ
+       ③あいだに つなぎが ない（あちらは つなぎの 四角が 2つ ある）
+       ④顔が **いちばん 下**（あちらは いちばん 上）
+       ⑤明度が 40 → 81 の 5つでちがう。 */
     body:
       `<rect x="10" y="8" width="80" height="9" rx="4.5" fill="#B5BBE8" stroke="${INK}" stroke-width="3"/>` +
       `<rect x="10" y="25" width="80" height="9" rx="4.5" fill="#B5BBE8" stroke="${INK}" stroke-width="3"/>` +
@@ -407,7 +456,15 @@ const PARTS = {
        とがりが ひとつも ない／2まい ある／めもりが ない でちがう。
        ★てーぷもや（よこ長の 帯 2本）とは 向きが たて↔よこ で 反対。
        ★はじめ すきまを 6px に したら 48pxで 1まいの ふとい 板に
-       見えた。10px まで ひろげて やっと 2まいに なった。 */
+       見えた。10px まで ひろげて やっと 2まいに なった。
+       ★せつめい4もや（t1・うすい ベージュ #EFDED2・たて長の 紙 2まい）
+       とは、
+       ①2まいの 長さが はっきり ちがう（80 と 52。あちらは 72 と 64
+         で ほとんど おなじ）
+       ②あいだの すきまに なにも ない（あちらは こい たて線が 1本）
+       ③おなかの よこ線が クリームで 左 3本・右 2本
+         （あちらの 線は こい色で 左 1本・右 2本）
+       ④明度が 88 → 54 の 4つでちがう。 */
     body:
       `<rect x="18" y="8" width="28" height="80" rx="4" fill="#6153C1" stroke="${INK}" stroke-width="3"/>` +
       `<rect x="56" y="8" width="24" height="52" rx="4" fill="#6153C1" stroke="${INK}" stroke-width="3"/>`,
@@ -428,8 +485,8 @@ const PARTS = {
      － てんびん。はりは まっすぐで、皿が 2つ **上に のって** いる。
        皿の 上に クリームの 紙（左が 高く 右が ひくい） */
   jouhoumoya: {
-    color: "#373154",
-    soft: "#938DAB",
+    color: "#2C3B58",
+    soft: "#8E9AB4",
     /* ★くらべる3もや（3年・y14・こい 青むらさき #3A00AD）は
        **かたむいた はり**（8,26 → 92,40）の 両はしから
        **ひらたい 台形の 皿が 2まい ぶら下がる**。皿の 高さが
@@ -454,12 +511,12 @@ const PARTS = {
        ★紙の 上の もじは 体と 同じ こい色。クリームの 上なので
        48pxでも すこし のこる（左 2本・右 1本 ＝ じょうほうの 多さ）。 */
     topBefore:
-      `<rect x="6" y="42" width="88" height="9" rx="4.5" fill="#373154" stroke="${INK}" stroke-width="3"/>` +
-      `<path d="M10 36H40L35 42H15Z" fill="#373154" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<path d="M60 36H90L85 42H65Z" fill="#373154" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<rect x="6" y="42" width="88" height="9" rx="4.5" fill="#2C3B58" stroke="${INK}" stroke-width="3"/>` +
+      `<path d="M10 36H40L35 42H15Z" fill="#2C3B58" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M60 36H90L85 42H65Z" fill="#2C3B58" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
       `<rect x="14" y="12" width="22" height="24" rx="2" fill="${CREAM}" stroke="${INK}" stroke-width="2.8"/>` +
       `<rect x="66" y="24" width="22" height="12" rx="2" fill="${CREAM}" stroke="${INK}" stroke-width="2.8"/>`,
-    body: `<rect x="30" y="50" width="40" height="36" rx="12" fill="#373154" stroke="${INK}" stroke-width="3"/>`,
+    body: `<rect x="30" y="50" width="40" height="36" rx="12" fill="#2C3B58" stroke="${INK}" stroke-width="3"/>`,
     mark:
       `<path d="M19 20h12M19 28h8" fill="none" stroke="${PAPER_LINE}" stroke-width="2.8" stroke-linecap="round"/>` +
       `<path d="M71 30h12" fill="none" stroke="${PAPER_LINE}" stroke-width="2.8" stroke-linecap="round"/>`,
@@ -567,7 +624,7 @@ export const MOYA_ART_T2 = {
   kojimoya: {
     name: "こじもや",
     unit: "t09",
-    note: "ことわざと こじせいご。古い まきものが 2本、どちらも たてむきに 立って よこに ならぶ。左が 高くて そこが 顔、右は ひくくて ほそい。上と 下の はしが よこ長の 楕円に まるまる",
+    note: "ことわざと こじせいご。古い まきものが 2本、どちらも たてむきに 立って よこに ならぶ。左が 高くて そこが 顔、右は ひくくて ほそい。上と 下の はしが 体より ずっと 太い 楕円に まるまって、糸まきの かたちに なる",
     svg: normalArt(PARTS.kojimoya),
     friendSvg: friendArt(PARTS.kojimoya),
     color: PARTS.kojimoya.color,

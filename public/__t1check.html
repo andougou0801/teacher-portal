@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>t1 check</title>
+<style>body{background:#FFF9EE;margin:0;padding:10px;font:12px sans-serif}
+.r{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
+h3{margin:8px 0 4px;font-size:13px}
+canvas{image-rendering:pixelated;border:1px solid #ddd}
+.c{text-align:center}.c div{font-size:9px}</style></head>
+<body>
+<div id="out"></div>
+<script type="module">
+import { MOYA_ORDER_T1, MOYA_ART_T1, moyaArtT1 } from '/study-game/js/moya-art-t1.js';
+import { MOYA_ART_JP, moyaArtJp } from '/study-game/js/moya-art-jp.js';
+import { MOYA_ART_Y1, moyaArtY1 } from '/study-game/js/moya-art-y1.js';
+import { MOYA_ART_Y3, moyaArtY3 } from '/study-game/js/moya-art-y3.js';
+import { MOYA_ART_JP2, moyaArtJp2 } from '/study-game/js/moya-art-jp2.js';
+import { MOYA_ART_W2, moyaArtW2 } from '/study-game/js/moya-art-w2.js';
+import { MOYA_ART, moyaArt } from '/study-game/js/moya-art.js';
+import { MOYA_ART_W3, moyaArtW3 } from '/study-game/js/moya-art-w3.js';
+import { MOYA_ART_X1, moyaArtX1 } from '/study-game/js/moya-art-x1.js';
+import { MOYA_ART_X3, moyaArtX3 } from '/study-game/js/moya-art-x3.js';
+import { MOYA_ART_JP3, moyaArtJp3 } from '/study-game/js/moya-art-jp3.js';
+import { MOYA_ART_G2C, moyaArtG2c } from '/study-game/js/moya-art-g2c.js';
+import { MOYA_ART_M3, moyaArtM3 } from '/study-game/js/moya-art-m3.js';
+
+const out = document.getElementById('out');
+const MAG = 4;
+
+function cell(svgStr, label, size, mag) {
+  const d = document.createElement('div'); d.className = 'c';
+  const cv = document.createElement('canvas');
+  cv.width = size * mag; cv.height = size * mag;
+  const ctx = cv.getContext('2d');
+  const img = new Image();
+  const fixed = svgStr.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  const blob = new Blob([fixed], {type: 'image/svg+xml'});
+  const url = URL.createObjectURL(blob);
+  img.onload = () => {
+    const tmp = document.createElement('canvas');
+    tmp.width = size; tmp.height = size;
+    tmp.getContext('2d').drawImage(img, 0, 0, size, size);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 0, 0, size * mag, size * mag);
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+  d.appendChild(cv);
+  const t = document.createElement('div'); t.textContent = label; d.appendChild(t);
+  return d;
+}
+
+function section(title, items) {
+  const h = document.createElement('h3'); h.textContent = title; out.appendChild(h);
+  const r = document.createElement('div'); r.className = 'r';
+  for (const [svg, label, size, mag] of items) r.appendChild(cell(svg, label, size, mag));
+  out.appendChild(r);
+}
+
+section('t1 normal 110px', MOYA_ORDER_T1.map(id => [moyaArtT1(id, 'normal', 110), MOYA_ART_T1[id].name, 110, 1]));
+section('t1 normal 48px (x4 magnified)', MOYA_ORDER_T1.map(id => [moyaArtT1(id, 'normal', 48), MOYA_ART_T1[id].name, 48, MAG]));
+section('t1 friend 110px', MOYA_ORDER_T1.map(id => [moyaArtT1(id, 'friend', 110), MOYA_ART_T1[id].name, 110, 1]));
+section('t1 friend 48px (x4)', MOYA_ORDER_T1.map(id => [moyaArtT1(id, 'friend', 48), MOYA_ART_T1[id].name, 48, MAG]));
+
+section('なかま4もや vs なかまもや(1年) 48px x4', [
+  [moyaArtT1('nakama4moya', 'normal', 48), 'なかま4', 48, MAG],
+  [moyaArtJp('nakamamoya', 'normal', 48), 'なかまもや', 48, MAG],
+  [moyaArt('zeromoya', 'normal', 48), 'ぜろもや', 48, MAG],
+  [moyaArtM3('matomemoya', 'normal', 48), 'まとめもや', 48, MAG],
+  [moyaArtT1('nakama4moya', 'normal', 110), 'なかま4', 110, 1],
+  [moyaArtJp('nakamamoya', 'normal', 110), 'なかまもや', 110, 1],
+]);
+
+section('かんじてんもや vs じてんもや(3年)/おはなしもや 48px x4', [
+  [moyaArtT1('kanjitenmoya', 'normal', 48), 'かんじてん', 48, MAG],
+  [moyaArtY1('jitenmoya', 'normal', 48), 'じてんもや', 48, MAG],
+  [moyaArtJp2('ohanashimoya', 'normal', 48), 'おはなし', 48, MAG],
+  [moyaArtJp2('kanjimoya', 'normal', 48), 'かんじもや', 48, MAG],
+  [moyaArtT1('kanjitenmoya', 'normal', 110), 'かんじてん', 110, 1],
+  [moyaArtY1('jitenmoya', 'normal', 110), 'じてんもや', 110, 1],
+]);
+
+section('しぜん4もや vs しぜん/しぜん2/しぜん3 48px x4', [
+  [moyaArtT1('shizen4moya', 'normal', 48), 'しぜん4', 48, MAG],
+  [moyaArtJp2('shizenmoya', 'normal', 48), 'しぜん', 48, MAG],
+  [moyaArtW2('shizen2moya', 'normal', 48), 'しぜん2', 48, MAG],
+  [moyaArtY1('shizen3moya', 'normal', 48), 'しぜん3', 48, MAG],
+  [moyaArtM3('zumoya', 'normal', 48), 'ずもや', 48, MAG],
+]);
+
+section('まなび4もや vs がく/かんじ/もじ/まなび3 48px x4', [
+  [moyaArtT1('manabi4moya', 'normal', 48), 'まなび4', 48, MAG],
+  [moyaArtW2('gakumoya', 'normal', 48), 'がくもや', 48, MAG],
+  [moyaArtJp2('kanjimoya', 'normal', 48), 'かんじもや', 48, MAG],
+  [moyaArtJp('mojimoya', 'normal', 48), 'もじもや', 48, MAG],
+  [moyaArtY1('manabi3moya', 'normal', 48), 'まなび3', 48, MAG],
+]);
+
+section('だんらく4もや vs ひっさん3/さんけた/だんらく 48px x4', [
+  [moyaArtT1('danraku4moya', 'normal', 48), 'だんらく4', 48, MAG],
+  [moyaArtX1('hissan3moya', 'normal', 48), 'ひっさん3', 48, MAG],
+  [moyaArtY1('danrakumoya', 'normal', 48), 'だんらく', 48, MAG],
+  [moyaArtW3('setsumeimoya', 'normal', 48), 'せつめい', 48, MAG],
+]);
+
+section('へんか4もや vs ばい/にけにけ/へんか3/こそあど 48px x4', [
+  [moyaArtT1('henka4moya', 'normal', 48), 'へんか4', 48, MAG],
+  [moyaArtG2c('baimoya', 'normal', 48), 'ばいもや', 48, MAG],
+  [moyaArtX3('nikenikemoya', 'normal', 48), 'にけにけ', 48, MAG],
+  [moyaArtY3('henka3moya', 'normal', 48), 'へんか3', 48, MAG],
+  [moyaArtY1('kosoadomoya', 'normal', 48), 'こそあど', 48, MAG],
+]);
+
+section('しゅしょく4もや vs つなぎ/くわしく/つかいわけ 48px x4', [
+  [moyaArtT1('shushoku4moya', 'normal', 48), 'しゅしょく4', 48, MAG],
+  [moyaArtJp3('tsunagimoya', 'normal', 48), 'つなぎもや', 48, MAG],
+  [moyaArtY1('kuwashikumoya', 'normal', 48), 'くわしく', 48, MAG],
+  [moyaArtX3('tsukaiwakemoya', 'normal', 48), 'つかいわけ', 48, MAG],
+]);
+
+section('せつめい4もや vs せつめい/まなび3 48px x4', [
+  [moyaArtT1('setsumei4moya', 'normal', 48), 'せつめい4', 48, MAG],
+  [moyaArtW3('setsumeimoya', 'normal', 48), 'せつめい', 48, MAG],
+  [moyaArtY1('manabi3moya', 'normal', 48), 'まなび3', 48, MAG],
+]);
+</script>
+</body></html>
