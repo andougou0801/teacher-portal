@@ -636,3 +636,26 @@ v02 の たたかう画面も 動いた（「おりがみが 41まい ありま�
 - 2年国語3学期（のこり 60字）で 2年が そろう
 - QAの回帰テスト10項目／iPadの実機／オフライン起動
 - 3年に すすむか、1・2年を 実機で かためるか
+
+## 2026-12-03（つづき）　3年算数 ― 下書きまで。**取りこみは まだ**
+
+**いまの状態**
+- `docs/study-game/questions/drafts/x01〜x22.json` に **990問が そろって いる**（45問ずつ）。
+- **まだ `units/` に 取りこんで いない**ので、ゲームには 出て こない（4134問の まま）。
+- `public/study-game/js/moya-art-x1.js / x2.js / x3.js` が ある。
+  **`icons.js` と `sw.js` には つないで いない**（3人を 同時に 走らせる ため、
+  共有ファイルは さわらせない ことに した。決定124）。
+
+**つづきの やりかた**
+1. `node scripts/shuffle-study-game-choices.mjs --only=x01,…,x22`
+   ※x04・x05・x06 は 問題係が 手で 位置を 三等分して いる。走らせても よいが、
+     走らせた あと もう一度 かたよりを 数える こと。
+2. `node scripts/merge-study-game-drafts.mjs` → `node scripts/check-study-game-questions.mjs`
+3. **もやもや3ファイルを `icons.js` に つなぐ**（89体＋22体＝111体に なる）。
+   `sw.js` の CORE に 3つ 足して VERSION を 上げる。
+   `node scripts/check-study-game-js.mjs` が 入れわすれを 見つけて くれる。
+4. `node scripts/sync-study-game-questions.mjs`／`data.js` の `V` を 上げる
+5. ブラウザで 3年の まちと 問題を 見る → `npm run build` → push
+
+**まだ 読んで いない 下書き**：x10〜x21（6単元ぶんは 報告を 受けたが、
+x10-x12・x13-x15・x16-x18・x19-x21 の 中みは **わたしが まだ 読んで いない**）。
