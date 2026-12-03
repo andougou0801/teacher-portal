@@ -72,6 +72,11 @@ function main() {
   mkdirSync(join(outDir, "units"), { recursive: true });
   let total = 0;
   const skillIds = new Set();
+  // ★エラーが 1件でも あったら **公開フォルダを 1バイトも 書きかえない**（決定149）。
+  //   前の 作りは、エラーを 出しながら manifest を 書いて いた。
+  //   そのため「学年えらびで 5年が あそべる」と 出るのに 中身が 無い、という
+  //   いちばん こわれた 形に なれた。
+  const pending = [];
 
   for (const unit of files) {
     const path = join(srcDir, unit.file);
@@ -93,8 +98,15 @@ function main() {
         errors.push(`${unit.unitId} ${item.id}: しらない skill「${item.skill}」`);
       }
     }
+    // ★問題が 0件の 単元を 出すと、子どもが えらんで **行き止まり**に なる。
+    //   学年えらびの 画面は manifest を 見て「その学年は あそべる」と 出すので、
+    //   中身が 空でも えらべて しまう（決定149）。
+    if (!(data.items || []).length) {
+      errors.push(`${unit.unitId}: 問題が 0件。先に node scripts/merge-study-game-drafts.mjs を 走らせること`);
+      continue;
+    }
     total += (data.items || []).length;
-    writeFileSync(join(outDir, unit.file), JSON.stringify(data), "utf8");
+    pending.push([join(outDir, unit.file), JSON.stringify(data)]);
   }
 
   // 原本に置いてあるのに manifest に書き忘れているファイルを見つける
@@ -108,13 +120,18 @@ function main() {
     }
   }
 
-  writeFileSync(join(outDir, "manifest.json"), JSON.stringify(manifest), "utf8");
+  pending.push([join(outDir, "manifest.json"), JSON.stringify(manifest)]);
+
+  if (!errors.length) {
+    mkdirSync(join(outDir, "units"), { recursive: true });
+    for (const [path, text] of pending) writeFileSync(path, text, "utf8");
+  }
 
   console.log(`単元 ${files.length}／問題 ${total}／スキル ${skillIds.size}`);
   warnings.forEach((w) => console.log(`注意: ${w}`));
   if (errors.length) {
     errors.forEach((e) => console.error(`エラー: ${e}`));
-    console.error(`${errors.length}件のエラーがあります。公開フォルダは更新しましたが、直してください。`);
+    console.error(`${errors.length}件のエラーがあります。公開フォルダは 1バイトも 書きかえて いません。直してから もう一度。`);
     process.exit(1);
   }
   console.log("検査: 問題なし");

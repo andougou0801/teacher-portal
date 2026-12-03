@@ -366,11 +366,14 @@ function terminates(r) {
   while (d % 5 === 0) d /= 5;
   return d === 1;
 }
-/** 人が 読む 形（**見せる ためだけ**。計算には つかわない） */
-function ratShow(r) {
+/**
+ * 人が 読む 形（**見せる ためだけ**。計算には つかわない）。
+ * 分数で きいて いる 問題には 分数で 見せる（「2.4 のはず」では つたわらない）。
+ */
+function ratShow(r, preferFrac) {
   if (r.d === 1) return String(r.n);
-  if (terminates(r)) return String(Math.round((r.n / r.d) * 1e6) / 1e6);
-  return `${r.d}分の${r.n}`;
+  if (preferFrac || !terminates(r)) return `${r.d}分の${r.n}`;
+  return String(Math.round((r.n / r.d) * 1e6) / 1e6);
 }
 /** 全角の 数字や 記号を 半角に する（読み取りの ためだけ） */
 function han(text) {
@@ -391,6 +394,21 @@ const UNIT_OK = new Set([
   "時間", "分", "秒", "ひき", "びき", "ぴき", "わ", "羽", "つ", "はい", "ぱい", "ばい", "才", "歳",
 ]);
 const isPlus = (op) => /[+＋]/.test(op);
+/**
+ * くらべる ために そろえる たんい。
+ * ★ならべかえの 札は たんいが ちがう ことが ある
+ *   （「1m³」「3000L」「500000cm³」を 体積の 小さい じゅんに）。
+ *   数だけ くらべると **正しい問題が エラーに なる**。
+ * ★ここに 書くのは **たしかな 関係だけ**（1m³＝1000L＝1000000cm³、1dL＝100mL）。
+ *   わからない たんいは グループに 入れず、くらべるのを やめる。
+ */
+const SCALE = {
+  mm: ["長さ", 1], cm: ["長さ", 10], m: ["長さ", 1000], km: ["長さ", 1000000],
+  cm3: ["かさ", 1], mL: ["かさ", 1], dL: ["かさ", 100], L: ["かさ", 1000], m3: ["かさ", 1000000],
+  g: ["重さ", 1], kg: ["重さ", 1000], t: ["重さ", 1000000],
+  cm2: ["面積", 1], m2: ["面積", 10000],
+  秒: ["時間", 1], 分: ["時間", 60], 時間: ["時間", 3600],
+};
 /**
  * たんいの 書き方（長い ものから ならべる。「何cm³」を「何cm」と 読まない ため）。
  * ★「分」は ここに 入れるが、分数の「5分の3」に ぶつからない ように
@@ -468,8 +486,10 @@ function parseLabel(raw) {
     rest = m[2];
   }
   if (!v) return null;
-  if (/\d/.test(unitKey(rest))) return null; // 数が 2つ ある ふだは 読まない
   const unit = unitKey(rest.trim());
+  // ★数が 2つ ある ふだ（「3あまり2」）は 読まない。
+  //   ただし cm³・m² の ³ や ² は **たんいの 一部**で、数では ない。
+  if (/\d/.test(unit.replace(/^(cm|mm|m|km)[23]$/, "$1"))) return null;
   if (!UNIT_OK.has(unit)) return null;
   return { v, unit, pre, show: String(raw).trim() };
 }
@@ -488,8 +508,41 @@ const askText = (item) => {
   return cut >= 0 ? t.slice(cut + 1) : t;
 };
 
+/**
+ * たしひきと かけわりが まざった 式（5年の 四則混合）。
+ * **かけわりを さきに、たしひきを あとで** 計算する。
+ * ★「左から 計算すると」「くふうして」など **計算の 順そのものを きいて いる**
+ *   問題は 読まない。かっこの ある 式も 読まない（まだ 自信が ない）。
+ */
+function read5Mixed(text) {
+  if (!/\d\s*[+＋\-−ー]\s*\d/.test(text) || !/\d\s*[×÷]\s*\d/.test(text)) return null;
+  if (/[()（）]|左から|さきに|先に|くふう|工夫|楽に|じゅん|順/.test(text)) return null;
+  const m = new RegExp(`${NUM}(?:\\s*[+＋\\-−ー×÷]\\s*${NUM})+`).exec(text);
+  if (!m) return null;
+  const toks = m[0].match(new RegExp(`${NUM}|[+＋\\-−ー×÷]`, "g"));
+  const t = [];
+  for (let i = 0; i < toks.length; i++) {
+    if (toks[i] === "×" || toks[i] === "÷") {
+      const op = toks[i];
+      const a = t.pop();
+      t.push(op === "×" ? rMul(a, decToRat(toks[++i])) : rDiv(a, decToRat(toks[++i])));
+    } else if (/^[+＋\-−ー]$/.test(toks[i])) {
+      t.push(toks[i]);
+    } else {
+      t.push(decToRat(toks[i]));
+    }
+  }
+  let v = t[0];
+  for (let i = 1; i < t.length; i += 2) v = isPlus(t[i]) ? rAdd(v, t[i + 1]) : rSub(v, t[i + 1]);
+  if (/÷/.test(m[0]) && (!v || !terminates(v))) return null;
+  return rOut(v, unitInExpr(m[0]));
+}
+
 /** A(3) 小数の かけ算・わり算。「2.5 × 1.4」「7.2 ÷ 0.8」「3 ÷ 4」 */
 function read5Mul(text) {
+  // ★まざった 式は read5Mixed に まかせる。ここで 一部だけ 拾うと
+  //   「3 ＋ 4.5 × 2」の 答えを 9 だと かんちがいする
+  if (/\d\s*[+＋\-−ー]\s*\d/.test(text)) return null;
   const m = new RegExp(`${NUM}(?:\\s*[×÷]\\s*${NUM})+`).exec(text);
   if (!m) return null;
   // 小数が ない かけ算は 1〜4年の ほうで もう 見て いる
@@ -878,6 +931,7 @@ function expected5(item) {
     read5Area,
     read5Circle,
     read5Angle,
+    read5Mixed,
     read5Mul,
     read5DecAdd,
     read5Ten,
@@ -1192,9 +1246,19 @@ function checkItem(unitId, item, skillIds, seenIds) {
       //   （1.23・1.07・1.45 を 0.01の 位で 見ると 7・5・3）。
       //   位・けた・数字・分母・分子の ことを 言って いる ときは 見ない。
       const partOnly = /位|くらい|けた|数字|分母|分子/.test(line0);
+      // ★札を 数に 直して ならべる。たんいが ちがう ときは そろえてから くらべる。
+      //   そろえられない ときは null（＝何も 言わない）。
       const sorted5 = () => {
         const vs = item.answer.map((i) => parseLabel(item.tokens[i]));
-        return vs.some((x) => !x) ? null : vs.map((x) => x.v);
+        if (vs.some((x) => !x || x.pre)) return null;
+        const units = [...new Set(vs.map((x) => unitKey(x.unit)))];
+        if (units.length === 1) return vs.map((x) => x.v);
+        // たんいが ちがう … 同じ グループの たんい どうしだけ そろえる
+        if (units.some((u) => !SCALE[u])) return null;
+        const g = SCALE[units[0]][0];
+        if (units.some((u) => SCALE[u][0] !== g)) return null;
+        const same = vs.map((x) => rMul(x.v, rat(SCALE[unitKey(x.unit)][1], 1)));
+        return same.some((x) => !x) ? null : same;
       };
       if (!partOnly && /(?:ちいさい|小さい)\s*(?:じゅん|順)/.test(line0)) {
         const vs = sorted5();
@@ -1255,7 +1319,9 @@ function checkItem(unitId, item, skillIds, seenIds) {
         const how = cmp5(w5, g5);
         // ★たんいが そろわない ときは エラーに しない。見のこしに する
         if (how === "skip") unchecked.push(`${where}（たんいが そろわないので検算できず）`);
-        else if (how === "ng") add(`計算が合わない：答えは ${g5.show} だが ${ratShow(w5.v)}${w5.unit || ""} のはず`);
+        else if (how === "ng") {
+          add(`計算が合わない：答えは ${g5.show} だが ${ratShow(w5.v, /分の/.test(g5.show))}${w5.unit || ""} のはず`);
+        }
       }
     }
   }
