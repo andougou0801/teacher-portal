@@ -65,6 +65,12 @@ const FIGS = new Set([
   "soroban",
   "tri3",
   "dnumline",
+  // 4年（figure7.js）
+  "protractor",
+  "area4",
+  "linegraph",
+  "quad4",
+  "grid4",
 ]);
 const ICONS = new Set([
   "apple",
@@ -473,7 +479,9 @@ function checkItem(unitId, item, skillIds, seenIds) {
   // ★3年は A(1)ア(ア)「万の単位」＋内容の取扱い(1)「**1億についても**」。
   //   10000で 止めると 大きい かずの 単元が 書けない。
   const { maxNum, maxSum } =
-    grade >= 3
+    grade >= 4
+      ? { maxNum: 1e13, maxSum: 1e13 } // 4年 A(1)ア(ア)「億，兆の単位」
+      : grade === 3
       ? { maxNum: 100000000, maxSum: 100000000 }
       : grade === 2
         ? { maxNum: 10000, maxSum: 10000 }
