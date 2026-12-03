@@ -89,6 +89,15 @@ export const BUILDINGS = [
   { id: "matomarinohiroba", name: "まとまりのひろば", unit: "w06", shape: "plaza", mat: "glass", cost: 18, x: 35, y: 78 },
   { id: "kurabenomon", name: "くらべのもん", unit: "w07", shape: "gate", mat: "ishi", cost: 16, x: 58, y: 78 },
   { id: "omoinoniwa", name: "おもいのにわ", unit: "w08", shape: "stage", mat: "glass", cost: 20, x: 80, y: 74 },
+  // 2年ことばのまちの おくの だん（2学期の8棟）
+  { id: "manabinoyakata", name: "まなびのやかた", unit: "w09", shape: "library", mat: "ki", cost: 16, x: 7, y: 33 },
+  { id: "kaginomon", name: "かぎのもん", unit: "w10", shape: "gate", mat: "ishi", cost: 16, x: 19, y: 33 },
+  { id: "shizennomori", name: "しぜんのもり", unit: "w11", shape: "field", mat: "nendo", cost: 18, x: 31, y: 33 },
+  { id: "teineinoyado", name: "ていねいのやど", unit: "w12", shape: "house", mat: "ki", cost: 16, x: 43, y: 33 },
+  { id: "tsunaginoeki", name: "つなぎのえき", unit: "w13", shape: "pathway", mat: "ishi", cost: 18, x: 55, y: 33 },
+  { id: "ugokinohiroba", name: "うごきのひろば", unit: "w14", shape: "plaza", mat: "glass", cost: 18, x: 67, y: 33 },
+  { id: "kikinoyagura", name: "ききのやぐら", unit: "w15", shape: "tower", mat: "nendo", cost: 18, x: 79, y: 33 },
+  { id: "daijinokura", name: "だいじのくら", unit: "w16", shape: "granary", mat: "glass", cost: 20, x: 91, y: 33 },
   { id: "tasizankoujou", name: "たしざんこうじょう", unit: "u04", shape: "factory", mat: "ki", cost: 20, x: 12, y: 76 },
   { id: "hikizansouko", name: "ひきざんそうこ", unit: "u05", shape: "barn", mat: "ishi", cost: 20, x: 35, y: 78 },
   { id: "zeronoizumi", name: "ゼロのいずみ", unit: "u06", shape: "well", mat: "nendo", cost: 14, x: 58, y: 78 },
@@ -191,7 +200,15 @@ export const TITLES = [
   { id: "t-kumi", name: "ぶんの くみたてびと", unit: "w05" },
   { id: "t-matomari", name: "ことばの なかまあつめ", unit: "w06" },
   { id: "t-kurabe2", name: "くらべる ひと", unit: "w07" },
-  { id: "t-bamen", name: "ばめんの 思いうかべびと", unit: "w08" },
+  { id: "t-bamen", name: "ばめんの おもいうかべびと", unit: "w08" },
+  { id: "t-manabi", name: "べんきょうの かん字びと", unit: "w09" },
+  { id: "t-kagi", name: "かぎかっこの つかいて", unit: "w10" },
+  { id: "t-shizen2", name: "しぜんの かん字びと", unit: "w11" },
+  { id: "t-teinei2", name: "ていねいな はなしびと", unit: "w12" },
+  { id: "t-tsunagi2", name: "ぶんの つなぎびと", unit: "w13" },
+  { id: "t-ugoki", name: "うごきの かん字びと", unit: "w14" },
+  { id: "t-kiki", name: "よく きく ひと", unit: "w15" },
+  { id: "t-daiji", name: "だいじな ことばの みつけびと", unit: "w16" },
 ];
 
 export const buildingByUnit = (unitId) => BUILDINGS.find((b) => b.unit === unitId);
