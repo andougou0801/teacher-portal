@@ -101,6 +101,10 @@ function scale(f) {
   inner += `<rect x="${cx - R * 0.8}" y="${cy + R * 0.86}" width="${R * 1.6}" height="16" rx="5" fill="#D9CDB6" stroke="${ink}" stroke-width="2.5"/>`;
   inner += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${paper}" stroke="${ink}" stroke-width="3.5"/>`;
   // めもり（上を 0 に して 時計まわり。1しゅうで max）
+  // ★数字は **はりより あとに** 描く。さきに 描くと、
+  //   はりが さして いる ところの 数字が はりに かくれて 読めなく なる
+  //   （2026-12-03、問題係が 1400g で 気づいた。その数字こそ 答えなのに）。
+  let labels = "";
   for (let v = 0; v <= max; v += step) {
     const a = (v / max) * Math.PI * 2 - Math.PI / 2;
     const big = v % (step * 2) === 0;
@@ -108,13 +112,18 @@ function scale(f) {
     inner += `<line x1="${(cx + r1 * Math.cos(a)).toFixed(1)}" y1="${(cy + r1 * Math.sin(a)).toFixed(1)}" x2="${(cx + (R - 4) * Math.cos(a)).toFixed(1)}" y2="${(cy + (R - 4) * Math.sin(a)).toFixed(1)}" stroke="${ink}" stroke-width="${big ? 3 : 1.6}"/>`;
     if (big && v < max) {
       const r2 = R - 34;
-      inner += txt(cx + r2 * Math.cos(a), cy + r2 * Math.sin(a), String(v), 15);
+      // 字が はりに かくれない ように、白い ふちを つけて いちばん 上に 出す
+      const lx = cx + r2 * Math.cos(a);
+      const ly = cy + r2 * Math.sin(a);
+      labels += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="15" fill="${paper}" opacity="0.9"/>`;
+      labels += txt(lx, ly, String(v), 15);
     }
   }
   // はり
   const a = (g / max) * Math.PI * 2 - Math.PI / 2;
   inner += `<line x1="${cx}" y1="${cy}" x2="${(cx + (R - 26) * Math.cos(a)).toFixed(1)}" y2="${(cy + (R - 26) * Math.sin(a)).toFixed(1)}" stroke="#E4564B" stroke-width="5" stroke-linecap="round"/>`;
   inner += `<circle cx="${cx}" cy="${cy}" r="7" fill="${ink}"/>`;
+  inner += labels;
   inner += txt(cx, cy + R * 0.86 + 40, `いちばん 上まで ${max}g`, 18);
   return wrap(inner, w, h);
 }
@@ -137,7 +146,10 @@ function bargraph(f) {
   const top = Math.max(1, ticks) * step;
   const bw = 46;
   const gap = 22;
-  const left = 56;
+  // ★左の あきは「たんい」の 字数で 決める。56に 決めうちして いたので、
+  //   たんいが「ページ」のように 3字あると 左に はみ出して いた（問題係が 見つけた）。
+  const unitLen = String(f.unit || "").length;
+  const left = Math.max(56, unitLen * 17 + 24);
   const plotH = 230;
   const w = left + bars.length * (bw + gap) + 26;
   const h = plotH + 96;

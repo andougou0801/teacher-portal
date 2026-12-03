@@ -19,7 +19,11 @@ function vcalc(f) {
   const a = String(f.a ?? "");
   const b = String(f.b ?? "");
   const ans = f.answer != null ? String(f.answer) : "";
-  const op = f.op === "-" ? "−" : "+";
+  // ★しらない 記号を だまって ＋ に して いた。
+  //   3年で op:"×" を 書くと **ちがう 記号の ひっ算が 出て しまう**ので、
+  //   − と × を ちゃんと 見て、しらない ものは ＋ に する（3年の 問題係が 見つけた）。
+  const OPS = { "-": "−", "−": "−", "×": "×", "x": "×", "*": "×" };
+  const op = OPS[f.op] || "+";
   const cols = Math.max(a.length, b.length, ans.length);
   const cw = 46; // 1けたの はば
   const padL = 56; // ＋ や − を おく ぶん

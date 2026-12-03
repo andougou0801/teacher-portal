@@ -301,9 +301,11 @@ function checkItem(unitId, item, skillIds, seenIds) {
   //   2年の〔用語・記号〕に「**× ＞ ＜**」が 入り、
   //   内容の取扱い(2)で「（ ）や□ などを用いることができる」と なる。
   //   1年の きまりのまま だと、2年の かけ算が そもそも 書けない。
-  const badMark =
-    gradeOf(unitId) >= 2 ? /[÷]/ : /[×÷＜＞<>()（）]/;
-  if (badMark.test(item.prompt.join(""))) add("つかえない記号が入っている");
+  //   3年の〔用語・記号〕に「等号　不等号　小数点　1/10の位　数直線　分母　分子　**÷**」。
+  //   ここを 直さないと **3年の わり算が 1問も 書けない**。
+  const g = gradeOf(unitId);
+  const badMark = g >= 3 ? null : g === 2 ? /[÷]/ : /[×÷＜＞<>()（）]/;
+  if (badMark && badMark.test(item.prompt.join(""))) add("つかえない記号が入っている");
 
   // 絵の形
   if (item.figure) {
@@ -320,6 +322,36 @@ function checkItem(unitId, item, skillIds, seenIds) {
     // ★2年3学期の 絵。書きまちがえても 絵が 出ないだけで 気づけないので、
     //   ここで 形を 見る（figure5.js の 中身と そろえる）。
     const fg = item.figure;
+    if (fg.kind === "vcalc") {
+      // ★figure3.js は しらない 記号を だまって ＋ に する。
+      //   op を 書きまちがえると **絵と 問題が ちがう 記号に なる**のに
+      //   見た目では 気づけないので、ここで 止める。
+      if (fg.op != null && !["+", "-", "−", "×", "x", "*"].includes(fg.op)) {
+        add(`vcalc の op「${fg.op}」は 出せない（＋ − × だけ）`);
+      }
+    }
+    if (fg.kind === "bargraph") {
+      const bs = Array.isArray(fg.bars) ? fg.bars : [];
+      if (!bs.length) add("bargraph に bars がない");
+      if (bs.length > 6) add("bargraph の bars が 6本を こえている");
+      const st = fg.step | 0 || 1;
+      for (const b of bs) {
+        if (!(b.v >= 0)) add("bargraph の v が ない");
+        else if (b.v % st !== 0) add(`bargraph の v=${b.v} が めもり(${st})の ばいすうでない（読み取れない）`);
+      }
+    }
+    if (fg.kind === "circle3") {
+      // ちょっけい＝はんけいの2ばい。りょうほう 書いた ときだけ 見る
+      if (fg.r != null && fg.d != null && fg.d !== fg.r * 2) {
+        add(`circle3 の はんけい${fg.r}と ちょっけい${fg.d}が 合わない`);
+      }
+    }
+    if (fg.kind === "scale") {
+      const mx = fg.max | 0 || 1000;
+      const st = fg.step | 0 || (mx <= 1000 ? 50 : 100);
+      if (!(fg.g >= 0 && fg.g <= mx)) add("scale の g が 0〜max の 外");
+      else if (fg.g % st !== 0) add(`scale の g=${fg.g} が めもり(${st})の ばいすうでない（読み取れない）`);
+    }
     if (fg.kind === "fraction") {
       const list = Array.isArray(fg.items) && fg.items.length ? fg.items : [{ parts: fg.parts, filled: fg.filled }];
       for (const it of list) {
@@ -416,7 +448,14 @@ function checkItem(unitId, item, skillIds, seenIds) {
   const grade = gradeOf(unitId);
   // ★2年からは 4位数まで・1万まで（A(1)ア(イ)と 内容の取扱い(1)）。
   //   たし算ひき算も 2位数どうし、かんたんな 3位数まで ひろがる。
-  const { maxNum, maxSum } = grade >= 2 ? { maxNum: 10000, maxSum: 10000 } : limitsOf(term);
+  // ★3年は A(1)ア(ア)「万の単位」＋内容の取扱い(1)「**1億についても**」。
+  //   10000で 止めると 大きい かずの 単元が 書けない。
+  const { maxNum, maxSum } =
+    grade >= 3
+      ? { maxNum: 100000000, maxSum: 100000000 }
+      : grade === 2
+        ? { maxNum: 10000, maxSum: 10000 }
+        : limitsOf(term);
   const line = item.prompt.join(" ");
   const nums = (line.match(/\d+/g) || []).map(Number);
   if (nums.some((n) => n > maxNum)) warns.push(`${where}: ${maxNum}より大きい数が出ている`);
