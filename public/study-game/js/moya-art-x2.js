@@ -405,8 +405,8 @@ const PARTS = {
      － ほそく とがった 秒ばりが 1本。左下の まるい ハブから
        右うえへ 長い 三角の はりが つき出す */
   byoumoya: {
-    color: "#30D630",
-    soft: "#A5E9A5",
+    color: "#1B7439",
+    soft: "#7BD599",
     topBefore: "",
     /* ★はりを **さいごに** 描くと、ねもとの 三角の 輪郭が ハブの 上に
        のって「はりが ハブに ささって いる」ように 見えなかった。
@@ -420,8 +420,8 @@ const PARTS = {
        ★ななめに したのは ものさしもや・めーとるもや（どちらも
        たて長）と 向きで 分けるため。 */
     body:
-      `<path d="M92 8 44 64 28 48Z" fill="#30D630" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>` +
-      `<circle cx="34" cy="58" r="22" fill="#30D630" stroke="${INK}" stroke-width="3"/>`,
+      `<path d="M92 8 44 64 28 48Z" fill="#1B7439" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>` +
+      `<circle cx="34" cy="58" r="22" fill="#1B7439" stroke="${INK}" stroke-width="3"/>`,
     /* ★はりの せなかの 白い すじは、ハブの ふちで とめて ある
        （x56 y39）。ハブの 中まで のばしたら、顔の よこを
        よこぎって「まぶたが 3つ」に 見えた。
@@ -523,8 +523,8 @@ const PARTS = {
      － 大きい 角丸の体が よこ線で 上下に 分かれる。上は 本体色、
        下は うすい色。よこ線は 体の 中に おさまって はみ出さない */
   bunsuumoya: {
-    color: "#A7EF31",
-    soft: "#D3F49F",
+    color: "#30D630",
+    soft: "#A5E9A5",
     topBefore: "",
     /* ★体は **1つ**の 角丸四角。下半分だけ うすい色で ぬりかえて
        いる（切れて いない）。
@@ -533,8 +533,8 @@ const PARTS = {
        左右に はみ出して いる。「1つの体の 中で 色が 分かれる」と
        「2つの体の あいだに 線が わたる」で ちょうど 反対に した。 */
     body:
-      `<rect x="13" y="13" width="74" height="73" rx="10" fill="#A7EF31" stroke="${INK}" stroke-width="3"/>` +
-      `<path d="M13 50H87V76q0 10-10 10H23q-10 0-10-10Z" fill="#D3F49F" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+      `<rect x="13" y="13" width="74" height="73" rx="10" fill="#30D630" stroke="${INK}" stroke-width="3"/>` +
+      `<path d="M13 50H87V76q0 10-10 10H23q-10 0-10-10Z" fill="#A5E9A5" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★分数の よこ線は x20〜80。体は x13〜87 なので **はみ出さない**。
        ひっさんもやの よこ線（体 x26〜74 に たいして x13〜87）は
        左右に はみ出す。48pxで ならべると、
@@ -550,7 +550,7 @@ const PARTS = {
        かたちが ちがう（まる ↔ たて線）。
        ★あいだは 20（48pxで 9.6px）。10 に したら つぶれて
        1つの かたまりに なった。 */
-    mark: `<path d="M30 61v15M50 61v15M70 61v15" fill="none" stroke="#436808" stroke-width="4.6" stroke-linecap="round"/>`,
+    mark: `<path d="M30 61v15M50 61v15M70 61v15" fill="none" stroke="#0F5C0F" stroke-width="4.6" stroke-linecap="round"/>`,
     eyes: [[41, 28, 5.4], [59, 28, 5.4]],
     mouth: [50, 39],
     cheek: [[28, 38], [72, 38]],
