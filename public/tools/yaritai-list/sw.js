@@ -1,8 +1,9 @@
 /* やりたいことリスト — オフライン用サービスワーカー
    中身を書きかえたら CACHE の数字を1つ上げる（古いキャッシュが残らないように） */
-var CACHE = "yaritai-list-v1";
+var CACHE = "yaritai-list-v2";
 var SHELL = [
-  "./",
+  // "./"（末尾スラッシュだけのURL）は入れない。置き場所によっては別のページへ
+  // 転送されることがあり、そのページの中身を保存してしまうため。
   "./index.html",
   "./manifest.webmanifest",
   "./icon-192.png",
