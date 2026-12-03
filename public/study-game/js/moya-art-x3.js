@@ -534,7 +534,7 @@ const PARTS = {
     soft: "#F0E3DB",
     /* ★ぼうは 体より 先に 描いて、上の 玉より 上へ 6px つき出す。
        これで「玉が 通して ある」が わかる。 */
-    topBefore: `<rect x="46" y="4" width="8" height="84" rx="4" fill="${WOOD}" stroke="${INK}" stroke-width="2.5"/>`,
+    topBefore: `<rect x="46" y="3" width="8" height="84" rx="4" fill="${WOOD}" stroke="${INK}" stroke-width="2.5"/>`,
     /* ★玉は まるでは なく **ひらたい ひしがた**（そろばんの 玉の
        よこから 見た かたち）。みつもや（たての ぼうに まるい 玉 3つ）
        と 48pxで 見分けるのは ここが いちばん 効く。
@@ -543,26 +543,30 @@ const PARTS = {
        ★はりは x5〜95。体（よこ68）より 左右へ 出るので、
        シルエットに「よこ一本」が はっきり 出る。
        みつもやに よこの ものは 1つも ない。
-       ★はじめ はりの 高さを 6に したら 48pxで 消えたので 10に した。 */
+       ★はじめ はりの 高さを 6に したら 48pxで 消えたので 10に した。
+       ★はじめ 下の 玉 2つを y62〜75・y75〜88 で **ぴったり くっつけた**ら、
+       48pxで 2つの 先が まざって ただの ギザギザに 見えた。
+       上の 玉を 4px ちぢめ、はりを 4px 上げて、下の 玉の あいだに
+       **3px の すきま**を 作ると、48pxでも 2つに 分かれて 見えた。 */
     body:
-      `<path d="M50 10 84 28 50 46 16 28Z" fill="#E1C6B7" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<rect x="5" y="50" width="90" height="10" rx="3" fill="${WOOD}" stroke="${INK}" stroke-width="3"/>` +
-      `<path d="M50 62 80 68.5 50 75 20 68.5Z" fill="#E1C6B7" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<path d="M50 75 78 81.5 50 88 22 81.5Z" fill="#E1C6B7" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+      `<path d="M50 8 84 24 50 40 16 24Z" fill="#E1C6B7" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<rect x="5" y="44" width="90" height="10" rx="3" fill="${WOOD}" stroke="${INK}" stroke-width="3"/>` +
+      `<path d="M50 57 78 64 50 71 22 64Z" fill="#E1C6B7" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M50 74 78 80.5 50 87 22 80.5Z" fill="#E1C6B7" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★はりの 上の 定位点 3つ。こい はりの 上の クリームなので
        48pxでも ちゃんと のこる。 */
     mark:
-      `<circle cx="26" cy="55" r="3.4" fill="#FFF4E2"/>` +
-      `<circle cx="50" cy="55" r="3.4" fill="#FFF4E2"/>` +
-      `<circle cx="74" cy="55" r="3.4" fill="#FFF4E2"/>`,
+      `<circle cx="26" cy="49" r="3.4" fill="#FFF4E2"/>` +
+      `<circle cx="50" cy="49" r="3.4" fill="#FFF4E2"/>` +
+      `<circle cx="74" cy="49" r="3.4" fill="#FFF4E2"/>`,
     topAfter: "",
-    eyes: [[41, 25, 5], [59, 25, 5]],
-    mouth: [50, 37],
-    cheek: [[30, 34], [70, 34]],
-    sproutAt: [50, 14],
+    eyes: [[41, 22, 5], [59, 22, 5]],
+    mouth: [50, 33],
+    cheek: [[31, 30], [69, 30]],
+    sproutAt: [50, 12],
     feet: [36, 64],
     feetY: 90,
-    drop: 3,
+    drop: 2,
   },
 
   /* x21 かけ算と わり算の つかい分け
@@ -613,16 +617,21 @@ const PARTS = {
     topBefore: "",
     /* ★x2〜98・y6〜86（96×80）。たびだちもや（96×74）より 高く、
        96体で いちばん 大きい。
-       ★くびれは x30〜70（よこ40）。はじめ x42〜58 まで しぼったら、
-       48pxで 上と 下が きれて「2びき」に 見えた。40 まで ひろげると
-       1ぴきの つながった 体に 見えた。
+       ★くびれは x38〜62（よこ24）。はじめ x30〜70（よこ40）に して
+       おびを x14〜86 で まいたら、48pxで **おびが くびれを ぜんぶ
+       うめて しまい、ただの 角丸四角に 見えた**（シルエットは
+       体と おびの 足しざんなので、おびが 体と 同じ はばだと
+       くびれが 消える）。くびれを 24まで しぼり、おびを 体の
+       かたより せまい x28〜66（＋右の ひも先 x76）に すると、
+       よこはばが y36で 73 → y46で 48 → y56で 73 と なり、
+       48pxでも はっきり ひょうたんの かたちに 見えた。
        ★しあげもやの きりこみは **上べりの V**、たびだちもやの あなは
        **下べりの 四角**。こちらは どちらでも なく、**左右から
        まん中が へこむ**。3つを ならべると「上が へこむ子」
        「下が あく子」「まん中が しまる子」で 分かれる。 */
     body:
-      `<path d="M10 6H90Q98 6 98 14Q98 38 70 46Q98 54 98 78Q98 86 90 86H10` +
-      `Q2 86 2 78Q2 54 30 46Q2 38 2 14Q2 6 10 6Z" fill="#633003" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+      `<path d="M10 6H90Q98 6 98 14Q98 38 62 46Q98 54 98 78Q98 86 90 86H10` +
+      `Q2 86 2 78Q2 54 38 46Q2 38 2 14Q2 6 10 6Z" fill="#633003" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★しるしは たてぼう 3本（3年）だけ。
        まとめもやは ＋−○△ の 4つ、そつもやは もじ 4つ、
        しあげもやは 道具の わく 3つ、たびだちもやは 矢＋よこ線。
@@ -630,13 +639,15 @@ const PARTS = {
        ★はじめ ぼうを 4本に したら 48pxで ただの しましまに
        見えたので 3本に した（3年の 3）。 */
     mark: `<path d="M34 64v16M50 64v16M66 64v16" fill="none" stroke="#FFF4E2" stroke-width="6" stroke-linecap="round"/>`,
-    /* ★おびは くびれ（y46）を まわる。くびれが x30〜70 なので、
-       おび（x14〜86）は 左右へ はみ出して「しめて いる」に 見える。
+    /* ★おびは くびれ（y46・x38〜62）を まわる。おびは x28〜66 なので
+       くびれより 左右へ 10ずつ はみ出して「しめて いる」に 見えるが、
+       体の かた（y36で x13〜87）よりは ずっと せまいので
+       くびれは 消えない。
        ★ひもの はしは 右だけ。左右 両方に つけたら 対しょうな
        リボンに 見えたので 1つに した。これで 左右 非対しょうに なる。 */
     topAfter:
-      `<path d="M86 46 97 38.5 97 53.5Z" fill="#FFF4E2" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
-      `<rect x="14" y="38" width="72" height="16" rx="5" fill="#FFF4E2" stroke="${INK}" stroke-width="3"/>`,
+      `<path d="M64 39 77 46 64 53Z" fill="#FFF4E2" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
+      `<rect x="28" y="39" width="38" height="14" rx="5" fill="#FFF4E2" stroke="${INK}" stroke-width="3"/>`,
     eyes: [[38, 24, 5.6], [62, 24, 5.6]],
     mouth: [50, 34],
     cheek: [[20, 33], [80, 33]],

@@ -229,9 +229,16 @@ function soroban(f) {
  * ★B(1)ア(ア)(イ)。**へんの 長さが おなじ ところに 同じしるし**を 付ける。
  *   見た目だけで 当てさせると「なんとなく」で 答えられて しまう。
  */
-function triShape(type, x, y, s) {
+/** ならんだ ばしょで 色を かえる（**種類では 決めない**） */
+const TRI_FILL = ["#7FD4E8", "#F2B23C", "#5BBF6A", "#A8A0E8"];
+
+function triShape(type, x, y, s, slot = 0) {
   const S = (v) => (v * s).toFixed(1);
-  const fill = { nitouhen: "#7FD4E8", seisankaku: "#F2B23C", futsuu: "#5BBF6A" }[type] || "#CDE7F2";
+  // ★色を 種類で 決めて いた（二等辺＝水色・正三角形＝だいだい）ので、
+  //   **しるしを 見なくても 色で 当てられる**ぬけ道に なって いた。
+  //   ならんだ ばしょで 色を かえれば、見分けるには
+  //   へんの しるしを 見る しか なくなる（3年の 問題係が 見つけた）。
+  const fill = TRI_FILL[slot % TRI_FILL.length];
   const st = `fill="${fill}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"`;
   let d;
   let marks = [];
@@ -291,7 +298,7 @@ function tri3(f) {
     if (i === f.mark) {
       inner += `<rect x="${x - 4}" y="4" width="${slot - 10}" height="${h - 12}" rx="12" fill="#FFF0C9" stroke="#E4564B" stroke-width="4"/>`;
     }
-    inner += triShape(t, x, 10, s);
+    inner += triShape(t, x, 10, s, i);
   });
   return wrap(inner, w, h);
 }

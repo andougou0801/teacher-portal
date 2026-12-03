@@ -17,6 +17,9 @@ import { moyaArtG2c, MOYA_NAMES_G2C, MOYA_ART_G2C } from "./moya-art-g2c.js";
 import { moyaArtW1, MOYA_NAMES_W1, MOYA_ART_W1 } from "./moya-art-w1.js";
 import { moyaArtW2, MOYA_NAMES_W2, MOYA_ART_W2 } from "./moya-art-w2.js";
 import { moyaArtW3, MOYA_NAMES_W3, MOYA_ART_W3 } from "./moya-art-w3.js";
+import { moyaArtX1, MOYA_NAMES_X1, MOYA_ART_X1 } from "./moya-art-x1.js";
+import { moyaArtX2, MOYA_NAMES_X2, MOYA_ART_X2 } from "./moya-art-x2.js";
+import { moyaArtX3, MOYA_NAMES_X3, MOYA_ART_X3 } from "./moya-art-x3.js";
 
 const ink = "#2B2A28";
 
@@ -158,6 +161,9 @@ export const MOYA_NAMES = {
   ...MOYA_NAMES_W1,
   ...MOYA_NAMES_W2,
   ...MOYA_NAMES_W3,
+  ...MOYA_NAMES_X1,
+  ...MOYA_NAMES_X2,
+  ...MOYA_NAMES_X3,
 };
 
 export function moya(id, mood = "normal", size = 100) {
@@ -172,6 +178,9 @@ export function moya(id, mood = "normal", size = 100) {
   if (MOYA_ART_W1[id]) return moyaArtW1(id, mood, size);
   if (MOYA_ART_W2[id]) return moyaArtW2(id, mood, size);
   if (MOYA_ART_W3[id]) return moyaArtW3(id, mood, size);
+  if (MOYA_ART_X1[id]) return moyaArtX1(id, mood, size);
+  if (MOYA_ART_X2[id]) return moyaArtX2(id, mood, size);
+  if (MOYA_ART_X3[id]) return moyaArtX3(id, mood, size);
   return moyaArt(id, mood, size);
 }
 
