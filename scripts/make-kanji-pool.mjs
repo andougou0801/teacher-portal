@@ -38,6 +38,14 @@ const outPath = join(root, "docs", "study-game", "questions", "kanji-pool.json")
 // 学習指導要領（平成29年告示）別表 学年別漢字配当表。
 // ★国立教育政策研究所の ページ（erid.nier.go.jp/files/COFS/h29e/chap2-1.htm）の
 //   原文から 写した。道具の 中の 学年わけを **これで 検算する**。
+//   （www.nier.go.jp/guideline/… の ほうは もう 見られない）
+// ★写す ときの 気をつけ どころ
+//   ・学年の おわりに「（○字）」と 字数が 書いて ある。**かならず 数を 合わせる**。
+//     4年の 写しで「満」を 1字 落として、ここで 捕まった ことが ある。
+//   ・同じ 字が 2回 入って いないかも 数える。
+//   ・★このページの 4年の ところは「埼」が **「崎」で 表示されて いる**
+//     （ページの 中に「埼」が 1つも ない）。ページの 作りの ほうが まちがい なので、
+//     4年は「最 埼 材 崎」が 正しい。ページを そのまま 写して 直さない こと。
 const HAIT0 = {
   1: "一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六",
   2:
@@ -57,12 +65,21 @@ const HAIT0 = {
     "産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選" +
     "然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必" +
     "票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録",
+  5:
+    "圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居" +
+    "許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪殺雑酸賛" +
+    "士支史志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接" +
+    "設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥" +
+    "非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴",
 };
 
-// ★4年いじょうは 配当表を まだ 写して いない（写しまちがいが こわいので、
+// ★6年いじょうは 配当表を まだ 写して いない（写しまちがいが こわいので、
 //   その学年を 作る ときに 原文から 写して ここに 足す）。
 //   それまでは 道具から 取り出す だけで、**配当表との 検算は しない**。
-const UNVERIFIED_FROM = 5;
+const UNVERIFIED_FROM = 6;
+
+// ★この スクリプトが 面どうを みる 学年。
+const GRADES = [1, 2, 3, 4, 5];
 
 function pickSource() {
   if (existsSync(srcPath)) return srcPath;
@@ -105,10 +122,15 @@ function main() {
   const pool = { source: "public/tools/" + src.split(/[\\/]/).pop(), grades: {} };
   const notes = [];
 
-  for (const grade of [1, 2, 3, 4]) {
+  for (const grade of GRADES) {
     const rows = parsed.get(grade);
     if (!rows) {
-      notes.push(`${grade}年の データが 取れなかった`);
+      // ★道具に その学年の データが ない とき。
+      //   読み・いみ・れい文を **でっち上げない**。配当表だけ 入れて おく。
+      notes.push(
+        `${grade}年は 配当表だけ。読み・いみ・れい文は 未整備（道具に ${grade}年の データが ない）`,
+      );
+      pool.grades[grade] = { count: 0, haitou: HAIT0[grade] || "", items: [] };
       continue;
     }
     if (grade < UNVERIFIED_FROM) {
@@ -130,12 +152,12 @@ function main() {
 
     const items = rows.map((r) => {
       const words = [];
-      // ★`ng` は「1・2年では ならわない 漢字」。
+      // ★`ng` は「その学年までには ならわない 漢字」。
       //   「家族」の 族、「牛乳」の 乳、「場所」の 所 のように、
       //   **ことばや れい文に 上の学年の 漢字が まざって いる**ので、
       //   問題係が すぐ よりわけられる ように ここで 出して おく。
       // ★`kanji` は その ことば・れい文に 出て くる 漢字 ぜんぶ。
-      //   `ng` は 1・2年では ならわない ぶんだけ。
+      //   `ng` は その学年までには ならわない ぶんだけ。
       //   単元の allowedKanji は **その単元まで**に しぼられて いる（1学期なら 120字）ので、
       //   「2年の字では あるが この単元では まだ つかえない」ことが ある。
       //   それは `ng` では わからないので、`kanji` と allowedKanji を
@@ -194,13 +216,23 @@ function main() {
     const p = pool.grades[g];
     const withRei = p.items.filter((i) => i.words[0]?.rei).length;
     const two = p.items.filter((i) => i.words.length > 1).length;
-    console.log(`${g}年：${p.count}字（配当表 ${[...HAIT0[g]].length}字）／れい文つき ${withRei}字／語が2つ ${two}字`);
+    console.log(
+      `${g}年：${p.count}字（配当表 ${[...(HAIT0[g] || "")].length}字）` +
+        `／れい文つき ${withRei}字／語が2つ ${two}字`,
+    );
   }
+  const checked = GRADES.filter((g) => g < UNVERIFIED_FROM);
+  console.log(
+    `\n合計：配当表 ${checked.reduce((n, g) => n + [...HAIT0[g]].length, 0)}字` +
+      `／道具から 取れた ${checked.reduce((n, g) => n + (pool.grades[g]?.count || 0), 0)}字`,
+  );
   if (notes.length) {
     console.log("\n■ 気をつける こと");
     for (const n of notes) console.log("  ・" + n);
   } else {
-    console.log("\n配当表と ぴったり 合って いる");
+    console.log(
+      `\n${checked[0]}〜${checked[checked.length - 1]}年 ぜんぶ 配当表と ぴったり 合って いる`,
+    );
   }
   console.log(`\n書いた：${outPath}`);
 }
