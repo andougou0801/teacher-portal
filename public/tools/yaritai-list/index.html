@@ -136,6 +136,15 @@
   /* ---- フィルタ ---- */
   .filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
   .filters select{width:auto;flex:1;min-width:110px;}
+  /* ---- 写真にする ---- */
+  .toolrow{display:flex;justify-content:flex-end;margin:-4px 0 12px;}
+  .shotwrap{
+    margin-top:12px;border-radius:14px;overflow:hidden;
+    border:1px solid var(--line);background:#fff;line-height:0;
+  }
+  .shotwrap img{width:100%;height:auto;display:block;}
+  .shotbtns{display:flex;gap:8px;margin-top:12px;}
+  .shotbtns .btn{flex:1;}
 
   /* ---- 一覧 ---- */
   .group{margin-bottom:14px;}
@@ -366,7 +375,7 @@
     <div class="card">
       <h2><span class="ico">1</span>書き出す</h2>
       <div class="addrow">
-        <input type="text" id="addInput" placeholder="例：家族で海に行く" maxlength="80" autocomplete="off">
+        <input type="text" id="addInput" placeholder="例：海を見に行く" maxlength="80" autocomplete="off">
         <button class="btn" id="addBtn" type="button">追加</button>
       </div>
       <div class="catpick" id="catPick"></div>
@@ -393,6 +402,9 @@
           <option value="easy">手をつけやすい順</option>
           <option value="month">月の順</option>
         </select>
+      </div>
+      <div class="toolrow noprint">
+        <button class="btn ghost sm" id="shotBtn" type="button">📷 ぜんぶを写真にする</button>
       </div>
       <div id="listBox"></div>
     </div>
@@ -486,6 +498,20 @@
   </div>
 </div>
 
+<!-- ============ 写真モーダル ============ -->
+<div class="modal" id="shotModal">
+  <div class="sheet">
+    <h3>写真にする<button type="button" id="shotClose" aria-label="閉じる">×</button></h3>
+    <p class="hint" id="shotNote" style="margin:0"></p>
+    <div class="shotwrap"><img id="shotImg" alt="やりたいことリストの画像"></div>
+    <div class="shotbtns">
+      <button class="btn" id="shotSave" type="button">画像を保存</button>
+      <button class="btn ghost" id="shotShare" type="button" hidden>共有する</button>
+    </div>
+    <p class="hint">スマートフォンでは、上の画像を長おししても保存できます。</p>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -494,30 +520,39 @@
 /* ===================== データ定義 ===================== */
 
 var CATS = [
-  {k:"work",  n:"仕事・学び",   c:"#2d6cdf"},
-  {k:"body",  n:"からだ",       c:"#e2686d"},
-  {k:"money", n:"おかね",       c:"#2e9e6b"},
-  {k:"family",n:"家族・人",     c:"#d4779b"},
-  {k:"play",  n:"あそび・趣味", c:"#e0912c"},
-  {k:"place", n:"行きたい場所", c:"#3aa8b8"},
-  {k:"thing", n:"ほしいもの",   c:"#8a74d6"},
-  {k:"life",  n:"くらし・習慣", c:"#77879a"}
+  {k:"study",     n:"勉強",       c:"#2d6cdf"},
+  {k:"money",     n:"お金",       c:"#2e9e6b"},
+  {k:"hobby",     n:"趣味",       c:"#e0912c"},
+  {k:"work",      n:"仕事",       c:"#4a5d80"},
+  {k:"challenge", n:"挑戦したい", c:"#e2686d"},
+  {k:"go",        n:"行きたい",   c:"#3aa8b8"},
+  {k:"eat",       n:"食べたい",   c:"#d4779b"}
 ];
 
+/** 前の版のタグを、新しいタグに読みかえる（保存ずみのデータが迷子にならないように） */
+var OLD_CATS = {
+  body:   "challenge",   // からだ
+  family: "hobby",       // 家族・人
+  play:   "hobby",       // あそび・趣味
+  place:  "go",          // 行きたい場所
+  thing:  "money",       // ほしいもの
+  life:   "challenge"    // くらし・習慣
+  // work（仕事・学び）と money（おかね）はそのまま
+};
+
 var EXAMPLES = {
-  work:  ["本を12冊読む","資格の勉強を始める","研修に自分から申し込む","仕事の手順をメモにまとめる","新しい仕事をひとつ任せてもらう","朝の30分を自分の勉強にあてる"],
-  body:  ["週2回は歩く習慣をつける","健康診断をきちんと受ける","23時には布団に入る","歯の治療を終わらせる","毎晩ストレッチをする","お酒を休む日を週2日つくる"],
-  money: ["1か月だけ支出を記録する","使っていないサブスクを解約する","貯金の目標額を決める","家計を一度見直す","ふるさと納税をやってみる","使っていない口座を整理する"],
-  family:["両親に電話する日を決める","家族写真を撮る","友だちと久しぶりに会う","記念日をちゃんとお祝いする","子どもと二人で出かける","手紙を一度書く"],
-  play:  ["楽器をひとつ触ってみる","映画を10本見る","何かを習いに行く","キャンプに行く","展覧会に行く","作れる料理を3つ増やす"],
-  place: ["行ったことのない県に行く","近所のお店を3つ開拓する","海を見に行く","温泉に泊まる","日の出を見に行く","遠出の旅行を1回する"],
-  thing: ["椅子をいいものに買い替える","包丁を研いでもらう","服を10着手ばなす","カメラを使い倒す","本棚を入れる","自転車を整備する"],
-  life:  ["使っていないものを30個捨てる","写真を整理してアルバムにする","朝のやることを決めておく","日記を3行だけ書く","書類をデジタルにまとめる","部屋の模様がえをする"]
+  study:     ["本を12冊読む","資格の勉強を始める","英語をやり直す","朝の30分を勉強にあてる","気になっていた分野の入門書を読む","学んだことをノートにまとめる"],
+  money:     ["1か月だけ支出を記録する","使っていないサブスクを解約する","貯金の目標額を決める","家計を一度見直す","ふるさと納税をやってみる","ほしいものを一覧にして選ぶ"],
+  hobby:     ["楽器をひとつ触ってみる","映画を10本見る","カメラを使い倒す","作れる料理を3つ増やす","展覧会に行く","続きが気になっている本を読み切る"],
+  work:      ["新しい仕事をひとつ引き受ける","手順をマニュアルにまとめる","研修に自分から申し込む","机の上を片づけて保つ","定時で帰る日を週に1つつくる","同僚に自分から相談する"],
+  challenge: ["フルマラソンに申し込む","人前で話す機会をつくる","試験を受けてみる","早起きを3か月続ける","作ったものを人に見せる","やったことのないスポーツを試す"],
+  go:        ["行ったことのない県に行く","海を見に行く","温泉に泊まる","日の出を見に行く","近所のお店を3つ開拓する","遠出の旅行を1回する"],
+  eat:       ["気になっていた店に行く","旬のものを食べる","名物をその土地で食べる","パンを自分で焼いて食べる","朝ごはんのおいしい店を見つける","ずっと気になっていたお菓子を買う"]
 };
 
 var KEY = "yaritai-list-v1";
 var state = {ver:1, yearNum:null, yearKind:"nendo", items:[]};
-var ui = {view:"list", openId:null, addCat:"life", fStatus:"all", fCat:"all", fSort:"cat", mtxPicked:null};
+var ui = {view:"list", openId:null, addCat:"challenge", fStatus:"all", fCat:"all", fSort:"cat", mtxPicked:null};
 
 /* ===================== ちいさな道具 ===================== */
 
@@ -529,7 +564,8 @@ function esc(s){
 }
 function catOf(k){
   for (var i=0;i<CATS.length;i++){ if (CATS[i].k===k) return CATS[i]; }
-  return CATS[CATS.length-1];
+  for (var j=0;j<CATS.length;j++){ if (CATS[j].k==="challenge") return CATS[j]; }
+  return CATS[0];
 }
 function uid(){
   return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -568,8 +604,10 @@ function save(){
 }
 
 function normalizeItem(raw){
-  var cat = "life";
-  for (var i=0;i<CATS.length;i++){ if (CATS[i].k === raw.cat) cat = raw.cat; }
+  // 前の版のタグは新しいタグに読みかえる
+  var want = OLD_CATS[raw.cat] || raw.cat;
+  var cat = "challenge";
+  for (var i=0;i<CATS.length;i++){ if (CATS[i].k === want) cat = want; }
   var m = parseInt(raw.month,10);
   if (!(m>=1 && m<=12)) m = 0;
   function lv(v){ v = parseInt(v,10); return (v>=1 && v<=5) ? v : 0; }
@@ -599,7 +637,13 @@ function load(){
   if (!d || typeof d !== "object") return;
   if (d.yearNum) state.yearNum = parseInt(d.yearNum,10) || def.num;
   if (d.yearKind === "year" || d.yearKind === "nendo") state.yearKind = d.yearKind;
-  if (Array.isArray(d.items)) state.items = d.items.map(normalizeItem);
+  if (Array.isArray(d.items)){
+    state.items = d.items.map(normalizeItem);
+    // 古いタグを読みかえたときは、その場で保存し直しておく
+    // （書き出したファイルにも新しいタグが入るように）
+    var changed = d.items.some(function(raw){ return !!OLD_CATS[raw.cat]; });
+    if (changed) save();
+  }
 }
 
 function defaultYear(){
@@ -1089,6 +1133,25 @@ function bind(){
     toast("追加しました");
   });
 
+  // 写真にする
+  $("shotBtn").addEventListener("click", openShot);
+  $("shotClose").addEventListener("click", closeShot);
+  $("shotModal").addEventListener("click", function(e){ if (e.target === this) closeShot(); });
+  $("shotSave").addEventListener("click", function(){
+    if (!shotUrl) return;
+    var a = document.createElement("a");
+    a.href = shotUrl;
+    a.download = "やりたいこと.png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast("保存しました");
+  });
+  $("shotShare").addEventListener("click", function(){
+    if (!shotFile) return;
+    navigator.share({files:[shotFile]}).catch(function(){});
+  });
+
   // 年度モーダル
   $("yearBtn").addEventListener("click", function(){
     $("yearNum").value = String(state.yearNum);
@@ -1153,6 +1216,182 @@ function bind(){
     save(); render();
     toast("空にしました");
   });
+}
+
+/* ===================== 写真にする =====================
+   いまリストに出ている「やりたいこと」だけを1枚の画像にする。
+   ボタン・見出し・進み具合など、アプリの部品は一切描かない。 */
+
+var shotUrl = null;
+var shotFile = null;
+var SHOT_FONT = '"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif';
+
+/** 絞りこみに関係なく、書いたものを全部。タグの順に並べる */
+function shotItems(){
+  var ord = {};
+  for (var i=0;i<CATS.length;i++) ord[CATS[i].k] = i;
+  return state.items.slice().sort(function(a,b){ return ord[a.cat] - ord[b.cat]; });
+}
+
+/** 幅に収まるように、1行ずつに割る（日本語はどこでも折り返してよい） */
+function wrapLines(ctx, text, maxW){
+  var lines = [], cur = "";
+  for (var i=0;i<text.length;i++){
+    var ch = text.charAt(i);
+    var t = cur + ch;
+    if (cur && ctx.measureText(t).width > maxW){ lines.push(cur); cur = ch; }
+    else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+var SHOT_W = 1000, SHOT_PAD = 56, SHOT_GAP = 36;
+
+/** 段の数を決めて、1行ずつの折り返しと高さを測る */
+function shotLayout(ctx, items, cols){
+  var colW = Math.floor((SHOT_W - SHOT_PAD * 2 - SHOT_GAP * (cols - 1)) / cols);
+  var fs = cols === 1 ? 32 : (cols === 2 ? 25 : 20);
+  var lh = Math.round(fs * 1.5);
+  var rowGap = Math.round(fs * 0.8);
+  var indent = Math.round(fs * 1.3);
+  var textW = colW - indent;
+
+  ctx.font = "bold " + fs + "px " + SHOT_FONT;
+  var rows = items.map(function(it){
+    var lines = wrapLines(ctx, it.text, textW);
+    return {it: it, lines: lines, h: lines.length * lh};
+  });
+
+  var n = items.length;
+  var perCol = Math.ceil(n / cols);
+  var tallest = 0;
+  for (var c = 0; c < cols; c++){
+    var h = 0;
+    for (var k = c * perCol; k < Math.min((c + 1) * perCol, n); k++) h += rows[k].h + rowGap;
+    if (h > 0) h -= rowGap;
+    if (h > tallest) tallest = h;
+  }
+  return {
+    cols: cols, colW: colW, fs: fs, lh: lh, rowGap: rowGap, indent: indent,
+    dotR: Math.max(5, Math.round(fs * 0.17)),
+    rows: rows, perCol: perCol, bodyH: tallest
+  };
+}
+
+function drawShot(items){
+  var n = items.length;
+  if (!n) return null;
+
+  var cv = document.createElement("canvas");
+  var ctx = cv.getContext("2d");
+
+  // 段は少ないほど文字が大きい。縦に長くなりすぎるときだけ段を増やす
+  var L = shotLayout(ctx, items, 1);
+  for (var c = 2; c <= 3; c++){
+    if (L.bodyH + SHOT_PAD * 2 <= SHOT_W * 2) break;
+    L = shotLayout(ctx, items, c);
+  }
+
+  var cols = L.cols, colW = L.colW, fs = L.fs, lh = L.lh;
+  var rowGap = L.rowGap, indent = L.indent, dotR = L.dotR;
+  var rows = L.rows, perCol = L.perCol;
+
+  var W = SHOT_W, pad = SHOT_PAD, gap = SHOT_GAP;
+  // 件数が少なくても、ひょろ長い帯にならないようにする
+  var H = Math.max(pad * 2 + L.bodyH, 620);
+  var top = Math.max(pad, Math.round((H - L.bodyH) / 2));
+
+  var dpr = 2;
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#f8fbff");
+  g.addColorStop(1, "#eceff7");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textBaseline = "alphabetic";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for (var ci = 0; ci < cols; ci++){
+    var x = pad + ci * (colW + gap);
+    var y = top;
+    for (var r = ci * perCol; r < Math.min((ci + 1) * perCol, n); r++){
+      var row = rows[r], it = row.it;
+      var base = y + Math.round(lh * 0.7);
+      var mx = x + indent * 0.42, my = base - fs * 0.32;
+
+      if (it.done){
+        var s = fs * 0.5;
+        ctx.strokeStyle = "#2e9e6b";
+        ctx.lineWidth = Math.max(2, fs * 0.11);
+        ctx.beginPath();
+        ctx.moveTo(mx - s * 0.45, my);
+        ctx.lineTo(mx - s * 0.08, my + s * 0.38);
+        ctx.lineTo(mx + s * 0.5, my - s * 0.4);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = catOf(it.cat).c;
+        ctx.beginPath();
+        ctx.arc(mx, my, dotR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.font = "bold " + fs + "px " + SHOT_FONT;
+      ctx.fillStyle = it.done ? "#99a3ac" : "#2a2a2a";
+      for (var li = 0; li < row.lines.length; li++){
+        var ly = base + li * lh;
+        ctx.fillText(row.lines[li], x + indent, ly);
+        if (it.done){
+          var w = ctx.measureText(row.lines[li]).width;
+          ctx.strokeStyle = "#bac3ca";
+          ctx.lineWidth = Math.max(1.4, fs * 0.055);
+          ctx.beginPath();
+          ctx.moveTo(x + indent, ly - fs * 0.3);
+          ctx.lineTo(x + indent + w, ly - fs * 0.3);
+          ctx.stroke();
+        }
+      }
+      y += row.h + rowGap;
+    }
+  }
+  return cv;
+}
+
+function openShot(){
+  var items = shotItems();
+  if (!items.length){
+    toast(state.items.length ? "いまの絞りこみでは0件です" : "まだ何もありません");
+    return;
+  }
+  toast("画像を作っています…");
+  var cv = drawShot(items);
+  if (!cv){ toast("画像にできませんでした"); return; }
+
+  cv.toBlob(function(blob){
+    if (!blob){ toast("画像にできませんでした"); return; }
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotUrl = URL.createObjectURL(blob);
+    $("shotImg").src = shotUrl;
+    $("shotNote").textContent =
+      items.length + "件を1枚にしました。アプリのボタンや見出しは入っていません。";
+
+    shotFile = null;
+    try { shotFile = new File([blob], "yaritai-list.png", {type:"image/png"}); } catch(e){ shotFile = null; }
+    var canShare = !!(shotFile && navigator.canShare && navigator.share &&
+                      navigator.canShare({files:[shotFile]}));
+    $("shotShare").hidden = !canShare;
+
+    $("shotModal").classList.add("on");
+  }, "image/png");
+}
+
+function closeShot(){
+  $("shotModal").classList.remove("on");
 }
 
 /* ===================== ホーム画面に追加 ===================== */
