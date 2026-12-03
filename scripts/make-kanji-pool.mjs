@@ -45,7 +45,18 @@ const HAIT0 = {
     "古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少" +
     "場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当" +
     "東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+  3:
+    "悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局" +
+    "銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州" +
+    "拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題" +
+    "炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆" +
+    "氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
 };
+
+// ★4年いじょうは 配当表を まだ 写して いない（写しまちがいが こわいので、
+//   その学年を 作る ときに 原文から 写して ここに 足す）。
+//   それまでは 道具から 取り出す だけで、**配当表との 検算は しない**。
+const UNVERIFIED_FROM = 4;
 
 function pickSource() {
   if (existsSync(srcPath)) return srcPath;
@@ -88,21 +99,27 @@ function main() {
   const pool = { source: "public/tools/" + src.split(/[\\/]/).pop(), grades: {} };
   const notes = [];
 
-  for (const grade of [1, 2]) {
+  for (const grade of [1, 2, 3]) {
     const rows = parsed.get(grade);
     if (!rows) {
       notes.push(`${grade}年の データが 取れなかった`);
       continue;
     }
-    const expect = new Set([...HAIT0[grade]]);
-    const got = new Set(rows.map((r) => r[0]));
-    const missing = [...expect].filter((c) => !got.has(c));
-    const extra = [...got].filter((c) => !expect.has(c));
-    if (missing.length) notes.push(`${grade}年：配当表に あるのに 道具に ない字「${missing.join("")}」`);
-    if (extra.length) notes.push(`${grade}年：道具に あるのに 配当表に ない字「${extra.join("")}」`);
+    if (grade < UNVERIFIED_FROM) {
+      const expect = new Set([...HAIT0[grade]]);
+      const got = new Set(rows.map((r) => r[0]));
+      const missing = [...expect].filter((c) => !got.has(c));
+      const extra = [...got].filter((c) => !expect.has(c));
+      if (missing.length) notes.push(`${grade}年：配当表に あるのに 道具に ない字「${missing.join("")}」`);
+      if (extra.length) notes.push(`${grade}年：道具に あるのに 配当表に ない字「${extra.join("")}」`);
+    } else {
+      notes.push(`${grade}年：配当表を まだ 写して いないので 検算して いない`);
+    }
 
-    // 1年と2年で ならう 漢字（これ いがいが 出て きたら 低学年には 出せない）
-    const low = new Set([...HAIT0[1], ...HAIT0[2]]);
+    // ★その学年までに ならう 漢字。これ いがいが 出て きたら その学年には 出せない。
+    //   （2026-12-03 に 1・2年 ひとまとめ から 学年ごとに 変えた。
+    //     3年を 足した ときに、1年の「家族」の 族が 3年だと 通って しまうので）
+    const low = new Set([...Array(grade).keys()].flatMap((i) => [...(HAIT0[i + 1] || "")]));
     const outside = (s) => [...(s || "")].filter((c) => /[一-鿿]/.test(c) && !low.has(c));
 
     const items = rows.map((r) => {
@@ -141,7 +158,7 @@ function main() {
     });
     pool.grades[grade] = {
       count: items.length,
-      haitou: HAIT0[grade],
+      haitou: HAIT0[grade] || "",
       items,
     };
   }
