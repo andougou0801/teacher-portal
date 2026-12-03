@@ -58,6 +58,13 @@ const FIGS = new Set([
   "fraction",
   "box",
   "mlen",
+  // 3年（figure6.js）
+  "circle3",
+  "scale",
+  "bargraph",
+  "soroban",
+  "tri3",
+  "dnumline",
 ]);
 const ICONS = new Set([
   "apple",

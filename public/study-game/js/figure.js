@@ -4,6 +4,7 @@ import { KINDS2 } from "./figure2.js";
 import { KINDS3 } from "./figure3.js";
 import { KINDS4 } from "./figure4.js";
 import { KINDS5 } from "./figure5.js";
+import { KINDS6 } from "./figure6.js";
 
 const ink = "#2B2A28";
 const line = "#D9CDB6";
@@ -275,6 +276,7 @@ const KINDS = {
   ...KINDS3,
   ...KINDS4,
   ...KINDS5,
+  ...KINDS6,
 };
 
 /** 知らない kind は何も描かない（その1問が解けなくならないように、絵だけ省く） */
