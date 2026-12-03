@@ -1254,13 +1254,16 @@ function shotLayout(ctx, items, cols){
   var fs = cols === 1 ? 32 : (cols === 2 ? 25 : 20);
   var lh = Math.round(fs * 1.5);
   var rowGap = Math.round(fs * 0.8);
-  var indent = Math.round(fs * 1.3);
-  var textW = colW - indent;
 
   ctx.font = "bold " + fs + "px " + SHOT_FONT;
-  var rows = items.map(function(it){
+  // 番号は右そろえにするので、いちばん大きい数の幅ぶん場所をとる
+  var numW = Math.ceil(ctx.measureText(String(items.length)).width + fs * 0.55);
+  var indent = numW;
+  var textW = colW - indent;
+
+  var rows = items.map(function(it, i){
     var lines = wrapLines(ctx, it.text, textW);
-    return {it: it, lines: lines, h: lines.length * lh};
+    return {it: it, no: i + 1, lines: lines, h: lines.length * lh};
   });
 
   var n = items.length;
@@ -1272,9 +1275,11 @@ function shotLayout(ctx, items, cols){
     if (h > 0) h -= rowGap;
     if (h > tallest) tallest = h;
   }
+  var titleFs = Math.round(fs * 1.5);
   return {
-    cols: cols, colW: colW, fs: fs, lh: lh, rowGap: rowGap, indent: indent,
-    dotR: Math.max(5, Math.round(fs * 0.17)),
+    cols: cols, colW: colW, fs: fs, lh: lh, rowGap: rowGap,
+    indent: indent, numW: numW,
+    titleFs: titleFs, titleH: Math.round(titleFs * 1.95),
     rows: rows, perCol: perCol, bodyH: tallest
   };
 }
@@ -1289,18 +1294,19 @@ function drawShot(items){
   // 段は少ないほど文字が大きい。縦に長くなりすぎるときだけ段を増やす
   var L = shotLayout(ctx, items, 1);
   for (var c = 2; c <= 3; c++){
-    if (L.bodyH + SHOT_PAD * 2 <= SHOT_W * 2) break;
+    if (L.titleH + L.bodyH + SHOT_PAD * 2 <= SHOT_W * 2) break;
     L = shotLayout(ctx, items, c);
   }
 
   var cols = L.cols, colW = L.colW, fs = L.fs, lh = L.lh;
-  var rowGap = L.rowGap, indent = L.indent, dotR = L.dotR;
+  var rowGap = L.rowGap, indent = L.indent, numW = L.numW;
   var rows = L.rows, perCol = L.perCol;
 
   var W = SHOT_W, pad = SHOT_PAD, gap = SHOT_GAP;
+  var contentH = L.titleH + L.bodyH;
   // 件数が少なくても、ひょろ長い帯にならないようにする
-  var H = Math.max(pad * 2 + L.bodyH, 620);
-  var top = Math.max(pad, Math.round((H - L.bodyH) / 2));
+  var H = Math.max(pad * 2 + contentH, 620);
+  var top = Math.max(pad, Math.round((H - contentH) / 2));
 
   var dpr = 2;
   cv.width = W * dpr;
@@ -1317,29 +1323,26 @@ function drawShot(items){
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
+  // 見出し「やりたいこと○」。○は書いた数
+  ctx.font = "bold " + L.titleFs + "px " + SHOT_FONT;
+  ctx.fillStyle = "#1f54b8";
+  ctx.textAlign = "center";
+  ctx.fillText("やりたいこと" + n, W / 2, top + L.titleFs);
+  ctx.textAlign = "left";
+
   for (var ci = 0; ci < cols; ci++){
     var x = pad + ci * (colW + gap);
-    var y = top;
+    var y = top + L.titleH;
     for (var r = ci * perCol; r < Math.min((ci + 1) * perCol, n); r++){
       var row = rows[r], it = row.it;
       var base = y + Math.round(lh * 0.7);
-      var mx = x + indent * 0.42, my = base - fs * 0.32;
 
-      if (it.done){
-        var s = fs * 0.5;
-        ctx.strokeStyle = "#2e9e6b";
-        ctx.lineWidth = Math.max(2, fs * 0.11);
-        ctx.beginPath();
-        ctx.moveTo(mx - s * 0.45, my);
-        ctx.lineTo(mx - s * 0.08, my + s * 0.38);
-        ctx.lineTo(mx + s * 0.5, my - s * 0.4);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = catOf(it.cat).c;
-        ctx.beginPath();
-        ctx.arc(mx, my, dotR, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // 番号。タグの色をここで見せる（できたものは灰色）
+      ctx.font = "bold " + fs + "px " + SHOT_FONT;
+      ctx.fillStyle = it.done ? "#aeb6bd" : catOf(it.cat).c;
+      ctx.textAlign = "right";
+      ctx.fillText(String(row.no), x + numW - fs * 0.55, base);
+      ctx.textAlign = "left";
 
       ctx.font = "bold " + fs + "px " + SHOT_FONT;
       ctx.fillStyle = it.done ? "#99a3ac" : "#2a2a2a";
@@ -1378,7 +1381,7 @@ function openShot(){
     shotUrl = URL.createObjectURL(blob);
     $("shotImg").src = shotUrl;
     $("shotNote").textContent =
-      items.length + "件を1枚にしました。アプリのボタンや見出しは入っていません。";
+      items.length + "件を1枚にしました。入っているのは書いたものだけで、アプリのボタンや画面の部品は入っていません。";
 
     shotFile = null;
     try { shotFile = new File([blob], "yaritai-list.png", {type:"image/png"}); } catch(e){ shotFile = null; }
