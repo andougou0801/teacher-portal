@@ -136,6 +136,32 @@
   /* ---- フィルタ ---- */
   .filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
   .filters select{width:auto;flex:1;min-width:110px;}
+  /* ---- 今日のメモ ---- */
+  ul.memo{list-style:none;margin:12px 0 0;padding:0;}
+  ul.memo li{
+    display:flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:12px;background:#fbfcfe;
+    padding:9px 9px 9px 14px;margin-bottom:7px;
+  }
+  ul.memo li .t{
+    flex:1;min-width:0;font-size:14px;line-height:1.5;word-break:break-word;
+  }
+  ul.memo li .x{
+    flex:none;width:36px;height:36px;border:none;border-radius:50%;
+    background:#eef3fb;color:#7c8798;font-size:18px;line-height:1;
+    cursor:pointer;padding:0;position:relative;
+    display:flex;align-items:center;justify-content:center;
+  }
+  /* 見た目は36pxのまま、指で押せる範囲を広げる */
+  ul.memo li .x::after{content:"";position:absolute;inset:-5px;}
+  ul.memo li .x:active{background:#fdecec;color:var(--rec);}
+  .memofoot{display:flex;justify-content:flex-end;margin-top:2px;}
+  ul.memo li.memoempty{
+    display:block;border:none;background:none;
+    font-size:12px;color:var(--sub);line-height:1.9;
+    text-align:center;padding:16px 8px;
+  }
+
   /* ---- 写真にする ---- */
   .toolrow{display:flex;justify-content:flex-end;margin:-4px 0 12px;}
   .shotwrap{
@@ -367,7 +393,8 @@
     <button type="button" role="tab" data-view="list"  aria-selected="true">リスト</button>
     <button type="button" role="tab" data-view="mtx"   aria-selected="false">やる順</button>
     <button type="button" role="tab" data-view="cal"   aria-selected="false">こよみ</button>
-    <button type="button" role="tab" data-view="back"  aria-selected="false">ふりかえり</button>
+    <button type="button" role="tab" data-view="back"  aria-selected="false">ふり返り</button>
+    <button type="button" role="tab" data-view="memo"  aria-selected="false">今日</button>
   </div>
 
   <!-- ============ リスト ============ -->
@@ -467,6 +494,34 @@
     </div>
   </section>
 
+  <!-- ============ 今日のメモ ============ -->
+  <section id="view-memo" hidden>
+    <div class="card">
+      <h2><span class="ico">✓</span>今日のやること</h2>
+      <div class="addrow">
+        <input type="text" id="todoInput" placeholder="例：プリントを印刷する" maxlength="60" autocomplete="off">
+        <button class="btn" id="todoAdd" type="button">追加</button>
+      </div>
+      <ul class="memo" id="todoList"></ul>
+      <div class="memofoot noprint">
+        <button class="btn ghost sm" id="todoClear" type="button">ぜんぶ消す</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ico">🛒</span>今日の買うもの</h2>
+      <div class="addrow">
+        <input type="text" id="buyInput" placeholder="例：牛乳" maxlength="60" autocomplete="off">
+        <button class="btn" id="buyAdd" type="button">追加</button>
+      </div>
+      <ul class="memo" id="buyList"></ul>
+      <div class="memofoot noprint">
+        <button class="btn ghost sm" id="buyClear" type="button">ぜんぶ消す</button>
+      </div>
+      <p class="hint">このメモは「やりたいこと」とは別に、この端末の中だけに残ります。終わったものは × で消してください。</p>
+    </div>
+  </section>
+
 </div><!-- /wrap -->
 
 <!-- ============ 例モーダル ============ -->
@@ -551,7 +606,7 @@ var EXAMPLES = {
 };
 
 var KEY = "yaritai-list-v1";
-var state = {ver:1, yearNum:null, yearKind:"nendo", items:[]};
+var state = {ver:1, yearNum:null, yearKind:"nendo", items:[], memo:{todo:[], buy:[]}};
 var ui = {view:"list", openId:null, addCat:"challenge", fStatus:"all", fCat:"all", fSort:"cat", mtxPicked:null};
 
 /* ===================== ちいさな道具 ===================== */
@@ -596,7 +651,8 @@ function fmtDate(iso){
 function save(){
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      ver:1, yearNum:state.yearNum, yearKind:state.yearKind, items:state.items
+      ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
+      items:state.items, memo:state.memo
     }));
   } catch(e){
     toast("保存できませんでした");
@@ -637,6 +693,7 @@ function load(){
   if (!d || typeof d !== "object") return;
   if (d.yearNum) state.yearNum = parseInt(d.yearNum,10) || def.num;
   if (d.yearKind === "year" || d.yearKind === "nendo") state.yearKind = d.yearKind;
+  state.memo = normalizeMemo(d.memo);
   if (Array.isArray(d.items)){
     state.items = d.items.map(normalizeItem);
     // 古いタグを読みかえたときは、その場で保存し直しておく
@@ -658,7 +715,7 @@ function defaultYear(){
 
 function setView(v){
   ui.view = v;
-  var names = ["list","mtx","cal","back"];
+  var names = ["list","mtx","cal","back","memo"];
   for (var i=0;i<names.length;i++){
     $("view-" + names[i]).hidden = (names[i] !== v);
   }
@@ -679,6 +736,7 @@ function render(){
   if (ui.view === "mtx")  renderMatrix();
   if (ui.view === "cal")  renderCalendar();
   if (ui.view === "back") renderBack();
+  if (ui.view === "memo"){ renderMemo("todo"); renderMemo("buy"); }
 }
 
 function renderProgress(){
@@ -1133,6 +1191,20 @@ function bind(){
     toast("追加しました");
   });
 
+  // 今日のメモ
+  ["todo","buy"].forEach(function(kind){
+    var cfg = MEMO_KINDS[kind];
+    $(cfg.add).addEventListener("click", function(){ addMemo(kind); });
+    $(cfg.input).addEventListener("keydown", function(e){
+      if (e.key === "Enter"){ e.preventDefault(); addMemo(kind); }
+    });
+    $(cfg.clear).addEventListener("click", function(){ clearMemo(kind); });
+    $(cfg.list).addEventListener("click", function(e){
+      var b = e.target.closest("button[data-del]");
+      if (b) delMemo(kind, b.dataset.del);
+    });
+  });
+
   // 写真にする
   $("shotBtn").addEventListener("click", openShot);
   $("shotClose").addEventListener("click", closeShot);
@@ -1178,7 +1250,10 @@ function bind(){
     setTimeout(function(){ window.print(); }, 250);
   });
   $("expBtn").addEventListener("click", function(){
-    var data = JSON.stringify({ver:1, yearNum:state.yearNum, yearKind:state.yearKind, items:state.items}, null, 1);
+    var data = JSON.stringify({
+      ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
+      items:state.items, memo:state.memo
+    }, null, 1);
     var blob = new Blob([data], {type:"application/json"});
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -1202,6 +1277,7 @@ function bind(){
       if (d.yearNum) state.yearNum = parseInt(d.yearNum, 10) || state.yearNum;
       if (d.yearKind === "year" || d.yearKind === "nendo") state.yearKind = d.yearKind;
       state.items = d.items.map(normalizeItem);
+      state.memo = normalizeMemo(d.memo);
       save(); render();
       toast(state.items.length + "件を読み込みました");
     };
@@ -1210,12 +1286,88 @@ function bind(){
   });
   $("clearBtn").addEventListener("click", function(){
     if (!state.items.length){ toast("消すものがありません"); return; }
-    if (!confirm("ぜんぶ消します。元にはもどせません。よろしいですか？")) return;
+    if (!confirm("やりたいことをぜんぶ消します。元にはもどせません。よろしいですか？\n（「今日」のメモは消えません）")) return;
     state.items = [];
     ui.openId = null;
     save(); render();
     toast("空にしました");
   });
+}
+
+/* ===================== 今日のメモ =====================
+   やりたいことリストとは別のわく。題名は決まっていて、中身は自由。
+   いらなくなったら × で1件ずつ消す。 */
+
+var MEMO_KINDS = {
+  todo: {
+    list:"todoList", input:"todoInput", add:"todoAdd", clear:"todoClear",
+    name:"今日のやること", empty:"まだありません。上に書いて「追加」を押してください。"
+  },
+  buy: {
+    list:"buyList", input:"buyInput", add:"buyAdd", clear:"buyClear",
+    name:"今日の買うもの", empty:"まだありません。上に書いて「追加」を押してください。"
+  }
+};
+
+function normalizeMemo(raw){
+  var out = {todo:[], buy:[]};
+  if (!raw || typeof raw !== "object") return out;
+  ["todo","buy"].forEach(function(k){
+    if (!Array.isArray(raw[k])) return;
+    out[k] = raw[k]
+      .filter(function(m){ return m && m.text; })
+      .slice(0, 300)
+      .map(function(m){
+        return {id: m.id ? String(m.id) : uid(), text: String(m.text).slice(0, 60)};
+      });
+  });
+  return out;
+}
+
+function memoOf(kind){
+  if (!state.memo || typeof state.memo !== "object") state.memo = {todo:[], buy:[]};
+  if (!Array.isArray(state.memo[kind])) state.memo[kind] = [];
+  return state.memo[kind];
+}
+
+function renderMemo(kind){
+  var cfg = MEMO_KINDS[kind];
+  var arr = memoOf(kind);
+  var box = $(cfg.list);
+  if (!arr.length){
+    box.innerHTML = '<li class="memoempty">' + esc(cfg.empty) + "</li>";
+    return;
+  }
+  box.innerHTML = arr.map(function(m){
+    return "<li><span class=\"t\">" + esc(m.text) + "</span>" +
+      '<button class="x" type="button" data-del="' + esc(m.id) + '" aria-label="消す">×</button></li>';
+  }).join("");
+}
+
+function addMemo(kind){
+  var el = $(MEMO_KINDS[kind].input);
+  var text = el.value.trim();
+  if (!text){ el.focus(); return; }
+  memoOf(kind).push({id: uid(), text: text.slice(0, 60)});
+  el.value = "";
+  save();
+  renderMemo(kind);
+}
+
+function delMemo(kind, id){
+  state.memo[kind] = memoOf(kind).filter(function(m){ return m.id !== id; });
+  save();
+  renderMemo(kind);
+}
+
+function clearMemo(kind){
+  var cfg = MEMO_KINDS[kind];
+  if (!memoOf(kind).length){ toast("消すものがありません"); return; }
+  if (!confirm("「" + cfg.name + "」をぜんぶ消します。よろしいですか？")) return;
+  state.memo[kind] = [];
+  save();
+  renderMemo(kind);
+  toast("空にしました");
 }
 
 /* ===================== 写真にする =====================
