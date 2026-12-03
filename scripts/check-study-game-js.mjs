@@ -70,4 +70,30 @@ if (notCached.length) {
   console.log("  （このままだと オフラインで 動かない。sw.js の CORE に 足して、VERSION も 上げること）");
   process.exit(1);
 }
-console.log("文法の まちがい なし／オフラインの 一覧も そろって いる");
+
+// ★まちの データ（content.js）の かぶりしらべ。
+//   しょうごうの id が かぶると、**かたほうを とった だけで もう かたほうも
+//   とった ことに なる**（きろくは id で おぼえて いる）。
+//   じっさい t-zu が u19 と v18 で かぶって いた（2026-12-03）。
+//   たてものの id が かぶると、**どちらか 1つしか たたない**。
+const content = readFileSync(join(base, "js", "content.js"), "utf8");
+const dupes = [];
+const look = (re, what, pick) => {
+  const list = [...content.matchAll(re)].map(pick);
+  const seen = new Set();
+  const bad = new Set();
+  for (const v of list) (seen.has(v) ? bad : seen).add(v);
+  for (const v of bad) dupes.push(`${what}が かぶって いる「${v}」`);
+};
+look(/{ id: "(t-[a-z0-9-]+)", name: "([^"]+)", unit:/g, "しょうごうの id", (m) => m[1]);
+look(/{ id: "t-[a-z0-9-]+", name: "([^"]+)", unit:/g, "しょうごうの 名まえ", (m) => m[1]);
+look(/{ id: "([a-z0-9]+)", name: "[^"]*", unit: "[a-z0-9]+", shape:/g, "たてものの id", (m) => m[1]);
+look(/{ id: "[a-z0-9]+", name: "([^"]*)", unit: "[a-z0-9]+", shape:/g, "たてものの 名まえ", (m) => m[1]);
+if (dupes.length) {
+  console.log(`
+■ content.js の かぶり：${dupes.length}件`);
+  for (const d of dupes) console.log("  ×" + d);
+  process.exit(1);
+}
+
+console.log("文法の まちがい なし／オフラインの 一覧も かぶりも なし");
