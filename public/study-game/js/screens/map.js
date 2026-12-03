@@ -3,7 +3,7 @@
 import { $, el, clear } from "../util.js";
 import { moya, icon } from "../icons.js";
 import { MATERIALS, BUILDINGS } from "../content.js";
-import { state } from "../store.js";
+import { state, myGrade } from "../store.js";
 import { unitMeta, availableSubjects } from "../data.js";
 import { todaySubject, subjectOfUnit, townName, forcedSubject, canSwitchSubject } from "../subject.js";
 import { isDebug } from "../debug.js";
@@ -43,7 +43,9 @@ export function enter() {
   // きょうの教科（じどうで 交互。せんせいモードで 片方に 固定できる）
   // ★この関数の 下のほうで open を べつの いみで つかっている。
   //   同じ名前に すると アプリ ぜんたいが 止まる（const の 二重宣言）。
-  const openSubjects = availableSubjects();
+  // ★学年を わたす。わたさないと **ぜんぶの 学年**の 教科が 出て しまい、
+  //   3年の子に（まだ 1単元も ない）ことばのまちが 出る。
+  const openSubjects = availableSubjects(myGrade());
   // ちずは いつも「いま 見ている まち」に あわせる
   const picked = forcedSubject();
   const keep = picked && openSubjects.includes(picked) && (isDebug() || canSwitchSubject(openSubjects));

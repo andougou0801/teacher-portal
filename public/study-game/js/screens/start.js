@@ -10,6 +10,7 @@ import {
   state,
   deviceDay,
   saveSettings,
+  myGrade,
 } from "../store.js";
 import { limitSec } from "../session.js";
 import { todaySubject, townName, forceSubject, SUBJECTS } from "../subject.js";
@@ -56,7 +57,8 @@ export function enterStart() {
  *   （きょうが どちらかは 日づけで きまる。子どもは えらべない）
  */
 function paintLogo() {
-  const subject = todaySubject(availableSubjects());
+  // ★学年を わたす（ぜんぶの 学年の 教科が 出ない ように）
+  const subject = todaySubject(availableSubjects(myGrade()));
   const logo = $("#logo");
   if (logo) logo.textContent = townName(subject);
   const en = $(".logo-en");

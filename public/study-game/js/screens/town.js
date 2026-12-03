@@ -79,7 +79,9 @@ export function enter() {
     return;
   }
   refreshUnlocks();
-  const open = availableSubjects();
+  // ★学年を わたす。わたさないと **ぜんぶの 学年**の 教科が 出て しまい、
+  //   3年の子に（まだ 1単元も ない）ことばのまちが 出る。
+  const open = availableSubjects(myGrade());
   // 自分で となりの まちへ 行っていれば そのまま。
   // 行っていなければ きょうの まち（日づけで きまる）。
   const picked = forcedSubject();
