@@ -220,6 +220,8 @@ function expectedAnswer(item) {
 const KANJI_BY_UNIT = new Map();
 /** 単元ごとの 学年（単元ファイルの grade） */
 const GRADE_BY_UNIT = new Map();
+/** 単元ごとの 教科（単元ファイルの subject） */
+const SUBJECT_BY_UNIT = new Map();
 
 // 単元ファイルに 書いてある term を つかう（番号から あてずっぽうで 決めない）
 const TERM_BY_UNIT = (() => {
@@ -230,6 +232,7 @@ const TERM_BY_UNIT = (() => {
       if (d.unitId && d.term) map.set(d.unitId, d.term);
       if (d.unitId) KANJI_BY_UNIT.set(d.unitId, new Set([...(d.allowedKanji || "")]));
       if (d.unitId && d.grade) GRADE_BY_UNIT.set(d.unitId, d.grade);
+      if (d.unitId && d.subject) SUBJECT_BY_UNIT.set(d.unitId, d.subject);
     }
   } catch {
     /* よめなくても 下のあてずっぽうで つづける */
@@ -382,6 +385,10 @@ function checkItem(unitId, item, skillIds, seenIds) {
 
   // ★計算の検算（なぞり書きは 計算ではないので とばす）
   if (item.type === "trace") return;
+  // ★国語は そもそも「式の 答え」が ないので、ぜんぶが「検算できなかった」に 出て
+  //   しまう。360問ぜんぶが ならぶと **ほんとうに 見るべき 算数の みのこしが
+  //   うもれる**ので、国語は 出さない（問題係 2人から 言われた）。
+  if (SUBJECT_BY_UNIT.get(unitId) === "japanese") return;
   const want = expectedAnswer(item);
   if (want == null) {
     unchecked.push(`${where}「${item.prompt.join(" ")}」`);
