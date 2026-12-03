@@ -146,6 +146,16 @@
   ul.memo li .t{
     flex:1;min-width:0;font-size:14px;line-height:1.5;word-break:break-word;
   }
+  ul.memo li .ph{
+    flex:none;width:36px;height:36px;border-radius:50%;
+    border:1px dashed #c3cedd;background:#fff;
+    font-size:15px;line-height:1;cursor:pointer;padding:0;position:relative;
+    display:flex;align-items:center;justify-content:center;opacity:.45;
+  }
+  ul.memo li .ph::after{content:"";position:absolute;inset:-5px;}
+  ul.memo li .ph.on{
+    border:1px solid var(--accent);background:#eaf1fd;opacity:1;
+  }
   ul.memo li .x{
     flex:none;width:36px;height:36px;border:none;border-radius:50%;
     background:#eef3fb;color:#7c8798;font-size:18px;line-height:1;
@@ -518,7 +528,7 @@
       <div class="memofoot noprint">
         <button class="btn ghost sm" id="buyClear" type="button">ぜんぶ消す</button>
       </div>
-      <p class="hint">このメモは「やりたいこと」とは別に、この端末の中だけに残ります。終わったものは × で消してください。</p>
+      <p class="hint">品物の右の 📷 から、買うものの写真をつけられます。ふだんは出ません。見たいときに 📷 を押すと出ます。<br>このメモは「やりたいこと」とは別に、この端末の中だけに残ります。終わったものは × で消してください。</p>
     </div>
   </section>
 
@@ -550,6 +560,19 @@
       </select>
     </div>
     <button class="btn" id="yearSave" type="button" style="width:100%">決定</button>
+  </div>
+</div>
+
+<!-- ============ 買うものの写真 ============ -->
+<input type="file" id="photoFile" accept="image/*" hidden>
+<div class="modal" id="photoModal">
+  <div class="sheet">
+    <h3><span id="photoTitle">写真</span><button type="button" id="photoClose" aria-label="閉じる">×</button></h3>
+    <div class="shotwrap"><img id="photoImg" alt="買うものの写真"></div>
+    <div class="shotbtns">
+      <button class="btn ghost" id="photoChange" type="button">取りかえる</button>
+      <button class="btn danger" id="photoDel" type="button">写真を消す</button>
+    </div>
   </div>
 </div>
 
@@ -648,15 +671,21 @@ function fmtDate(iso){
 
 /* ===================== 保存と読み込み ===================== */
 
-function save(){
+/** 保存できたら true。写真で容量があふれることがあるので、結果を返す */
+function saveSafe(){
   try {
     localStorage.setItem(KEY, JSON.stringify({
       ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
       items:state.items, memo:state.memo
     }));
+    return true;
   } catch(e){
-    toast("保存できませんでした");
+    return false;
   }
+}
+
+function save(){
+  if (!saveSafe()) toast("保存できませんでした");
 }
 
 function normalizeItem(raw){
@@ -1200,10 +1229,29 @@ function bind(){
     });
     $(cfg.clear).addEventListener("click", function(){ clearMemo(kind); });
     $(cfg.list).addEventListener("click", function(e){
+      var p = e.target.closest("button[data-photo]");
+      if (p){ openPhoto(p.dataset.photo); return; }
       var b = e.target.closest("button[data-del]");
       if (b) delMemo(kind, b.dataset.del);
     });
   });
+
+  // 買うものの写真
+  $("photoFile").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    var id = photoTargetId;
+    this.value = "";
+    if (!file || !id) return;
+    toast("写真を取りこんでいます…");
+    shrinkPhoto(file, function(dataUrl){
+      if (!dataUrl){ toast("この写真は読みこめませんでした"); return; }
+      setPhoto(id, dataUrl);
+    });
+  });
+  $("photoClose").addEventListener("click", closePhoto);
+  $("photoModal").addEventListener("click", function(e){ if (e.target === this) closePhoto(); });
+  $("photoChange").addEventListener("click", function(){ pickPhoto(photoTargetId); });
+  $("photoDel").addEventListener("click", removePhoto);
 
   // 写真にする
   $("shotBtn").addEventListener("click", openShot);
@@ -1318,7 +1366,13 @@ function normalizeMemo(raw){
       .filter(function(m){ return m && m.text; })
       .slice(0, 300)
       .map(function(m){
-        return {id: m.id ? String(m.id) : uid(), text: String(m.text).slice(0, 60)};
+        var o = {id: m.id ? String(m.id) : uid(), text: String(m.text).slice(0, 60)};
+        // 写真は買うものだけ。data:image の形のものだけ受け取る
+        if (k === "buy" && typeof m.photo === "string" &&
+            m.photo.indexOf("data:image/") === 0 && m.photo.length <= 3000000){
+          o.photo = m.photo;
+        }
+        return o;
       });
   });
   return out;
@@ -1339,9 +1393,107 @@ function renderMemo(kind){
     return;
   }
   box.innerHTML = arr.map(function(m){
-    return "<li><span class=\"t\">" + esc(m.text) + "</span>" +
+    var photo = "";
+    if (kind === "buy"){
+      photo = '<button class="ph' + (m.photo ? " on" : "") + '" type="button" data-photo="' +
+        esc(m.id) + '" aria-label="' + (m.photo ? "写真を見る" : "写真をつける") + '">📷</button>';
+    }
+    return "<li><span class=\"t\">" + esc(m.text) + "</span>" + photo +
       '<button class="x" type="button" data-del="' + esc(m.id) + '" aria-label="消す">×</button></li>';
   }).join("");
+}
+
+/* ----- 買うものの写真 ----- */
+
+var PHOTO_MAX = 1000;      // 長いほうの辺（px）。端末の保存容量に収めるため縮める
+var PHOTO_QUALITY = 0.7;
+var photoTargetId = null;
+
+function buyItem(id){
+  var arr = memoOf("buy");
+  for (var i=0;i<arr.length;i++){ if (arr[i].id === id) return arr[i]; }
+  return null;
+}
+
+function pickPhoto(id){
+  photoTargetId = id;
+  var f = $("photoFile");
+  f.value = "";
+  f.click();
+}
+
+/** 写真を縮めて data URL にする。向きの情報も反映させる */
+function shrinkPhoto(file, cb){
+  function fromBitmap(bm){
+    var w = bm.width, h = bm.height;
+    var scale = Math.min(1, PHOTO_MAX / Math.max(w, h));
+    var cw = Math.max(1, Math.round(w * scale));
+    var ch = Math.max(1, Math.round(h * scale));
+    var cv = document.createElement("canvas");
+    cv.width = cw; cv.height = ch;
+    cv.getContext("2d").drawImage(bm, 0, 0, cw, ch);
+    if (bm.close) bm.close();
+    try { cb(cv.toDataURL("image/jpeg", PHOTO_QUALITY)); }
+    catch(e){ cb(null); }
+  }
+  function viaImg(){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){ URL.revokeObjectURL(url); fromBitmap(img); };
+    img.onerror = function(){ URL.revokeObjectURL(url); cb(null); };
+    img.src = url;
+  }
+  if (window.createImageBitmap){
+    var p = null;
+    try { p = createImageBitmap(file, {imageOrientation:"from-image"}); } catch(e){ p = null; }
+    if (p && p.then){ p.then(fromBitmap).catch(viaImg); return; }
+  }
+  viaImg();
+}
+
+function setPhoto(id, dataUrl){
+  var m = buyItem(id);
+  if (!m) return;
+  var before = m.photo || null;
+  m.photo = dataUrl;
+  if (!saveSafe()){
+    if (before) m.photo = before; else delete m.photo;
+    saveSafe();
+    renderMemo("buy");
+    alert("写真を保存できませんでした。\nこの端末に置いておける量を超えています。\nいらない写真を消してから、もう一度ためしてください。");
+    return;
+  }
+  renderMemo("buy");
+  // 「取りかえる」で開いたままのときは、その場で新しい写真に差しかえる
+  if (photoTargetId === id && $("photoModal").classList.contains("on")){
+    $("photoImg").src = dataUrl;
+  }
+  toast("写真をつけました");
+}
+
+function openPhoto(id){
+  var m = buyItem(id);
+  if (!m) return;
+  if (!m.photo){ pickPhoto(id); return; }
+  photoTargetId = id;
+  $("photoTitle").textContent = m.text;
+  $("photoImg").src = m.photo;
+  $("photoModal").classList.add("on");
+}
+
+function closePhoto(){
+  $("photoModal").classList.remove("on");
+}
+
+function removePhoto(){
+  var m = buyItem(photoTargetId);
+  if (!m) return;
+  if (!confirm("「" + m.text + "」の写真を消します。よろしいですか？")) return;
+  delete m.photo;
+  save();
+  closePhoto();
+  renderMemo("buy");
+  toast("写真を消しました");
 }
 
 function addMemo(kind){
