@@ -247,12 +247,30 @@ function numline(f) {
   const pad = Math.max(30, String(Math.max(Math.abs(from), Math.abs(to))).length * 8);
   const w = 400 + (pad - 30) * 2;
   const step = (w - pad * 2) / span;
+  // ★数字を 出す あいだ。ぜんぶの めもりに 出して いたので、
+  //   100〜120の ような ところで **字が かさなって 読めなく なって いた**
+  //   （1年3学期の u17 で 10か所。字は 3けたで 36pxほど あるのに
+  //     めもりの あいだは 17pxしか なかった）。
+  //   しるしの ついた 数と 両はしは かならず 出す。
+  const labelW = String(Math.max(Math.abs(from), Math.abs(to))).length * 13 + 8;
+  const every = Math.max(1, Math.ceil(labelW / Math.max(1, step)));
   let inner = `<line x1="${pad}" y1="60" x2="${w - pad}" y2="60" stroke="${ink}" stroke-width="4"/>`;
   for (let v = from; v <= to; v++) {
     const x = pad + (v - from) * step;
     const isMark = v === (f.mark | 0);
-    inner += `<line x1="${x}" y1="52" x2="${x}" y2="68" stroke="${ink}" stroke-width="3"/>`;
-    inner += `<text x="${x}" y="${92}" font-size="22" text-anchor="middle" fill="${ink}" font-weight="${isMark ? 700 : 400}">${v}</text>`;
+    // しるしの ついた 数と 両はしは かならず 出し、その となりは 出さない
+    //   （しるしの 字は ふとくて 広いので、となりと ぶつかって いた）
+    const markV = f.mark | 0;
+    const nearMark = f.mark != null && v !== markV && Math.abs(v - markV) * step < labelW;
+    // 両はしの となりも 同じ（118 と 120 が ぶつかって いた）
+    const isEnd = v === from || v === to;
+    const nearEnd =
+      !isEnd && (Math.abs(v - from) * step < labelW || Math.abs(to - v) * step < labelW);
+    const showNum = isMark || ((isEnd || (v - from) % every === 0) && !nearMark && !nearEnd);
+    inner += `<line x1="${x}" y1="52" x2="${x}" y2="${isMark || showNum ? 68 : 64}" stroke="${ink}" stroke-width="${showNum ? 3 : 2}"/>`;
+    if (showNum) {
+      inner += `<text x="${x}" y="${92}" font-size="22" text-anchor="middle" fill="${ink}" font-weight="${isMark ? 700 : 400}">${v}</text>`;
+    }
     if (isMark) {
       inner += `<circle cx="${x}" cy="60" r="14" fill="#F2B23C" stroke="${ink}" stroke-width="3"/>
         <text x="${x}" y="${34}" font-size="22" text-anchor="middle" fill="${ink}">▼</text>`;

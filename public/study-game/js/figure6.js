@@ -105,9 +105,19 @@ function scale(f) {
   //   はりが さして いる ところの 数字が はりに かくれて 読めなく なる
   //   （2026-12-03、問題係が 1400g で 気づいた。その数字こそ 答えなのに）。
   let labels = "";
+  const ticks = Math.max(1, Math.round(max / step));
+  const maxLabels = String(max).length >= 4 ? 7 : 10;
+  const every = [1, 2, 4, 5, 10, 20, 25, 50, 100].find((e) => ticks / e <= maxLabels) || ticks;
   for (let v = 0; v <= max; v += step) {
     const a = (v / max) * Math.PI * 2 - Math.PI / 2;
-    const big = v % (step * 2) === 0;
+    // ★字を 出す あいだを、めもりの 数から 決める。
+    //   step×2 ごとに 決めうちして いたので、めもりが 多いと
+    //   **字どうしが かさなって まったく 読めなく なって いた**
+    //   （max4000/step100 で 20個の 字が 21か所 かさなる。3年の 問題係が 実測）。
+    //   字が 何けたかでも 変わる（4けたは はばを とるので すくなく する）。
+    //   あいだは 1・2・4・5・10… の きりの よい 数に そろえる
+    //   （3ごと だと「0・300・600」と ふだん 見ない めもりに なる）。
+    const big = v % (step * every) === 0;
     const r1 = R - (big ? 20 : 12);
     inner += `<line x1="${(cx + r1 * Math.cos(a)).toFixed(1)}" y1="${(cy + r1 * Math.sin(a)).toFixed(1)}" x2="${(cx + (R - 4) * Math.cos(a)).toFixed(1)}" y2="${(cy + (R - 4) * Math.sin(a)).toFixed(1)}" stroke="${ink}" stroke-width="${big ? 3 : 1.6}"/>`;
     if (big && v < max) {
@@ -164,7 +174,9 @@ function bargraph(f) {
     inner += txt(left - 10, y, String(v), 16, ink, "end");
   }
   inner += `<line x1="${left}" y1="${base - plotH}" x2="${left}" y2="${base}" stroke="${ink}" stroke-width="3"/>`;
-  inner += txt(left - 10, base - plotH - 16, f.unit || "", 16, ink, "end");
+  // ★たんいは **たてじくの 下**に。いちばん上の めもりの すぐ上に 置いて いたので、
+  //   「8」と「人」が かさなって いた（33枚で 起きて いた）。
+  inner += txt(left - 10, base + 22, f.unit || "", 16, ink, "end");
   const colors = ["#7FD4E8", "#F2B23C", "#5BBF6A", "#E4564B", "#A8508F", "#3C8FD4"];
   bars.forEach((b, i) => {
     const v = Math.max(0, b.v | 0);
