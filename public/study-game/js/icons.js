@@ -20,6 +20,15 @@ import { moyaArtW3, MOYA_NAMES_W3, MOYA_ART_W3 } from "./moya-art-w3.js";
 import { moyaArtX1, MOYA_NAMES_X1, MOYA_ART_X1 } from "./moya-art-x1.js";
 import { moyaArtX2, MOYA_NAMES_X2, MOYA_ART_X2 } from "./moya-art-x2.js";
 import { moyaArtX3, MOYA_NAMES_X3, MOYA_ART_X3 } from "./moya-art-x3.js";
+import { moyaArtY1, MOYA_NAMES_Y1, MOYA_ART_Y1 } from "./moya-art-y1.js";
+import { moyaArtY2, MOYA_NAMES_Y2, MOYA_ART_Y2 } from "./moya-art-y2.js";
+import { moyaArtY3, MOYA_NAMES_Y3, MOYA_ART_Y3 } from "./moya-art-y3.js";
+import { moyaArtZ1, MOYA_NAMES_Z1, MOYA_ART_Z1 } from "./moya-art-z1.js";
+import { moyaArtZ2, MOYA_NAMES_Z2, MOYA_ART_Z2 } from "./moya-art-z2.js";
+import { moyaArtZ3, MOYA_NAMES_Z3, MOYA_ART_Z3 } from "./moya-art-z3.js";
+import { moyaArtT1, MOYA_NAMES_T1, MOYA_ART_T1 } from "./moya-art-t1.js";
+import { moyaArtT2, MOYA_NAMES_T2, MOYA_ART_T2 } from "./moya-art-t2.js";
+import { moyaArtT3, MOYA_NAMES_T3, MOYA_ART_T3 } from "./moya-art-t3.js";
 
 const ink = "#2B2A28";
 
@@ -164,6 +173,15 @@ export const MOYA_NAMES = {
   ...MOYA_NAMES_X1,
   ...MOYA_NAMES_X2,
   ...MOYA_NAMES_X3,
+  ...MOYA_NAMES_Y1,
+  ...MOYA_NAMES_Y2,
+  ...MOYA_NAMES_Y3,
+  ...MOYA_NAMES_Z1,
+  ...MOYA_NAMES_Z2,
+  ...MOYA_NAMES_Z3,
+  ...MOYA_NAMES_T1,
+  ...MOYA_NAMES_T2,
+  ...MOYA_NAMES_T3,
 };
 
 export function moya(id, mood = "normal", size = 100) {
@@ -181,6 +199,15 @@ export function moya(id, mood = "normal", size = 100) {
   if (MOYA_ART_X1[id]) return moyaArtX1(id, mood, size);
   if (MOYA_ART_X2[id]) return moyaArtX2(id, mood, size);
   if (MOYA_ART_X3[id]) return moyaArtX3(id, mood, size);
+  if (MOYA_ART_Y1[id]) return moyaArtY1(id, mood, size);
+  if (MOYA_ART_Y2[id]) return moyaArtY2(id, mood, size);
+  if (MOYA_ART_Y3[id]) return moyaArtY3(id, mood, size);
+  if (MOYA_ART_Z1[id]) return moyaArtZ1(id, mood, size);
+  if (MOYA_ART_Z2[id]) return moyaArtZ2(id, mood, size);
+  if (MOYA_ART_Z3[id]) return moyaArtZ3(id, mood, size);
+  if (MOYA_ART_T1[id]) return moyaArtT1(id, mood, size);
+  if (MOYA_ART_T2[id]) return moyaArtT2(id, mood, size);
+  if (MOYA_ART_T3[id]) return moyaArtT3(id, mood, size);
   return moyaArt(id, mood, size);
 }
 

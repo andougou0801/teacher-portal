@@ -402,16 +402,22 @@ const PARTS = {
        描くと、たまの 丸が ぜんぶ 見えて「にぎる ところ」に なる。
        ★右の とっては おともや・つかいわけもやと 同じ やりかたで
        **1本の 線を 2回 ストローク**して 作って いる
-       （すみ色 17 の 上に 本体色 11）。右へ まがるので
+       （すみ色 14 の 上に 本体色 8）。右へ まがるので
        左右 非対しょうに なる。
+       ★【目で 見て 直した ところ】はじめ この かぎを 17／11 の
+       **ふとい** 線で、しかも y21 まで 高く まげて いたら、
+       48pxで「きかんしゃの えんとつ」に 見えて、ならんだ 3本が
+       「のりもの」に 読めて しまった。14／8 に ほそく し、
+       まがりを y24 まで 下げると、3本とも おなじくらいの
+       太さの「とって」に 見える ように なった。
        ★3本の 先を わざと ぜんぶ ちがえた（あな／たま／かぎ）。
        ひょうもやは おなじ たてぼう 3本なので、ここが 決め手。 */
     topBefore:
       `<path d="M18 8H48V40H40V50H26V40H18Z M26 16H40V32H26Z" fill-rule="evenodd" fill="#3D4D2E" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
       `<rect x="45" y="18" width="12" height="32" rx="6" fill="#3D4D2E" stroke="${INK}" stroke-width="3"/>` +
       `<circle cx="51" cy="14" r="9.5" fill="#3D4D2E" stroke="${INK}" stroke-width="3"/>` +
-      `<path d="M76 50V30Q76 21 87 21" fill="none" stroke="${INK}" stroke-width="17" stroke-linecap="round"/>` +
-      `<path d="M76 50V30Q76 21 87 21" fill="none" stroke="#3D4D2E" stroke-width="11" stroke-linecap="round"/>`,
+      `<path d="M75 50V32Q75 24 85 24" fill="none" stroke="${INK}" stroke-width="14" stroke-linecap="round"/>` +
+      `<path d="M75 50V32Q75 24 85 24" fill="none" stroke="#3D4D2E" stroke-width="8" stroke-linecap="round"/>`,
     /* ★体は わざと **低くて よこ長**（84×40）。ひょうもや（たても
        よこも ある ます目の 四角）と 48pxで 分けるのは ここが
        いちばん 効く。「上に 立つ 3本」が 体より 高く なる。 */
