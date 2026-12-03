@@ -2,7 +2,7 @@
 // ★なにが もらえるかは 先に見せる（運ではないから 予告できる）。
 import { $, el, clear } from "../util.js";
 import { moya, icon } from "../icons.js";
-import { MATERIALS } from "../content.js";
+import { MATERIALS, BUILDINGS } from "../content.js";
 import { state } from "../store.js";
 import { unitMeta, availableSubjects } from "../data.js";
 import { todaySubject, subjectOfUnit, townName, forcedSubject, canSwitchSubject } from "../subject.js";
@@ -12,25 +12,18 @@ import * as session from "../session.js";
 import { go } from "../app.js";
 import { sfx } from "../audio.js";
 
-const REWARD_BY_UNIT = {
-  u01: "ki",
-  u02: "ki",
-  u03: "ishi",
-  u04: "ki",
-  u05: "ishi",
-  u06: "glass",
-  u07: "glass",
-  u08: "glass",
-  // こくご（ことばのまち）
-  j01: "ki",
-  j02: "ki",
-  j03: "ki",
-  j04: "ishi",
-  j05: "ishi",
-  j06: "nendo",
-  j07: "nendo",
-  j08: "glass",
-};
+/**
+ * その単元を やると もらえる ざいりょう。
+ * ★**たてものの ざいりょうから そのまま 作る。**手で 書いた 表に して いたら、
+ *   82単元の うち **66単元が 書きもれて いた**。書きもれた 単元は
+ *   `|| "ki"` に おちるので、**ちずでは「き」と 予告するのに、
+ *   じっさいに もらえるのは べつの ざいりょう**に なって いた
+ *   （2026-12-03 に 気づいた。u06 は 表が glass、たてものは nendo で、
+ *     ぜんぶ 解いても ゼロのいずみが たてられない 状態だった）。
+ *   たてものの ざいりょうから 引けば、**単元を やれば その たてものが たつ**が
+ *   かならず 成り立ち、単元を ふやしても 書きもれない。
+ */
+const REWARD_BY_UNIT = Object.fromEntries(BUILDINGS.map((b) => [b.unit, b.mat]));
 
 export function enter() {
   if (!state.slot) {
