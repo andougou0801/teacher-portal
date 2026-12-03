@@ -36,7 +36,9 @@ const blue = "#3C8FD4";
 /** ならんだ ばしょで かえる 色（形の 種類では 決めない） */
 const SLOT_FILL = ["#7FD4E8", "#F2B23C", "#5BBF6A", "#A8A0E8"];
 /** グラフの 区切りの 色（ならんだ 順） */
-const BAND_FILL = ["#7FD4E8", "#F2B23C", "#5BBF6A", "#E4564B", "#A8508F", "#3C8FD4", "#CDE7F2", "#FFF0C9"];
+// ★8ばんめを #FFF0C9（ごく うすい クリーム）に して いたが、
+//   紙の 色と 見分けが つかず「区切りが ない」ように 見えた（目で 見つけた）。
+const BAND_FILL = ["#7FD4E8", "#F2B23C", "#5BBF6A", "#E4564B", "#A8508F", "#3C8FD4", "#CDE7F2", "#C9A227"];
 /** 立体の 面の 色（まえ・うえ・みぎ） */
 const SOLID_FRONT = "#CDE7F2";
 const SOLID_TOP = "#E8F3F7";
@@ -77,13 +79,29 @@ function fmt(n) {
 /**
  * 字の はばの 見つもり。
  * ★わくの はばを 中みから 決める ために つかう。
- *   半角は 0.56em・全角は 1em で かぞえる（sans-serif の だいたいの 太さ）。
+ *   はじめは 半角を ぜんぶ 0.56em で かぞえて いたが、**太字では 足りなかった**。
+ *   「4cm」は 18pxで じっさい 37.5px（2.08em）あるのに 30pxと 見つもって しまい、
+ *   高さの 字が 左へ はみ出した（21件）。m・w は 広く、i・l は せまい ので 分ける。
  */
 function tw(s, size) {
   let n = 0;
-  for (const ch of String(s)) n += /[!-~ ]/.test(ch) ? 0.56 : 1;
+  for (const ch of String(s)) {
+    if (/[mwMW]/.test(ch)) n += 0.95;
+    else if (/[ijlI.,:;'|!()[\]\- ]/.test(ch)) n += 0.36;
+    else if (/[!-~]/.test(ch)) n += 0.64;
+    else n += 1.04;
+  }
   return n * size;
 }
+
+/**
+ * 字の たての ひろがり。
+ * ★dominant-baseline="middle" でも、getBBox は **フォントの em ボックス**を 返す。
+ *   em ボックスは 上に 0.88em・下に 0.57em（ぜんたいで 1.45em）で、
+ *   まん中に そろって いない。わくの あきは この 数で とる。
+ */
+const EM_UP = 0.88;
+const EM_DOWN = 0.57;
 
 /** ラベルの ならびから、わくに 足す あきを 出す */
 function padsFrom(labels, shapeW, shapeH, base) {
@@ -95,8 +113,8 @@ function padsFrom(labels, shapeW, shapeH, base) {
     const gw = tw(g.s, g.size);
     const x0 = g.anchor === "start" ? g.x : g.anchor === "end" ? g.x - gw : g.x - gw / 2;
     const x1 = x0 + gw;
-    const y0 = g.y - g.size * 0.6;
-    const y1 = g.y + g.size * 0.6;
+    const y0 = g.y - g.size * EM_UP;
+    const y1 = g.y + g.size * EM_DOWN;
     l = Math.max(l, -x0 + 4);
     r = Math.max(r, x1 - shapeW + 4);
     t = Math.max(t, -y0 + 4);
@@ -322,12 +340,19 @@ function vol5Mitori(f) {
   const aTxt = `${fmt(a)}${u}`;
   const bTxt = `${fmt(b)}${u}`;
   const cTxt = `${fmt(c)}${u}`;
-  const padL = show ? Math.max(14, tw(cTxt, 18) + 16) : 14;
-  const padR = show ? Math.max(14, tw(bTxt, 18) + 20) : 14;
+  // ★「たて」の 字は、おくゆきの へんの まん中の よこに 置いて いたが、
+  //   **はこの 右おくの かどの 上を 線が 通って** 読みにくかった（目で 見つけた）。
+  //   figure5.js の はこと 同じく、**上の 面より さらに 上**に 出す。
+  //   そこなら 線は 1本も 通らない。
+  const padL = show ? Math.max(14, tw(cTxt, 18) + 16, tw(bTxt, 18) + 12 - W - dpx) : 14;
+  const padR = 14;
   const X0 = padL;
-  const Y0 = show ? Math.max(12 - dpy, 24 - dpy / 2) : 12 - dpy;
+  const Y0 = show ? 38 - dpy : 12 - dpy;
   const w = X0 + W + dpx + padR;
   const h = Y0 + H + (show ? 38 : 14);
+  // 「たて」の 字は 右おくの かどの まうえ（右づめ）。左へ はみ出さない ぶんを 足す
+  const bx = X0 + W + dpx - 4;
+  const by = Y0 + dpy - 20;
   let inner = "";
   // うえの 面・みぎの 面・まえの 面
   inner += `<path d="${poly([[X0 + W, Y0], [X0 + W + dpx, Y0 + dpy], [X0 + W + dpx, Y0 + dpy + H], [X0 + W, Y0 + H]])}" fill="${SOLID_SIDE}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
@@ -340,7 +365,7 @@ function vol5Mitori(f) {
   if (show) {
     inner += txt(X0 + W / 2, Y0 + H + 22, aTxt, 18);
     inner += txt(X0 - 11, Y0 + H / 2, cTxt, 18, ink, "end");
-    inner += txt(X0 + W + dpx / 2 + 9, Y0 + dpy / 2 - 11, bTxt, 18, ink, "start");
+    inner += txt(bx, by, bTxt, 18, ink, "end");
   }
   return wrap(inner, w, h);
 }
@@ -358,7 +383,10 @@ function vol5Blocks(f) {
   const note = f.note !== false;
   const X0 = 12;
   const Y0 = 12 + b * -dpy;
-  const w = X0 + a * uu + b * dpx + 14;
+  const noteTxt = `つみ木 1こは 1${u}³`;
+  // ★つみ木が すくない ときは **絵より 字の ほうが 長い**。はばは 字からも 決める
+  //   （1こ・たんい「m」で 字が 左右へ はみ出して いた）。
+  const w = Math.max(X0 + a * uu + b * dpx + 14, note ? tw(noteTxt, 17) + 28 : 0);
   const h = Y0 + c * uu + (note ? 36 : 12);
   const has = (i, j, kk) => kk * (a * b) + j * a + i < filled;
   let inner = "";
@@ -375,7 +403,7 @@ function vol5Blocks(f) {
       }
     }
   }
-  if (note) inner += txt(w / 2, h - 18, `つみ木 1こは 1${u}³`, 17);
+  if (note) inner += txt(w / 2, h - 18, noteTxt, 17);
   return wrap(inner, w, h);
 }
 
@@ -409,10 +437,12 @@ function obigraph(f) {
   const ps = toPercent(items);
   const W = 480;
   const barH = 46;
-  const titleH = f.title ? 28 : 0;
-  const unitY = titleH + 14;
-  const numY = titleH + 38;
-  const barTop = titleH + 66;
+  // ★題や「(%)」の 字は em ボックスの 上が 0.88em ある。
+  //   y=17 に おくと 20pxの 字で 上が -0.6 に なって わくから 出て いた。
+  const titleH = f.title ? 34 : 0;
+  const unitY = titleH + 16;
+  const numY = titleH + 44;
+  const barTop = titleH + 70;
   const barBottom = barTop + barH;
   const texts = items.map((it, i) => (f.showValue ? `${it.name || ""} ${Math.round(ps[i])}%` : String(it.name || "")));
   // 中に 入る 字だけ 中に 書く。入らない ものが あれば ぜんぶ 下の 見出しに する
@@ -425,7 +455,7 @@ function obigraph(f) {
   if (f.title) w = Math.max(w, tw(f.title, 20) + 36);
   const h = (leg ? barBottom + 14 + leg.h : barBottom) + 14;
   let inner = "";
-  if (f.title) inner += txt(w / 2, 17, f.title, 20);
+  if (f.title) inner += txt(w / 2, 20, f.title, 20);
   inner += txt(x0 + W, unitY, "(%)", 15, ink, "end");
   // めもり（2％ごとに 小さく・10％ごとに 大きく）
   for (let t = 0; t <= 100; t += 2) {
@@ -463,11 +493,41 @@ function engraph(f) {
   const ps = toPercent(items);
   const R = 108;
   const ringPad = 46; // めもりと その 数字の ぶん
-  const titleH = f.title ? 28 : 0;
-  const cy = titleH + 18 + R + ringPad;
+  const titleH = f.title ? 34 : 0;
+  const cy = titleH + 20 + R + ringPad;
   const texts = items.map((it, i) => (f.showValue ? `${it.name || ""} ${Math.round(ps[i])}%` : String(it.name || "")));
-  const inside = ps.map((p, i) => p >= 11 && tw(texts[i], 15) <= R * 1.05);
-  const leg = inside.every(Boolean) ? null : legendLayout(texts, 2 * (R + ringPad), 16);
+  // ★おうぎ形の 中に 字を 書けるかは、**そのおうぎの ひろさ**で 決める。
+  //   「11％より 大きければ 中に」と して いたので、20％と 17％が となりあう と
+  //   「こうじょう」と「田や はたけ」が かさなって いた。
+  //   半径 0.6R の ところの ひろさ（弦の 長さ）に 字が 入るかを 見て、
+  //   そのうえで **字どうしの 総当たり**も して、1つでも ぶつかるなら
+  //   ぜんぶ 下の 見出しに まわす。
+  const midP = [];
+  let accM = 0;
+  ps.forEach((p) => {
+    midP.push(accM + p / 2);
+    accM += p;
+  });
+  let allInside = ps.every((p, i) => {
+    const span = Math.min((p / 100) * 2 * Math.PI, (170 * Math.PI) / 180);
+    return p >= 8 && tw(texts[i], 15) + 10 <= 2 * R * 0.6 * Math.sin(span / 2);
+  });
+  if (allInside) {
+    const box = midP.map((m, i) => {
+      const a = ((-90 + 3.6 * m) * Math.PI) / 180;
+      const hx = tw(texts[i], 15) / 2;
+      return {
+        x0: R * 0.6 * Math.cos(a) - hx, x1: R * 0.6 * Math.cos(a) + hx,
+        y0: R * 0.6 * Math.sin(a) - 9, y1: R * 0.6 * Math.sin(a) + 9,
+      };
+    });
+    for (let i = 0; i < box.length; i++) {
+      for (let j = i + 1; j < box.length; j++) {
+        if (box[i].x0 < box[j].x1 && box[j].x0 < box[i].x1 && box[i].y0 < box[j].y1 && box[j].y0 < box[i].y1) allInside = false;
+      }
+    }
+  }
+  const leg = allInside ? null : legendLayout(texts, 2 * (R + ringPad), 16);
   let w = 2 * (R + ringPad);
   if (leg) w = Math.max(w, leg.w + 36);
   if (f.title) w = Math.max(w, tw(f.title, 20) + 36);
@@ -476,8 +536,8 @@ function engraph(f) {
   const h = (leg ? circleBottom + leg.h : circleBottom) + 12;
   const ang = (p) => ((-90 + 3.6 * p) * Math.PI) / 180;
   let inner = "";
-  if (f.title) inner += txt(w / 2, 17, f.title, 20);
-  inner += txt(w - 14, titleH + 14, "(%)", 15, ink, "end");
+  if (f.title) inner += txt(w / 2, 20, f.title, 20);
+  inner += txt(w - 14, titleH + 16, "(%)", 15, ink, "end");
   inner += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${R}" fill="${paper}" stroke="${ink}" stroke-width="3"/>`;
   // おうぎ形
   let acc = 0;
@@ -507,15 +567,14 @@ function engraph(f) {
       inner += txt(cx + r3 * Math.cos(a), cy + r3 * Math.sin(a), String(t), 14);
     }
   }
-  // 中の 字（入る ものだけ）
-  acc = 0;
-  items.forEach((it, i) => {
-    const mid = acc + ps[i] / 2;
-    acc += ps[i];
-    if (!inside[i] || !texts[i]) return;
-    const a = ang(mid);
-    inner += txt(cx + R * 0.6 * Math.cos(a), cy + R * 0.6 * Math.sin(a), texts[i], 15);
-  });
+  // 中の 字（ぜんぶ 入る ときだけ）
+  if (allInside) {
+    midP.forEach((m, i) => {
+      if (!texts[i]) return;
+      const a = ang(m);
+      inner += txt(cx + R * 0.6 * Math.cos(a), cy + R * 0.6 * Math.sin(a), texts[i], 15);
+    });
+  }
   if (leg) inner += legendDraw(leg.rows, (w - leg.w) / 2, circleBottom, 16);
   return wrap(inner, w, h);
 }
@@ -578,7 +637,8 @@ function seitakaku(f) {
       }
     }
     inner += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="${ink}"/>`;
-    if (showName) inner += txt(cx, cy + R + 20, `正${KANJI[n]}角形`, 18);
+    // ★4は「正四角形」では なく **正方形**。教科書も 正多角形の 単元で そう よぶ。
+    if (showName) inner += txt(cx, cy + R + 20, n === 4 ? "正方形" : `正${KANJI[n]}角形`, 18);
   });
   return wrap(inner, 10 + list.length * slotW + 10, h);
 }
@@ -676,8 +736,10 @@ function enMitori(f) {
   const hTxt = `${fmt(nm(f.h, 1, 40, 6))}${u}`;
   const rTxt = `はんけい ${fmt(nm(f.r, 0.5, 40, 3))}${u}`;
   const padL = dim ? Math.max(16, tw(hTxt, 18) + 16) : 16;
-  const w = Math.max(padL + 2 * rx + 16, dim ? tw(rTxt, 17) + 32 : 0);
   const cx = padL + rx;
+  // ★「はんけい ○cm」は 円の まん中より 右に 出る。はばは **字の ばしょから**
+  //   決める（字の 長さだけで 決めて いたので 右へ はみ出して いた）。
+  const w = Math.max(padL + 2 * rx + 16, dim ? cx + rx / 2 + tw(rTxt, 17) / 2 + 12 : 0);
   const cyT = 14 + ry + (dim ? 24 : 0);
   const cyB = cyT + H;
   const h = cyB + ry + 14;
@@ -690,14 +752,16 @@ function enMitori(f) {
   inner += `<ellipse cx="${cx.toFixed(1)}" cy="${cyT.toFixed(1)}" rx="${rx}" ry="${ry}" fill="${tei}" stroke="${ink}" stroke-width="3"/>`;
   // 下の 底面の うしろがわ（点線）
   inner += `<path d="M${(cx - rx).toFixed(1)} ${cyB.toFixed(1)} A${rx} ${ry} 0 0 1 ${(cx + rx).toFixed(1)} ${cyB.toFixed(1)}" fill="none" stroke="${ink}" stroke-width="2" stroke-dasharray="7 5" opacity="0.65"/>`;
-  if (f.label !== false) {
-    inner += txt(cx, cyT, "底面", 17);
-    inner += txt(cx, (cyT + cyB) / 2, "側面", 17);
-  }
   if (dim) {
+    // ★半径の 線は 中心から 右へ 引く。だから「底面」の 字は **左がわ**に よせる。
+    //   まん中に 置いて いたら、点線が 字の 上を 通って 読めなかった（目で 見つけた）。
     inner += `<line x1="${cx.toFixed(1)}" y1="${cyT.toFixed(1)}" x2="${(cx + rx).toFixed(1)}" y2="${cyT.toFixed(1)}" stroke="${blue}" stroke-width="2.4" stroke-dasharray="6 4"/>`;
     inner += txt(cx + rx / 2, cyT - ry - 14, rTxt, 17, blue);
     inner += txt(cx - rx - 10, (cyT + cyB) / 2, hTxt, 18, ink, "end");
+  }
+  if (f.label !== false) {
+    inner += txt(dim ? cx - rx * 0.44 : cx, cyT, "底面", 17);
+    inner += txt(cx, (cyT + cyB) / 2, "側面", 17);
   }
   return wrap(inner, w, h);
 }
@@ -714,16 +778,21 @@ function kakuTenkai(f, n) {
   const sp = s * k;
   const hp = hh * k;
   const rectW = n * sp;
-  const upper = ngonOnEdge(0, 0, sp, n, false);
-  const lower = ngonOnEdge(0, 0, sp, n, true);
+  // ★底面の 正n角形は、くっつけた へんより **左右に 出る**（正五角形は 0.31辺ぶん）。
+  //   いちばん 広い ところを 2×外がわの 円の 半径で 見つもって いたので、
+  //   五角柱で 左へ 1px はみ出して いた。じっさいの 頂点から 出す。
+  const upper = ngonOnEdge(sp / 2, 0, sp, n, false);
+  const lower = ngonOnEdge(sp / 2, 0, sp, n, true);
+  const pxs = upper.pts.concat(lower.pts).map((p) => p[0]);
+  const left0 = Math.min(0, ...pxs);
+  const right0 = Math.max(rectW, ...pxs);
   const upH = -Math.min(...upper.pts.map((p) => p[1]));
   const loH = Math.max(...lower.pts.map((p) => p[1]));
   const sTxt = `${fmt(s)}${u}`;
   const hTxt = `${fmt(hh)}${u}`;
   const padL = dim ? Math.max(14, tw(hTxt, 18) + 16) : 14;
-  const widest = Math.max(rectW, 2 * upper.R, 2 * lower.R);
-  const x0 = padL + Math.max(0, (widest - rectW) / 2);
-  const w = padL + widest + 14;
+  const x0 = padL - left0;
+  const w = padL + (right0 - left0) + 14;
   const rectTop = 12 + upH;
   const rectBottom = rectTop + hp;
   const h = rectBottom + loH + (dim ? 26 : 0) + 12;
@@ -743,9 +812,16 @@ function kakuTenkai(f, n) {
   inner += `<path d="${poly(up.pts)}" fill="${tei}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
   inner += `<path d="${poly(lo.pts)}" fill="${tei}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
   if (f.label !== false) {
-    inner += txt(x0 + rectW / 2, (rectTop + rectBottom) / 2, "側面", 17);
-    inner += txt(cxFace, up.cy, "底面", 15);
-    inner += txt(cxFace, lo.cy, "底面", 15);
+    // ★「側面」は **まん中の 面の まん中**に。はば ぜんたいの まん中に 置くと、
+    //   面が ぐうすう（四角柱・六角柱）の ときに **面の 区切りの 線が 字の 上を 通る**。
+    //   面が せまい ときは 字を 出さない（面から はみ出して 読めなく なる）。
+    if (hp >= 24 && sp >= tw("側面", 17) + 4) {
+      inner += txt(x0 + (Math.floor(n / 2) + 0.5) * sp, (rectTop + rectBottom) / 2, "側面", 17);
+    }
+    if (sp >= tw("底面", 15) + 8 && up.ap * 2 >= 24) {
+      inner += txt(cxFace, up.cy, "底面", 15);
+      inner += txt(cxFace, lo.cy, "底面", 15);
+    }
   }
   if (dim) {
     inner += txt(x0 - 10, (rectTop + rectBottom) / 2, hTxt, 18, ink, "end");
@@ -769,7 +845,7 @@ function enTenkai(f) {
   const hTxt = `${fmt(hh)}${u}`;
   const padL = dim ? Math.max(14, tw(hTxt, 18) + 16) : 14;
   const x0 = padL;
-  const w = Math.max(x0 + W + 14, x0 + W / 2 + rp + tw(rTxt, 17) / 2 + 14);
+  const w = Math.max(x0 + W + 14, x0 + W / 2 + rp / 2 + tw(rTxt, 17) / 2 + 14);
   const topLabelH = dim ? 24 : 0;
   const circTop = 12 + topLabelH;
   const rectTop = circTop + 2 * rp;
@@ -782,16 +858,22 @@ function enTenkai(f) {
   inner += `<rect x="${x0.toFixed(1)}" y="${rectTop.toFixed(1)}" width="${W.toFixed(1)}" height="${hp.toFixed(1)}" fill="${sok}" stroke="${ink}" stroke-width="3"/>`;
   inner += `<circle cx="${ccx.toFixed(1)}" cy="${(circTop + rp).toFixed(1)}" r="${rp.toFixed(1)}" fill="${tei}" stroke="${ink}" stroke-width="3"/>`;
   inner += `<circle cx="${ccx.toFixed(1)}" cy="${(rectBottom + rp).toFixed(1)}" r="${rp.toFixed(1)}" fill="${tei}" stroke="${ink}" stroke-width="3"/>`;
+  // ★ひらたい 円柱（はんけいが 大きくて 高さが ひくい）では 側面が 細い おびに なる。
+  //   そこに 字を 入れると 上下の 円に かかって 読めない ので、ひだりの あいた
+  //   ところ（円の そと）に 出す。底面も 円が 小さい ときは 字を 出さない。
+  const lowRect = hp < 26;
+  const canTei = 2 * rp >= 26 && 2 * rp >= tw("底面", 15) + 8;
   if (f.label !== false) {
-    inner += txt(x0 + W / 2, (rectTop + rectBottom) / 2, "側面", 17);
-    inner += txt(ccx, rectBottom + rp, "底面", 15);
+    if (lowRect) inner += txt(x0 + (W / 2 - rp) / 2, rectTop - 15, "側面", 17);
+    else inner += txt(x0 + W / 2, (rectTop + rectBottom) / 2, "側面", 17);
+    if (canTei) inner += txt(ccx, rectBottom + rp, "底面", 15);
   }
   if (dim) {
     inner += `<line x1="${ccx.toFixed(1)}" y1="${(circTop + rp).toFixed(1)}" x2="${(ccx + rp).toFixed(1)}" y2="${(circTop + rp).toFixed(1)}" stroke="${blue}" stroke-width="2.4" stroke-dasharray="6 4"/>`;
     inner += `<circle cx="${ccx.toFixed(1)}" cy="${(circTop + rp).toFixed(1)}" r="4" fill="${ink}"/>`;
     inner += txt(ccx + rp / 2, circTop - 12, rTxt, 17, blue);
     inner += txt(x0 - 10, (rectTop + rectBottom) / 2, hTxt, 18, ink, "end");
-  } else if (f.label !== false) {
+  } else if (f.label !== false && canTei) {
     inner += txt(ccx, circTop + rp, "底面", 15);
   }
   return wrap(inner, w, h);
@@ -1015,7 +1097,7 @@ function hirei(f) {
     inner += `<circle cx="${gl.toFixed(1)}" cy="${base.toFixed(1)}" r="5" fill="${ink}"/>`;
     // たんいは じくの そとに（字が かさならない ように）
     if (yUnit) inner += txt(gl - 10, base + 22, yUnit, 16, ink, "end");
-    if (xUnit) inner += txt(x0 + w - 20 - x0, base + 46, xUnit, 16, ink, "end");
+    if (xUnit) inner += txt(w - 14, base + 46, xUnit, 16, ink, "end");
   }
   return wrap(inner, w, h);
 }

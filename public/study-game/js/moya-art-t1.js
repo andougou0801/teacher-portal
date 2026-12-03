@@ -221,12 +221,18 @@
        manabi4moya   #AB9349  h45 s40 L48
        shushoku4moya #BE8960  h26 s42 L56
        henka4moya    #D1BA7B  h44 s48 L65
-       nakama4moya   #D4C1A0  h38 s38 L73
+       nakama4moya   #D4B3A0  h22 s38 L73（赤み寄りの ねん土色。
+                     ★【目で見て 直した ところ】はじめ h38 の
+                       #D4C1A0 に して いたら、48pxで ぜろもや
+                       #E0D29B（h48 s53 L74）と 明度が 1しか ちがわず、
+                       ならべると「どちらも うすい 輪」に 見えた。
+                       色あいを 38 → 22 へ 16度 まわして 赤みを 足すと、
+                       「黄みの クリーム」↔「赤みの ねん土」に 分かれた）
        setsumei4moya #EFDED2  h26 s48 L88（いちばん あかるい）
 
    ・明るい体（L65以上）には 白い しるしが 48pxで 消えて しまったので、
      にけにけもや（L89）が こい ワイン色を つかったのと 同じ 考えで、
-     こい こげ茶 #3F2A12（DEEP）を つかって いる。
+     こい こげ茶 #42290F（DEEP）を つかって いる。
      → nakama4moya の あなの 中の 丸 3つ、henka4moya の 上り線、
        setsumei4moya の 文の 線と あいだの たて線。
 
@@ -365,8 +371,8 @@ const PARTS = {
      － 大きな 輪（まん中が ぬける）の あなの 中に、
        おなじ 大きさの こい 丸が 3つ 三角に ならぶ */
   nakama4moya: {
-    color: "#D4C1A0",
-    soft: "#DED5C0",
+    color: "#D4B3A0",
+    soft: "#DDCEC5",
     topBefore: "",
     /* ★fill-rule="evenodd" で あなを くりぬいて いる（ぜろもや・
        しかくもやと 同じ やりかた。filter も mask も つかって いない）。
@@ -379,7 +385,7 @@ const PARTS = {
        うかんで いる と わかった。 */
     body:
       `<path d="M10 48A40 40 0 1 0 90 48A40 40 0 1 0 10 48Z` +
-      `M31 58A19 19 0 1 0 69 58A19 19 0 1 0 31 58Z" fill-rule="evenodd" fill="#D4C1A0" stroke="${INK}" stroke-width="3"/>`,
+      `M31 58A19 19 0 1 0 69 58A19 19 0 1 0 31 58Z" fill-rule="evenodd" fill="#D4B3A0" stroke="${INK}" stroke-width="3"/>`,
     mark: "",
     /* ★丸 3つは **体より あとに** 描く。先に 描くと 体で かくれた。
        ★丸は あなの 中（＝背景の 上）に うく ので、クリームでは
@@ -477,11 +483,15 @@ const PARTS = {
        クリームの ふだ＋こい四角）。
        ★色は 白では なく こい こげ茶。線の 半分は 体の 外（背景）に
        あるので、白だと 背景に とけて 消えた。
-       ★もやのつぶ（27,86）と ぶつからない よう、玉は x14 まで
-       左に よせて ある。 */
+       ★もやのつぶ（27,88）と ぶつからない よう、玉は x18 まで
+       左に よせて ある。
+       ★【目で見て 直した ところ】玉を クリームに して いたら、
+       48pxで もやのつぶ（うすい 色の まる）と 見分けが つかず、
+       「つぶが 4つ ある」ように 見えた。玉を こい こげ茶に すると、
+       こい 線の さきに つく こい 玉 として はっきり 分かれた。 */
     mark:
       `<path d="M20 88 38 72" fill="none" stroke="${DEEP}" stroke-width="5" stroke-linecap="round"/>` +
-      `<circle cx="18" cy="90" r="4.6" fill="#FFF4E2" stroke="${INK}" stroke-width="2.4"/>`,
+      `<circle cx="18" cy="90" r="4.6" fill="${DEEP}" stroke="${INK}" stroke-width="2.4"/>`,
     topAfter: "",
     eyes: [[47, 54, 5], [61, 54, 5]],
     mouth: [54, 65],
@@ -711,7 +721,7 @@ export const MOYA_ART_T1 = {
   shushoku4moya: {
     name: "しゅしょく4もや",
     unit: "t04",
-    note: "主語・じゅつ語と かざることば。まるい つなぎ目から 太い線が 2本（左よこと 右うえ）のびて くの字に 折れる。左下から 細い線が 1本、玉を つけて つなぎ目へ 向かう",
+    note: "主語・じゅつ語と かざることば。まるい つなぎ目から 太い線が 2本（左よこと 右うえ）のびて くの字に 折れる。左の 1本は つなぎ目の 外へ 23px 出る。左下から 細い線が 1本、玉を つけて つなぎ目へ 向かう",
     svg: normalArt(PARTS.shushoku4moya),
     friendSvg: friendArt(PARTS.shushoku4moya),
     color: PARTS.shushoku4moya.color,
@@ -719,7 +729,7 @@ export const MOYA_ART_T1 = {
   setsumei4moya: {
     name: "せつめい4もや",
     unit: "t05",
-    note: "せつ明の しかたを くらべる。たて長の 紙が 2まい よこに ならび、あいだの 10px の すきまに こい たての 細い線が 1本 立つ。文の 線は 左に 1本・右に 2本",
+    note: "せつ明の しかたを くらべる。たて長の 紙が 2まい よこに ならび、あいだの 16px の すきまに こい たての 細い線が 1本 立つ。文の 線は 左に 1本・右に 2本",
     svg: normalArt(PARTS.setsumei4moya),
     friendSvg: friendArt(PARTS.setsumei4moya),
     color: PARTS.setsumei4moya.color,

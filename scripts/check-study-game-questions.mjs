@@ -71,6 +71,15 @@ const FIGS = new Set([
   "linegraph",
   "quad4",
   "grid4",
+  // 5年（figure8.js の KINDS8）
+  "tri5", // 三角形・平行四辺形・台形・ひし形（底辺と 高さつき）
+  "vol5", // 直方体・立方体（体積）
+  "obigraph", // 帯グラフ
+  "engraph", // 円グラフ
+  "seitakaku", // 正多角形
+  "kakuchuu", // 角柱・円柱
+  "goudou", // 合同な 図形
+  "hirei", // 比例の 表と グラフ
 ]);
 const ICONS = new Set([
   "apple",
@@ -112,6 +121,10 @@ function expectedAnswer(item) {
   // くりあがり・くりさがりの「まず10をつくる／10からひく」の2段の形がこれ。
   // ※ = のある式は、いちばん後ろの = より後ろだけを答えとして見る。
   const expr = text.includes("=") ? text.slice(text.lastIndexOf("=") + 1) : text;
+  // ★たしひきと かけわりが まざった 式（5年の 四則混合「3 ＋ 4 × 5」）は
+  //   左から 順に 計算すると ちがう 答えに なる（ほんとうは 23、左からなら 35）。
+  //   読み取りを まちがえると **正しい問題が エラーに なる**ので、ここでは 見ない。
+  if (/\d\s*[+＋\-−ー]\s*\d/.test(expr) && /\d\s*[×÷]\s*\d/.test(expr)) return null;
   const chain = expr.match(/\d+(?:\s*[+\-−ー]\s*\d+){2,}/);
   if (chain) {
     const parts = chain[0].match(/\d+|[+\-−ー]/g);
@@ -157,22 +170,31 @@ function expectedAnswer(item) {
   // ★かけ算（2年から × が つかえる）。
   //   「2 × 4 = 8。2 × 5 は いくつ？」のように さきに 式を 見せる 問題が あるので、
   //   ここでも = より あとだけを 見る。これが ないと 九九が ぜんぶ 手づめに なる。
-  let m = ask.match(/(\d+)\s*×\s*(\d+)/);
-  if (m) return Number(m[1]) * Number(m[2]);
-
-  // ★わり算（3年から ÷ が つかえる）。
+  // ★わり算（3年から ÷ が つかえる）も いっしょに 見る。
   //   **わり切れる ときだけ** 見る。あまりの ある わり算は 答えが
   //   「3あまり2」と 2つの 数に なるので、機械では 見ない。
-  m = ask.match(/(\d+)\s*÷\s*(\d+)/);
-  if (m) {
-    const wa = Number(m[1]);
-    const wb = Number(m[2]);
-    if (wb > 0 && wa % wb === 0 && !/あまり/.test(text)) return wa / wb;
-    return null;
+  // ★5年には × や ÷ が 2つ以上 ならぶ 式が ある
+  //   （体積「2 × 3 × 4」・三角形の 面積「6 × 4 ÷ 2」）。
+  //   さいしょの 2つだけ 見ると 24や 6に なって **正しい問題が エラーに なる**ので、
+  //   ならんで いる ぶんを **左から 順に** ぜんぶ 計算する。
+  const mul = ask.match(/\d+(?:\s*[×÷]\s*\d+)+/);
+  if (mul) {
+    const ps = mul[0].match(/\d+|[×÷]/g);
+    let v = Number(ps[0]);
+    for (let i = 1; i < ps.length; i += 2) {
+      const b = Number(ps[i + 1]);
+      if (ps[i] === "×") {
+        v *= b;
+      } else {
+        if (!(b > 0) || v % b !== 0 || /あまり/.test(text)) return null;
+        v /= b;
+      }
+    }
+    return v;
   }
 
   // 「3 + 4 は いくつ？」
-  m = ask.match(/(\d+)\s*\+\s*(\d+)/);
+  let m = ask.match(/(\d+)\s*\+\s*(\d+)/);
   if (m) return Number(m[1]) + Number(m[2]);
 
   // 「8 - 3 は いくつ？」（全角マイナス・ハイフンの両方）
