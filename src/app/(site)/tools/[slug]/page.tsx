@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { tools, getToolBySlug } from "@/lib/tools";
+import { tools, getToolBySlug, toolOpenPath } from "@/lib/tools";
 import { getVisibleToolBySlug } from "@/lib/content";
 import { pageMetadata } from "@/lib/siteMeta";
 import CopyEmbedLinkButton from "@/components/CopyEmbedLinkButton";
@@ -74,7 +74,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         {tool.status === "live" && tool.file && (
           <div className="mt-4 flex flex-col gap-3">
             <a
-              href={`/embed/tools/${tool.slug}`}
+              href={toolOpenPath(tool)}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-full bg-cta px-6 py-3 text-center text-base font-bold text-white hover:bg-cta-dark"
@@ -82,7 +82,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
               🔗 新しいタブでツールを開く
             </a>
             <div>
-              <CopyEmbedLinkButton slug={tool.slug} />
+              <CopyEmbedLinkButton path={toolOpenPath(tool)} />
               <p className="mt-1.5 text-sm text-muted">
                 コピーしたURLはヘッダーなしでツールだけが開く、共有・ブックマーク用のリンクです。
                 デスクトップに保存しておくと、次回からすぐ開けます。

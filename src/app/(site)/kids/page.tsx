@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getVisibleTools } from "@/lib/content";
+import { toolOpenPath } from "@/lib/tools";
 import { getCategoryBorderColor } from "@/lib/categoryColor";
 import FavoriteButton from "@/components/FavoriteButton";
 
@@ -64,7 +65,7 @@ export default async function KidsPage() {
               </div>
             </div>
             <a
-              href={`/embed/tools/${tool.slug}`}
+              href={toolOpenPath(tool)}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-cta py-3 text-center text-sm font-bold text-white hover:bg-cta-dark"

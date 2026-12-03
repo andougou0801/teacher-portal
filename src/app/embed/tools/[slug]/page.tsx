@@ -7,7 +7,8 @@ import { pageMetadata } from "@/lib/siteMeta";
 
 export function generateStaticParams() {
   return tools
-    .filter((tool) => tool.status === "live" && tool.file)
+    // openDirect のツールは枠に入れずに直接開くので、このページは作らない。
+    .filter((tool) => tool.status === "live" && tool.file && !tool.openDirect)
     .map((tool) => ({ slug: tool.slug }));
 }
 
@@ -39,7 +40,7 @@ export default async function EmbedToolPage(
   // 管理画面で非表示にしたツールは、配布済みのURLからも開けないようにする。
   const tool = await getVisibleToolBySlug(slug);
 
-  if (!tool || tool.status !== "live" || !tool.file) {
+  if (!tool || tool.status !== "live" || !tool.file || tool.openDirect) {
     notFound();
   }
 

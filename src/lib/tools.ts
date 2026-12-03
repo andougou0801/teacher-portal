@@ -9,6 +9,12 @@ export type Tool = {
   audience: "teacher" | "student";
   status: "live" | "planned";
   file?: string;
+  /**
+   * iframeの中ではなく、ファイルのURLをそのまま開く。
+   * 「ホーム画面に追加」できるツール（PWA）は、iframeの中だと
+   * 端末がインストールできるアプリだと判定してくれないため。
+   */
+  openDirect?: boolean;
   mobileNote?: string;
 };
 
@@ -436,8 +442,34 @@ export const tools: Tool[] = [
     status: "live",
     file: "/tools/clock-master.html",
   },
+  {
+    slug: "yaritai-list",
+    name: "やりたいことリスト",
+    description:
+      "来年度にやりたいことを書き出し、ワクワク度とハードルで「どれから手をつけるか」を決め、月に割りふってふりかえれます。ホーム画面に追加すると、通信がなくてもアプリとして開けます。",
+    details:
+      "年度の始まりに「今年はこれをやろう」と思ったことを、忘れないまま1年使える形にするためのツールです。画面は4つ。「リスト」では思いついた順に書き出し、仕事・学び／からだ／おかね／家族・人／あそび・趣味／行きたい場所／ほしいもの／くらし・習慣の8つに分けて並べます。思いつかないときのために例を48個用意してあり、押すだけで入ります。「やる順」では、それぞれにつけた「ワクワク度」と「ハードルの高さ」から散らばり図を作り、左上（ワクワクするのにハードルが低い）から手をつければ進むことが目で分かります。右下に来たものは手ばなす判断もできます。「こよみ」は4月から翌3月まで年度の並びで、どの月が空いているかが見えます。「ふりかえり」では達成率のリングとカテゴリ別の進み具合、できたこと一覧（メモつき）が出て、そのまま印刷やPDF保存ができます。スマートフォンのホーム画面に追加すると、アイコンから開く1つのアプリとして使え、通信がなくても立ち上がります。書いた内容はこの端末の中だけに保存され、外部に送信されません。機種変更のためにファイルへ書き出し・読み込みもできます。名前を入力する欄はありません。",
+    icon: "✅",
+    tags: ["校務効率化", "無料"],
+    audience: "teacher",
+    status: "live",
+    file: "/tools/yaritai-list/index.html",
+    openDirect: true,
+  },
 ];
 
 export function getToolBySlug(slug: string): Tool | undefined {
   return tools.find((tool) => tool.slug === slug);
+}
+
+/**
+ * ツールを開くURLを返す。
+ *
+ * ふだんはヘッダーつきの枠（/embed/tools/<slug>）の中にツールを表示するが、
+ * 「ホーム画面に追加」して使うツールだけは、ファイルのURLを直接開く。
+ * 枠の中（iframe）に入れると、端末が「入れられるアプリ」と見てくれないため。
+ */
+export function toolOpenPath(tool: Tool): string {
+  if (tool.openDirect && tool.file) return tool.file;
+  return `/embed/tools/${tool.slug}`;
 }

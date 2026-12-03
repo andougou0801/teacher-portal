@@ -3,13 +3,13 @@
 import { useState } from "react";
 import QRCode from "qrcode";
 
-export default function CopyEmbedLinkButton({ slug }: { slug: string }) {
+export default function CopyEmbedLinkButton({ path }: { path: string }) {
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
 
   function getUrl() {
-    return `${window.location.origin}/embed/tools/${slug}`;
+    return `${window.location.origin}${path}`;
   }
 
   async function handleCopy() {
