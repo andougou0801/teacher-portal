@@ -9,7 +9,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "study-game", "questions", "units");
-const list = readdirSync(dir).filter((n) => n.endsWith(".json") && n !== "_list.json").sort();
-writeFileSync(join(dir, "_list.json"), JSON.stringify(list), "utf8");
+const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "study-game", "questions");
+const list = readdirSync(join(dir, "units")).filter((n) => n.endsWith(".json") && true).sort();
+writeFileSync(join(dir, "_units-list.json"), JSON.stringify(list), "utf8");
 console.log(`${list.length}本の 名ぼを 書きました`);
