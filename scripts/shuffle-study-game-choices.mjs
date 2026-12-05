@@ -45,8 +45,14 @@ function isPositional(choices) {
 /**
  * 数だけの 選たくし（「2」「3」「4」など）は、ちらさずに **小さい順に ならべる**。
  * ★ばらばらに すると 読みにくい（「3／2／4」は 目が すべる）。
- *   小さい順なら ならびは 答えの 大きさで 決まるので、
- *   「上を えらべば あたる」には ならない。
+ * ★**ここの 理由づけは まちがって いた**（決定152）。
+ *   もとは「小さい順なら ならびは 答えの 大きさで 決まるので、
+ *   『上を えらべば あたる』には ならない」と 書いて あった。
+ *   ところが **はずれが いつも 答えより 大きい**と、
+ *   小さい順に しても **答えは いつも いちばん上**に なる。
+ *   じっさい u01 は **81%が いちばん上**だった。
+ *   → 位置を 散らすには **はずれを 上下から 選び分ける**しか ない
+ *     （答えが 3 なら [3,4,5]／[2,3,4]／[1,2,3]）。これは 人が やる 仕事。
  */
 function isNumeric(choices) {
   return choices.length > 1 && choices.every((c) => /^\d+$/.test(labelOf(c).trim()));
@@ -93,14 +99,40 @@ function fixItem(item) {
   return true;
 }
 
+/**
+ * その ファイルの「正解の 位置」が もう ちらばって いるか。
+ * ★人が **はずれを 選び分けて** 位置を 直した 単元を、この 道具が
+ *   ならべ直して **元に もどして しまう**のを ふせぐ（決定153）。
+ *   74単元を 手で 直した あとに うっかり 走らせると、ぜんぶ 消える。
+ */
+function alreadySpread(lists) {
+  const pos = new Map();
+  let m = 0;
+  for (const list of lists) {
+    for (const it of list) {
+      if (it?.type !== "choice" || typeof it.answer !== "number") continue;
+      pos.set(it.answer, (pos.get(it.answer) || 0) + 1);
+      m++;
+    }
+  }
+  if (m < 10) return false; // 少なすぎて 割合が 意味を もたない
+  return Math.max(...pos.values()) / m <= 0.35;
+}
+
 function run(dir, pick, dry, only) {
   let files = 0;
   let changed = 0;
+  let skipped = 0;
   for (const name of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
     if (only && !only.some((k) => name.includes(k))) continue;
     const path = join(dir, name);
     const data = JSON.parse(readFileSync(path, "utf8"));
     const lists = Array.isArray(data.items) ? [data.items] : Object.values(data).filter(Array.isArray);
+    if (alreadySpread(lists)) {
+      skipped++;
+      console.log(`・${name}: もう ちらばって いる（どの 位置も 35%以下）ので さわらない`);
+      continue;
+    }
     let n = 0;
     for (const list of lists) for (const item of list) if (pick(item) && fixItem(item)) n++;
     if (n) {
@@ -109,7 +141,7 @@ function run(dir, pick, dry, only) {
       if (!dry) writeFileSync(path, JSON.stringify(data, null, 2) + "\n", "utf8");
     }
   }
-  return { files, changed };
+  return { files, changed, skipped };
 }
 
 // --only v17,v18 のように 書くと、その 名まえを ふくむ ファイルだけ さわる。
