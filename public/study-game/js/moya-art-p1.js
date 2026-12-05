@@ -34,11 +34,11 @@
      これは **既存の 集合じたいの 中央値 6.63 より 広い**ので、
      既存の どの 子よりも「となりから はなれて いる」と 言える。
 
-       せいすう5もや       #6464F2  h230 s100 L58   最小ΔE 8.40（danrakumoya #1430E0）
-       ぐうきもや          #0D2835  h200 s 61 L13   最小ΔE11.80（tegami4moya #0F1A15）
-       やくすうもや        #294CFF  h240 s 85 L67   最小ΔE 8.54（daijimoya #8A4FE8）
-       ばいすうもや        #8585FF  h234 s 61 L90   最小ΔE 8.75（kosoadomoya #CFE2F5）
-       しょうすうかけ5もや #0B0B74  h240 s 83 L25   最小ΔE 9.11（misemoya #1B2A6B）
+       せいすう5もや       #6C6CEF  h230 s100 L58   最小ΔE 8.40（danrakumoya #1430E0）
+       ぐうきもや          #001F2E  h200 s 61 L13   最小ΔE11.80（tegami4moya #0F1A15）
+       やくすうもや        #24B6FF  h240 s 85 L67   最小ΔE 8.54（daijimoya #8A4FE8）
+       ばいすうもや        #9090FE  h234 s 61 L90   最小ΔE 8.75（kosoadomoya #CFE2F5）
+       しょうすうかけ5もや #02127E  h240 s 83 L25   最小ΔE 9.11（misemoya #1B2A6B）
        しょうすうわり5もや #0374BA  h203 s 97 L37   最小ΔE 8.48（romajimoya #19779A）
        ごうどうもや        #294AC2  h227 s 65 L46   最小ΔE 7.55（danrakumoya #1430E0）
        かくど5もや        #D6D9F5  h240 s100 L76   最小ΔE 8.81（hyakumoya #7C9BE0）
@@ -173,8 +173,8 @@ const PARTS = {
      － 大きい まる（小数点 そのもの）が 1つ。右へ 動いた あとが
        だんだん 小さく なる 玉 3つの しっぽに 見える */
   seisuu5moya: {
-    color: "#6464F2",
-    soft: "#BCBDF5",
+    color: "#6C6CEF",
+    soft: "#C0C0F3",
     /* ★しっぽの 玉は **小さい ほうから 先に** 描く。あとに 描いた
        大きい ほうの 輪郭が 上に のるので、「右へ 行くほど うしろ・
        小さい」＝ 動いた あと に 見える。
@@ -185,10 +185,10 @@ const PARTS = {
        48pxでは すきまが 3pxに なって つぶれ、ただの でこぼこに 見えた。
        かさねて 輪郭だけ 見せる ほうが「くさり」に 読めた。 */
     topBefore:
-      `<circle cx="92" cy="52" r="5" fill="#6464F2" stroke="${INK}" stroke-width="2.5"/>` +
-      `<circle cx="79" cy="52" r="7" fill="#6464F2" stroke="${INK}" stroke-width="2.8"/>` +
-      `<circle cx="64" cy="52" r="9.5" fill="#6464F2" stroke="${INK}" stroke-width="3"/>`,
-    body: `<circle cx="30" cy="52" r="26" fill="#6464F2" stroke="${INK}" stroke-width="3"/>`,
+      `<circle cx="92" cy="52" r="5" fill="#6C6CEF" stroke="${INK}" stroke-width="2.5"/>` +
+      `<circle cx="79" cy="52" r="7" fill="#6C6CEF" stroke="${INK}" stroke-width="2.8"/>` +
+      `<circle cx="64" cy="52" r="9.5" fill="#6C6CEF" stroke="${INK}" stroke-width="3"/>`,
+    body: `<circle cx="30" cy="52" r="26" fill="#6C6CEF" stroke="${INK}" stroke-width="3"/>`,
     /* ★おなかの クリームの 点が「小数点が 1つ」の しるし。
        はじめ 口の すぐ下（y62）に 置いたら 48pxで「口が 2つ」に
        見えたので、y70 まで 下げて 顔から はなした。
@@ -210,8 +210,8 @@ const PARTS = {
      － よこに くっついた まる 2つ（ペア）が たてに 2組。
        右に 1つだけ はなれて うく まる ＝ あまり */
   guukimoya: {
-    color: "#0D2835",
-    soft: "#8C9AA3",
+    color: "#001F2E",
+    soft: "#8A98A0",
     topBefore: "",
     /* ★ペアは「2つの まるが くっついて ピーナツに なる」かたち。
        cx を 26 はなして r15 なので 4px かさなり、あいだに レンズがたの
@@ -237,11 +237,11 @@ const PARTS = {
        ★なかまもや（1年こくご・たま3つが よりそう）とは 数が 5つ、
        しかも 2＋2＋1 に 分かれて 見える ところでちがう。 */
     body:
-      `<circle cx="28" cy="30" r="15" fill="#0D2835" stroke="${INK}" stroke-width="3"/>` +
-      `<circle cx="54" cy="30" r="15" fill="#0D2835" stroke="${INK}" stroke-width="3"/>` +
-      `<circle cx="28" cy="70" r="15" fill="#0D2835" stroke="${INK}" stroke-width="3"/>` +
-      `<circle cx="54" cy="70" r="15" fill="#0D2835" stroke="${INK}" stroke-width="3"/>` +
-      `<circle cx="84" cy="50" r="11" fill="#0D2835" stroke="${INK}" stroke-width="3"/>`,
+      `<circle cx="28" cy="30" r="15" fill="#001F2E" stroke="${INK}" stroke-width="3"/>` +
+      `<circle cx="54" cy="30" r="15" fill="#001F2E" stroke="${INK}" stroke-width="3"/>` +
+      `<circle cx="28" cy="70" r="15" fill="#001F2E" stroke="${INK}" stroke-width="3"/>` +
+      `<circle cx="54" cy="70" r="15" fill="#001F2E" stroke="${INK}" stroke-width="3"/>` +
+      `<circle cx="84" cy="50" r="11" fill="#001F2E" stroke="${INK}" stroke-width="3"/>`,
     /* ★ペアの 3つには クリームの **まるい 点**、
        あまりの 1つだけ クリームの **たてぼう**。
        おなじ 点を 4つ 置いたら 48pxで どれが あまりか 分からなかった。
@@ -270,8 +270,8 @@ const PARTS = {
      － 同じ 大きさの 四角 4つが 2×2 に はなれて ならび、あいだが
        十字に ぬけて 背景が 見える ＝ きっちり 割れて いる */
   yakusuumoya: {
-    color: "#294CFF",
-    soft: "#A8B3F0",
+    color: "#24B6FF",
+    soft: "#A8DCF7",
     topBefore: "",
     /* ★いちばん 大事なのは **すきまが 背景として ぬけて いる** こと。
        「大きい 四角の 中に クリームの ます目を 描く」やりかたは
@@ -298,10 +298,10 @@ const PARTS = {
        ★だんらくもや（3年こくご・同じ ブロック 3つが **たてに** 9px
        あけて ならぶ）とは、2×2 で よこにも 分かれて いる ところ。 */
     body:
-      `<rect x="12" y="10" width="33" height="33" rx="4" fill="#294CFF" stroke="${INK}" stroke-width="3"/>` +
-      `<rect x="55" y="10" width="33" height="33" rx="4" fill="#294CFF" stroke="${INK}" stroke-width="3"/>` +
-      `<rect x="12" y="51" width="33" height="33" rx="4" fill="#294CFF" stroke="${INK}" stroke-width="3"/>` +
-      `<rect x="55" y="51" width="33" height="33" rx="4" fill="#294CFF" stroke="${INK}" stroke-width="3"/>`,
+      `<rect x="12" y="10" width="33" height="33" rx="4" fill="#24B6FF" stroke="${INK}" stroke-width="3"/>` +
+      `<rect x="55" y="10" width="33" height="33" rx="4" fill="#24B6FF" stroke="${INK}" stroke-width="3"/>` +
+      `<rect x="12" y="51" width="33" height="33" rx="4" fill="#24B6FF" stroke="${INK}" stroke-width="3"/>` +
+      `<rect x="55" y="51" width="33" height="33" rx="4" fill="#24B6FF" stroke="${INK}" stroke-width="3"/>`,
     /* ★顔の タイル いがいの 3つに、**まったく 同じ 大きさの
        クリームの 四角**を 1つずつ。「どの へやも 同じ」が 伝わる。
        13×13 なので 48pxでは 6.2px。はじめ 8×8 に したら
@@ -324,8 +324,8 @@ const PARTS = {
      － 同じ 四角が 右へ 3つ、たてまん中ぞろえで だんだん 大きく なる。
        顔は いちばん 大きい 右の 四角 */
   baisuumoya: {
-    color: "#8585FF",
-    soft: "#C7C7FA",
+    color: "#9090FE",
+    soft: "#CBCBFA",
     topBefore: "",
     /* ★3つは **たての まん中で そろえて** ある（下べりぞろえに
        しない）。下べりで そろえると「右上へ のぼる かいだん」に
@@ -358,9 +358,9 @@ const PARTS = {
        ひろげ、右の 1つを 40まで 太らせたら「だんだん 大きく」が
        48pxでも 読めた。 */
     body:
-      `<rect x="1" y="47" width="16" height="16" rx="4" fill="#8585FF" stroke="${INK}" stroke-width="3"/>` +
-      `<rect x="24" y="41" width="28" height="28" rx="4" fill="#8585FF" stroke="${INK}" stroke-width="3"/>` +
-      `<rect x="59" y="35" width="40" height="40" rx="4" fill="#8585FF" stroke="${INK}" stroke-width="3"/>`,
+      `<rect x="1" y="47" width="16" height="16" rx="4" fill="#9090FE" stroke="${INK}" stroke-width="3"/>` +
+      `<rect x="24" y="41" width="28" height="28" rx="4" fill="#9090FE" stroke="${INK}" stroke-width="3"/>` +
+      `<rect x="59" y="35" width="40" height="40" rx="4" fill="#9090FE" stroke="${INK}" stroke-width="3"/>`,
     /* ★3つに **まったく 同じ 大きさの こい 点**を 1つずつ。
        「中に 入って いる ものは 同じ＝同じ 形」の しるし。
        体が うすい（L76）ので クリームでは なく こい あいいろ。
@@ -368,14 +368,21 @@ const PARTS = {
     mark:
       `<circle cx="9" cy="55" r="4" fill="${BAI_MARK}"/>` +
       `<circle cx="38" cy="55" r="4" fill="${BAI_MARK}"/>` +
-      `<circle cx="79" cy="67" r="4" fill="${BAI_MARK}"/>`,
+      `<circle cx="68" cy="67" r="4" fill="${BAI_MARK}"/>`,
     topAfter: "",
     eyes: [[72, 48, 5], [86, 48, 5]],
     mouth: [79, 59],
     cheek: [[66, 59], [92, 59]],
     sproutAt: [79, 35],
-    feet: [56, 76],
-    feetY: 84,
+    /* ★なかまの姿で あしを [56,76] に したら、2本とも **四角と 四角の
+       すきまの 下**に 来て、体から はなれて 見えた（48pxで
+       「あしだけ 落ちて いる」）。いちばん 大きい 右の 四角の 下
+       [68,86] に 動かした。
+       ★3つめの こい点も はじめ (79,67) に あったが、そこは
+       きらきら（84,70）と かさなって 48pxで 消えて いた。
+       x を 68 に ずらして よけた。 */
+    feet: [68, 86],
+    feetY: 82,
     drop: -3,
   },
 
@@ -383,8 +390,8 @@ const PARTS = {
      － たて長で 上が おもい。よこ84の 板から よこ32の あしへ しぼむ。
        1より 小さい 数を かけると 小さく なる ＝ しぼる 矢（▼） */
   shousuukake5moya: {
-    color: "#0B0B74",
-    soft: "#9091BC",
+    color: "#02127E",
+    soft: "#9094BE",
     topBefore: "",
     /* ★この子と しょうすうわり5もや は いちばん ぶつかる 2体なので、
        **矢の 向きだけでは 区別しない**ことに した。
@@ -420,7 +427,7 @@ const PARTS = {
        明るさが 43もちがう。 */
     body:
       `<path d="M14 6H86Q92 6 92 12V40L66 64V80Q66 86 60 86H40Q34 86 34 80V64L8 40V12Q8 6 14 6Z" ` +
-      `fill="#0B0B74" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+      `fill="#02127E" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★▼は 肩（y40〜64）から あし（y64〜86）に またがる ように 置いた。
        はじめ 上の 板の 中（y48あたり）に 入れたら、48pxで 口の すぐ下に
        見えて「したを 出して いる 顔」に なった。

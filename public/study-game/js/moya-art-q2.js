@@ -500,7 +500,23 @@ const PARTS = {
     color: "#2EFF74",
     soft: "#AFF0C3",
     topBefore: "",
-    body: `<rect x="6" y="18" width="88" height="68" rx="13" fill="#2EFF74" stroke="${INK}" stroke-width="3"/>`,
+    /* ★★体の 上べりは **左が ひくく 右が 高い 2段の 段**に して ある
+       （左 x6〜50 は y34 から、右 x50〜94 は y14 から）。
+       はじめ ただの「よこに 大きい 角丸四角」に したら、
+       48pxの シルエットを 既存 177体と 機械で くらべた ときに
+       **ぶんすう4けいさんもや（4年さんすう z13・あかるい ミント
+       #37F6AD・hsl(158,91,59)・よこに 大きい 角丸四角・中に
+       こい緑の しるし）と 重なりが 0.91**（ほぼ 同じ シルエット）
+       で、しかも 色が どちらも hsl の 明度59 の あかるい 緑、
+       しるしも どちらも こい緑 だった。
+       「かたち・色・中の 模様」の うち 中の 模様しか ちがわない。
+       そこで **上べりに 段を つけて シルエットから 変えた**。
+       48pxでも「右かたが 高い」が はっきり 出て、ぶんすう4けいさん
+       もやの まっすぐな 角丸四角と 一目で 分かれる。
+       段が ある ことで グラフの ぼうが のぼる 向きとも そろう。 */
+    body:
+      `<path d="M14 34H50V22Q50 14 58 14H86Q94 14 94 22V78Q94 86 86 86H14` +
+      `Q6 86 6 78V42Q6 34 14 34Z" fill="#2EFF74" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★しるしは **こい 緑**。体が Lab L*89 なので クリームでは
        48pxで 消えた（目で 見て なおした）。
        ★左が 表（わく＋たて線 1本＋よこ線 1本＝ます 4つ）、
@@ -534,17 +550,21 @@ const PARTS = {
        ★ぼうの 高さは 10／18／26 と はっきり 変えた。
        おなじ 高さに したら 48pxで ただの しましまに 見えた。 */
     mark:
-      `<rect x="12" y="52" width="36" height="28" rx="2" fill="none" stroke="${CHART_DARK}" stroke-width="3.6"/>` +
-      `<path d="M30 52v28M12 66h36" fill="none" stroke="${CHART_DARK}" stroke-width="3.2"/>` +
-      `<path d="M54 80h34" fill="none" stroke="${CHART_DARK}" stroke-width="3.4" stroke-linecap="round"/>` +
-      `<rect x="56" y="70" width="8" height="10" fill="${CHART_DARK}"/>` +
-      `<rect x="68" y="62" width="8" height="18" fill="${CHART_DARK}"/>` +
-      `<rect x="80" y="54" width="8" height="26" fill="${CHART_DARK}"/>`,
+      `<rect x="12" y="46" width="32" height="32" rx="2" fill="none" stroke="${CHART_DARK}" stroke-width="3.6"/>` +
+      `<path d="M28 46v32M12 62h32" fill="none" stroke="${CHART_DARK}" stroke-width="3.2"/>` +
+      `<path d="M54 78h34" fill="none" stroke="${CHART_DARK}" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<rect x="56" y="68" width="8" height="10" fill="${CHART_DARK}"/>` +
+      `<rect x="68" y="60" width="8" height="18" fill="${CHART_DARK}"/>` +
+      `<rect x="80" y="52" width="8" height="26" fill="${CHART_DARK}"/>`,
     topAfter: "",
-    eyes: [[41, 32, 5.2], [59, 32, 5.2]],
-    mouth: [50, 43],
-    cheek: [[24, 42], [76, 42]],
-    sproutAt: [50, 18],
+    /* ★顔は **高い ほうの 右の 段**。左の ひくい 段には 表、
+       右の 段の 下には グラフが 入る。
+       顔が まん中では ない ので、48pxでも 左右の 中みが
+       ちがう ことが すぐ わかる。 */
+    eyes: [[64, 30, 5.2], [80, 30, 5.2]],
+    mouth: [72, 42],
+    cheek: [[56, 41], [88, 41]],
+    sproutAt: [72, 14],
     feet: [36, 64],
     feetY: 90,
     drop: 2,
