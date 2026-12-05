@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<!--
+  図（figure）を 機械で 検査する。はみ出しと 字の かさなり。
+  ★これは 作る ための 道具で、子どもには 出ない（public/ の 外に 置いて ある）。
+
+  使いかた
+    1. node scripts/make-units-list.mjs
+    2. node ../serve.mjs <このリポジトリの 根っこ> 8098
+       （ふだんの 8099 は public/ を 出して いるので 届かない。
+         docs/ の 問題ファイルも 読むので **根っこ**を 出す こと）
+    3. ブラウザで http://127.0.0.1:8098/tools-dev/figure-check.html
+       学年で しぼる ときは ?g=g5-math
+
+  ★測りかたで 気を つける ところ（決定167）
+    ・getBBox() は **親の transform を 通して いない**。
+      図の 中は translate+scale の <g> だらけなので、
+      getCTM() で 根っこの svg の ざひょうに 直してから くらべる。
+    ・<text> の getBBox は 字の 上下に 余白を つけて 返す。
+      かさなりは **すみの おび（高さの60%）**で 測る。
+    ・<g> は 子の よせ集め。はみ出しは **葉だけ** 見る。
+-->
+<head><meta charset="utf-8"><title>図の検査</title>
+<style>body{font:13px monospace;white-space:pre-wrap;margin:8px}svg{position:absolute;left:-9999px}</style>
+</head>
+<body><div id="out">はじめます…</div><div id="stage"></div>
+<script type="module">
+import { renderFigure } from "/public/study-game/js/figure.js";
+
+const ALL = await (await fetch("/docs/study-game/questions/units/_list.json")).json();
+const want = new URL(location.href).searchParams.get("g") || "";
+const UNITS = want ? ALL.filter((n) => n.startsWith(want)) : ALL;
+
+const stage = document.getElementById("stage");
+const log = [];
+const byKind = {};
+let figs = 0, over = 0, hit = 0, empty = 0;
+
+function measure(id, kind, html) {
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  stage.appendChild(box);
+  const svg = box.querySelector("svg");
+  if (!svg) { log.push(`× ${id} ${kind}: svg が 出ない`); empty++; stage.removeChild(box); return; }
+  const vb = svg.viewBox.baseVal;
+  const kids = [...svg.querySelectorAll("*")].filter((n) => typeof n.getBBox === "function");
+  if (!kids.length) { log.push(`× ${id} ${kind}: 中みが 空`); empty++; stage.removeChild(box); return; }
+
+  // ① はみ出し：どの 子も viewBox の 中に いるか。
+  // ★<g> は 子の よせ集めなので 同じ はみ出しを 2回 数えて しまう。**葉だけ 見る。**
+  // ★<text> は getBBox が 字の 上下に 余白を つけて 返す。たて は すみの おび（60%）で 測る。
+  let worst = 0, side = "";
+  for (const n of kids) {
+    if (n.children.length) continue; // 葉だけ
+    let b; try { b = n.getBBox(); } catch { continue; }
+    if (!b.width && !b.height) continue;
+    let y = b.y, h = b.height;
+    if (n.tagName === "text") { const p = b.height * 0.2; y += p; h -= p * 2; }
+    // ★getBBox は **その 要素じしんの ざひょう**を 返す。
+    //   親の transform（translate・scale）を 通して いない。
+    //   図の 中は <g transform="translate(18 18) scale(0.34)"> が 山ほど あるので、
+    //   生の まま viewBox と くらべると **ぜんぶ はみ出して 見える**。
+    //   さいしょ 696件 出て、よく 見たら ぜんぶ これだった（決定167）。
+    //   だから getCTM() で 根っこの svg の ざひょうに 直してから くらべる。
+    const m = n.getCTM();
+    const pts = m
+      ? [[b.x, y], [b.x + b.width, y], [b.x, y + h], [b.x + b.width, y + h]].map(([px, py]) => ({
+          x: m.a * px + m.c * py + m.e,
+          y: m.b * px + m.d * py + m.f,
+        }))
+      : [{ x: b.x, y }, { x: b.x + b.width, y }, { x: b.x, y: y + h }, { x: b.x + b.width, y: y + h }];
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    const o = {
+      左: vb.x - Math.min(...xs), 上: vb.y - Math.min(...ys),
+      右: Math.max(...xs) - vb.x - vb.width, 下: Math.max(...ys) - vb.y - vb.height,
+    };
+    for (const [k, v] of Object.entries(o)) if (v > worst) { worst = v; side = k; }
+  }
+  if (worst > 1) {
+    log.push(`× ${id} ${kind}: ${side}に ${worst.toFixed(1)}px はみ出す`);
+    over++;
+    (byKind[kind] ||= []).push(worst);
+  }
+
+  // ② 字の かさなり：<text> どうし。★em箱では なく **すみの おび（高さの60%）**で 測る。
+  //    getBBox は 字の 上下に 余白を つけて 返すので、em箱だと 出ない かさなりが 出る。
+  // ★ここも 親の transform を 通す（上と 同じ わけ）
+  const texts = [...svg.querySelectorAll("text")].map((n) => {
+    let b; try { b = n.getBBox(); } catch { return null; }
+    if (!b.width || !b.height) return null;
+    const pad = b.height * 0.2;
+    const m = n.getCTM();
+    const sx = m ? m.a : 1, sy = m ? m.d : 1;
+    const ex = m ? m.e : 0, ey = m ? m.f : 0;
+    return {
+      n, s: n.textContent,
+      x: b.x * sx + ex, y: (b.y + pad) * sy + ey,
+      w: b.width * sx, h: (b.height - pad * 2) * sy,
+    };
+  }).filter(Boolean);
+  for (let i = 0; i < texts.length; i++) {
+    for (let j = i + 1; j < texts.length; j++) {
+      const a = texts[i], b = texts[j];
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox > 0.5 && oy > 0.5) {
+        log.push(`× ${id} ${kind}: 字が かさなる「${a.s}」×「${b.s}」（${ox.toFixed(1)}×${oy.toFixed(1)}px）`);
+        hit++;
+      }
+    }
+  }
+  stage.removeChild(box);
+}
+
+const kindCount = {};
+for (const file of UNITS) {
+  let d;
+  try { d = await (await fetch(`/docs/study-game/questions/units/${file}`)).json(); } catch { continue; }
+  for (const it of d.items || []) {
+    if (!it.figure) continue;
+    figs++;
+    kindCount[it.figure.kind] = (kindCount[it.figure.kind] || 0) + 1;
+    let html;
+    try { html = renderFigure(it.figure); } catch (e) {
+      log.push(`× ${it.id} ${it.figure.kind}: 作る ときに 落ちた ${e.message}`); empty++; continue;
+    }
+    measure(it.id, it.figure.kind, html);
+  }
+}
+
+document.getElementById("out").textContent =
+  `${want || "ぜんぶ"}の 図 ${figs}枚／${Object.keys(kindCount).length}種（単元 ${UNITS.length}本）\n` +
+  `はみ出し ${over}件／字の かさなり ${hit}件／出ない・落ちた ${empty}件\n` +
+  `\n■ はみ出した 図の 種類（枚数／いちばん 大きい はみ出し）\n` +
+  (Object.keys(byKind).length
+    ? Object.entries(byKind)
+        .sort((a, b) => b[1].length - a[1].length)
+        .map(([k, v]) => `  ${k}: ${v.length}枚／${kindCount[k]}枚  さいだい ${Math.max(...v).toFixed(1)}px`)
+        .join("\n")
+    : "  なし") +
+  `\n\n` + (log.length ? log.slice(0, 40).join("\n") + (log.length > 40 ? `\n…ほか ${log.length - 40}件` : "") : "★わるい ところは ありません");
+document.title = `done ${over}/${hit}/${empty}`;
+</script>
+</body></html>
