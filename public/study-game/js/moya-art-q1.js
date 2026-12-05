@@ -24,7 +24,7 @@
      （色あいも おたがい 28ど以上 はなして ある）。
 
        shizen5moya  #4D7703  h 82 s95 L24  こけ色      最小ΔE 16.8（すがたもや #5C9A14）
-       wagomoya     #013801  h120 s96 L11  くろに近い緑 最小ΔE 22.1（しごと4もや #3D4D2E）
+       wagomoya     #2E1605  h120 s96 L11  くろに近い緑 最小ΔE 22.1（しごと4もや #3D4D2E）
        jukugo5moya  #00004D  h240 s100 L15 くろに近い紺 最小ΔE 20.0（くくひょうもや #4E176E）
        goujunmoya   #604D00  h 48 s100 L19 こい からし  最小ΔE 19.4（ばめんもや #6B4523）
        iken5moya    #00C2C2  h180 s100 L38 青みどり    最小ΔE 15.5（いたもや #5EC0A8）
@@ -305,8 +305,8 @@ const PARTS = {
   /* q02 和語・漢語・外来語
      － 体が 3つに 分かれる。左が まるく・まん中が 四角・右が とがる */
   wagomoya: {
-    color: "#013801",
-    soft: "#809B80",
+    color: "#2E1605",
+    soft: "#968A82",
     topBefore: "",
     /* ★まる → 四角 → 三角 の 順に 描く。あとに 描いた ものの 輪郭が
        前の ものの 上に のるので、
@@ -319,9 +319,9 @@ const PARTS = {
        ★三角の そこべりは 四角の 右べり（x68）と ぴったり 同じ。
        これで 右が 一点（x96）に とがる。 */
     body:
-      `<circle cx="24" cy="50" r="19" fill="#013801" stroke="${INK}" stroke-width="3"/>` +
-      `<rect x="36" y="26" width="32" height="48" fill="#013801" stroke="${INK}" stroke-width="3"/>` +
-      `<path d="M68 26 96 50 68 74Z" fill="#013801" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+      `<circle cx="24" cy="50" r="19" fill="#2E1605" stroke="${INK}" stroke-width="3"/>` +
+      `<rect x="36" y="26" width="32" height="48" fill="#2E1605" stroke="${INK}" stroke-width="3"/>` +
+      `<path d="M68 26 96 50 68 74Z" fill="#2E1605" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★【目で 見て 直した ところ】はじめ 左の へやに クリームの
        まる（r6・x18 y50）、右の とがりに クリームの 三角を
        置いて「へやの かたちと 同じ しるし」に して いた。
