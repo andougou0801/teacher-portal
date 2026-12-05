@@ -655,7 +655,7 @@ export const MOYA_ART_Q2 = {
   zuhyoumoya: {
     name: "ずひょうもや",
     unit: "q15",
-    note: "図表を つかって 書く。体の 中に ちいさい 表（ます 4つ）と ちいさい ぼうグラフ（高さの ちがう ぼう 3本）が よこに ならぶ。どちらも 体の 外へ 出ない",
+    note: "図表を つかって 書く。上べりが 左ひくく 右高い 2段の 段。ひくい 左に ちいさい 表（ます 4つ）、高い 右に ちいさい ぼうグラフ（高さの ちがう ぼう 3本）。顔は 右の 高い 段。どちらも 体の 外へ 出ない",
     svg: normalArt(PARTS.zuhyoumoya),
     friendSvg: friendArt(PARTS.zuhyoumoya),
     color: PARTS.zuhyoumoya.color,
