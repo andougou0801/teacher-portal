@@ -915,13 +915,271 @@ function read5Parity(item, text) {
  * 5年の 読み取り。**できた ものだけ** かえす。できなければ null（＝検算できなかった）。
  * ★ならび順は「きっちり 読める もの」から。読めない ものは 下へ 落ちて null に なる。
  */
+/* ====================================================================
+   6年の 検算（決定168）
+   ★5年で わかった こと：**検査を その学年に 合わせてから 係を 出す。**
+     合わせずに 出すと、正しい 問題が ぜんぶ エラーに なるか（4年の わり算で
+     じっさいに 起きた）、まちがった 問題が ぜんぶ 通るかの どちらかに なる。
+   ★6年で 新しく 検算できる ように した もの
+     ・分数の かけ算・わり算（A(1)）…ここが いちばん 大きい。
+       いままでは 「分の」が あると **読むのを やめて いた**ので、
+       分数の 乗除は 1問も 検算されない ところだった。
+     ・逆数（内容の取扱い(1)）
+     ・円の 面積（B(3)・円周率は 3.14）
+     ・角柱と 円柱の 体積（B(4)）
+     ・比の値（C(2)）／反比例（C(1)）／拡大図・縮図（B(1)）
+     ・代表値＝平均値・中央値・最頻値（D(1)）
+     ・場合の数＝ならべ方・組み合わせ方（D(2)）
+   ==================================================================== */
+
+const MULOP = "[×✕✖*]";
+const DIVOP = "[÷/]";
+
+/** その 式の 中に 分数が ぜんぶ 入って いるか（read5Frac と 同じ 考え） */
+const fracWhole = (text, s) => (s.match(/分の/g) || []).length === (text.match(/分の/g) || []).length;
+
+/**
+ * A(1) 分数の かけ算・わり算。
+ *   「5分の2 × 3分の4」「4分の3 ÷ 2」「1と 2分の1 × 3分の2」
+ * ★「1時間の 3分の2」の ような **もとに する 量**が ある 文は 読まない
+ *   （read5Frac と まったく 同じ わけ。きいて いるのが 式の 答えでは ない）。
+ */
+function read6Frac(text) {
+  if (!/分の/.test(text)) return null;
+  const base = [...text.matchAll(/(\d+)\s*(?:時間|秒|分間|日|週|m|cm|mm|km|kg|g|L|dL|mL|円|点|人|こ|個|本|枚|まい|台|ページ|回)\s*の/g)];
+  if (base.some((b) => !/分の\s*$/.test(text.slice(0, b.index)))) return null;
+  const e = new RegExp(
+    `(${FTERM})\\s*(${MULOP}|${DIVOP})\\s*(${FTERM})(?:\\s*(${MULOP}|${DIVOP})\\s*(${FTERM}))?`,
+  ).exec(text);
+  if (!e || !/分の/.test(e[0]) || !fracWhole(text, e[0])) return null;
+  const op = (a, o, b) => (new RegExp(MULOP).test(o) ? rMul(a, b) : rDiv(a, b));
+  let v = op(readTerm(e[1]), e[2], readTerm(e[3]));
+  if (e[4]) v = op(v, e[4], readTerm(e[5]));
+  return rOut(v, unitInExpr(e[0]));
+}
+
+/** A(1) 逆数。「5分の3の 逆数」→ 3分の5 ／「4の 逆数」→ 4分の1 */
+function read6Recip(text) {
+  const m = new RegExp(`(${FTERM})\\s*の\\s*逆数`).exec(text);
+  if (!m) return null;
+  const v = readTerm(m[1]);
+  return v && v.n !== 0 ? rOut(rat(v.d, v.n)) : null;
+}
+
+/** B(3) 円の 面積。半径×半径×3.14（円周率は 3.14＝内容の取扱い(3)） */
+function read6CircleArea(text) {
+  if (!/面積/.test(text) || !/円/.test(text)) return null;
+  if (/半円|おうぎ|扇|半分|4分の1|四分の一|円柱|おうぎ形/.test(text)) return null;
+  if (new RegExp(`面積(?:が|は)\\s*${NUM}`).test(text)) return null; // 面積から もとめる ぎゃくの 問題
+  const L = `(${NUM})\\s*(cm|m)`;
+  const rm = new RegExp(`半径(?:が|は)?\\s*${L}`).exec(text);
+  const dm = new RegExp(`直径(?:が|は)?\\s*${L}`).exec(text);
+  if (rm && dm) return null;
+  // ★長さが 1つしか 書いて いない＝たんいを 取りちがえようが ない。
+  //   この ときだけ cmp5 に「たんいちがいは エラーに して よい」と 伝える。
+  const sure = [...text.matchAll(new RegExp(`${NUM}\\s*(?:cm|mm|km|m)(?![23²³])`, "g"))].length === 1;
+  if (rm) {
+    const r = decToRat(rm[1]);
+    return { ...rOut(rMul(rMul(r, r), PI314), rm[2] + "2"), sure };
+  }
+  if (dm) {
+    const r = rDiv(decToRat(dm[1]), rat(2, 1));
+    return { ...rOut(rMul(rMul(r, r), PI314), dm[2] + "2"), sure };
+  }
+  return null;
+}
+
+/**
+ * B(4) 角柱・円柱の 体積＝底面積 × 高さ。
+ *   ・「底面積が 12cm²、高さが 5cmの 角柱」→ 60cm³
+ *   ・「半径 3cm、高さ 10cmの 円柱」→ 3×3×3.14×10
+ *   ★底面の 形が 書いて あるだけ（「三角形の 底面」など 辺の 長さだけ）の ときは
+ *     読まない。底面積を 出すのは その問題の **きいて いる こと**かも しれない。
+ */
+function read6Prism(text) {
+  if (!/体積/.test(text)) return null;
+  if (new RegExp(`体積(?:が|は)\\s*${NUM}`).test(text)) return null;
+  if (!/角柱|円柱|三角柱|四角柱|五角柱|六角柱/.test(text)) return null;
+  const L = `(${NUM})\\s*(cm|m)`;
+  const hm = new RegExp(`高さ(?:が|は)?\\s*${L}`).exec(text);
+  if (!hm) return null;
+  const h = decToRat(hm[1]);
+  const am = new RegExp(`底面積(?:が|は)?\\s*(${NUM})\\s*(cm|m)(?:2|²)`).exec(text);
+  if (am) return am[2] === hm[2] ? rOut(rMul(decToRat(am[1]), h), hm[2] + "3") : null;
+  if (/円柱/.test(text)) {
+    const rm = new RegExp(`半径(?:が|は)?\\s*${L}`).exec(text);
+    const dm = new RegExp(`直径(?:が|は)?\\s*${L}`).exec(text);
+    if (rm && dm) return null;
+    const r = rm ? decToRat(rm[1]) : dm ? rDiv(decToRat(dm[1]), rat(2, 1)) : null;
+    const u = rm ? rm[2] : dm ? dm[2] : null;
+    if (!r || u !== hm[2]) return null;
+    return rOut(rMul(rMul(rMul(r, r), PI314), h), u + "3");
+  }
+  return null;
+}
+
+/**
+ * C(2) 比。
+ *   ・「3 : 4 の 比の値」→ 4分の3
+ *   ・「6 : 8 を かんたんに する」→ 3 : 4（札が 比の 形なので ここでは 読まない）
+ *   ★比の値だけを 見る。「かんたんに する」は 答えが「3 : 4」で 数では ないので、
+ *     数に して くらべる この しくみでは あつかえない。
+ */
+function read6Ratio(text) {
+  const m = new RegExp(`(\\d+)\\s*[:：]\\s*(\\d+)\\s*の\\s*比の値`).exec(text);
+  if (!m) return null;
+  const b = Number(m[2]);
+  return b === 0 ? null : rOut(rat(Number(m[1]), b));
+}
+
+/**
+ * C(1) 反比例。「x × y が いつも 24。x が 4の とき y は?」
+ * ★比例（5年 p21）は read5 の ほうで 見て いる。ここは かけて 一定の ほう。
+ */
+function read6Inverse(text) {
+  if (!/反比例/.test(text)) return null;
+  const k = new RegExp(`(?:きまった数|決まった数|積)(?:が|は)\\s*(${NUM})`).exec(text);
+  const x = new RegExp(`[xχ]\\s*(?:が|は)\\s*(${NUM})`).exec(text);
+  if (k && x && Number(x[1]) !== 0) return rOut(rDiv(decToRat(k[1]), decToRat(x[1])));
+  // 「x が 2の とき y は 12。x が 3の とき y は?」
+  // ★さいごが「y は?」で 終わる ことが 多い。「いくつ」「何」を 書かない。
+  //   そこを 見おとして いて、2点から もとめる 形が 1問も 読まれなかった。
+  const p = new RegExp(`[xχ]\\s*(?:が|は)\\s*(${NUM})\\s*の\\s*とき\\s*[y]\\s*(?:が|は)\\s*(${NUM})`).exec(text);
+  const q = new RegExp(
+    `[xχ]\\s*(?:が|は)\\s*(${NUM})\\s*の\\s*とき\\s*[y]\\s*(?:は|が)?\\s*(?:いくつ|何|\\?|？|$)`,
+  ).exec(text);
+  if (p && q && Number(q[1]) !== 0) {
+    return rOut(rDiv(rMul(decToRat(p[1]), decToRat(p[2])), decToRat(q[1])));
+  }
+  return null;
+}
+
+/**
+ * B(1) 拡大図・縮図。「2倍の 拡大図で、3cmの 辺は 何cm?」
+ * ★たんいが 変わる 縮尺（「1000分の1の 縮図で 5cm は 実さい 何m」）は
+ *   読まない。たんいの 変かんを まちがえる ほうが こわい。
+ */
+function read6Scale(text) {
+  const L = `(${NUM})\\s*(cm|mm|m)`;
+  const up = new RegExp(`(${NUM})\\s*倍の\\s*拡大図`).exec(text);
+  const down = new RegExp(`(${NUM})\\s*分の\\s*1\\s*の\\s*縮図`).exec(text);
+  if ((up && down) || (!up && !down)) return null;
+  const sides = [...text.matchAll(new RegExp(`${L}`, "g"))];
+  if (sides.length !== 1) return null;
+  const v = decToRat(sides[0][1]);
+  const u = sides[0][2];
+  if (up) return rOut(rMul(v, decToRat(up[1])), u);
+  const d = decToRat(down[1]);
+  const got = rDiv(v, d);
+  return got && terminates(got) ? rOut(got, u) : null;
+}
+
+/**
+ * D(1) 代表値。平均値・中央値・最頻値。
+ * ★数の ならびが 文の 中に ある ときだけ。3つ いじょう ならんで いる ことを 見る。
+ */
+function read6Stats(text) {
+  const which = /平均値|へいきん値/.test(text) ? "mean" : /中央値/.test(text) ? "median" : /最頻値/.test(text) ? "mode" : null;
+  if (!which) return null;
+  const list = new RegExp(`(${NUM}(?:\\s*[,、]\\s*${NUM}){2,})`).exec(text);
+  if (!list) return null;
+  const xs = list[1].split(/[,、]/).map((s) => Number(s.trim()));
+  if (xs.some((n) => !Number.isFinite(n))) return null;
+  if (which === "mean") {
+    let s = rat(0, 1);
+    for (const n of xs) s = rAdd(s, decToRat(String(n)));
+    const v = rDiv(s, rat(xs.length, 1));
+    return v && terminates(v) ? rOut(v, askUnit(text)) : null;
+  }
+  const sorted = [...xs].sort((a, b) => a - b);
+  if (which === "median") {
+    const h = sorted.length / 2;
+    const v =
+      sorted.length % 2
+        ? decToRat(String(sorted[(sorted.length - 1) / 2]))
+        : rDiv(rAdd(decToRat(String(sorted[h - 1])), decToRat(String(sorted[h]))), rat(2, 1));
+    return v && terminates(v) ? rOut(v, askUnit(text)) : null;
+  }
+  const count = new Map();
+  for (const n of sorted) count.set(n, (count.get(n) || 0) + 1);
+  const top = Math.max(...count.values());
+  const modes = [...count.keys()].filter((n) => count.get(n) === top);
+  // ★いちばん 多い 数が 2つ いじょう ある ときは 答えが 1つに きまらない。読まない。
+  if (modes.length !== 1 || top < 2) return null;
+  return rOut(decToRat(String(modes[0])), askUnit(text));
+}
+
+/**
+ * D(2) 場合の数。
+ *   ・「4人が 1れつに ならぶ ならび方は 何とおり」→ 4×3×2×1 ＝ 24
+ *   ・「5人から 2人を えらぶ えらび方は 何とおり」→ 5×4÷(2×1) ＝ 10
+ * ★**ならべ方（じゅんばんが ある）と 組み合わせ方（じゅんばんが ない）は
+ *   答えが ちがう。**ことばで 見分ける。どちらとも 読めない 文は 読まない。
+ */
+function read6Cases(text) {
+  if (!/何とおり|何通り|なんとおり/.test(text)) return null;
+  const order = /ならべ方|並べ方|ならび方|並び方|じゅんばん|順番|1れつ|一れつ|一列/.test(text);
+  const combo = /組み合わせ|組合せ|えらび方|選び方|選ぶ|えらぶ/.test(text);
+  if (order === combo) return null; // どちらとも 読める／どちらでも ない
+  const fromK = new RegExp(`(\\d+)\\s*(?:人|こ|個|枚|まい|種類|つ)\\s*(?:の\\s*中)?から\\s*(\\d+)\\s*(?:人|こ|個|枚|まい|つ)`).exec(text);
+  const fact = new RegExp(`(\\d+)\\s*(?:人|こ|個|枚|まい|つ)`).exec(text);
+  const P = (n, r) => {
+    let v = 1;
+    for (let i = 0; i < r; i++) v *= n - i;
+    return v;
+  };
+  const F = (n) => P(n, n);
+  if (fromK) {
+    const n = Number(fromK[1]);
+    const r = Number(fromK[2]);
+    if (!(n >= r && r >= 1 && n <= 10)) return null;
+    return rOut(rat(order ? P(n, r) : P(n, r) / F(r), 1));
+  }
+  if (order && fact) {
+    const n = Number(fact[1]);
+    if (!(n >= 2 && n <= 8)) return null;
+    // 「ぜんぶを ならべる」と 読めるのは、数が 1つしか 出て こない とき だけ。
+    // ★「1れつ」「1列」の 1 は かぞえない。これを かぞえて いた せいで
+    //   「4人が **1れつ**に ならぶ」が いつも 2つと 数えられ、読まれなかった。
+    const bare = text.replace(/[1１一]\s*(?:れつ|列)/g, "");
+    if (numsIn(bare).length !== 1) return null;
+    return rOut(rat(F(n), 1));
+  }
+  return null;
+}
+
 function expected5(item) {
   const text = askText(item);
   const full = han(item.prompt.join(" "));
   const par = read5Parity(item, full);
   if (par) return par;
+  // ★場合の数は **SKIP5 の ふるいより 先**に 見る（決定168）。
+  //   SKIP5 には「ならべ」と「何と」が 入って いて、
+  //   「4人が 1れつに ならぶ **ならべ方**は **何と**おり?」が
+  //   その 2つ どちらにも ひっかかる。だから 6年の 場合の数は
+  //   **1問も 検算されない**ところだった（わざと まちがえた 5組が
+  //   ぜんぶ すりぬけて 気づいた）。
+  //   ここだけ 先に 見るのは、「何とおり」＋「ならべ方／えらび方」という
+  //   組み合わせが ほかの 学年には 出て こない はっきりした 形だから。
+  const cs = read6Cases(full);
+  if (cs) return { ...cs, ask: askUnit(full) };
   if (SKIP5.test(full) || ASK_DIFF.test(full)) return null;
   for (const read of [
+    // ★6年の 読み手を **先に** する わけ（決定168）
+    //   ・read6Stats（平均値・中央値・最頻値）は read5Avg より 先。
+    //     「平均値」の 中に「平均」が 入って いるので、あとに すると
+    //     read5Avg が 先に 食いついて、中央値の 問題を 平均で 検算して しまう。
+    //   ・read6Frac（分数の ×÷）は read5Frac より 先。
+    //     read5Frac の「Aと Bを あわせて」が ×÷ の 文に 食いつかない ように。
+    read6Stats,
+    read6Cases,
+    read6Recip,
+    read6Frac,
+    read6Ratio,
+    read6Inverse,
+    read6Scale,
+    read6CircleArea,
+    read6Prism,
     read5Divisor,
     read5Frac,
     read5Percent,
@@ -970,7 +1228,16 @@ function cmp5(want, got) {
   //   120 と 2 を くらべて エラーに して は いけない。
   if (want.ask && want.unit && unitKey(want.unit) !== want.ask) return "skip";
   if (want.ask && !want.unit && got.unit && unitKey(got.unit) !== want.ask) return "skip";
-  if (want.unit && got.unit && unitKey(want.unit) !== unitKey(got.unit)) return "skip";
+  if (want.unit && got.unit && unitKey(want.unit) !== unitKey(got.unit)) {
+    // ★ふつうは 見のこす。こちらの 読み取りが たんいを 取りちがえた ほうが
+    //   ありそうだから。ただし 読み手が **sure** を つけた ときだけは エラーに する。
+    //   sure は「問題文に 長さが 1つしか 書いて いない」＝たんいを
+    //   取りちがえようが ない ときだけ つく（決定168）。
+    //   これが ないと「半径 5mの 円の 面積は? → 78.5cm²」が すりぬける。
+    //   6年の 円の 面積・角柱の 体積では いちばん 起きやすい まちがい。
+    if (!want.sure) return "skip";
+    return "ng";
+  }
   return rEq(want.v, got.v) ? "ok" : "ng";
 }
 
