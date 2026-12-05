@@ -1157,18 +1157,50 @@ function checkItem(unitId, item, skillIds, seenIds) {
     //   見た目では 気づけないので、名まえの 書きまちがいと
     //   「絵の 数が 多すぎて 消えて いる」ところだけを 見る。
     //   （figure8.js は まだ 検証中なので、自信の ある ぶんだけ）
+    // ★数が はんいの そとだと、figure8.js は **だまって はんいの ふちに 丸める**。
+    //   絵の 字も 丸めた 数で 書かれるので、**問題文の 数と 絵の 数が くいちがう**
+    //   （「底辺 40cm」と 書いたのに 絵は 30cmに なる）。見た目では 気づけない。
+    const range = (name, v, lo, hi) => {
+      if (v != null && !(Number(v) >= lo && Number(v) <= hi)) {
+        add(`${fg.kind} の ${name}=${v} が はんい（${lo}〜${hi}）の そと。絵が その数に ならない`);
+      }
+    };
     if (fg.kind === "tri5") {
       const list = Array.isArray(fg.items) && fg.items.length ? fg.items : [fg];
       if (Array.isArray(fg.items) && fg.items.length > 3) add("tri5 の items が 3つを こえている（4つめは 出ない）");
       for (const it of list) {
-        if (it.type != null && !["sankaku", "heikou", "daikei", "hishi"].includes(it.type)) {
-          add(`tri5 の type「${it.type}」は 出せない（sankaku・heikou・daikei・hishi だけ）`);
+        const ty = it.type != null ? it.type : fg.type;
+        if (ty != null && !["sankaku", "heikou", "daikei", "hishi"].includes(ty)) {
+          add(`tri5 の type「${ty}」は 出せない（sankaku・heikou・daikei・hishi だけ）`);
+          continue;
+        }
+        // つかう 数だけ 見る（ひし形の base の ように つかわない 数は 見ない）
+        if (ty === "hishi") {
+          range("d1", it.d1, 1, 30);
+          range("d2", it.d2, 1, 24);
+        } else {
+          range("base", it.base, 1, 30);
+          range("height", it.height, 1, 20);
+          if (ty === "daikei") range("top", it.top, 0.5, 30);
+          if (ty == null || ty === "sankaku") range("apex", it.apex, -0.8, 1.8);
         }
       }
     }
     if (fg.kind === "vol5") {
-      if (fg.filled != null && fg.a >= 1 && fg.b >= 1 && fg.c >= 1 && fg.filled > fg.a * fg.b * fg.c) {
-        add(`vol5 の filled=${fg.filled} が つみ木の 数（${fg.a * fg.b * fg.c}こ）より 多い`);
+      // つみ木（blocks）は 絵が こまかいので はんいが せまい
+      if (fg.blocks) {
+        range("a", fg.a, 1, 6);
+        range("b", fg.b, 1, 5);
+        range("c", fg.c, 1, 5);
+        const total = (fg.a | 0 || 3) * (fg.b | 0 || 2) * (fg.c | 0 || 2);
+        if (fg.filled != null && !(fg.filled >= 1 && fg.filled <= total)) {
+          add(`vol5 の filled=${fg.filled} が つみ木の 数（1〜${total}こ）の そと`);
+        }
+      } else {
+        range("a", fg.a, 1, 40);
+        range("b", fg.b, 1, 40);
+        range("c", fg.c, 1, 40);
+        range("s", fg.s, 1, 40);
       }
     }
     if (fg.kind === "obigraph" || fg.kind === "engraph") {
@@ -1193,6 +1225,10 @@ function checkItem(unitId, item, skillIds, seenIds) {
       if (fg.type != null && !types.includes(fg.type)) add(`kakuchuu の type「${fg.type}」は 出せない（だまって 三角柱に なる）`);
       if (fg.mode != null && !["mitori", "tenkai"].includes(fg.mode)) add(`kakuchuu の mode「${fg.mode}」は ない（mitori・tenkai だけ）`);
       if (fg.mark != null && !["teimen", "sokumen"].includes(fg.mark)) add(`kakuchuu の mark「${fg.mark}」は ない（teimen・sokumen だけ）`);
+      // ★見取図と 展開図で はんいが ちがう。どちらでも まちがいな ところだけ 見る
+      range("s", fg.s, 1, 20);
+      range("h", fg.h, 1, 40);
+      range("r", fg.r, 0.5, 40);
     }
     if (fg.kind === "goudou") {
       const shapes = ["sankaku", "shikaku", "gokaku", "el"];
@@ -1201,10 +1237,15 @@ function checkItem(unitId, item, skillIds, seenIds) {
       if (fg.shape != null && !shapes.includes(fg.shape)) add(`goudou の shape「${fg.shape}」は ない（だまって sankaku に なる）`);
       for (const it of list) {
         if (it?.shape != null && !shapes.includes(it.shape)) add(`goudou の shape「${it.shape}」は ない（だまって sankaku に なる）`);
+        range("scale", it?.scale, 0.4, 2.2);
+        range("rot", it?.rot, -360, 360);
       }
     }
     if (fg.kind === "hirei") {
-      if (fg.mode != null && !["table", "graph"].includes(fg.mode)) add(`hirei の mode「${fg.mode}」は ない（table・graph だけ。りょうほうの ときは 書かない）`);
+      // both は 書いても 書かなくても「表と グラフの りょうほう」に なる
+      if (fg.mode != null && !["table", "graph", "both"].includes(fg.mode)) {
+        add(`hirei の mode「${fg.mode}」は ない（table・graph だけ。りょうほうの ときは 書かない）`);
+      }
       const len = Array.isArray(fg.pairs) && fg.pairs.length ? fg.pairs.length : null;
       if (Array.isArray(fg.pairs) && fg.pairs.length > 8) add("hirei の pairs が 8つを こえている（9つめは 出ない）");
       if (fg.n != null && !(fg.n >= 2 && fg.n <= 8)) add(`hirei の n=${fg.n} は 出せない（2〜8 だけ）`);
