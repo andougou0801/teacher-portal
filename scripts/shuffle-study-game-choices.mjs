@@ -100,23 +100,67 @@ function fixItem(item) {
 }
 
 /**
- * その ファイルの「正解の 位置」が もう ちらばって いるか。
+ * その 単元で「いちばん 多い 位置」を **これ以上 下げられない 問数**を 出す。
+ *
+ * ★なぜ 割合（35%とか 42%とか）で 切っては いけないか（決定165）
+ *   単元に よって **札の まい数が ちがう**。2まいの 問題は 位置2を 作れない。
+ *   だから「何%なら ちらばって いる」は 単元ごとに ちがう。
+ *     ・札3まい・選たく34問 → 12問／34 = 35.3% が いちばん 下（v10）
+ *     ・札2まいが 26問＋3まいが 3問（u10）→ 13問／29 = 44.8%
+ *     ・選たくが 2問しか ない 単元 → 50%でも それが いちばん 下
+ *   さいしょ 35%で 切って いたので、**自分の 下限に とどいて いる 単元**（v10・
+ *   u18・x12…）まで「まだ ちらばって いない」と 見なして ならべ直そうと した。
+ *   42%に ゆるめても u10（44.8%）と u21（50%）が もれる。**割合では 無理。**
+ *
+ * ★数え方（ホールの 定理）
+ *   札が k まいの 問題は 位置 0〜k-1 しか 使えない＝**使える 位置は 先頭から つづく**。
+ *   だから「1つの 位置に L問まで」で 配れる 条件は、どの p でも
+ *     （札が p まい以下の 問題の 数）≦ p × L
+ *   これを みたす いちばん 小さい L が 答え。総当たりの 必要は ない。
+ */
+function floorMax(lists) {
+  const ks = [];
+  for (const list of lists) {
+    for (const it of list) {
+      if (it?.type !== "choice" || typeof it.answer !== "number") continue;
+      if (!Array.isArray(it.choices)) continue;
+      ks.push(it.choices.length);
+    }
+  }
+  if (!ks.length) return null;
+  const kmax = Math.max(...ks);
+  for (let L = 1; L <= ks.length; L++) {
+    let ok = true;
+    for (let p = 1; p <= kmax; p++) {
+      if (ks.filter((k) => k <= p).length > p * L) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return { L, n: ks.length };
+  }
+  return { L: ks.length, n: ks.length };
+}
+
+/**
+ * その ファイルの「正解の 位置」が **もう いちばん 下まで ちらばって いるか**。
  * ★人が **はずれを 選び分けて** 位置を 直した 単元を、この 道具が
- *   ならべ直して **元に もどして しまう**のを ふせぐ（決定153）。
- *   74単元を 手で 直した あとに うっかり 走らせると、ぜんぶ 消える。
+ *   ならべ直して **元に もどして しまう**のを ふせぐ（決定153・165）。
+ *   220単元を 手で 直した あとに うっかり 走らせると、ぜんぶ 消える。
+ * ★「下限に とどいて いたら さわらない」。これなら しきい値が いらず、
+ *   札2まいの 単元でも 選たくが 3問だけの 単元でも 正しく 守れる。
  */
 function alreadySpread(lists) {
+  const fl = floorMax(lists);
+  if (!fl) return true; // 選たく問題が 1問も ない。さわる ものが ない
   const pos = new Map();
-  let m = 0;
   for (const list of lists) {
     for (const it of list) {
       if (it?.type !== "choice" || typeof it.answer !== "number") continue;
       pos.set(it.answer, (pos.get(it.answer) || 0) + 1);
-      m++;
     }
   }
-  if (m < 10) return false; // 少なすぎて 割合が 意味を もたない
-  return Math.max(...pos.values()) / m <= 0.35;
+  return Math.max(...pos.values()) <= fl.L;
 }
 
 function run(dir, pick, dry, only) {
@@ -130,7 +174,7 @@ function run(dir, pick, dry, only) {
     const lists = Array.isArray(data.items) ? [data.items] : Object.values(data).filter(Array.isArray);
     if (alreadySpread(lists)) {
       skipped++;
-      console.log(`・${name}: もう ちらばって いる（どの 位置も 35%以下）ので さわらない`);
+      console.log(`・${name}: もう いちばん 下まで ちらばって いるので さわらない`);
       continue;
     }
     let n = 0;
@@ -138,6 +182,10 @@ function run(dir, pick, dry, only) {
     if (n) {
       files++;
       changed += n;
+      // ★どの ファイルを 書きかえるのかを **名まえで 出す**（決定165）。
+      //   前は 数だけ 出して いたので、「3ファイル 7問」と 言われても
+      //   手で 直した 単元が まざって いないかを 確かめられなかった。
+      console.log(`★${name}: ${n}問を ならべ直す（手で 直した 単元なら ここで 止める）`);
       if (!dry) writeFileSync(path, JSON.stringify(data, null, 2) + "\n", "utf8");
     }
   }
