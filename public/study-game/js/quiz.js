@@ -57,6 +57,14 @@ function renderInput(item, box, done) {
   view.textContent = "";
   box.appendChild(view);
   const pad = el("div", "numpad");
+  // ★打てる けた数は **答えの けた数ぶん**（さいてい2けた）。
+  //   ずっと 2けたで 止めて いたので、**答えが 3けた以上の 331問は、
+  //   子どもが どう おしても 不正解に なって いた**（決定151）。
+  //   3年の「大きい数」は 6けた（100000）まで ある。
+  //   ・けた数より 多く 打てない ように するのは、打ちまちがいを ふせぐ ため。
+  //   ・1けたの 答えでも 2けたまでは 打てる（前と 同じ。
+  //     「1けただよ」と 教えて しまわない ため）。
+  const maxLen = Math.max(2, String(item.answer ?? "").length);
   let value = "";
   const paint = () => {
     view.textContent = value === "" ? "" : value;
@@ -71,14 +79,14 @@ function renderInput(item, box, done) {
   for (let d = 1; d <= 9; d++) {
     press(String(d), "", () => {
       if (box.dataset.locked) return;
-      if (value.length >= 2) return;
+      if (value.length >= maxLen) return;
       value += String(d);
       paint();
     });
   }
   press("0", "", () => {
     if (box.dataset.locked) return;
-    if (value.length >= 2) return;
+    if (value.length >= maxLen) return;
     value += "0";
     paint();
   });

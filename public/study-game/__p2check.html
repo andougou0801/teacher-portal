@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>p2 check</title>
+<style>
+  body { background: #FBF6EC; font-family: sans-serif; margin: 0; padding: 10px; }
+  h2 { font-size: 14px; margin: 10px 0 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+  .cell { text-align: center; font-size: 9px; }
+  .cell svg { display: block; }
+  .b48 { outline: 1px solid #ddd; }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script type="module">
+const out = document.getElementById("out");
+const p2 = await import("/study-game/js/moya-art-p2.js");
+const z1 = await import("/study-game/js/moya-art-z1.js");
+const z2 = await import("/study-game/js/moya-art-z2.js");
+const x2 = await import("/study-game/js/moya-art-x2.js");
+const x3 = await import("/study-game/js/moya-art-x3.js");
+const g2c = await import("/study-game/js/moya-art-g2c.js");
+const g2 = await import("/study-game/js/moya-art-g2.js");
+const w2 = await import("/study-game/js/moya-art-w2.js");
+const x1 = await import("/study-game/js/moya-art-x1.js");
+const z3 = await import("/study-game/js/moya-art-z3.js");
+const t1 = await import("/study-game/js/moya-art-t1.js");
+const g2b = await import("/study-game/js/moya-art-g2b.js");
+
+function pick(mod) {
+  const k = Object.keys(mod).find((n) => n.startsWith("MOYA_ART_"));
+  return mod[k];
+}
+const banks = [p2, z1, z2, x2, x3, g2c, g2, w2, x1, z3, t1, g2b].map(pick);
+function art(id, mood, size) {
+  for (const b of banks) {
+    if (b[id]) {
+      const inner = mood === "friend" ? b[id].friendSvg : b[id].svg;
+      return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${inner}</svg>`;
+    }
+  }
+  return `<div style="width:${size}px;height:${size}px;background:#fdd">?${id}</div>`;
+}
+function name(id) {
+  for (const b of banks) if (b[id]) return b[id].name;
+  return id;
+}
+function section(title, ids, size, mood, cls) {
+  const h = document.createElement("h2");
+  h.textContent = title;
+  out.appendChild(h);
+  const r = document.createElement("div");
+  r.className = "row";
+  r.innerHTML = ids
+    .map((id) => `<div class="cell"><div class="${cls || ""}">${art(id, mood, size)}</div>${size >= 96 ? name(id) : ""}</div>`)
+    .join("");
+  out.appendChild(r);
+}
+const mine = p2.MOYA_ORDER_P2;
+section("A) mine 110 normal", mine, 110, "normal");
+section("B) mine 48 normal", mine, 48, "normal", "b48");
+section("C) mine 110 friend", mine, 110, "friend");
+section("D) mine 48 friend", mine, 48, "friend", "b48");
+section("E) ibunbo vs yakutsuu 48", ["ibunbomoya", "yakutsuumoya", "ibunbomoya", "yakutsuumoya"], 48, "normal", "b48");
+section("F) ibunbo/yakutsuu vs nikenike,teepu,setsumei4 48", ["ibunbomoya", "yakutsuumoya", "nikenikemoya", "teepumoya", "setsumei4moya"], 48, "normal", "b48");
+section("G) menseki5 vs shikakkei4, menseki 48", ["menseki5moya", "shikakkei4moya", "mensekimoya"], 48, "normal", "b48");
+section("G2) same 110", ["menseki5moya", "shikakkei4moya", "mensekimoya"], 110, "normal");
+section("H) bunsuu5 vs bunsuu-kei 48", ["bunsuu5moya", "kabunmoya", "bunsuu4keisanmoya", "bunsuumoya", "bunsuukeisanmoya", "shousuumoya"], 48, "normal", "b48");
+section("I) heikin vs oresen,kawari,bougurafu 48", ["heikinmoya", "oresenmoya", "kawarimoya", "bougurafumoya"], 48, "normal", "b48");
+section("J) tani vs setsumei4,kimari,masu 48", ["tanimoya", "setsumei4moya", "kimarimoya", "masumoya"], 48, "normal", "b48");
+section("K) hayasa vs ugoki,saka,shousuu4 48", ["hayasamoya", "ugokimoya", "sakamoya", "shousuu4moya"], 48, "normal", "b48");
+/* 48px を ラスタライズして 5倍に 拡大（にじませない）して 見る */
+async function big(title, ids, mood) {
+  const h = document.createElement("h2");
+  h.textContent = title + " (48px -> x5)";
+  out.appendChild(h);
+  const r = document.createElement("div");
+  r.className = "row";
+  out.appendChild(r);
+  for (const id of ids) {
+    const svg = art(id, mood, 48).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
+    const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    const img = new Image();
+    await new Promise((res) => { img.onload = res; img.onerror = res; img.src = url; });
+    const c0 = document.createElement("canvas");
+    c0.width = 48; c0.height = 48;
+    const g0 = c0.getContext("2d");
+    g0.fillStyle = "#FBF6EC"; g0.fillRect(0, 0, 48, 48);
+    g0.drawImage(img, 0, 0, 48, 48);
+    const c = document.createElement("canvas");
+    c.width = 240; c.height = 240;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.drawImage(c0, 0, 0, 240, 240);
+    const d = document.createElement("div");
+    d.className = "cell";
+    d.appendChild(c);
+    const lab = document.createElement("div");
+    lab.textContent = name(id);
+    d.appendChild(lab);
+    r.appendChild(d);
+  }
+}
+await big("Z1 mine normal", mine, "normal");
+await big("Z2 mine friend", mine, "friend");
+await big("Z3 ibunbo/yakutsuu/nikenike/teepu/setsumei4", ["ibunbomoya", "yakutsuumoya", "nikenikemoya", "teepumoya", "setsumei4moya"], "normal");
+await big("Z4 menseki5/shikakkei4/menseki", ["menseki5moya", "shikakkei4moya", "mensekimoya"], "normal");
+await big("Z5 bunsuu5/kabun/bunsuu4keisan/bunsuu/bunsuukeisan", ["bunsuu5moya", "kabunmoya", "bunsuu4keisanmoya", "bunsuumoya", "bunsuukeisanmoya"], "normal");
+await big("Z6 heikin/oresen/kawari/bougurafu", ["heikinmoya", "oresenmoya", "kawarimoya", "bougurafumoya"], "normal");
+await big("Z7 tani/setsumei4/kimari/masu", ["tanimoya", "setsumei4moya", "kimarimoya", "masumoya"], "normal");
+await big("Z8 hayasa/ugoki/saka/shousuu4", ["hayasamoya", "ugokimoya", "sakamoya", "shousuu4moya"], "normal");
+window.__ready = true;
+</script>
+</body>
+</html>
