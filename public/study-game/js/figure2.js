@@ -177,10 +177,22 @@ function place(f) {
   const list = (f.icons || []).slice(0, 6);
   const size = 56;
   const gap = 18;
-  const w = Math.max(300, list.length * (size + gap) + 140);
   const h = 130;
-  const x0 = 70;
-  let inner = `<text x="30" y="${h / 2 + 8}" font-size="22" text-anchor="middle" fill="${ink}">${f.head || "まえ"}</text>`;
+  // ★よこの ことばの 字数で はばを 決める（決定167）。
+  //   前は「まえ」を x=30、「うしろ」を x=w-30 の まん中ぞろえで 置き、
+  //   はばは 絵の 数だけで 決めて いた。だから **3字の「うしろ」は
+  //   右の 3px が 切れて いた**（22px の 字の 半分は 33px で、30px より 広い）。
+  //   37枚が そう なって いた。日本語は ほぼ 正方形なので 字の はば ≒ font-size。
+  const head = String(f.head ?? "まえ");
+  const tail = String(f.tail ?? "うしろ");
+  const fs = 22;
+  const halfW = (s) => ([...s].length * fs) / 2 + 4;
+  const left = Math.max(30, halfW(head));
+  const right = Math.max(30, halfW(tail));
+  const x0 = Math.max(70, left + halfW(head) + 10);
+  const iconsEnd = x0 + list.length * (size + gap) - gap;
+  const w = Math.max(300, iconsEnd + 10 + right + halfW(tail));
+  let inner = `<text x="${left}" y="${h / 2 + 8}" font-size="${fs}" text-anchor="middle" fill="${ink}">${head}</text>`;
   list.forEach((name, i) => {
     const x = x0 + i * (size + gap);
     if (i === f.mark) {
@@ -188,7 +200,7 @@ function place(f) {
     }
     inner += at(name, x, 30, size);
   });
-  inner += `<text x="${w - 30}" y="${h / 2 + 8}" font-size="22" text-anchor="middle" fill="${ink}">${f.tail || "うしろ"}</text>`;
+  inner += `<text x="${w - right}" y="${h / 2 + 8}" font-size="${fs}" text-anchor="middle" fill="${ink}">${tail}</text>`;
   return wrap(inner, w, h);
 }
 

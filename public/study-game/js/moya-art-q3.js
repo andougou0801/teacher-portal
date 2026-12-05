@@ -154,6 +154,7 @@ const MARK_KOUSEI = "#332553"; /* うすい むらさきの 段に／比 6.1 */
 const MARK_NOKORI = "#4A1620"; /* くすんだ あかの たいこに／比 5.6 */
 const MARK_DENKI = "#4C4A08"; /* きみどりの 本に／比 8.4 */
 const MARK_SHIME = "#6B3209"; /* あんずの 旗に／比 7.3。ぼうも この色 */
+const MARK_ZOU = "#5B2238"; /* うすい ピンクの 人に／比 9.2 */
 
 /* じんぶつぞうもや の うしろの 層 2まいだけが つかう 色。
    体（#F1DADF・L90）より ずっと こい ので、48pxでも
@@ -315,11 +316,14 @@ const PARTS = {
        ★はじめ あなを 16×12 に したら、48pxで ただの こい しるしに
        見えて「ぬけて いる」が 分からなかった。24×22 まで 大きく
        すると 背景が はっきり 見えて、シルエットが「わく」に なった。
-       ★しるしは 上の 段に 1本、下の 段に 2本。長さも 14／28／20 と
-       ぜんぶ ちがう。 */
+       ★しるしは 上の 段に みじかい 線 1本（14）、下の 段に
+       長い 線 1本（28）。
+       ★はじめ 下の 段に 2本（y79 と y84・すきま 5px）入れたら、
+       48pxで すきまが 2.4px に なって **1本の 太い 板**に 見えた。
+       1本に して、上の 段の 線と **長さで** 分けた。 */
     mark:
       `<path d="M43 12h14" fill="none" stroke="${MARK_KOUSEI}" stroke-width="4" stroke-linecap="round"/>` +
-      `<path d="M36 79h28M36 84h20" fill="none" stroke="${MARK_KOUSEI}" stroke-width="3.4" stroke-linecap="round"/>`,
+      `<path d="M36 81h28" fill="none" stroke="${MARK_KOUSEI}" stroke-width="4" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[28, 38, 5.2], [44, 38, 5.2]],
     mouth: [36, 50],
@@ -396,14 +400,18 @@ const PARTS = {
   jinbutsuzoumoya: {
     color: "#F1DADF",
     soft: "#F8ECEF",
-    /* ★うしろの 層 2まいを **先に** 描く。
-       左うえ（−14,−2）と 右した（＋14,＋6）に ずらして あり、
-       どちらも こい ピンク（#D3A9B6）。まん中の 1まいだけが
-       体の 色（#F1DADF）で、そこに 顔が ある。
-       「同じ 人が 3重に ぼやけて 見える」＝ 想ぞう。
-       ★ずれを ±14 に したのは、頭が **半分 かくれる** ように
-       するため。はじめ ±24 に したら、48pxで「3びきの
-       小さい もやが ならんで いる」に 見えて 1体に 見えなかった。
+    /* ★うしろの 層 2まいを **先に** 描く。どちらも こい ピンク
+       （#D3A9B6）。手まえの 1まいだけが 体の 色（#F1DADF）で、
+       そこに 顔が ある。「同じ 人が 3重に ぼやけて 見える」＝ 想ぞう。
+       ★3まいは **左うえへ 一方こうに** ずれて いる
+       （頭が cx54 → cx45 → cx36、cy29 → cy23 → cy18、
+         大きさも r15 → r14 → r13 と 小さく なる）。
+       ★はじめ 左うえと 右した の **両がわ**に ずらしたら、
+       48pxで 左右 対しょうに なって「フードを かぶった 人」に
+       見えた。一方こうの かいだんに すると、
+       「同じ かたちが 3つ ずれて 重なって いる」に 変わった。
+       ★ずれは よこ 9・たて 5〜6。頭が **半分 かくれる** ので
+       「3びきが ならんで いる」には 見えない。
        ★じんぶつ4もや（4年こくご・#7EA081・おなじ 大きさの
        **まるが 2つ** 左右に ならび、8pxの すきまが あく。
        顔が 2つ・目が 4つ・口が 2つ・あいだに こい たて線）とは、
@@ -423,26 +431,26 @@ const PARTS = {
        ③ずれが 右うえ だけでは なく **左うえと 右した の 両方**
        の 3つでちがう。 */
     topBefore:
-      `<path d="M22 54Q22 40 36 40Q50 40 50 54V78H22Z" fill="${ZOU_BACK}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>` +
-      `<circle cx="36" cy="26" r="13" fill="${ZOU_BACK}" stroke="${INK}" stroke-width="2.8"/>` +
-      `<path d="M50 62Q50 48 64 48Q78 48 78 62V86H50Z" fill="${ZOU_BACK}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>` +
-      `<circle cx="64" cy="34" r="13" fill="${ZOU_BACK}" stroke="${INK}" stroke-width="2.8"/>`,
+      `<path d="M22 46Q22 32 36 32Q50 32 50 46V70H22Z" fill="${ZOU_BACK}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>` +
+      `<circle cx="36" cy="18" r="13" fill="${ZOU_BACK}" stroke="${INK}" stroke-width="2.8"/>` +
+      `<path d="M30 52Q30 37 45 37Q60 37 60 52V76H30Z" fill="${ZOU_BACK}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>` +
+      `<circle cx="45" cy="23" r="14" fill="${ZOU_BACK}" stroke="${INK}" stroke-width="2.8"/>`,
     body:
-      `<path d="M33 58Q33 42 50 42Q67 42 67 58V82H33Z" fill="#F1DADF" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<circle cx="50" cy="28" r="15" fill="#F1DADF" stroke="${INK}" stroke-width="3"/>`,
+      `<path d="M38 59Q38 43 54 43Q70 43 70 59V83H38Z" fill="#F1DADF" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<circle cx="54" cy="29" r="15" fill="#F1DADF" stroke="${INK}" stroke-width="3"/>`,
     /* ★おなかの しるしは 1本だけ。
        3まい 重なって いる ところが もう もように なって いる ので、
        たくさん 入れると 48pxで ただの ごちゃごちゃに 見えた。
        「？」の かわりの ひとふで（上が まるく 下が まっすぐ）。 */
-    mark: `<path d="M44 62q0-7 6-7 6 0 6 6 0 5-6 7v4" fill="none" stroke="${MARK_HANASHI}" stroke-width="3.6" stroke-linecap="round"/>`,
+    mark: `<path d="M48 65q0-7 6-7 6 0 6 6 0 5-6 7v4" fill="none" stroke="${MARK_ZOU}" stroke-width="3.6" stroke-linecap="round"/>`,
     topAfter: "",
-    eyes: [[43, 25, 5], [57, 25, 5]],
-    mouth: [50, 36],
-    cheek: [[37, 34], [63, 34]],
-    sproutAt: [50, 14],
-    feet: [30, 70],
-    feetY: 91,
-    drop: 2,
+    eyes: [[47, 27, 5], [61, 27, 5]],
+    mouth: [54, 38],
+    cheek: [[42, 36], [67, 36]],
+    sproutAt: [54, 14],
+    feet: [32, 66],
+    feetY: 92,
+    drop: 3,
   },
 
   /* q21 伝記を 読む
@@ -456,9 +464,7 @@ const PARTS = {
        ★顔は **人**に ある。ここが いちばん 大きな ちがい。
        ものがたり4もや・ものがたり3もや・ばめんもや（ひらいた本）は
        ぜんぶ **本に 顔が ある**。 */
-    topBefore:
-      `<path d="M36 54Q36 38 50 38Q64 38 64 54V70H36Z" fill="#ECFE90" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<circle cx="50" cy="20" r="15" fill="#ECFE90" stroke="${INK}" stroke-width="3"/>`,
+    topBefore: "",
     /* ★本の 上べりは **Λ（まん中が もり上がる）**。
        ★ものがたり4もや（4年こくご・#60908C・ひらいた本。
        上べりは **V**（まん中が へこむ）・下べりは まっすぐ。
@@ -482,20 +488,48 @@ const PARTS = {
        ある ところと、色が こい茶 → きみどり（ΔE 58.3）でちがう。
        ★おはなしもや（1年こくご・#A892D8・ふきだし）とは
        シルエットが まるごと ちがう。 */
-    body: `<path d="M4 74 50 56 96 74V80Q96 86 90 86H10Q4 86 4 80Z" fill="#ECFE90" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+    body: `<path d="M8 52 50 70 92 52V82Q92 88 86 88H14Q8 88 8 82Z" fill="#ECFE90" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★ページの 線は 上べりの かたむきに そって 1本ずつ（左・右）。
-       ★はじめ 左右 2本ずつ（ぜんぶで 4本）入れたら、
-       48pxで ただの こい しましまに 見えて、本の へりと
-       混ざった。1本ずつに すると 本の かたちが のこった。 */
-    mark: `<path d="M12 79 40 68M88 79 60 68" fill="none" stroke="${MARK_DENKI}" stroke-width="3.6" stroke-linecap="round"/>`,
-    topAfter: "",
-    eyes: [[43, 18, 5], [57, 18, 5]],
-    mouth: [50, 28],
-    cheek: [[37, 27], [63, 27]],
-    sproutAt: [50, 6],
-    feet: [30, 70],
-    feetY: 91,
-    drop: 2,
+       その 下に ページの こば（下べりに そった よこ線）が 1本。
+       ★はじめ 本を x4〜96・たかさ 12 の うすい 板に したら、
+       110pxで「ハンガー」に 見えた（人の かたと 板が
+       つながって 見える）。よこを 80 に せばめ、まん中の
+       あつさを 34（x50で y54〜88）に すると、
+       「あつい 本の 上に 立って いる」に 変わった。
+       ★人の 胴も x36〜64（よこ28）から x39〜61（よこ22）へ
+       ほそく した。かたが ひろいと ハンガーの かぎに 見えた。 */
+    mark:
+      `<path d="M15 62 37 71M85 62 63 71" fill="none" stroke="${MARK_DENKI}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<path d="M18 83h64" fill="none" stroke="${MARK_DENKI}" stroke-width="3.2" stroke-linecap="round"/>`,
+    /* ★人は 本より **あとに** 描く。先に 描くと 本の 輪郭が
+       人の あしの 上に のって「本の うしろに いる」に 見えた。
+       あとに 描くと あしが とじ目に のって「本の 上に 立って
+       いる」に なる。
+       ★人の 胴は よこ18 と ほそい。よこ28 に したら、かたの
+       まるみと 本の 上べりが つながって 110pxで「ハンガー」に
+       見えた。
+       ★本の 上べりを Λ（まん中が もり上がる）に したときは
+       「ひくい 台の 上の ランプ」に 見えた。V（まん中が くぼむ）に
+       もどすと、人が とじ目に 立って いるのが はっきりした。
+       ★人に **よこへ のびる うで 2本**（x31〜69・太さ 7）を
+       つけた。うでが ないと、48pxで 胴が ただの ぼうに 見えて、
+       かたもや（2年こくご・ふねの どう＋ほばしらと 白い ほ）の
+       「ほばしら」に 見えた。うでが つくと、まるい 頭と あわせて
+       「人」に しか 見えなく なる。
+       （じんぶつぞうもやの 3まいの 人には うでを つけて いない
+         ので、人 どうしも うでの あり・なしで 分かれる） */
+    topAfter:
+      `<path d="M31 52H69" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/>` +
+      `<path d="M31 52H69" fill="none" stroke="#ECFE90" stroke-width="7" stroke-linecap="round"/>` +
+      `<path d="M41 50Q41 38 50 38Q59 38 59 50V74H41Z" fill="#ECFE90" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<circle cx="50" cy="24" r="13" fill="#ECFE90" stroke="${INK}" stroke-width="3"/>`,
+    eyes: [[44, 22, 4.8], [56, 22, 4.8]],
+    mouth: [50, 31],
+    cheek: [[38, 30], [62, 30]],
+    sproutAt: [50, 11],
+    feet: [26, 74],
+    feetY: 92,
+    drop: 3,
   },
 
   /* q22 5年の まとめ
@@ -545,21 +579,29 @@ const PARTS = {
        しめ4もやは「4」の 3本線、しめ4こくごもやは ◇ 1つ、
        しめ5もやは 五かくけいの わく 1つ なので、
        **かぞえられる 四角 5つ**は この子だけ。
-       ★はじめ まん中の 四角を y58 に 置いたら、口（y54）の
-       4px 下に 来て、48pxで「口が 2つ」に 見えた。y62 まで
-       下げて 口から はなした。
+       ★はじめ 顔を y42／口 y54 に して 四角を y50〜59 に 置いたら、
+       48pxで 左から 2つめの 四角が **口（x40〜56・y54）に くっついて**
+       「かぎの ような 1つの かたち」に 見えた。
+       顔を 4px 上（目 y38・口 y49）に 上げ、四角を ぜんぶ y56 より
+       下に 下げて、口との すきまを 7px 以上 とった。
        ★はじめ 四角を 7×7 に したら 48pxで 3.4px に なって
-       点に 見えた。9×9 に すると 四角だと わかった。 */
+       点に 見えた。8×8 に すると 四角だと わかった。
+       ★はじめ 1つめと 2つめの あいだを 3px に したら、
+       48pxで 1.4px に なって **2つが くっついて 1つの L**に
+       見えた。すきまを ぜんぶ 6px 以上（48pxで 2.9px 以上）に
+       そろえて、5つ かぞえられる ように した。
+       ★1つめを x16 に したら 旗の 左べり（x13）に くっついた。
+       x17 まで 右へ よせた。 */
     mark:
-      `<rect x="18" y="54" width="9" height="9" fill="${MARK_SHIME}"/>` +
-      `<rect x="34" y="50" width="9" height="9" fill="${MARK_SHIME}"/>` +
-      `<rect x="50" y="62" width="9" height="9" fill="${MARK_SHIME}"/>` +
-      `<rect x="66" y="66" width="9" height="9" fill="${MARK_SHIME}"/>` +
-      `<rect x="82" y="66" width="9" height="9" fill="${MARK_SHIME}"/>`,
+      `<rect x="17" y="58" width="8" height="8" fill="${MARK_SHIME}"/>` +
+      `<rect x="31" y="56" width="8" height="8" fill="${MARK_SHIME}"/>` +
+      `<rect x="45" y="60" width="8" height="8" fill="${MARK_SHIME}"/>` +
+      `<rect x="60" y="66" width="8" height="8" fill="${MARK_SHIME}"/>` +
+      `<rect x="75" y="66" width="8" height="8" fill="${MARK_SHIME}"/>`,
     topAfter: "",
-    eyes: [[40, 42, 5.6], [56, 42, 5.6]],
-    mouth: [48, 54],
-    cheek: [[30, 52], [64, 52]],
+    eyes: [[40, 38, 5.6], [56, 38, 5.6]],
+    mouth: [48, 49],
+    cheek: [[30, 48], [64, 48]],
     /* ★はっぱの めは はたの 上べり（x50 で y19）から 出す。
        y4 から 出すと 100×100 の 外に はみ出して 切れる。 */
     sproutAt: [50, 19],

@@ -16,37 +16,50 @@ const ICONS = "public/study-game/js/icons.js";
 const SW = "public/study-game/sw.js";
 const DATA = "public/study-game/js/data.js";
 
-// [ファイルの しっぽ, 大文字の しっぽ, 関数名の しっぽ]
-const MODS = [
-  ["y1", "Y1", "Y1"], ["y2", "Y2", "Y2"], ["y3", "Y3", "Y3"],
-  ["z1", "Z1", "Z1"], ["z2", "Z2", "Z2"], ["z3", "Z3", "Z3"],
-  ["t1", "T1", "T1"], ["t2", "T2", "T2"], ["t3", "T3", "T3"],
-];
+// ★名ぼを 手で 書いて いた ときの 事故（決定167）
+//   ここは y1〜t3 の 9ファイルを **手で ならべた 名ぼ**だった。
+//   5年の p1〜q3 の 6ファイルが できた とき、名ぼに 入って いないので
+//   **だまって とばされた**。「icons.js に つないだ：0」と 出るだけ。
+//   しかも sw.js の CORE には 入る（あちらは フォルダを 読んで いる）ので、
+//   オフラインでも エラーに ならず、**5年の もやもやが 1体も 出ない**まま
+//   気づけない ところだった。
+//   だから **フォルダを 読んで、ファイルが 名のって いる 名まえを そのまま 使う**。
+const mods = [];
+for (const n of fs.readdirSync("public/study-game/js").sort()) {
+  const m = /^moya-art-([a-z0-9]+)\.js$/.exec(n);
+  if (!m) continue;
+  const src = fs.readFileSync(`public/study-game/js/${n}`, "utf8");
+  const fn = src.match(/export function (moyaArt[A-Za-z0-9]*)/)?.[1];
+  const art = src.match(/export (?:const|\{[^}]*?)\s*(MOYA_ART_[A-Z0-9]+)/)?.[1] ||
+    src.match(/(MOYA_ART_[A-Z0-9]+)/)?.[1];
+  const names = src.match(/(MOYA_NAMES_[A-Z0-9]+)/)?.[1];
+  if (!fn || !art || !names) { console.log(`× ${n}: 名のって いる 名まえが 読めない。手で 見ること`); continue; }
+  mods.push({ file: m[1], fn, art, names });
+}
 
 let icons = fs.readFileSync(ICONS, "utf8");
 let added = 0;
-for (const [file, up, fn] of MODS) {
-  const path = `public/study-game/js/moya-art-${file}.js`;
-  if (!fs.existsSync(path)) { console.log(`・moya-art-${file}.js は まだ ない`); continue; }
+for (const { file, fn, art, names } of mods) {
   if (icons.includes(`moya-art-${file}.js`)) continue;
   // ① import
   const lastImport = icons.lastIndexOf('} from "./moya-art-');
   const eol = icons.indexOf("\n", lastImport);
   icons = icons.slice(0, eol + 1) +
-    `import { moyaArt${fn}, MOYA_NAMES_${up}, MOYA_ART_${up} } from "./moya-art-${file}.js";\n` +
+    `import { ${fn}, ${names}, ${art} } from "./moya-art-${file}.js";\n` +
     icons.slice(eol + 1);
   // ② MOYA_NAMES に まぜる
   const namesEnd = icons.indexOf("\n};", icons.indexOf("export const MOYA_NAMES = {"));
-  icons = icons.slice(0, namesEnd) + `\n  ...MOYA_NAMES_${up},` + icons.slice(namesEnd);
+  icons = icons.slice(0, namesEnd) + `\n  ...${names},` + icons.slice(namesEnd);
   // ③ moya() の ふりわけ（さいごの if の あと）
   const ret = icons.indexOf("  return moyaArt(id, mood, size);");
   icons = icons.slice(0, ret) +
-    `  if (MOYA_ART_${up}[id]) return moyaArt${fn}(id, mood, size);\n` +
+    `  if (${art}[id]) return ${fn}(id, mood, size);\n` +
     icons.slice(ret);
   added++;
+  console.log(`  つないだ: moya-art-${file}.js（${fn} / ${art} / ${names}）`);
 }
 if (added) fs.writeFileSync(ICONS, icons);
-console.log(`icons.js に つないだ もやもやの ファイル：${added}`);
+console.log(`icons.js に つないだ もやもやの ファイル：${added}／ぜんぶで ${mods.length}ファイル`);
 
 // ── sw.js の CORE。足りない js を ぜんぶ 入れる ──
 let sw = fs.readFileSync(SW, "utf8");
