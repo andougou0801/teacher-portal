@@ -591,24 +591,31 @@ const PARTS = {
        （r20 の 1/4円 など）。48pxに すると、太さ5の 線の 半分
        2.5px が へりの 外へ はみ出して、**3本とも 輪郭を つきやぶって
        外に とび出して 見えた**。110pxでは まったく 気づけなかった。
-       なおしかた：弧の はしを へりから **3.4px 内がわ**に 引っこめた
-       （中心角を 両はし 8〜15度ずつ 短く する）。これで 太さ5でも
-       輪郭の 内がわに おさまる。
+       なおしかた：弧の はしを へりから 引っこめた
+       （中心角を 両はし 9〜17度ずつ 短く する）。
+       ★1回めの なおしで 3.4px しか 引っこめなかったら、こんどは
+       弧が **へりに へばりついて、輪郭の 一部**に 見えた
+       （とくに 斜辺ぞいの 2本）。48pxでは ただの ふとい 輪郭。
+       5.0px まで 引っこめて、太さを 6に して、やっと
+       「へりとは べつの しるしが 3つ ある」に 見えた。
        ★3つの かどの 角度は 90度／50度／40度 と ちがうので、
        おなじ 半径に すると 弧の 長さが ばらばらに なった
        （90度の かどだけ 2ばい 長い）。かどが するどい ほど
-       半径を 大きく して（r13／r20／r26）、
-       弧の 長さを 13.6／10.5／10.8 に そろえた。
-       48pxでは 6.5／5.0／5.2px。3つとも 同じ しるしに 見える。 */
+       半径を 大きく して（r16／r26／r32）、
+       弧の 長さを 15.6／12.8／12.2 に そろえた。
+       48pxでは 7.5／6.1／5.9px。3つとも 同じ しるしに 見える。
+       ★目は はじめ y52 に あったが、かど B（上）の 弧の 下はしと
+       3pxしか はなれて おらず、48pxで くっついて 見えた。
+       y54 に 下げた。 */
     body: `<path d="M8 88V18L92 88Z" fill="#D6D9F5" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     mark:
-      `<path d="M11.4 75.4A13 13 0 0 1 20.6 84.6" fill="none" stroke="${KAKU_MARK}" stroke-width="5" stroke-linecap="round"/>` +
-      `<path d="M11.5 37.7A20 20 0 0 0 20.9 33.3" fill="none" stroke="${KAKU_MARK}" stroke-width="5" stroke-linecap="round"/>` +
-      `<path d="M66.3 84.4A26 26 0 0 1 69.9 74.3" fill="none" stroke="${KAKU_MARK}" stroke-width="5" stroke-linecap="round"/>`,
+      `<path d="M12.7 72.7A16 16 0 0 1 23.3 83.3" fill="none" stroke="${KAKU_MARK}" stroke-width="6" stroke-linecap="round"/>` +
+      `<path d="M13 43.5A26 26 0 0 0 24.4 38.1" fill="none" stroke="${KAKU_MARK}" stroke-width="6" stroke-linecap="round"/>` +
+      `<path d="M60.4 83A32 32 0 0 1 64.5 71.6" fill="none" stroke="${KAKU_MARK}" stroke-width="6" stroke-linecap="round"/>`,
     topAfter: "",
-    eyes: [[25, 52, 5.2], [40, 52, 5.2]],
-    mouth: [34, 64],
-    cheek: [[16, 62], [48, 62]],
+    eyes: [[25, 54, 5.2], [40, 54, 5.2]],
+    mouth: [34, 66],
+    cheek: [[16, 64], [48, 64]],
     /* ★はっぱの めは 上の かど（8,18）から 出す。 */
     sproutAt: [10, 22],
     feet: [26, 50],

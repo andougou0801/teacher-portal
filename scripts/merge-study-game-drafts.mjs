@@ -26,6 +26,7 @@ if (!existsSync(draftDir)) {
 const unitFiles = readdirSync(unitDir).filter((n) => n.endsWith(".json"));
 let added = 0;
 let skipped = 0;
+const drifted = [];
 
 for (const name of readdirSync(draftDir).filter((n) => n.endsWith(".json"))) {
   const draft = JSON.parse(readFileSync(join(draftDir, name), "utf8"));
@@ -45,9 +46,16 @@ for (const name of readdirSync(draftDir).filter((n) => n.endsWith(".json"))) {
     const skillIds = new Set((unit.skills || []).map((s) => s.id));
 
     const fresh = [];
+    const byId = new Map((unit.items || []).map((x) => [x.id, x]));
     for (const it of items) {
       if (have.has(it.id)) {
         skipped++;
+        // ★**下書きは、すでに とりこんだ 問題を 上書きしない。**
+        //   だから「下書きを 直したのに 画面が 変わらない」が 起きる。
+        //   黙って いると ただの 罠なので、ちがって いたら 言う（決定154）。
+        const u = byId.get(it.id);
+        const keys = ["prompt", "hint", "choices", "answer", "tokens", "figure", "char"];
+        if (u && keys.some((k) => JSON.stringify(it[k]) !== JSON.stringify(u[k]))) drifted.push(it.id);
         continue;
       }
       if (!skillIds.has(it.skill)) {
@@ -70,6 +78,15 @@ for (const name of readdirSync(draftDir).filter((n) => n.endsWith(".json"))) {
 }
 
 console.log(`\n足した問題：${added}問` + (skipped ? `（すでに あった ${skipped}問は とばした）` : ""));
+if (drifted.length) {
+  console.log(`
+■ 下書きと 単元が ちがう 問題：${drifted.length}問`);
+  console.log("  **下書きは すでに とりこんだ 問題を 上書きしません。**");
+  console.log("  単元ファイル（docs/study-game/questions/units/）が 本物です。");
+  console.log("  中みを 変えたい ときは **単元ファイルを 直して ください**。");
+  console.log(`  例：${drifted.slice(0, 8).join(" ")}`);
+}
+
 if (added) {
   console.log("つぎに：");
   console.log("  node scripts/check-study-game-questions.mjs");
