@@ -1,7 +1,7 @@
 // ステージの けっか と きょうの まとめ。
 // ★点数・正答率・順位は 出さない。「できるようになったこと」で見せる。
 import { $, el, clear } from "../util.js";
-import { moya, MOYA_NAMES } from "../icons.js";
+import { moya, MOYA_NAMES, hanamaru } from "../icons.js";
 import { MATERIALS } from "../content.js";
 import { state } from "../store.js";
 import { skillMeta, unitMeta } from "../data.js";
@@ -27,6 +27,22 @@ export function enterResult(params = {}) {
     wrap.appendChild(el("p", "note", "まちで いっしょに くらすよ"));
   } else {
     wrap.appendChild(el("div", "", `${params.correctCount || 0} もん できた`));
+  }
+
+  // ★はなまる（1問も まちがえずに おわらせた 回）。
+  //   ・ごほうびは ない。ざいりょうも ぶきも ふえない（決定29）。
+  //   ・取れなかった ときは **なにも 言わない**。「あと1問で はなまる」も 出さない。
+  //     のこり1問を つきつけるのは、design.md で きんじて いる 寸止め。
+  if (params.hanamaru) {
+    const box = el("div", "hana-get");
+    box.innerHTML = `${hanamaru(96)}
+      <div class="hg-name">はなまる！</div>
+      <div class="hg-note">${
+        params.hanamaruFirst
+          ? "ちずの この ばしょに はなまるが ついたよ"
+          : "ぜんぶ じぶんで できた しるし"
+      }</div>`;
+    wrap.appendChild(box);
   }
 
   // 武器をもらった（単元を ぜんぶ ばっちりに したとき）

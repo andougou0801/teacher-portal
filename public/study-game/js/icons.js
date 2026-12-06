@@ -394,3 +394,31 @@ export function buildingShapeMarkup(shape, colorIndex = 0) {
 export function matSwatch(color) {
   return `<i style="background:${color}"></i>`;
 }
+
+/* ================= はなまる =================
+ * 単元を 1回 まちがえずに おわらせた しるし。
+ * ★「星」と「王かん」は つかえない。
+ *   星は じぶん画面の ちから（★★★☆☆）、きろくの ⭐（あそんだ日）に
+ *   すでに つかって いて、王かんは みにつけるもの（WEARS の crown）に ある。
+ *   同じ しるしを べつの いみで 3回 出すと、どれが 何だか わからなくなる。
+ * ★先生が ノートに 書く はなまるの かたち（まるの まわりに 花びら）。
+ *   小さく しても 何だか わかるように、花びらは 5まい だけ・線は 太く する。
+ */
+const HANAMARU_PETALS = [
+  [50, 19, 0],
+  [79.5, 40.4, 72],
+  [68.2, 75.3, 144],
+  [31.8, 75.3, 216],
+  [20.5, 40.4, 288],
+];
+
+export function hanamaru(size = 100) {
+  const petals = HANAMARU_PETALS.map(
+    ([cx, cy, deg]) =>
+      `<ellipse cx="${cx}" cy="${cy}" rx="12" ry="16" transform="rotate(${deg} ${cx} ${cy})" fill="#F9A8B8" stroke="${ink}" stroke-width="2.5"/>`,
+  ).join("");
+  // ★まるを 太く・大きく する。細いと 38px の ちずの 上で
+  //   ただの 花に 見えて、「まる」が 読みとれない。
+  const ring = `<circle cx="50" cy="50" r="25" fill="#FFF4E2" stroke="#D6342A" stroke-width="11"/>`;
+  return svg(petals + ring, size);
+}

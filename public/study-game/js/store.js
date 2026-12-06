@@ -83,6 +83,11 @@ function defProgress() {
     teacherUnlock: 0,
     weapons: [],
     weapon: "kinobo",
+    // ★「はなまる」＝その単元を 1回ぜんぶ 正解した しるし（単元id → true）。
+    //   新しい おき場所を 作らず progress の 中に 入れる。
+    //   top-level の キーを ふやすと save / openSlot / deleteSlot / exportJSON の
+    //   4か所を そろえて 直す ことに なり、1か所 わすれると 消える。
+    hanamaru: {},
   };
 }
 
@@ -191,6 +196,7 @@ export function openSlot(slot) {
   if (!Array.isArray(p.friends)) p.friends = [];
   if (!Array.isArray(p.wears)) p.wears = [];
   if (!Array.isArray(p.weapons)) p.weapons = [];
+  if (!isObj(p.hanamaru)) p.hanamaru = {};
   if (typeof p.weapon !== "string") p.weapon = "kinobo";
   if (!Array.isArray(p.unlockedUnits) || !p.unlockedUnits.length) p.unlockedUnits = ["u01"];
   if (!Array.isArray(state.profile.titles)) state.profile.titles = [];
@@ -287,6 +293,11 @@ export function readSlotSrs(slot) {
   return readJSON(pk(slot, "srs"), {}, isObj);
 }
 
+/** ほかの枠の すすみ具合を のぞく（せんせいモードの はなまる一覧で使う） */
+export function readSlotProgress(slot) {
+  return readJSON(pk(slot, "progress"), defProgress(), isObj);
+}
+
 /** 書き出し用（先生・保護者が紙に残すため） */
 export function exportJSON() {
   return JSON.stringify(
@@ -317,6 +328,9 @@ export function importJSON(text) {
     throw new Error("この ファイルは つかえません");
   }
   state.progress = data.progress;
+  // ★古い 書き出しには はなまるが ない。ここで 形を そろえる
+  //   （openSlot を 通らない 入口なので、ここで やらないと undefined に なる）
+  if (!isObj(state.progress.hanamaru)) state.progress.hanamaru = {};
   state.srs = isObj(data.srs) ? data.srs : {};
   state.days = Array.isArray(data.days) ? data.days : [];
   if (isObj(data.profile)) {

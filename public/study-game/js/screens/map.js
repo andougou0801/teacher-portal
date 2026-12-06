@@ -1,7 +1,7 @@
 // ちず。きょう行ける ところは3つだけ（えらぶのは 子ども）。
 // ★なにが もらえるかは 先に見せる（運ではないから 予告できる）。
 import { $, el, clear } from "../util.js";
-import { moya, icon } from "../icons.js";
+import { moya, icon, hanamaru } from "../icons.js";
 import { MATERIALS, BUILDINGS } from "../content.js";
 import { state, myGrade } from "../store.js";
 import { unitMeta, availableSubjects } from "../data.js";
@@ -24,6 +24,22 @@ import { sfx } from "../audio.js";
  *   かならず 成り立ち、単元を ふやしても 書きもれない。
  */
 const REWARD_BY_UNIT = Object.fromEntries(BUILDINGS.map((b) => [b.unit, b.mat]));
+
+/**
+ * その単元に はなまるが ついているか。
+ * ★ついて いない 単元には **なにも 出さない**（からの わくを 作らない）。
+ *   「まだ ない」が ならぶと、取れて いない ことを かぞえる 画面に なる。
+ * ★「あと1問で はなまる」も 出さない（design.md の 寸止め きんし）。
+ */
+function hasHanamaru(unitId) {
+  return !!state.progress.hanamaru?.[unitId];
+}
+
+/** 単元の えに はなまるを かさねる（よこ幅を つかわない ので 字が おれない） */
+function withHanamaru(iconHtml, unitId) {
+  if (!unitId || !hasHanamaru(unitId)) return iconHtml;
+  return `${iconHtml}<span class="sc-hana">${hanamaru(44)}<span class="visually-hidden">はなまる</span></span>`;
+}
 
 export function enter() {
   if (!state.slot) {
@@ -86,7 +102,7 @@ export function enter() {
         key: `focus:${focus}`,
         title: `きょうの しごと：${fm.title}`,
         sub: `${Math.round(unitProgress(focus) * 100)}% すすんだ`,
-        iconHtml: moya(fm.monster, "normal", 64),
+        iconHtml: withHanamaru(moya(fm.monster, "normal", 64), focus),
         reward: REWARD_BY_UNIT[focus] || "ki",
         done: !!done[`focus:${focus}`],
         onGo: () => go("battle", { mode: "unit", unitId: focus, kind: "focus" }),
@@ -144,7 +160,7 @@ function openPicker(openUnits) {
     btn.type = "button";
     btn.style.marginBottom = "10px";
     btn.innerHTML = `
-      <span class="sc-icon">${moya(m.monster, "normal", 56)}</span>
+      <span class="sc-icon">${withHanamaru(moya(m.monster, "normal", 56), id)}</span>
       <span class="sc-main"><span class="sc-title">${m.title}</span>
       <span class="sc-sub">${Math.round(unitProgress(id) * 100)}% すすんだ</span></span>
       <span class="sc-reward"><i style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${MATERIALS[REWARD_BY_UNIT[id] || "ki"].color}"></i>${MATERIALS[REWARD_BY_UNIT[id] || "ki"].name}</span>`;

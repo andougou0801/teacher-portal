@@ -13,6 +13,7 @@ import {
   exportJSON,
   importJSON,
   readSlotSrs,
+  readSlotProgress,
   deviceDay,
   myGrade,
   setMyGrade,
@@ -235,6 +236,34 @@ function pinForm(label, onOk) {
 }
 
 function renderTeacher(body) {
+  // ⓪ はなまるの 数（1問も まちがえずに おわらせた 単元）。
+  //    ★数を 出すのは **ここだけ**。子どもの 画面には
+  //      「264このうち 12こ」のような 合計を 出さない。
+  //      合計が 見えると、学ぶ ためでは なく わくを うめる ために やりはじめ、
+  //      しかも 取れて いない 252こを かぞえる 画面に なる。
+  const hana = el("div", "card");
+  hana.appendChild(el("div", "s-name", "はなまる（1問も まちがえずに おわった 単元）"));
+  const hrows = [];
+  for (const sl of listSlots()) {
+    const n = Object.keys(readSlotProgress(sl.slot).hanamaru || {}).length;
+    if (n > 0) hrows.push(`${sl.no}ばん：${n}単元`);
+  }
+  if (hrows.length) {
+    const kv = el("div", "kv");
+    kv.innerHTML = hrows.map((r) => `・${r}`).join("<br>");
+    hana.appendChild(kv);
+  } else {
+    hana.appendChild(el("p", "note", "まだ ありません。1回の ぼうけんを ぜんぶ 正解すると つきます。"));
+  }
+  hana.appendChild(
+    el(
+      "p",
+      "note",
+      "ごほうびは つきません（ざいりょう・ぶき・なかまは ふえません）。見ための しるしだけです。なぞり書きの 問題は 数に 入れません。",
+    ),
+  );
+  body.appendChild(hana);
+
   // ① この端末の子の「つまずいているところ」（サーバーが無いので、この端末ぶんだけ）
   const stuck = el("div", "card");
   stuck.appendChild(el("div", "s-name", "つまずいているところ（この タブレットの子）"));

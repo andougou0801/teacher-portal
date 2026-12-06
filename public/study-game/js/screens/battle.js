@@ -29,6 +29,13 @@ let hits = 0; // あてた回数（バーは これで 見せる＝1問で か�
 let correctCount = 0;
 let gained = {};
 let wrongTries = {};
+// ★はなまるの 判定に つかう 3つ。
+//   judgeable … まるつけの できる 問題の 数（なぞり書きは かぞえない）
+//   missed    … そのうち まちがえた 数
+//   rescued   … とちゅうで やさしくした 回か どうか
+let judgeable = 0;
+let missed = 0;
+let rescued = false;
 
 export function enterBreak() {
   /* 中身は runBreak が書く */
@@ -43,6 +50,9 @@ export async function enter(params = {}) {
   correctCount = 0;
   gained = {};
   wrongTries = {};
+  judgeable = 0;
+  missed = 0;
+  rescued = false;
   resetStreak();
 
   try {
@@ -326,7 +336,6 @@ async function runBreak() {
 }
 
 async function runLoop() {
-  let rescued = false;
   while (answered < queue.length && !stop) {
     let item = queue[answered];
     // うまくいっていない日は、のこりを やさしくして「できた」で おわらせる
@@ -357,6 +366,13 @@ async function runLoop() {
     if (stop || res.cancelled) break;
 
     state.today.items = (state.today.items || 0) + 1;
+    // ★なぞり書き（trace）は **なぞれば かならず 正解**に なる。
+    //   はなまるの 分母に 入れると、45問 ぜんぶ なぞり書きの 単元（1年こくご j10）は
+    //   **ただ 指を うごかすだけで はなまるが つく**。そこだけは かぞえない。
+    if (item.type !== "trace") {
+      judgeable++;
+      if (!res.correct) missed++;
+    }
     const out = srsAnswer(item.skill, res.correct);
     if (res.correct) {
       correctCount++;
@@ -474,6 +490,8 @@ function finishStage() {
   //   「おわり」と言いながら ごほうびが 出つづけると、おわれなくなるため。
   let newFriend = null;
   let newWeapon = null;
+  let hanamaru = false;
+  let hanamaruFirst = false;
   if (!session.isPractice()) {
     if (stageInfo.unitId) {
       const p = state.progress;
@@ -483,6 +501,25 @@ function finishStage() {
       }
       // その単元を ぜんぶ ばっちりに したら、武器が 1本 もらえる（運では 出さない）
       newWeapon = grantWeaponIfCleared(stageInfo.unitId);
+
+      // ★はなまる：この1回を **1問も まちがえずに** おわらせた しるし。
+      //   ・ごほうびは つけない（ざいりょうも ぶきも なかまも ふえない）。
+      //     つけると「やさしい単元を 何回も やり直す」のが いちばん 得に なり、
+      //     学びと ごほうびが きりはなれる（決定29 でやらないと きめた かたち）。
+      //   ・ふくしゅう（もういちどの もり）には つけない。単元が まざるので
+      //     どの単元に つけるのか きまらない。
+      //   ・れんしゅうモード（15分の あとの おまけ）では つけない。
+      //   ・まるつけの できる 問題が 4問 未満の 回は 判定しない。
+      //   ・1回 ついたら 消えない。あとから いつでも 取れる。
+      if (judgeable >= 4 && missed === 0 && !rescued) {
+        hanamaru = true;
+        // 古い きろくを よみこんだ ときに 入れものが ない ことが あるので ここでも 作る
+        if (!p.hanamaru) p.hanamaru = {};
+        if (!p.hanamaru[stageInfo.unitId]) {
+          p.hanamaru[stageInfo.unitId] = true;
+          hanamaruFirst = true;
+        }
+      }
     }
     refreshUnlocks();
   }
@@ -495,6 +532,8 @@ function finishStage() {
     gained,
     newFriend,
     newWeapon,
+    hanamaru,
+    hanamaruFirst,
   });
 }
 
