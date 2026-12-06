@@ -331,7 +331,7 @@ const UTAIL = "(?:cm|mm|km|m|L|dL|mL|kg|g|円|点|人|こ|個|本|枚|まい|台
  *   **正しい問題が エラーに なる**。
  */
 const SKIP5 =
-  /□|あまり|がい数|四捨五入|およそ|小数第|位まで|わり切れ|しかた|やり方|どこ|まちがい|どれ|どっち|どちら|何倍|何と|なぜ|理由|くらべ|ならべ|どう\s*書く|書くのは|右に\s*書く|書き方|読み方|ふさわしい|正しい/;
+  /□|あまり|がい数|四捨五入|およそ|小数第|位まで|わり切れ|しかた|やり方|くふう|どこ|まちがい|どれ|どっち|どちら|何倍|何と|なぜ|理由|くらべ|ならべ|どう\s*書く|書くのは|右に\s*書く|書き方|読み方|ふさわしい|正しい/;
 /** 「いくつ 多い／少ない」は ちがいを きいて いる（expectedAnswer と 同じ ふるい） */
 const ASK_DIFF = /(いくつ|なん[こつ本人台]|何[こつ本人台]?)\s*(おおい|多い|すくない|少ない|ふえる|増え|へる|減)/;
 
@@ -527,6 +527,11 @@ const askText = (item) => {
  *   問題は 読まない。かっこの ある 式も 読まない（まだ 自信が ない）。
  */
 function read5Mixed(text) {
+  // ★分数が 1つでも あったら この 読み手は 手を 引く（決定176）。
+  //   NUM は「分の」を 知らないので、「2分の1 ＋ 3分の1 × 6」を
+  //   **「1 ＋ 3」と 読んで「4のはず」**と まちがった エラーを 出して いた。
+  //   分数は read5Frac（たしひき）と read6Frac（かけわり）だけが 読む。
+  if (/分の/.test(text)) return null;
   if (!/\d\s*[+＋\-−ー]\s*\d/.test(text) || !/\d\s*[×÷]\s*\d/.test(text)) return null;
   if (/[()（）]|左から|さきに|先に|くふう|工夫|楽に|じゅん|順/.test(text)) return null;
   const m = new RegExp(`${NUM}(?:\\s*[+＋\\-−ー×÷]\\s*${NUM})+`).exec(text);
@@ -552,6 +557,11 @@ function read5Mixed(text) {
 
 /** A(3) 小数の かけ算・わり算。「2.5 × 1.4」「7.2 ÷ 0.8」「3 ÷ 4」 */
 function read5Mul(text) {
+  // ★分数が 1つでも あったら この 読み手は 手を 引く（決定176）。
+  //   NUM は「分の」を 知らないので、「2分の1 ＋ 3分の1 × 6」を
+  //   **「1 ＋ 3」と 読んで「4のはず」**と まちがった エラーを 出して いた。
+  //   分数は read5Frac（たしひき）と read6Frac（かけわり）だけが 読む。
+  if (/分の/.test(text)) return null;
   // ★まざった 式は read5Mixed に まかせる。ここで 一部だけ 拾うと
   //   「3 ＋ 4.5 × 2」の 答えを 9 だと かんちがいする
   if (/\d\s*[+＋\-−ー]\s*\d/.test(text)) return null;
@@ -572,6 +582,11 @@ function read5Mul(text) {
 
 /** A(3) 小数の たし算・ひき算。「0.23 + 0.14」「2.5 ＋ 1.5」 */
 function read5DecAdd(text) {
+  // ★分数が 1つでも あったら この 読み手は 手を 引く（決定176）。
+  //   NUM は「分の」を 知らないので、「2分の1 ＋ 3分の1 × 6」を
+  //   **「1 ＋ 3」と 読んで「4のはず」**と まちがった エラーを 出して いた。
+  //   分数は read5Frac（たしひき）と read6Frac（かけわり）だけが 読む。
+  if (/分の/.test(text)) return null;
   if (/\d\s*[×÷]\s*\d/.test(text)) return null; // まざった 式は 読まない
   const m = new RegExp(`${NUM}(?:\\s*${ADDOP}\\s*${NUM})+`).exec(text);
   if (!m || !/\./.test(m[0])) return null;
@@ -585,6 +600,11 @@ function read5DecAdd(text) {
 
 /** A(1) 整数と小数。「2.35を 10倍すると」「4.6を 10で わると」 */
 function read5Ten(text) {
+  // ★分数が 1つでも あったら この 読み手は 手を 引く（決定176）。
+  //   NUM は「分の」を 知らないので、「2分の1 ＋ 3分の1 × 6」を
+  //   **「1 ＋ 3」と 読んで「4のはず」**と まちがった エラーを 出して いた。
+  //   分数は read5Frac（たしひき）と read6Frac（かけわり）だけが 読む。
+  if (/分の/.test(text)) return null;
   let m = new RegExp(`(${NUM})\\s*を\\s*(10|100|1000)\\s*倍`).exec(text);
   if (m) return rOut(rMul(decToRat(m[1]), rat(Number(m[2]), 1)));
   m = new RegExp(`(${NUM})\\s*を\\s*(10|100|1000)\\s*で\\s*わ`).exec(text);
@@ -602,8 +622,26 @@ function read5Ten(text) {
  * ★ことばの 式（「6分の4Lと 6分の1L のんだ」）は **読まない**。
  *   「のんだ」が たし算の ことも ひき算の ことも あるので、決められない。
  */
+/**
+ * たしひきと かけわりが **まざった 分数の 式**かどうか。
+ * ★まざって いたら 分数の 読み手は どちらも 手を 引く（決定176）。
+ *   「2分の1 ＋ 3分の1 × 6」の 正しい 答えは 2と2分の1（かけ算が 先）。
+ *   ところが read5Frac は たし算の ところだけを 読んで
+ *   「6分の5 の はず」と **まちがった エラーを 出して いた**。
+ *   整数の 読み手（expectedAnswer）には 同じ ふるいが 前から 入って いる。
+ *   分数の ほうに 入れわすれて いた。
+ *   ★**まちがった エラーは 見のこしより 悪い。**作る人が
+ *     「正しいのに 通らない」と 思って、書ける はずの 問題を さけて しまう。
+ *     じっさい 6年の 係が この ために 四則混合の 分数を 1問も 書かなかった。
+ */
+const fracMixed = (text) =>
+  /分の/.test(text) &&
+  new RegExp(`${ADDOP}`).test(text.replace(/分の/g, "")) &&
+  /[×÷]/.test(text);
+
 function read5Frac(text) {
   if (!/分の/.test(text)) return null;
+  if (fracMixed(text)) return null;
   // ★「1時間の 2分の1と 4分の1。あわせて 何分?」は、きいて いるのが
   //   **1時間の 4分の3 ＝ 45分**で、分数の 和（4分の3）では ない。
   //   もとに する 量（数＋たんい＋の）が ある 問題は 読まない。
@@ -647,6 +685,11 @@ function read5Frac(text) {
  *   「ジュース 0.4Lと 牛にゅう 0.25L。合わせて 何L?」→ 0.65L
  */
 function read5WordDec(text) {
+  // ★分数が 1つでも あったら この 読み手は 手を 引く（決定176）。
+  //   NUM は「分の」を 知らないので、「2分の1 ＋ 3分の1 × 6」を
+  //   **「1 ＋ 3」と 読んで「4のはず」**と まちがった エラーを 出して いた。
+  //   分数は read5Frac（たしひき）と read6Frac（かけわり）だけが 読む。
+  if (/分の/.test(text)) return null;
   const ms = [...han(text).matchAll(new RegExp(`(${NUM})\\s*(${UTAIL.slice(0, -1)})`, "g"))];
   if (ms.length !== 2 || numsIn(text).length !== 2) return null;
   if (!/\./.test(ms[0][1] + ms[1][1])) return null; // 小数の 問題だけ
@@ -958,6 +1001,7 @@ const fracWhole = (text, s) => (s.match(/分の/g) || []).length === (text.match
  */
 function read6Frac(text) {
   if (!/分の/.test(text)) return null;
+  if (fracMixed(text)) return null;
   const base = [...text.matchAll(/(\d+)\s*(?:時間|秒|分間|日|週|m|cm|mm|km|kg|g|L|dL|mL|円|点|人|こ|個|本|枚|まい|台|ページ|回)\s*の/g)];
   if (base.some((b) => !/分の\s*$/.test(text.slice(0, b.index)))) return null;
   const e = new RegExp(
