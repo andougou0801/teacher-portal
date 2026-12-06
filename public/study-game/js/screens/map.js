@@ -5,6 +5,7 @@ import { moya, icon, hanamaru } from "../icons.js";
 import { MATERIALS, BUILDINGS } from "../content.js";
 import { state, myGrade } from "../store.js";
 import { unitMeta, availableSubjects } from "../data.js";
+import { strandPath } from "../strands.js";
 import { todaySubject, subjectOfUnit, townName, forcedSubject, canSwitchSubject } from "../subject.js";
 import { isDebug } from "../debug.js";
 import { dueSkills, focusUnit, unitProgress, wrongCount } from "../srs.js";
@@ -107,14 +108,22 @@ export function enter() {
     body.appendChild(
       stageCard({
         key: `focus:${focus}`,
-        title: `きょうの しごと：${fm.title}`,
-        sub: `${Math.round(unitProgress(focus) * 100)}% すすんだ`,
+        // ★「きょうの しごと：」を 題から はずした。
+        //   392px では「きょうの しご／と：かけ算の／きまり」で **4行**に なり、
+        //   ちずが 1画面に おさまらなく なって いた。
+        //   いま 何を するかは 下の 1行で 分かる。
+        title: fm.title,
+        sub: `きょうの しごと・${Math.round(unitProgress(focus) * 100)}% すすんだ`,
         iconHtml: withHanamaru(moya(fm.monster, "normal", 64), focus),
         reward: REWARD_BY_UNIT[focus] || "ki",
         done: !!done[`focus:${focus}`],
         onGo: () => go("battle", { mode: "unit", unitId: focus, kind: "focus" }),
       }),
     );
+    // ★単元の つながり（決定187）。きょうの しごとの すぐ下に 置く。
+    //   すじが ない 単元（〇年の まとめ・国語）では 出さない。
+    const path = strandPath(focus);
+    if (path) body.appendChild(strandCard(path));
   }
 
   // ③ えらんで ぼうけん（ひらいている単元から じぶんで えらぶ）
@@ -135,6 +144,37 @@ export function enter() {
 
   const back = el("p", "note", "ぜんぶ いかなくても だいじょうぶ。1つでも おわったら きろくに のこるよ。");
   body.appendChild(back);
+}
+
+/**
+ * 「つながり」の カード。まえ2つ・いま・つぎ1つ だけ。
+ * ★押せない。ここから 前の 学年へ 行かせる ための ものでは ない（決定60）。
+ * ★学年を かならず 書く。おなじ 題の 単元が 学年を またいで ある ため
+ *   （2年と3年の「かけ算の きまり」、3年と4年の「小数の たし算・ひき算」など）、
+ *   題だけだと 同じ ものが 2回 ならんで 見える。
+ * ★「あと〇単元」は 出さない。すじ ぜんたいの 長さも 見せない。
+ */
+function strandCard(path) {
+  const card = el("div", "card strand");
+  card.appendChild(el("div", "st-head", `つながり：${path.name}`));
+  const list = el("ol", "st-list");
+  const row = (u, kind, tag) => {
+    const li = el("li", `st-${kind}`);
+    li.innerHTML = `<span class="st-g">${u.grade}年</span><span class="st-t">${u.title}</span>${
+      tag ? `<span class="st-tag">${tag}</span>` : ""
+    }`;
+    return li;
+  };
+  for (const u of path.before) list.appendChild(row(u, "before", ""));
+  list.appendChild(row(path.now, "now", "いま"));
+  if (path.next) list.appendChild(row(path.next, "next", "つぎ"));
+  card.appendChild(list);
+  // ★「ここまで やって きた」とは 書かない。3年から はじめた 子は
+  //   1年・2年の 単元を この ゲームでは やって いない（うそに なる）。
+  card.appendChild(
+    el("p", "note", "いま やって いる ことは、ここから つづいて いるよ"),
+  );
+  return card;
 }
 
 function stageCard({ title, sub, iconHtml, reward, done, onGo }) {
