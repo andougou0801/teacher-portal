@@ -662,7 +662,27 @@ function hanhirei(f) {
   const k = Math.abs(pairs[0][0] * pairs[0][1]) || 1;
   const maxX = Math.max(...pairs.map((p) => p[0]), 1);
   const maxY = Math.max(...pairs.map((p) => p[1]), 1);
-  const stepY = niceStep(maxY, 4);
+  // ★たての めもりは **ぜんぶの 点が 線の 上に 乗る**ように 決める（決定178）。
+  //   前は `niceStep(maxY, 4)` に まかせて いた。すると たとえば
+  //   `[[1,12],[2,6],[3,4],[4,3]]` は きざみが 5に なり、**4点とも
+  //   めもりから 外れて 読めない グラフ**に なる。
+  //   2人の 係が べつべつに ここで つまずき、どちらも
+  //   「読める 数」を さがして **問題の ほうを 作り直した**。
+  //   図が 自分で 合わせれば、その 手間は いらない。
+  //   やり方：y の 値ぜんぶの 最大公約数を きざみに する。
+  //   それだと 線が 多すぎる ときは、公約数の うち 本数が 3〜8本に
+  //   おさまる いちばん 大きい ものを えらぶ。
+  const gcd2n = (a, b) => (b ? gcd2n(b, a % b) : a);
+  const ys = pairs.map((p) => Math.abs(p[1])).filter((v) => Number.isInteger(v) && v > 0);
+  let stepY = niceStep(maxY, 4);
+  if (ys.length === pairs.length) {
+    const g = ys.reduce((a, b) => gcd2n(a, b));
+    const divs = [];
+    for (let d = 1; d <= g; d++) if (g % d === 0) divs.push(d);
+    // 本数が 3〜8本に なる いちばん 大きい 約数。なければ いちばん 大きい 約数
+    const fit = divs.filter((d) => maxY / d >= 3 && maxY / d <= 8);
+    stepY = fit.length ? Math.max(...fit) : g;
+  }
   const ticksY = Math.max(1, Math.ceil(maxY / stepY));
   const topY = ticksY * stepY;
   const xt = Math.max(1, Math.ceil(maxX));
@@ -704,10 +724,15 @@ function hanhirei(f) {
     const gy = pad.t + (contentH - graphH) / 2;
     const gl = gx + gLeft;
     const base = gy + plotH + 14;
+    // ★めもりの 線は ぜんぶ 引くが、**数字は 間引く**（決定178）。
+    //   点が ぜんぶ 線に 乗るように きざみを 細かく した ぶん、
+    //   数字を 全部 書くと 15pxの 字が 13pxおきに ならんで かさなる。
+    //   線は 1.4px なので 細かくても うるさく ない。
+    const yEvery = Math.max(1, Math.ceil(19 / (plotH / ticksY)));
     for (let i = 0; i <= ticksY; i++) {
       const y = base - (i / ticksY) * plotH;
       inner += `<line x1="${gl.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(gl + plotW).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${i === 0 ? ink : line}" stroke-width="${i === 0 ? 3 : 1.4}"/>`;
-      inner += txt(gl - 9, y, yLabels[i], 15, ink, "end");
+      if (i % yEvery === 0 || i === ticksY) inner += txt(gl - 9, y, yLabels[i], 15, ink, "end");
     }
     // ★よこじくの 数。入れ わすれて いて、グラフから x が 読めなかった
     //   （目で 見つけた）。字が ぶつかる ときは とばす。
