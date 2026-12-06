@@ -518,9 +518,15 @@ const PARTS = {
        して 左右 非対しょうに して ある（kousei5moya・danraku 系・
        goujunmoya は どれも 左右 そろって いる）。 */
     topBefore:
-      `<path d="M58 69 22 29 6 43 42 83Z" fill="#C266FF" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<path d="M42 67 70 35 86 50 58 81Z" fill="#C266FF" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
-    body: `<rect x="37" y="22" width="26" height="60" rx="5" fill="#C266FF" stroke="${INK}" stroke-width="3"/>`,
+      `<path d="M58 67 23 28 7 43 42 81Z" fill="#C266FF" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M42 67 69 37 85 52 58 81Z" fill="#C266FF" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+    /* ★まん中の ふだは y20〜70 で **わざと みじかい**。
+       はじめ y22〜82 に したら、左右の ふだの 下の はしを
+       まるごと かくして しまい、48pxで「たてぼう＋ななめの うで
+       2本」に 見えた（おうぎに ならなかった）。
+       みじかく すると 左右の ふだの 下の かどが y81 まで 出て、
+       3まいが **下の 1点で 合わさる**のが シルエットに 出た。 */
+    body: `<rect x="37" y="20" width="26" height="50" rx="5" fill="#C266FF" stroke="${INK}" stroke-width="3"/>`,
     /* ★しるしは **ふだの 外に 出て いる ところだけ**に 置く。
        まん中の ふだの 下に かくれる ところに 書いたら 見えなかった。
        左の ふだに 1本、右の ふだに 2本。ふだの むきに そって
@@ -532,10 +538,10 @@ const PARTS = {
       `<path d="M15 49 26 38" fill="none" stroke="${VIOLET_INK}" stroke-width="4.5" stroke-linecap="round"/>` +
       `<path d="M70 41 81 51M64 48 75 57" fill="none" stroke="${VIOLET_INK}" stroke-width="4.2" stroke-linecap="round"/>`,
     topAfter: "",
-    eyes: [[44, 42, 4.8], [56, 42, 4.8]],
-    mouth: [50, 53],
-    cheek: [[40, 52], [60, 52]],
-    sproutAt: [50, 22],
+    eyes: [[44, 38, 4.8], [56, 38, 4.8]],
+    mouth: [50, 49],
+    cheek: [[40, 48], [60, 48]],
+    sproutAt: [50, 20],
     feet: [40, 62],
     feetY: 90,
     drop: 2,
@@ -565,13 +571,18 @@ const PARTS = {
        bougurafumoya（3年）・zuhyoumoya（5年）の 4体と ぶつかるので、
        **たての ぼうを 1本も つかわなかった**。
        ★円を r9 に したら 48pxで ただの 白い 玉に 見えた。r13 まで
-       大きく して、中に すみ色の はんけいを 2本 入れると
-       「わけた まる」に 読めた。
+       大きく すると「わけた まる」に 読めた。
+       ★はじめ 中に すみ色の **はんけいを 2本**（たてと ななめ）
+       引いて いたが、48pxに 焼いたら **とけいの はり**に 見え、
+       tokeimoya（1年・かどの まるい 四角＋おなかに とけいの はり）と
+       ほとんど 同じ もように なった。線では なく
+       **1きれを まるごと ぬりつぶす**（3分の1の おうぎ）に すると、
+       とけいでは なく 円グラフに 読めた。
        ★円の いちは おなかの 下より（cy66）。口（y49）の すぐ下に
        置いたら「口が 2つ」に 見えた。 */
     mark:
       `<circle cx="51" cy="66" r="13" fill="#FFF4E2" stroke="${INK}" stroke-width="2.8"/>` +
-      `<path d="M51 66V53M51 66 62 72" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`,
+      `<path d="M51 66V53A13 13 0 0 1 62.3 72.5Z" fill="${INK}"/>`,
     topAfter: "",
     eyes: [[41, 38, 5.2], [59, 38, 5.2]],
     mouth: [50, 49],
