@@ -1737,6 +1737,37 @@ function checkUnitNames(unit) {
   }
 }
 
+/**
+ * 同じ 問題が 2つ ないかを 見る（決定174）。
+ *
+ * ★**問題文だけで くらべては いけない。**
+ *   「この 形は 線対しょう?」は **絵**を 変えて 何問も 出す。
+ *   「ただしく よめるのは どれ?」は **札**を 変えて 何問も 出す。
+ *   どちらも 正しい 作り方。問題文だけで 数えると、1〜6年で 395件 出て
+ *   **ほとんどが 正常**だった（そこで 気づいた）。
+ *   だから **問題文 ＋ 絵 ＋ 札 ＋ 正解** が ぜんぶ そろって 同じ ときだけ
+ *   「同じ 問題」と する。子どもから 見て 見分けが つかない ものだけ。
+ * ★なぜ 検査に 入れるか
+ *   6年の 係が 自分で 照合して、`order` の 問題文が
+ *   **3年の y15-012 と まったく 同じ**だったのを 見つけた。
+ *   係ごとに 手で やって いた ので、やらない 係が いたら すりぬける。
+ *   ここに 入れれば ぜんぶの 回で かならず 見る。
+ */
+const PROMPTS = new Map();
+function checkSame(unitId, item) {
+  const key = JSON.stringify([
+    item.prompt || [],
+    item.figure ?? null,
+    item.choices ?? null,
+    item.tokens ?? null,
+    item.answer ?? null,
+    item.char ?? null,
+  ]);
+  const first = PROMPTS.get(key);
+  if (first) warns.push(`${unitId} ${item.id}: ${first} と まるごと 同じ 問題`);
+  else PROMPTS.set(key, `${unitId} ${item.id}`);
+}
+
 function main() {
   const args = process.argv.slice(2);
   const seenIds = new Set();
@@ -1773,6 +1804,7 @@ function main() {
       for (const it of data.items || []) {
         checkItem(data.unitId, it, skillIds, seenIds);
         checkAllowedChars(data, it);
+        checkSame(data.unitId, it);
         total++;
       }
     }
