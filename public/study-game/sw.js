@@ -1,6 +1,6 @@
 // オフラインで あそべるようにする（この /study-game/ の中だけ）。
 // 本体は「まずキャッシュ」、問題のJSONは「まずネット、だめならキャッシュ」。
-const VERSION = "sg-v18"; // 版を上げると、古いキャッシュを捨てて 新しいファイルを とりにいく
+const VERSION = "sg-v19"; // 版を上げると、古いキャッシュを捨てて 新しいファイルを とりにいく
 const CORE = [
   "index.html",
   "css/base.css?v=1",
@@ -34,6 +34,13 @@ const CORE = [
   "js/figure5.js",
   "js/figure6.js",
   "js/figure7.js",
+  "js/figure9.js",
+  "js/moya-art-r1.js",
+  "js/moya-art-r2.js",
+  "js/moya-art-r3.js",
+  "js/moya-art-s1.js",
+  "js/moya-art-s2.js",
+  "js/moya-art-s3.js",
   "js/moya-art-p1.js",
   "js/moya-art-p2.js",
   "js/moya-art-p3.js",

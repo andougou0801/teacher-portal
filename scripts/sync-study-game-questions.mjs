@@ -105,6 +105,20 @@ function main() {
       errors.push(`${unit.unitId}: 問題が 0件。先に node scripts/merge-study-game-drafts.mjs を 走らせること`);
       continue;
     }
+    // ★manifest と 単元ファイルが くいちがって いないか（決定181）。
+    //   ゲームは **manifest を 見て** 題・もやもや・たてものを 決める。
+    //   単元ファイルを 直しても manifest を 直しわすれると、
+    //   **古い 題と 古い もやもや**が 画面に 出る。
+    //   じっさいに t02 で 起きた。学習指導要領を 読み直して 単元を
+    //   まるごと 入れかえた のに、manifest が 前の ままで、
+    //   もやもやが 既定の かずもやに 落ちて いた（10日 気づかなかった）。
+    for (const k of ["title", "monster", "building"]) {
+      if (data[k] && unit[k] && data[k] !== unit[k]) {
+        errors.push(
+          `${unit.unitId}: manifest の ${k}「${unit[k]}」が 単元ファイルの「${data[k]}」と ちがう`,
+        );
+      }
+    }
     total += (data.items || []).length;
     pending.push([join(outDir, unit.file), JSON.stringify(data)]);
   }
