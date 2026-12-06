@@ -5,7 +5,15 @@ import { moya } from "../icons.js";
 import { MATERIALS } from "../content.js";
 import { state, save } from "../store.js";
 import { loadUnit, unitMeta, pickItems, skillMeta} from "../data.js";
-import { rec, answer as srsAnswer, dueSkills, refreshUnlocks, unitProgress } from "../srs.js";
+import {
+  rec,
+  answer as srsAnswer,
+  dueSkills,
+  refreshUnlocks,
+  unitProgress,
+  passLine,
+  PASS_MIN_JUDGEABLE,
+} from "../srs.js";
 import * as session from "../session.js";
 import { ask, showHintNow, cancel as cancelQuiz } from "../quiz.js";
 import { sfx, resetStreak } from "../audio.js";
@@ -492,6 +500,11 @@ function finishStage() {
   let newWeapon = null;
   let hanamaru = false;
   let hanamaruFirst = false;
+  // 合格ライン（本人の お願い①「〇問中 〇問 正解で つぎに 進める」）
+  // pass が null の 回は **判定しない**（けっか画面にも 何も 出さない）
+  let pass = null;
+  let need = 0;
+  let got = 0;
   if (!session.isPractice()) {
     if (stageInfo.unitId) {
       const p = state.progress;
@@ -502,6 +515,23 @@ function finishStage() {
       // その単元を ぜんぶ ばっちりに したら、武器が 1本 もらえる（運では 出さない）
       newWeapon = grantWeaponIfCleared(stageInfo.unitId);
 
+      // ★合格ライン。まるつけの できる 問題が 4問に とどかない 回は 判定しない
+      //   （なぞり書きだけの 単元・とちゅうで やめた 回）。
+      if (judgeable >= PASS_MIN_JUDGEABLE) {
+        // ★分母は **はじめに きめた 問題数**で 止める。
+        //   まちがえると 同じ型が あとに 入る が、入れ先が なければ
+        //   うしろに 2問まで 足される（6問 → 8問に なる ことが ある）。
+        //   出た ぶんを そのまま 分母に すると、**まちがえた子ほど
+        //   合格ラインが 上がる**。それでは 直す ための 作りが 罰に なる。
+        need = passLine(stageInfo.unitId, Math.min(judgeable, target));
+        got = judgeable - missed;
+        pass = got >= need;
+        if (pass) {
+          if (!p.passed) p.passed = {};
+          p.passed[stageInfo.unitId] = true;
+        }
+      }
+
       // ★はなまる：この1回を **1問も まちがえずに** おわらせた しるし。
       //   ・ごほうびは つけない（ざいりょうも ぶきも なかまも ふえない）。
       //     つけると「やさしい単元を 何回も やり直す」のが いちばん 得に なり、
@@ -511,7 +541,7 @@ function finishStage() {
       //   ・れんしゅうモード（15分の あとの おまけ）では つけない。
       //   ・まるつけの できる 問題が 4問 未満の 回は 判定しない。
       //   ・1回 ついたら 消えない。あとから いつでも 取れる。
-      if (judgeable >= 4 && missed === 0 && !rescued) {
+      if (judgeable >= PASS_MIN_JUDGEABLE && missed === 0 && !rescued) {
         hanamaru = true;
         // 古い きろくを よみこんだ ときに 入れものが ない ことが あるので ここでも 作る
         if (!p.hanamaru) p.hanamaru = {};
@@ -534,6 +564,10 @@ function finishStage() {
     newWeapon,
     hanamaru,
     hanamaruFirst,
+    unitId: stageInfo.unitId,
+    pass,
+    need,
+    got,
   });
 }
 

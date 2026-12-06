@@ -117,13 +117,50 @@ export function answer(skillId, correct) {
     const list = days[unitId] || (days[unitId] = []);
     if (!list.includes(today)) {
       list.push(today);
-      if (list.length > 3) list.shift();
+      // ★3日ぶんしか のこして いなかった。合格ラインを「何日目か」で
+      //   ゆるめる ために 日数が いるので 8日ぶん のこす。
+      //   単元の 開放（2日以上）の 判定は そのまま つかえる。
+      if (list.length > 8) list.shift();
     }
   }
 
   const newlyMastered = before.stage < MASTER_STAGE && r.stage >= MASTER_STAGE;
   save("srs", "progress");
   return { newlyMastered, levelUp: r.lv > before.lv, rec: r };
+}
+
+/**
+ * 合格ライン＝「〇問中 〇問 できたら つぎへ いけるよ」の 〇問め。
+ *
+ * ★なぜ 日数で ゆるめるか
+ *   ずっと 8問中6問の ままだと、その単元が どうしても 6問に とどかない 子は
+ *   **つぎの 単元に 一生 行けない**。ゲームの ほうが あきらめる ことに なる。
+ *   3日目から 5問、5日目から 4問（半分）まで 下げる。下げても
+ *   「半分 できた」は 必要なので、てきとうに 押すだけでは 通らない。
+ *
+ * ★なぜ 割合で 持つか
+ *   1回の 問題数は 8問（きょうの しごと）と 6問（2回目・えらんで ぼうけん）が ある。
+ *   さらに なぞり書きを 分母から 外すので、分母は その場で きまる。
+ */
+const PASS_RATIO = [
+  [5, 0.5], // 5日目から 半分
+  [3, 0.625], // 3日目から 8問中5問
+  [0, 0.75], // はじめは 8問中6問
+];
+
+/** まるつけの できる 問題が これより 少ない回は 判定しない */
+export const PASS_MIN_JUDGEABLE = 4;
+
+/** その単元に さわった 日数 */
+function unitDayCount(unitId) {
+  return ((state.progress.unitDays || {})[unitId] || []).length;
+}
+
+/** その回の 合格ライン（何問 できれば つぎへ いけるか） */
+export function passLine(unitId, judgeable) {
+  const days = unitDayCount(unitId);
+  const ratio = (PASS_RATIO.find(([d]) => days >= d) || [0, 0.75])[1];
+  return Math.max(1, Math.ceil(judgeable * ratio));
 }
 
 /** きょう復習に出すスキル（期限ぎれが古い順。上限8） */
@@ -239,7 +276,13 @@ export function refreshUnlocks() {
       const u = list[i];
       if (!open.has(u.unitId)) continue;
       const days = (state.progress.unitDays || {})[u.unitId] || [];
-      if (unitProgress(u.unitId) >= 0.5 && days.length >= 2 && list[i + 1] && !open.has(list[i + 1].unitId)) {
+      // ★「1回も 合格して いない 単元」では つぎを ひらかない（本人の お願い①）。
+      //   すすみ具合（0.5）だけだと、まちがえても 日を あければ 上がる ので、
+      //   **1回ぶんも そろえずに** つぎへ 行けて しまう。
+      //   ★すでに ここまで 来て いた 子は 止めない。openSlot が、合格の 記録が
+      //     ない 子の ひらいて いる 単元を ぜんぶ「合格ずみ」に して から ここへ 来る。
+      const everPassed = !!state.progress.passed?.[u.unitId];
+      if (unitProgress(u.unitId) >= 0.5 && days.length >= 2 && everPassed && list[i + 1] && !open.has(list[i + 1].unitId)) {
         open.add(list[i + 1].unitId);
         changed = true;
       }

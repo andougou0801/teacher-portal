@@ -88,6 +88,9 @@ function defProgress() {
     //   top-level の キーを ふやすと save / openSlot / deleteSlot / exportJSON の
     //   4か所を そろえて 直す ことに なり、1か所 わすれると 消える。
     hanamaru: {},
+    // ★「この単元を 1回 合格した」しるし（単元id → true）。
+    //   つぎの 単元を ひらく 条件の ひとつ（決定185）。
+    passed: {},
   };
 }
 
@@ -197,6 +200,13 @@ export function openSlot(slot) {
   if (!Array.isArray(p.wears)) p.wears = [];
   if (!Array.isArray(p.weapons)) p.weapons = [];
   if (!isObj(p.hanamaru)) p.hanamaru = {};
+  // ★合格の しるしを あとから 足した。いま あそんで いる 子の
+  //   **すでに ひらいて いる 単元**は ぜんぶ 合格ずみに して おく。
+  //   そうしないと、きのうまで すすめて いた 子の 道が きゅうに とじて 見える。
+  if (!isObj(p.passed)) {
+    p.passed = {};
+    for (const id of p.unlockedUnits || []) p.passed[id] = true;
+  }
   if (typeof p.weapon !== "string") p.weapon = "kinobo";
   if (!Array.isArray(p.unlockedUnits) || !p.unlockedUnits.length) p.unlockedUnits = ["u01"];
   if (!Array.isArray(state.profile.titles)) state.profile.titles = [];
@@ -331,6 +341,7 @@ export function importJSON(text) {
   // ★古い 書き出しには はなまるが ない。ここで 形を そろえる
   //   （openSlot を 通らない 入口なので、ここで やらないと undefined に なる）
   if (!isObj(state.progress.hanamaru)) state.progress.hanamaru = {};
+  if (!isObj(state.progress.passed)) state.progress.passed = {};
   state.srs = isObj(data.srs) ? data.srs : {};
   state.days = Array.isArray(data.days) ? data.days : [];
   if (isObj(data.profile)) {

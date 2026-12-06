@@ -1,12 +1,13 @@
 // ステージの けっか と きょうの まとめ。
 // ★点数・正答率・順位は 出さない。「できるようになったこと」で見せる。
-import { $, el, clear } from "../util.js";
+import { $, el, clear, toast } from "../util.js";
 import { moya, MOYA_NAMES, hanamaru } from "../icons.js";
 import { MATERIALS } from "../content.js";
-import { state } from "../store.js";
+import { state, save } from "../store.js";
 import { skillMeta, unitMeta } from "../data.js";
 import { buildableList } from "./town.js";
 import * as session from "../session.js";
+import { refreshUnlocks } from "../srs.js";
 import { sfx } from "../audio.js";
 import { go } from "../app.js";
 
@@ -15,7 +16,12 @@ export function enterResult(params = {}) {
   clear(wrap);
   sfx.levelup();
 
-  wrap.appendChild(el("h2", "", `${params.title || "ぼうけん"} クリア！`));
+  // ★合格ラインに とどかなかった 回を「クリア！」とは 言わない。
+  //   かと いって「ふごうかく」「できなかった」とも 言わない（禁止ことば）。
+  //   やった ことは 本当なので「おつかれさま！」で ねぎらう。
+  wrap.appendChild(
+    el("h2", "", `${params.title || "ぼうけん"} ${params.pass === false ? "おつかれさま！" : "クリア！"}`),
+  );
 
   const mon = el("div", "friend-pop");
   mon.innerHTML = moya(params.monster || "kazumoya", params.newFriend ? "friend" : "sad", 140);
@@ -25,8 +31,27 @@ export function enterResult(params = {}) {
     const name = MOYA_NAMES[unitMeta(params.newFriend)?.monster] || "もやもや";
     wrap.appendChild(el("div", "", `${name}が なかまに なった！`));
     wrap.appendChild(el("p", "note", "まちで いっしょに くらすよ"));
+  } else if (params.correctCount > 0) {
+    wrap.appendChild(el("div", "", `${params.correctCount} もん できた`));
   } else {
-    wrap.appendChild(el("div", "", `${params.correctCount || 0} もん できた`));
+    // ★「0 もん できた」とは 出さない。
+    //   点でも 正答率でも ないが、0を 見せられるのは いちばん きつい。
+    //   さいごまで やった ことは 本当なので、そこを 言う。
+    wrap.appendChild(el("div", "", "さいごまで やりきったね"));
+  }
+
+  // ★合格ライン（本人の お願い①）。
+  //   ★ことばは **たし算で 言う**。「あと2もん」は 出さない。
+  //     のこりを つきつけるのは design.md で きんじて いる 寸止め。
+  //   ★pass が null の 回（ふくしゅう・れんしゅう・まるつけ4問未満）は 何も 出さない。
+  // はなまるが 出る 回は この1行を 出さない（合格は 言わなくても わかる）
+  if (params.pass === true && !params.hanamaru) {
+    wrap.appendChild(el("p", "pass-line", `${params.need}もん できたから つぎへ いけるよ`));
+  } else if (params.pass === false) {
+    const box = el("div", "card pass-box");
+    box.appendChild(el("div", "pass-line", `${params.need}もん できたら つぎの ばしょが ひらくよ`));
+    box.appendChild(el("p", "note", "もういちど やってみよう。とけた ぶんは のこって いるよ"));
+    wrap.appendChild(box);
   }
 
   // ★はなまる（1問も まちがえずに おわらせた 回）。
@@ -68,14 +93,43 @@ export function enterResult(params = {}) {
   }
   wrap.appendChild(gains);
 
-  const next = el("button", "btn btn-main", "つぎへ");
+  const row = el("div", "row");
+  // とどかなかった ときだけ「もういちど」を 先に 出す
+  if (params.pass === false && params.unitId && !session.isOver()) {
+    const again = el("button", "btn btn-main", "もういちど");
+    again.type = "button";
+    again.addEventListener("click", () => {
+      go("battle", { mode: "unit", unitId: params.unitId, kind: "free" });
+    });
+    row.appendChild(again);
+  }
+  const next = el("button", params.pass === false ? "btn" : "btn btn-main", "つぎへ");
   next.type = "button";
   next.addEventListener("click", () => {
     const stages = Object.keys(state.today.stages || {}).length;
     if (session.isOver() || stages >= 3) go("summary");
     else go("map");
   });
-  wrap.appendChild(next);
+  row.appendChild(next);
+  wrap.appendChild(row);
+
+  // ★せんせい用の にげ道。**あんしょうばんごうは きかない。**
+  //   じゅぎょう中に 1台ずつ 4けたを 入れて まわる 時間は ない。
+  //   ここを 押しても ひらくのは **つぎの ばしょだけ**。ざいりょうも ぶきも
+  //   なかまも はなまるも ふえないので、子どもが 押しても 得は しない。
+  if (params.pass === false && params.unitId) {
+    const pass = el("button", "btn-teacher-pass", "せんせい：このまま つぎへ すすめる");
+    pass.type = "button";
+    pass.addEventListener("click", () => {
+      state.progress.passed = state.progress.passed || {};
+      state.progress.passed[params.unitId] = true;
+      save("progress");
+      refreshUnlocks();
+      pass.disabled = true;
+      toast("つぎの ばしょが ひらきました", 3000);
+    });
+    wrap.appendChild(pass);
+  }
 }
 
 /** 画面から はなれる出口。紙でやる3もん（答えは書かない） */
