@@ -165,8 +165,8 @@ const PARTS = {
     topBefore: "",
     body: `<path d="M50 14q7 10 7 18 0 8-3 12 20 6 20 22 0 16-24 16t-24-16q0-16 20-22-3-4-3-12 0-8 7-18z" fill="#EF8C5A" stroke="${INK}" stroke-width="3"/>`,
     mark:
-      `<path d="M50 52V34" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>` +
-      `<path d="M44 40 50 33l6 7" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M50 52V34" fill="none" stroke="#66290A" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M44 40 50 33l6 7" fill="none" stroke="#66290A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<circle cx="75" cy="21" r="7.5" fill="#FFF4E2" stroke="${INK}" stroke-width="2.5"/>` +
       `<circle cx="75" cy="21" r="2.6" fill="${INK}"/>` +
       `<path d="M58 27q5-4 9-5" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 4"/>`,
@@ -190,8 +190,8 @@ const PARTS = {
     topAfter: `<ellipse cx="59" cy="23" rx="8.5" ry="3.4" fill="#E8C3DA" stroke="${INK}" stroke-width="2.5"/>`,
     mark:
       `<path d="M38 38h32" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="4 4"/>` +
-      `<path d="M48 68v12" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>` +
-      `<path d="M42 74 48 81l6-7" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M48 68v12" fill="none" stroke="#532846" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M42 74 48 81l6-7" fill="none" stroke="#532846" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<circle cx="80" cy="34" r="7.5" fill="#C98FB8" stroke="${INK}" stroke-width="2.5"/>` +
       `<circle cx="88" cy="54" r="4.5" fill="#C98FB8" stroke="${INK}" stroke-width="2.2"/>` +
       `<circle cx="82" cy="70" r="3" fill="#C98FB8" stroke="${INK}" stroke-width="2"/>`,
@@ -255,8 +255,8 @@ const PARTS = {
     topBefore: `<rect x="9" y="44" width="14" height="14" rx="4" fill="#E1736E" stroke="${INK}" stroke-width="3"/>`,
     body: `<path d="M20 28q0-4 4-4h26q3 0 5 2l22 22q3 3 0 6l-22 22q-2 2-5 2H24q-4 0-4-4z" fill="#E1736E" stroke="${INK}" stroke-width="3"/>`,
     mark:
-      `<path d="M33 66h21" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>` +
-      `<path d="M48 60l7 6-7 6" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M33 66h21" fill="none" stroke="#551411" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M48 60l7 6-7 6" fill="none" stroke="#551411" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<circle cx="29" cy="31" r="2.6" fill="#FFF4E2" stroke="${INK}" stroke-width="1.8"/>` +
       `<circle cx="29" cy="71" r="2.6" fill="#FFF4E2" stroke="${INK}" stroke-width="1.8"/>`,
     eyes: [[36, 42, 5], [54, 42, 5]],

@@ -405,7 +405,7 @@ const PARTS = {
        たてに して 向きで 分かれるように した。
        顔は x34〜50 に あるので、めもりは x20・70・82 だけに 置いて
        顔には かからない。 */
-    mark: `<path d="M20 44v14M70 56v16M82 36v14" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>`,
+    mark: `<path d="M20 44v14M70 56v16M82 36v14" fill="none" stroke="#572000" stroke-width="3.4" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[35, 28, 5], [49, 28, 5]],
     mouth: [42, 39],

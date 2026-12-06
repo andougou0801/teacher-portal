@@ -560,7 +560,7 @@ const PARTS = {
       `<path d="M10 24Q30 16 50 24Q70 16 90 24V78Q70 86 50 78Q30 86 10 78Z" fill="#AB9349" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★おり目は たて線 **1本**だけ。まなび3もやは まん中に
        クリームの わが 3つ ならぶ ので、ここが はっきり ちがう。 */
-    mark: `<path d="M50 26v50" fill="none" stroke="#FFF4E2" stroke-width="4" stroke-linecap="round"/>`,
+    mark: `<path d="M50 26v50" fill="none" stroke="#322B15" stroke-width="4" stroke-linecap="round"/>`,
     /* ★えんぴつ。じくは クリーム、先は こい こげ茶の 三角。
        ★さきを (86,14) まで のばして、本の 上べり（x86で y23）より
        **9px 上に とび出す**ように した。シルエットに
@@ -648,8 +648,8 @@ const PARTS = {
        つかって いる ので さけた。 */
     mark:
       `<path d="M27 73Q48 76 58 62Q64 53 69 49" fill="none" stroke="${DEEP}" stroke-width="4.5" stroke-linecap="round"/>` +
-      `<circle cx="27" cy="73" r="5.5" fill="#FFF4E2" stroke="${DEEP}" stroke-width="3"/>` +
-      `<path d="M72 37 79 48 65 48Z" fill="#FFF4E2" stroke="${DEEP}" stroke-width="3" stroke-linejoin="round"/>`,
+      `<circle cx="27" cy="73" r="5.5" fill="#57481E" stroke="${DEEP}" stroke-width="3"/>` +
+      `<path d="M72 37 79 48 65 48Z" fill="#57481E" stroke="${DEEP}" stroke-width="3" stroke-linejoin="round"/>`,
     topAfter: "",
     eyes: [[26, 40, 5.2], [42, 40, 5.2]],
     mouth: [34, 52],

@@ -454,8 +454,8 @@ const PARTS = {
     /* ★白い 線の 長さを わざと ちがえた（左は 長いのが 2本、
        右は みじかいのが 1本）。これが「くらべて いる」しるし。 */
     mark:
-      `<path d="M19 61h24M19 71h24" fill="none" stroke="#FFF4E2" stroke-width="3.2" stroke-linecap="round"/>` +
-      `<path d="M55 65h12" fill="none" stroke="#FFF4E2" stroke-width="3.2" stroke-linecap="round"/>`,
+      `<path d="M19 61h24M19 71h24" fill="none" stroke="#64630C" stroke-width="3.2" stroke-linecap="round"/>` +
+      `<path d="M55 65h12" fill="none" stroke="#64630C" stroke-width="3.2" stroke-linecap="round"/>`,
     eyes: [[24, 38, 4.8], [38, 38, 4.8]],
     mouth: [31, 49],
     cheek: [[17, 47], [45, 47]],

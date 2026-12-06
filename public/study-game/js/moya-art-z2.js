@@ -619,8 +619,8 @@ const PARTS = {
        ★顔は x36〜64・y35〜52 の あいだ。たての 点線（x26）から
          10px、よこの 点線（y64）から 8px はなれて いる。 */
     mark:
-      `<path d="M8 32H70M70 32V82M70 32 88 14" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linejoin="round"/>` +
-      `<path d="M26 64V14M26 64H88M26 64 16 74" fill="none" stroke="#FFF4E2" stroke-width="2.8" stroke-dasharray="4 4"/>`,
+      `<path d="M8 32H70M70 32V82M70 32 88 14" fill="none" stroke="#133420" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M26 64V14M26 64H88M26 64 16 74" fill="none" stroke="#133420" stroke-width="2.8" stroke-dasharray="4 4"/>`,
     topAfter: "",
     eyes: [[41, 44, 5], [57, 44, 5]],
     mouth: [49, 55],

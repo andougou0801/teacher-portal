@@ -160,7 +160,7 @@ const PARTS = {
     soft: "#C6D4F4",
     topBefore: `<circle cx="50" cy="10" r="7" fill="#7C9BE0" stroke="${INK}" stroke-width="3"/>`,
     body: `<rect x="28" y="14" width="44" height="70" rx="14" fill="#7C9BE0" stroke="${INK}" stroke-width="3"/>`,
-    mark: dotGrid([36, 45, 54, 63], [58, 68, 78], 3.4, "#FFF4E2"),
+    mark: dotGrid([36, 45, 54, 63], [58, 68, 78], 3.4, "#183167"),
     eyes: [[40, 33, 5], [59, 33, 5]],
     mouth: [49, 45],
     cheek: [[33, 42], [66, 42]],
@@ -207,7 +207,7 @@ const PARTS = {
       `<circle cx="50" cy="39" r="3" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>` +
       `<rect x="56" y="44" width="30" height="16" rx="3" fill="#FFF4E2" stroke="${INK}" stroke-width="2.5"/>` +
       `<path d="M66 44v16M76 44v16" fill="none" stroke="${INK}" stroke-width="1.8"/>` +
-      `<path d="M56 64v4h30v-4" fill="none" stroke="#FFF4E2" stroke-width="2.5" stroke-linecap="round"/>`,
+      `<path d="M56 64v4h30v-4" fill="none" stroke="#522A14" stroke-width="2.5" stroke-linecap="round"/>`,
     eyes: [[24, 48, 5], [38, 48, 5]],
     mouth: [31, 62],
     cheek: [[16, 59], [44, 59]],
@@ -276,11 +276,11 @@ const PARTS = {
       `<circle cx="88" cy="58" r="6.5" fill="#F2C14E" stroke="${INK}" stroke-width="2.5"/>`,
     body: `<circle cx="50" cy="52" r="33" fill="#F2C14E" stroke="${INK}" stroke-width="3"/>`,
     mark:
-      `<circle cx="50" cy="52" r="28.5" fill="none" stroke="#FFF4E2" stroke-width="2.8"/>` +
-      `<path d="M31 34v8M27 38h8" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>` +
-      `<path d="M65 38h8" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>` +
-      `<circle cx="31" cy="66" r="4.5" fill="none" stroke="#FFF4E2" stroke-width="3"/>` +
-      `<path d="M69 61 74 70H64z" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linejoin="round"/>`,
+      `<circle cx="50" cy="52" r="28.5" fill="none" stroke="#6D4F08" stroke-width="2.8"/>` +
+      `<path d="M31 34v8M27 38h8" fill="none" stroke="#6D4F08" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M65 38h8" fill="none" stroke="#6D4F08" stroke-width="3" stroke-linecap="round"/>` +
+      `<circle cx="31" cy="66" r="4.5" fill="none" stroke="#6D4F08" stroke-width="3"/>` +
+      `<path d="M69 61 74 70H64z" fill="none" stroke="#6D4F08" stroke-width="3" stroke-linejoin="round"/>`,
     eyes: [[41, 48, 5.5], [59, 48, 5.5]],
     mouth: [50, 63],
     cheek: [[34, 57], [66, 57]],

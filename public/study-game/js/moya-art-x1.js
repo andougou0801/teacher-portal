@@ -637,7 +637,7 @@ const PARTS = {
       cellLines([53, 63], 19, 31, "#5A0D68") +
       cellLines([53, 63, 73, 83], 43, 55, "#5A0D68") +
       cellLines([51], 67, 79, "#5A0D68") +
-      `<path d="M12 66h11M12 74h11M12 82h11" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>`,
+      `<path d="M12 66h11M12 74h11M12 82h11" fill="none" stroke="#4F0D59" stroke-width="3" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[18, 40, 5], [32, 40, 5]],
     mouth: [25, 52],

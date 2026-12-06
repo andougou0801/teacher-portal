@@ -343,8 +343,8 @@ const PARTS = {
        」の よこ棒の 中に 入れた。目の すぐ よこに 入れると 48pxで
        目が 4つに 見えたので、顔より 右へ 6px 以上 はなした。 */
     mark:
-      `<path d="M38 33h14" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>` +
-      `<path d="M50 57h30M50 66h20" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>`,
+      `<path d="M38 33h14" fill="none" stroke="#074A2F" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M50 57h30M50 66h20" fill="none" stroke="#074A2F" stroke-width="3" stroke-linecap="round"/>`,
     eyes: [[15, 27, 4.6], [27, 27, 4.6]],
     mouth: [21, 41],
     cheek: [[12, 40], [30, 40]],

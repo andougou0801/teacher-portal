@@ -539,7 +539,7 @@ const PARTS = {
        ★目もりの 内がわの はしは 顔から 7px 以上 はなして ある。 */
     mark:
       `<path d="M12.8 58.5 18.8 62M28.5 42.8 32 48.8M50 37V44M71.5 42.8 68 48.8M87.2 58.5 81.2 62"` +
-      ` fill="none" stroke="#FFF4E2" stroke-width="5" stroke-linecap="round"/>`,
+      ` fill="none" stroke="#6B1E00" stroke-width="5" stroke-linecap="round"/>`,
     /* ★中心の 点は 下べりの まん中。分どきの「角の 頂点」。
        口（y67）から 11px 下なので、口と 混ざらない。 */
     topAfter: `<circle cx="50" cy="78" r="5" fill="#FFF4E2" stroke="${INK}" stroke-width="2.4"/>`,
@@ -654,7 +654,7 @@ const PARTS = {
        3本だと しましまに 見えた。 */
     mark:
       `<rect x="37" y="47" width="11" height="11" fill="#FFF4E2" stroke="${INK}" stroke-width="2.5"/>` +
-      `<path d="M68 50h20M68 62h20" fill="none" stroke="#FFF4E2" stroke-width="4.5" stroke-linecap="round"/>`,
+      `<path d="M68 50h20M68 62h20" fill="none" stroke="#613D00" stroke-width="4.5" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[41, 24, 4.6], [55, 24, 4.6]],
     mouth: [48, 35],

@@ -155,9 +155,9 @@ const PARTS = {
     topBefore: "",
     body: `<path d="M50 12 72 20 84 40 74 48 86 62 66 80H34L14 62 26 48 16 40 28 20z" fill="#4FA6B8" stroke="${INK}" stroke-width="3"/>`,
     mark:
-      `<path d="M40 62 32 74" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>` +
-      `<path d="M58 60v12" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>` +
-      `<path d="M46 71h20" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>`,
+      `<path d="M40 62 32 74" fill="none" stroke="#19373E" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M58 60v12" fill="none" stroke="#19373E" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M46 71h20" fill="none" stroke="#19373E" stroke-width="3.4" stroke-linecap="round"/>`,
     eyes: [[41, 40, 5.5], [59, 40, 5.5]],
     mouth: [50, 53],
     cheek: [[30, 51], [70, 51]],
@@ -249,8 +249,8 @@ const PARTS = {
     /* ★上の だんは まるい しるしだと「かざり玉」に 見えたので、
        「川」の 3本に かえた（みきの「人」と あわせて ひとと しぜん）。 */
     mark:
-      `<path d="M44 24v8M50 22v11M56 24v8" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>` +
-      `<path d="M50 64 45 75M50 64l5 11" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>`,
+      `<path d="M44 24v8M50 22v11M56 24v8" fill="none" stroke="#23351C" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M50 64 45 75M50 64l5 11" fill="none" stroke="#23351C" stroke-width="2.6" stroke-linecap="round"/>`,
     eyes: [[41, 48, 5], [59, 48, 5]],
     mouth: [50, 56],
     cheek: [[34, 54], [66, 54]],
@@ -267,7 +267,7 @@ const PARTS = {
     soft: "#FAD7E4",
     topBefore: "",
     body: `<path d="M28 66Q40 81 61 64 82 47 70 32 58 17 37 34 16 51 28 66z" fill="#F2A8C4" stroke="${INK}" stroke-width="3"/>`,
-    mark: `<path d="M52 31q13 3 19 13" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>`,
+    mark: `<path d="M52 31q13 3 19 13" fill="none" stroke="#85143F" stroke-width="3.4" stroke-linecap="round"/>`,
     /* ★手は 下に 大きく 置くと「あし」に 見えたので、小さくして
        おなかの 前へ 上げた。ななめに かさねて「手を かさねた おじぎ」。 */
     topAfter:

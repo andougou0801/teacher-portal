@@ -302,7 +302,7 @@ const PARTS = {
     body:
       `<path d="M24 36h52l-6 38q-1 6-7 6H37q-6 0-7-6z" fill="#9AA8E8" stroke="${INK}" stroke-width="3"/>` +
       `<ellipse cx="50" cy="36" rx="26" ry="7" fill="#CDD4F4" stroke="${INK}" stroke-width="3"/>`,
-    mark: `<path d="M32 50q6 5 12 0t12 0 12 0" fill="none" stroke="#FFF4E2" stroke-width="3.5" stroke-linecap="round"/>`,
+    mark: `<path d="M32 50q6 5 12 0t12 0 12 0" fill="none" stroke="#1C2E7D" stroke-width="3.5" stroke-linecap="round"/>`,
     eyes: [[41, 58, 5], [59, 58, 5]],
     mouth: [50, 69],
     cheek: [[32, 64], [68, 64]],

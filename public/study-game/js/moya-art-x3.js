@@ -558,9 +558,9 @@ const PARTS = {
     /* ★はりの 上の 定位点 3つ。こい はりの 上の クリームなので
        48pxでも ちゃんと のこる。 */
     mark:
-      `<circle cx="26" cy="49" r="3.4" fill="#FFF4E2"/>` +
-      `<circle cx="50" cy="49" r="3.4" fill="#FFF4E2"/>` +
-      `<circle cx="74" cy="49" r="3.4" fill="#FFF4E2"/>`,
+      `<circle cx="26" cy="49" r="3.4" fill="#6C442D"/>` +
+      `<circle cx="50" cy="49" r="3.4" fill="#6C442D"/>` +
+      `<circle cx="74" cy="49" r="3.4" fill="#6C442D"/>`,
     topAfter: "",
     eyes: [[41, 22, 5], [59, 22, 5]],
     mouth: [50, 33],

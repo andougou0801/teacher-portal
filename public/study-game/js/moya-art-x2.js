@@ -404,9 +404,9 @@ const PARTS = {
        口が ある ばしょなので 入れていない（入れたら 口が 2本に
        見えた）。 */
     mark:
-      `<path d="M63 69 73 79M73 69 63 79" fill="none" stroke="#FFF4E2" stroke-width="3.6" stroke-linecap="round"/>` +
-      `<path d="M85 69v10" fill="none" stroke="#FFF4E2" stroke-width="3.6" stroke-linecap="round"/>` +
-      `<path d="M9 48h13M78 48h13" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>`,
+      `<path d="M63 69 73 79M73 69 63 79" fill="none" stroke="#43420A" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<path d="M85 69v10" fill="none" stroke="#43420A" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<path d="M9 48h13M78 48h13" fill="none" stroke="#43420A" stroke-width="3.4" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[44, 31, 4.8], [56, 31, 4.8]],
     mouth: [50, 43],
@@ -529,7 +529,7 @@ const PARTS = {
        左の はこは こい色なので 白。おなじ「数字の 線」なのに
        色を 変えて いるのは、48pxで どちらも 消えないように するため。 */
     mark:
-      `<path d="M16 64h22" fill="none" stroke="#FFF4E2" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M16 64h22" fill="none" stroke="#096233" stroke-width="3.4" stroke-linecap="round"/>` +
       `<path d="M78 48h11M78 58h8" fill="none" stroke="#0C6435" stroke-width="3.2" stroke-linecap="round"/>`,
     eyes: [[19, 38, 5.2], [36, 38, 5.2]],
     mouth: [27, 50],
@@ -564,7 +564,7 @@ const PARTS = {
        48pxで 1.4px に なり まんもやの 白い くぎり線（3px）と
        同じ 細さに 見えた。5.5 に すると 2.6px に なり、
        「ふとい 分数の 線」に なる。 */
-    topAfter: twoStroke("M20 50H80", "#FFF4E2", 9.5, 5.5),
+    topAfter: twoStroke("M20 50H80", "#115511", 9.5, 5.5),
     /* ★下の へやは うすい色なので、たて線は こい色 #436808。
        3本に したのは 分母の 3。白い つぶ 3つ（ひっさんもや）とは
        かたちが ちがう（まる ↔ たて線）。
@@ -618,9 +618,9 @@ const PARTS = {
        ★口は y73（x42〜58）。しるしは x14.8〜24.1 と x75.9〜85.2 に
        あるので、口とは 18px 以上 はなれて いる。 */
     mark:
-      `<path d="M39.5 32Q50 37.5 60.5 32" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>` +
-      `<path d="M14.8 70 26.1 77.1" fill="none" stroke="#FFF4E2" stroke-width="3.8" stroke-linecap="round"/>` +
-      `<path d="M85.2 70 73.9 77.1" fill="none" stroke="#FFF4E2" stroke-width="3.8" stroke-linecap="round"/>`,
+      `<path d="M39.5 32Q50 37.5 60.5 32" fill="none" stroke="#446808" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M14.8 70 26.1 77.1" fill="none" stroke="#446808" stroke-width="3.8" stroke-linecap="round"/>` +
+      `<path d="M85.2 70 73.9 77.1" fill="none" stroke="#446808" stroke-width="3.8" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[40, 62, 5.2], [60, 62, 5.2]],
     mouth: [50, 73],

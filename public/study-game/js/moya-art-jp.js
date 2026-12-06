@@ -107,7 +107,7 @@ const PARTS = {
     soft: "#F7BFAC",
     topBefore: `<path d="M56 34q14-8 28-6-10 12-24 14z" fill="#E8805F" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`,
     body: `<ellipse cx="46" cy="54" rx="22" ry="28" fill="#E8805F" stroke="${INK}" stroke-width="3"/>`,
-    mark: `<path d="M34 68q8-8 16-2t0 10" fill="none" stroke="#FFF4E2" stroke-width="4" stroke-linecap="round"/>`,
+    mark: `<path d="M34 68q8-8 16-2t0 10" fill="none" stroke="#5E210D" stroke-width="4" stroke-linecap="round"/>`,
     eyes: [[37, 48, 5.5], [55, 48, 5.5]],
     mouth: [46, 61],
     cheek: [[28, 58], [64, 58]],
@@ -129,8 +129,8 @@ const PARTS = {
       `<circle cx="20" cy="50" r="2.6" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>` +
       `<circle cx="79" cy="50" r="2.6" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>` +
       `<circle cx="50" cy="44" r="2.6" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>` +
-      `<path d="M14 62h13M14 70h8" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>` +
-      `<path d="M73 62h13M78 70h8" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>`,
+      `<path d="M14 62h13M14 70h8" fill="none" stroke="#5F421B" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M73 62h13M78 70h8" fill="none" stroke="#5F421B" stroke-width="3" stroke-linecap="round"/>`,
     eyes: [[44, 55, 4.6], [56, 55, 4.6]],
     mouth: [50, 66],
     cheek: [[39, 63], [61, 63]],
@@ -171,9 +171,9 @@ const PARTS = {
       `<circle cx="66" cy="42" r="16" fill="#A8D86A" stroke="${INK}" stroke-width="3"/>` +
       `<circle cx="50" cy="70" r="16" fill="#A8D86A" stroke="${INK}" stroke-width="3"/>`,
     mark:
-      `<path d="M29 48v9M25 51h9M37 47v12" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>` +
-      `<path d="M61 47q8 0 8 5t-8 5q7 2 9-1" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>` +
-      `<path d="M43 80q7-8 14 1" fill="none" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>`,
+      `<path d="M29 48v9M25 51h9M37 47v12" fill="none" stroke="#3F5D18" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M61 47q8 0 8 5t-8 5q7 2 9-1" fill="none" stroke="#3F5D18" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M43 80q7-8 14 1" fill="none" stroke="#3F5D18" stroke-width="3" stroke-linecap="round"/>`,
     eyes: [[34, 38, 5], [66, 38, 5]],
     mouth: [50, 68],
     cheek: [[24, 50], [76, 50]],

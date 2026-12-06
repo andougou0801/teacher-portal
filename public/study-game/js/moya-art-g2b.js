@@ -414,9 +414,9 @@ const PARTS = {
        ★点線を つぶより 先に かいたら、つぶに かくれて 見えなく なったので、
        つぶの 後に かいて いちばん 上に のせた。 */
     mark:
-      dotGrid([28, 37, 46], [63, 74], 3, "#FFF4E2", 2) +
-      dotGrid([57, 66], [58, 68, 78], 3, "#FFF4E2", 2) +
-      `<path d="M50 55v25" fill="none" stroke="#FFF4E2" stroke-width="2.8" stroke-dasharray="4 4"/>`,
+      dotGrid([28, 37, 46], [63, 74], 3, "#344611", 2) +
+      dotGrid([57, 66], [58, 68, 78], 3, "#344611", 2) +
+      `<path d="M50 55v25" fill="none" stroke="#344611" stroke-width="2.8" stroke-dasharray="4 4"/>`,
     eyes: [[41, 40, 5.2], [59, 40, 5.2]],
     mouth: [50, 50],
     cheek: [[30, 49], [70, 49]],

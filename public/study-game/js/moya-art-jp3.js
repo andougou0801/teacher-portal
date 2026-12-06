@@ -220,8 +220,8 @@ const PARTS = {
        線に 見えたので 矢は やめて、おなじ 大きさの 輪を ななめに 2つだけに
        した（くさりが 右へ つづいて いく＝しりとり）。顔も 上へ 上げた。 */
     mark:
-      `<circle cx="50" cy="62" r="6" fill="none" stroke="#FFF4E2" stroke-width="3"/>` +
-      `<circle cx="76" cy="70" r="5" fill="none" stroke="#FFF4E2" stroke-width="2.8"/>`,
+      `<circle cx="50" cy="62" r="6" fill="none" stroke="#590D2C" stroke-width="3"/>` +
+      `<circle cx="76" cy="70" r="5" fill="none" stroke="#590D2C" stroke-width="2.8"/>`,
     eyes: [[27, 40, 5.2], [41, 40, 5.2]],
     mouth: [34, 52],
     cheek: [[18, 49], [47, 47]],
@@ -279,7 +279,7 @@ const PARTS = {
        ★右の ふだを 玉の まん中に 置くと 左の ふだと 高さが そろわず
        「くらべて いる」ように 見えなかったので、左右 おなじ 高さに した。 */
     mark:
-      `<path d="M50 36v12" fill="none" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M50 36v12" fill="none" stroke="#333815" stroke-width="2.6" stroke-linecap="round"/>` +
       `<rect x="10" y="44" width="21" height="5" rx="2.5" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>` +
       `<rect x="74" y="45" width="13" height="4.5" rx="2.2" fill="#FFF4E2" stroke="${INK}" stroke-width="2"/>`,
     eyes: [[14, 58, 5], [27, 58, 5]],
@@ -330,11 +330,11 @@ const PARTS = {
        ★はじめは 4つを 下に 一れつに つめたら、せますぎて「あ」が「古」に
        見えたので、1つずつ 大きくして ばらした。ア には みじかい たて線も 足した。 */
     mark:
-      `<path d="M28 44h-6v10M78 44v10h-6" fill="none" stroke="#FFF4E2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="M25 62h14M34 58 30 72" fill="none" stroke="#FFF4E2" stroke-width="2.8" stroke-linecap="round"/>` +
-      `<circle cx="33" cy="68" r="4.6" fill="none" stroke="#FFF4E2" stroke-width="2.6"/>` +
-      `<path d="M43 66h14M46 66v5M55 66q0 9-9 12" fill="none" stroke="#FFF4E2" stroke-width="2.8" stroke-linecap="round"/>` +
-      `<path d="M62 64h13" fill="none" stroke="#FFF4E2" stroke-width="2.8" stroke-linecap="round"/>`,
+      `<path d="M28 44h-6v10M78 44v10h-6" fill="none" stroke="#124254" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M25 62h14M34 58 30 72" fill="none" stroke="#124254" stroke-width="2.8" stroke-linecap="round"/>` +
+      `<circle cx="33" cy="68" r="4.6" fill="none" stroke="#124254" stroke-width="2.6"/>` +
+      `<path d="M43 66h14M46 66v5M55 66q0 9-9 12" fill="none" stroke="#124254" stroke-width="2.8" stroke-linecap="round"/>` +
+      `<path d="M62 64h13" fill="none" stroke="#124254" stroke-width="2.8" stroke-linecap="round"/>`,
     eyes: [[41, 43, 5.5], [59, 43, 5.5]],
     mouth: [50, 54],
     cheek: [[32, 50], [68, 50]],

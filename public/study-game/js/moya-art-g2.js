@@ -239,8 +239,8 @@ const PARTS = {
        そのまま 体）と 小さい ときに 見分けづらかったので、ぼうは 上へ
        はみ出させて、体の 中は「ます目と ○」だけに した。 */
     mark:
-      `<path d="M18 70h64" fill="none" stroke="#FFF4E2" stroke-width="2.6"/>` +
-      `<path d="M38 70v14M62 70v14" fill="none" stroke="#FFF4E2" stroke-width="2.6"/>` +
+      `<path d="M18 70h64" fill="none" stroke="#112C26" stroke-width="2.6"/>` +
+      `<path d="M38 70v14M62 70v14" fill="none" stroke="#112C26" stroke-width="2.6"/>` +
       `<circle cx="27" cy="77" r="3.2" fill="#FFF4E2" stroke="${INK}" stroke-width="1.8"/>` +
       `<circle cx="50" cy="77" r="3.2" fill="#FFF4E2" stroke="${INK}" stroke-width="1.8"/>` +
       `<circle cx="72" cy="77" r="3.2" fill="#FFF4E2" stroke="${INK}" stroke-width="1.8"/>`,
@@ -319,7 +319,7 @@ const PARTS = {
        顔と めもりの あいだには 白い くぎり線を 入れて、
        「顔の下は ぜんぶ ものさし」だと わかるように した。 */
     mark:
-      `<path d="M38 41h24" fill="none" stroke="#FFF4E2" stroke-width="2.4"/>` +
+      `<path d="M38 41h24" fill="none" stroke="#493B0E" stroke-width="2.4"/>` +
       `<path d="M64 46h-9M64 51h-5M64 56h-9M64 61h-5M64 66h-9M64 71h-5M64 76h-9M64 81h-5" fill="none" stroke="${INK}" stroke-width="2"/>`,
     eyes: [[44, 24, 4.6], [57, 24, 4.6]],
     mouth: [50, 34],
@@ -372,10 +372,10 @@ const PARTS = {
        めもりは 右に 置くと ほおと かさなったので 左べりに した。 */
     mark:
       `<rect x="19" y="60" width="62" height="22" fill="#BCE9F1"/>` +
-      `<path d="M19 60h62" fill="none" stroke="#FFF4E2" stroke-width="3"/>` +
+      `<path d="M19 60h62" fill="none" stroke="#134D58" stroke-width="3"/>` +
       `<circle cx="34" cy="71" r="3" fill="#FFFFFF" stroke="${INK}" stroke-width="1.8"/>` +
       `<circle cx="62" cy="75" r="2.4" fill="#FFFFFF" stroke="${INK}" stroke-width="1.8"/>` +
-      `<path d="M19 44h8M19 52h8" fill="none" stroke="#FFF4E2" stroke-width="2.4"/>`,
+      `<path d="M19 44h8M19 52h8" fill="none" stroke="#134D58" stroke-width="2.4"/>`,
     eyes: [[40, 46, 5.2], [60, 46, 5.2]],
     mouth: [50, 55],
     cheek: [[30, 54], [70, 54]],

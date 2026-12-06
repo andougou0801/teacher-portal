@@ -461,7 +461,7 @@ const PARTS = {
     body: `<ellipse cx="62" cy="58" rx="28" ry="26" fill="#1CE9C6" stroke="${INK}" stroke-width="3"/>`,
     /* ★おなかの よこ線は 口（y66）より 9px 下から。
        上に おくと 48pxで「口が 2つ」に 見えた。 */
-    mark: `<path d="M48 75h26M52 81h18" fill="none" stroke="#FFF4E2" stroke-width="4" stroke-linecap="round"/>`,
+    mark: `<path d="M48 75h26M52 81h18" fill="none" stroke="#096253" stroke-width="4" stroke-linecap="round"/>`,
     /* ★さされる ふだは **体より あとに** 描く。矢の 先が ふだの 下に
        もぐるので「ふだを さして いる」に 見える。
        ★ふだの 中の こい 四角は、48pxで ふだが ただの 白い しみに
