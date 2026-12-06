@@ -375,25 +375,28 @@ const PARTS = {
        下にも のばした。48pxで Y ↔ × に はっきり 分かれる。
        ★すいちょくもや（＋）と 分けるため、たて横の 線は 1本も つかって
        いない。ぜんぶ ななめ。
-       ★はじめ うでを (20,18)-(80,78) まで ひろげたら、先の まるい キャップ
-       （半径13）が y91 まで 出て、なかまの姿の あしと かさなった。
-       (28,24)-(72,70) に ちぢめて y11〜83 に おさめた。 */
+       ★はじめ うでを (28,24)-(72,70)・太さ 26／20・ハブ r19 で 作った。
+       48pxに 焼いて 見たら、**ハブが 大きすぎて「まわりに こぶが 4つ
+       ついた まる」**に 見え、× に 見えなかった。
+       うでを (24,20)-(76,74) まで のばし、太さを 24／18 に ほそくして、
+       ハブの 外に 出る うでの 長さを 12.8 → 31.5 に した。
+       これで 48pxでも ちゃんと × に なった。 */
     topBefore:
-      `<path d="M28 24 72 70M72 24 28 70" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>` +
-      `<path d="M28 24 72 70M72 24 28 70" fill="none" stroke="#00FF4C" stroke-width="20" stroke-linecap="round"/>`,
+      `<path d="M24 20 76 74M76 20 24 74" fill="none" stroke="${INK}" stroke-width="24" stroke-linecap="round"/>` +
+      `<path d="M24 20 76 74M76 20 24 74" fill="none" stroke="#00FF4C" stroke-width="18" stroke-linecap="round"/>`,
     /* ★まん中の まるい ハブは **うでより あとに** 描く。先に 描くと
        うでの 輪郭が 顔の 上に のった。
        ★ハブが ないと 4本の うでだけに なって、48pxで 顔を 置く ところが
-       なかった。r19 まで 大きく すると 目と 口が ちゃんと 入った。 */
-    body: `<circle cx="50" cy="47" r="19" fill="#00FF4C" stroke="${INK}" stroke-width="3"/>`,
+       なかった。r18 で 目と 口が ちゃんと 入り、うでの ほうが 長く 見える。 */
+    body: `<circle cx="50" cy="47" r="18" fill="#00FF4C" stroke="${INK}" stroke-width="3"/>`,
     /* ★左うえの 先に 玉（話し言葉＝声は ひとかたまり）、
        右うえの 先に よこ線 2本（書き言葉＝字は ならぶ）。
        左右で ちがう しるしに した。同じ しるしを 2つ 置いたら
        ただの かざりに 見えて「2つの ことば」に ならなかった。
        ★下の うで 2本は わざと 何も つけない（左右 非対しょう）。 */
     mark:
-      `<circle cx="28" cy="24" r="6" fill="${KOE}"/>` +
-      `<path d="M66 20h12M66 28h12" fill="none" stroke="${KOE}" stroke-width="3.5" stroke-linecap="round"/>`,
+      `<circle cx="24" cy="20" r="5.5" fill="${KOE}"/>` +
+      `<path d="M70 16h12M70 24h12" fill="none" stroke="${KOE}" stroke-width="3.5" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[42, 42, 5], [58, 42, 5]],
     mouth: [50, 53],
@@ -459,10 +462,13 @@ const PARTS = {
        ★たかくけいもや（5年・たてむきの 正六角形）と 分けるために、
        へりを ぜんぶ **曲線**に した（六角形は まっすぐな へりと 4つの かど）。
        ★はじめ よこを 68 に したら、48pxで ただの たまごに 見えて
-       上下の とがりが 消えた。52 まで ほそく すると とがりが 立った。 */
+       上下の とがりが 消えた。52 まで ほそく すると とがりが 立った。
+       ★それでも 48pxに 焼いたら 上の とがりが まるく つぶれて いた。
+       上と 下の 制御点を 中じくの 近く（x58／x42）に よせて、
+       とがる ところを 立てた。いまは よこ48・たて76。 */
     body:
-      `<path d="M50 8C70 24 76 36 76 46C76 58 66 72 50 84C34 72 24 58 24 46` +
-      `C24 36 30 24 50 8Z" fill="#00FF00" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+      `<path d="M50 8C58 19 74 34 74 46C74 58 62 71 50 84C38 71 26 58 26 46` +
+      `C26 34 42 19 50 8Z" fill="#00FF00" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★由来＝もとから えだが 出る。たての みき 1本＋えだ 2本で、
        「数えられる 3本」に して ある。
        ★はじめ しるしを 2本の 弧（年輪）に したら、48pxで 口が
@@ -491,34 +497,39 @@ const PARTS = {
        ★へこみは **体の 輪かくの 中に 弧で 作って ある**（evenodd で
        まるを 引くと、体の 外の ところにも 輪郭の 弧が 出て、
        うく あわ に 見えた）。
-       ★でっぱりは 右へ 9、へこみは 中へ 13。はじめ どちらも 6に したら
-       48pxで ただの 角丸四角に 見えた。
-       ★でっぱりは y33〜55（上より）、へこみは y40〜62（下より）で
+       ★でっぱりは 右へ 11.5、へこみは 中へ 14.7。はじめ どちらも 9 に
+       したら、48pxに 焼いて 見ると ただの 角丸四角に 見えた。
+       ほとんど 半円に なる ところ（弦26・半径13.1）まで ふかく すると、
+       48pxでも でっぱりと へこみが 数えられた。
+       ★でっぱりは y31〜57（上より）、へこみは y38〜64（下より）で
        高さを ずらして ある。そろえると 左右 対しょうに 見えた。
        ★かんじてんもや（4年・右べりから つまみが 3つ 出る）とは、
        出っぱりが **1つ**で **まるい**ところ、そして 反対がわに
        **へこみ**が ある ところでちがう。 */
     body:
-      `<path d="M24 12H66Q78 12 78 24V33A11.2 11.2 0 0 1 78 55V68Q78 80 66 80H24` +
-      `Q12 80 12 68V62A11.2 11.2 0 1 0 12 40V24Q12 12 24 12Z" fill="#FFA352"` +
+      `<path d="M24 12H66Q78 12 78 24V31A13.1 13.1 0 0 1 78 57V70Q78 82 66 82H24` +
+      `Q12 82 12 70V64A13.1 13.1 0 1 0 12 38V24Q12 12 24 12Z" fill="#FFA352"` +
       ` stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
     /* ★文章の 種類が 3つ、の しるし。ようやくもや（3年・じょうご）の
        クリーム線は「ながさ」が 60→44→28 と かわるが、こちらは
        **かたち**が かわる（まっすぐ／波／点線）。48pxでも 3つが
        べつの ものだと 分かる。
-       ★3本は x30 から。左の へこみ（y40〜62で x22.8 まで 入る）に
-       かからない いちに して ある。 */
+       ★3本は x31 から。左の へこみ（y38〜64で x26.7 まで 入る）に
+       かからない いちに して ある。
+       ★はじめ 3本を y58／67／76（あいだ 9）に したら、48pxで
+       くっついて ただの こい かたまりに 見えた。
+       y54／65／76（あいだ 11）に ひろげると 3本が 数えられた。 */
     mark:
-      `<path d="M30 58h28" fill="none" stroke="${SHURUI_MARK}" stroke-width="4.5" stroke-linecap="round"/>` +
-      `<path d="M30 67q7-6 14 0t14 0" fill="none" stroke="${SHURUI_MARK}" stroke-width="4.5" stroke-linecap="round"/>` +
-      `<path d="M30 76h28" fill="none" stroke="${SHURUI_MARK}" stroke-width="4.5"` +
-      ` stroke-linecap="round" stroke-dasharray="5 7"/>`,
+      `<path d="M31 54h26" fill="none" stroke="${SHURUI_MARK}" stroke-width="5" stroke-linecap="round"/>` +
+      `<path d="M31 65q6.5-6 13 0t13 0" fill="none" stroke="${SHURUI_MARK}" stroke-width="5" stroke-linecap="round"/>` +
+      `<path d="M31 76h26" fill="none" stroke="${SHURUI_MARK}" stroke-width="5"` +
+      ` stroke-linecap="round" stroke-dasharray="5 6"/>`,
     topAfter: "",
     /* ★体の まん中は x45（x12〜78）なので、顔も x45 に よせて ある。
        x50 に 置いたら でっぱりの ほうに かたよって 見えた。 */
-    eyes: [[36, 32, 5.2], [54, 32, 5.2]],
-    mouth: [45, 43],
-    cheek: [[26, 42], [64, 42]],
+    eyes: [[36, 31, 5.2], [54, 31, 5.2]],
+    mouth: [45, 42],
+    cheek: [[27, 41], [64, 41]],
     sproutAt: [45, 18],
     feet: [32, 58],
     feetY: 88,
@@ -555,7 +566,7 @@ const PARTS = {
        いちばん こい こけ色（5.73）に した。 */
     mark:
       `<path d="M20 58v10M50 58v10M80 58v10" fill="none" stroke="${KIMARI}"` +
-      ` stroke-width="5" stroke-linecap="round"/>`,
+      ` stroke-width="6" stroke-linecap="round"/>`,
     topAfter: "",
     eyes: [[40, 34, 5.4], [60, 34, 5.4]],
     mouth: [50, 45],
