@@ -434,7 +434,8 @@
         <select id="fCat"><option value="all">ぜんぶのカテゴリ</option></select>
         <select id="fSort">
           <option value="cat">カテゴリ順</option>
-          <option value="new">新しい順</option>
+          <option value="new">書いた順（新しい順）</option>
+          <option value="old">書いた順（古い順）</option>
           <option value="waku">ワクワク度が高い順</option>
           <option value="easy">手をつけやすい順</option>
           <option value="month">月の順</option>
@@ -789,8 +790,22 @@ function visibleItems(){
     var k = order.indexOf(m);
     return k < 0 ? 99 : k;
   }
+  // 同じ時刻に入れたもの（例からまとめて追加したときなど）は書いた時刻で
+  // 区別がつかないので、並びの位置を second key にする。
+  // state.items は新しいものが先頭なので、位置が小さいほど新しい。
+  var pos = {};
+  for (var pi = 0; pi < state.items.length; pi++) pos[state.items[pi].id] = pi;
+
   if (ui.fSort === "new"){
-    arr.sort(function(a,b){ return a.createdAt < b.createdAt ? 1 : -1; });
+    arr.sort(function(a,b){
+      if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
+      return pos[a.id] - pos[b.id];
+    });
+  } else if (ui.fSort === "old"){
+    arr.sort(function(a,b){
+      if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+      return pos[b.id] - pos[a.id];
+    });
   } else if (ui.fSort === "waku"){
     arr.sort(function(a,b){ return (b.waku - a.waku) || (a.hurdle - b.hurdle); });
   } else if (ui.fSort === "easy"){
