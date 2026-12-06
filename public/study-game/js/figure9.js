@@ -203,7 +203,12 @@ function taishou(f) {
   const shape = TAISHOU_SHAPES[f.shape] ? f.shape : "tri";
   const base = TAISHOU_SHAPES[shape];
   const info = TAISHOU_INFO[shape];
-  const type = f.type === "point" ? "point" : "line";
+  // ★`type:"none"` で **じくも 中心も 引かない**（決定175）。
+  //   前は type を 省くと かならず たての 点線が 引かれた。すると
+  //   「この 形は 線対しょう?」の 図に まん中を 通る 点線が 出て、
+  //   **「はい」の ほうへ 引っぱる ヒントに なって しまう**。
+  //   形だけ 見せたい ときは "none" を つかう。
+  const type = f.type === "none" ? "none" : f.type === "point" ? "point" : "line";
   const axis = f.axis === "h" ? "h" : "v";
 
   const uMinX = Math.min(...base.map((p) => p[0]));
@@ -223,7 +228,8 @@ function taishou(f) {
   const ucx = (uMinX + uMaxX) / 2;
   const ucy = (uMinY + uMaxY) / 2;
   let pair = null;
-  const canMark = f.mark === true && (type === "point" ? info.p : info[axis]);
+  const canMark =
+    f.mark === true && type !== "none" && (type === "point" ? info.p : info[axis]);
   if (canMark) {
     for (let i = 0; i < base.length && !pair; i++) {
       const mx = type === "point" || axis === "v" ? 2 * ucx - base[i][0] : base[i][0];
@@ -258,7 +264,9 @@ function taishou(f) {
     } else {
       inner += `<line x1="${X(-over).toFixed(1)}" y1="${Y(cy).toFixed(1)}" x2="${X(shapeW + over).toFixed(1)}" y2="${Y(cy).toFixed(1)}" stroke="${red}" stroke-width="3" stroke-dasharray="9 6"/>`;
     }
-  } else {
+  } else if (type === "point") {
+    // ★`else` の ままに して いたので、`type:"none"` でも 中心の 赤い点が 出て いた。
+    //   「この 形は 点対しょう?」の 図に 中心が 出ると 答えの ヒントに なる（決定175）。
     inner += `<circle cx="${X(cx).toFixed(1)}" cy="${Y(cy).toFixed(1)}" r="6" fill="${red}" stroke="${ink}" stroke-width="2"/>`;
   }
   if (pair) {
