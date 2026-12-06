@@ -91,6 +91,12 @@ function defProgress() {
     // ★「この単元を 1回 合格した」しるし（単元id → true）。
     //   つぎの 単元を ひらく 条件の ひとつ（決定185）。
     passed: {},
+    // ★まちがえた **その問題**の ひかえ（決定186）。
+    //   [{ u: 単元id, i: 問題id, s: スキルid }]、ふるい ものから 100件まで。
+    //   おなじ 問題に あたって 正解したら ここから 消えて、fixed が 1 ふえる。
+    wrongs: [],
+    // いままでに「まちがい → 正解」に した 数。**へらない**。
+    fixed: 0,
   };
 }
 
@@ -207,6 +213,8 @@ export function openSlot(slot) {
     p.passed = {};
     for (const id of p.unlockedUnits || []) p.passed[id] = true;
   }
+  if (!Array.isArray(p.wrongs)) p.wrongs = [];
+  if (typeof p.fixed !== "number") p.fixed = 0;
   if (typeof p.weapon !== "string") p.weapon = "kinobo";
   if (!Array.isArray(p.unlockedUnits) || !p.unlockedUnits.length) p.unlockedUnits = ["u01"];
   if (!Array.isArray(state.profile.titles)) state.profile.titles = [];
@@ -342,6 +350,8 @@ export function importJSON(text) {
   //   （openSlot を 通らない 入口なので、ここで やらないと undefined に なる）
   if (!isObj(state.progress.hanamaru)) state.progress.hanamaru = {};
   if (!isObj(state.progress.passed)) state.progress.passed = {};
+  if (!Array.isArray(state.progress.wrongs)) state.progress.wrongs = [];
+  if (typeof state.progress.fixed !== "number") state.progress.fixed = 0;
   state.srs = isObj(data.srs) ? data.srs : {};
   state.days = Array.isArray(data.days) ? data.days : [];
   if (isObj(data.profile)) {

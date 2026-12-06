@@ -7,7 +7,7 @@ import { state, myGrade } from "../store.js";
 import { unitMeta, availableSubjects } from "../data.js";
 import { todaySubject, subjectOfUnit, townName, forcedSubject, canSwitchSubject } from "../subject.js";
 import { isDebug } from "../debug.js";
-import { dueSkills, focusUnit, unitProgress } from "../srs.js";
+import { dueSkills, focusUnit, unitProgress, wrongCount } from "../srs.js";
 import * as session from "../session.js";
 import { go } from "../app.js";
 import { sfx } from "../audio.js";
@@ -80,12 +80,19 @@ export function enter() {
   }
 
   // ① ふくしゅう
-  if (due.length > 0) {
+  // ★まちがえた 問題が ある 日は、期限の 来た スキルが 0でも ここを 出す。
+  //   そうしないと「なおしたい 問題が あるのに 行ける ところが ない」日が できる。
+  const wrongs = wrongCount();
+  if (due.length > 0 || wrongs > 0) {
     body.appendChild(
       stageCard({
         key: "review",
         title: "もういちどの もり",
-        sub: `もういちど やる もんだい ${due.length}もん`,
+        // ★「まちがえた 数」を そのまま 出さない（へらす ための 数に なる）。
+        //   まえに つまずいた ものに **会いに いく** 言い方に する。
+        sub: wrongs > 0
+          ? "まえに つまずいた もんだいに もういちど"
+          : `もういちど やる もんだい ${due.length}もん`,
         iconHtml: moya("osaraimoya", "normal", 64),
         reward: "nendo",
         done: !!done.review,

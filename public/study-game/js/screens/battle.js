@@ -13,6 +13,9 @@ import {
   unitProgress,
   passLine,
   PASS_MIN_JUDGEABLE,
+  noteWrong,
+  noteFixed,
+  wrongQueue,
 } from "../srs.js";
 import * as session from "../session.js";
 import { ask, showHintNow, cancel as cancelQuiz } from "../quiz.js";
@@ -44,6 +47,8 @@ let wrongTries = {};
 let judgeable = 0;
 let missed = 0;
 let rescued = false;
+// この回で「まちがえた → 正解に した」数（しゅぎょうの 手ごたえ）
+let fixedNow = 0;
 
 export function enterBreak() {
   /* 中身は runBreak が書く */
@@ -61,6 +66,7 @@ export async function enter(params = {}) {
   judgeable = 0;
   missed = 0;
   rescued = false;
+  fixedNow = 0;
   resetStreak();
 
   try {
@@ -95,6 +101,23 @@ async function buildQueue(params) {
     const due = dueSkills();
     const byUnit = new Map();
     const used = new Set();
+    // ★まず「まえに まちがえた **その問題**」を 入れる（決定186）。
+    //   6問の うち 4問まで。のこりは これまで どおり 期限の 来た スキルから。
+    //   ぜんぶを まちがえた 問題に すると、まだ つまずいて いない ことの
+    //   ふく習が 止まり、わすれる ほうが 早くなる。
+    for (const w of wrongQueue(4)) {
+      if (queue.length >= target) break;
+      try {
+        if (!byUnit.has(w.u)) byUnit.set(w.u, await loadUnit(w.u));
+        const it = (byUnit.get(w.u).items || []).find((x) => x.id === w.i);
+        if (it && !used.has(it.id)) {
+          used.add(it.id);
+          queue.push(it);
+        }
+      } catch {
+        /* その単元が よみこめない ときは とばす */
+      }
+    }
     for (const d of due) {
       if (queue.length >= target) break;
       const unitId = d.skill.unitId;
@@ -381,6 +404,12 @@ async function runLoop() {
       judgeable++;
       if (!res.correct) missed++;
     }
+    const unitOfItem = skillMeta(item.skill)?.unitId || stageInfo.unitId;
+    if (res.correct) {
+      if (noteFixed(item.id)) fixedNow++;
+    } else {
+      noteWrong(unitOfItem, item.id, item.skill);
+    }
     const out = srsAnswer(item.skill, res.correct);
     if (res.correct) {
       correctCount++;
@@ -568,6 +597,7 @@ function finishStage() {
     pass,
     need,
     got,
+    fixedNow,
   });
 }
 

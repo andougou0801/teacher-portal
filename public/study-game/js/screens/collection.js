@@ -238,7 +238,12 @@ export function enterRecord() {
   (state.today?.newSkills || []).forEach((s) => newTotal.add(s));
 
   const card = el("div", "card kv");
-  card.innerHTML = `いままでに できた もんだい： <b>${total}</b>もん<br>できるように なったこと： <b>${newTotal.size}</b>こ`;
+  // ★「なおした もんだい」は **へらない 数**（決定186）。
+  //   まちがえた 数は 出さない。出すと 0に する ための 数に なる。
+  const fixed = state.progress?.fixed || 0;
+  card.innerHTML = `いままでに できた もんだい： <b>${total}</b>もん<br>できるように なったこと： <b>${newTotal.size}</b>こ${
+    fixed > 0 ? `<br>なおした もんだい： <b>${fixed}</b>もん` : ""
+  }`;
   body.appendChild(card);
 
   if (newTotal.size) {

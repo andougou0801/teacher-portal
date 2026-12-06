@@ -163,6 +163,48 @@ export function passLine(unitId, judgeable) {
   return Math.max(1, Math.ceil(judgeable * ratio));
 }
 
+/* =========== まちがえた その問題（しゅぎょう） =========== */
+/**
+ * ★新しい ステージを 1つ 足す のでは なく、**いまある ふくしゅう**
+ *   （もういちどの もり）の 中身を かえる（決定186）。
+ *   ステージが 4つに なると、1日15分で ぜんぶは 回りきらず、
+ *   「ぜんぶ やらないと いけない」が 生まれる。
+ * ★ひかえるのは **その問題**（単元id＋問題id）。スキルだけだと
+ *   「同じ スキルの べつの 問題」が 出て、つまずいた ところに もどれない。
+ */
+const WRONG_CAP = 100;
+
+export function noteWrong(unitId, itemId, skillId) {
+  if (!unitId || !itemId) return;
+  const list = state.progress.wrongs || (state.progress.wrongs = []);
+  if (list.some((w) => w.i === itemId)) return;
+  list.push({ u: unitId, i: itemId, s: skillId });
+  // ふるい ものから すてる。ためこむと「やる ことが へらない」画面に なる
+  while (list.length > WRONG_CAP) list.shift();
+}
+
+/** その問題に 正解した。ひかえから 消して「なおした 数」を 1 ふやす */
+export function noteFixed(itemId) {
+  const list = state.progress.wrongs;
+  if (!Array.isArray(list) || !itemId) return false;
+  const at = list.findIndex((w) => w.i === itemId);
+  if (at < 0) return false;
+  list.splice(at, 1);
+  state.progress.fixed = (state.progress.fixed || 0) + 1;
+  return true;
+}
+
+/** ふく習に 出す「まちがえた その問題」（ふるい じゅんに） */
+export function wrongQueue(limit = 4) {
+  const list = state.progress.wrongs;
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, limit);
+}
+
+export function wrongCount() {
+  return (state.progress.wrongs || []).length;
+}
+
 /** きょう復習に出すスキル（期限ぎれが古い順。上限8） */
 export function dueSkills(limit = REVIEW_CAP) {
   const today = dayKey();

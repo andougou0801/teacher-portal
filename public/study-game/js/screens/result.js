@@ -40,6 +40,15 @@ export function enterResult(params = {}) {
     wrap.appendChild(el("div", "", "さいごまで やりきったね"));
   }
 
+  // ★しゅぎょうの 手ごたえ（決定186）。
+  //   「まえに まちがえた その問題」に 正解した 数。0の ときは 何も 言わない。
+  if (params.fixedNow > 0) {
+    const fix = el("div", "fix-get");
+    fix.innerHTML = `<div class="fx-name">${params.fixedNow}もん なおした！</div>
+      <div class="fx-note">まえに つまずいた もんだいが できるように なったよ</div>`;
+    wrap.appendChild(fix);
+  }
+
   // ★合格ライン（本人の お願い①）。
   //   ★ことばは **たし算で 言う**。「あと2もん」は 出さない。
   //     のこりを つきつけるのは design.md で きんじて いる 寸止め。
