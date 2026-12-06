@@ -349,7 +349,12 @@ export function importJSON(text) {
   // ★古い 書き出しには はなまるが ない。ここで 形を そろえる
   //   （openSlot を 通らない 入口なので、ここで やらないと undefined に なる）
   if (!isObj(state.progress.hanamaru)) state.progress.hanamaru = {};
-  if (!isObj(state.progress.passed)) state.progress.passed = {};
+  // ★ふるい 書き出しには 合格の しるしが ない。openSlot と 同じように、
+  //   いま ひらいて いる 単元を 合格ずみに して おく（道を とじない）。
+  if (!isObj(state.progress.passed)) {
+    state.progress.passed = {};
+    for (const id of state.progress.unlockedUnits || []) state.progress.passed[id] = true;
+  }
   if (!Array.isArray(state.progress.wrongs)) state.progress.wrongs = [];
   if (typeof state.progress.fixed !== "number") state.progress.fixed = 0;
   state.srs = isObj(data.srs) ? data.srs : {};
