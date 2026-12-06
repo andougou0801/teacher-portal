@@ -209,6 +209,32 @@ async function buildQueue(params) {
     }
     if (!added) break;
   }
+
+  // ④ ★なぞり書き（trace）は ○×が つかないので、合格ラインの かぞえに 入らない。
+  //    なぞり書きだらけの 回に なると、ぜんぶ やりきっても
+  //    「〇問中 〇問」も はなまるも 出ない（j10 かたかなを かく、が まさに それ）。
+  //    ○×の つく問題が その単元に あるなら、4問は かならず 入れかえる（決定189）。
+  const countJudgeable = () => queue.filter((it) => it.type !== "trace").length;
+  if (countJudgeable() < PASS_MIN_JUDGEABLE) {
+    for (let i = queue.length - 1; i >= 0 && countJudgeable() < PASS_MIN_JUDGEABLE; i--) {
+      if (queue[i].type !== "trace") continue;
+      const sameSkill = pickItems(unit, {
+        skill: queue[i].skill,
+        level: rec(queue[i].skill).lv,
+        count: 12,
+        exclude: used,
+      }).find((it) => it.type !== "trace");
+      // おなじ スキルに なければ、単元の どこからでも よい
+      const swap =
+        sameSkill ||
+        pickItems(unit, { level: 1, count: 999, exclude: used }).find((it) => it.type !== "trace");
+      if (!swap) break;
+      used.delete(queue[i].id);
+      used.add(swap.id);
+      queue[i] = swap;
+    }
+  }
+
   return {
     key: `focus:${unitId}`,
     title: meta?.title || "ぼうけん",

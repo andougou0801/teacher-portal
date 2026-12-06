@@ -119,7 +119,7 @@ export function answer(skillId, correct) {
       list.push(today);
       // ★3日ぶんしか のこして いなかった。合格ラインを「何日目か」で
       //   ゆるめる ために 日数が いるので 8日ぶん のこす。
-      //   単元の 開放（2日以上）の 判定は そのまま つかえる。
+      //   単元の 開放は 日数を 見なく なった（決定190）が、合格ラインで つかう。
       if (list.length > 8) list.shift();
     }
   }
@@ -291,8 +291,9 @@ export function focusUnit(subject = "math") {
 /** 単元の自動開放：いまの単元が半分すすんだら、つぎの単元をひらく */
 /**
  * 単元の自動開放。教科ごとに、前から じゅんに ひらいていく。
- * ★「半分すすんだ」だけだと 1日で ぜんぶ 開いてしまうので、
- *   その単元を **ちがう日に2回以上** やっていることも 条件にする。
+ * ★条件は 2つ だけ。どちらも「できたか どうか」で、日づけは 見ない（決定190）。
+ *   ・その単元の すすみぐあいが 半分いじょう（ぜんぶの スキルを 1回は できた）
+ *   ・その単元で 1回は 合格ラインに とどいた
  */
 export function refreshUnlocks() {
   const open = new Set(state.progress.unlockedUnits || ["u01"]);
@@ -317,14 +318,18 @@ export function refreshUnlocks() {
     for (let i = 0; i < list.length; i++) {
       const u = list[i];
       if (!open.has(u.unitId)) continue;
-      const days = (state.progress.unitDays || {})[u.unitId] || [];
       // ★「1回も 合格して いない 単元」では つぎを ひらかない（本人の お願い①）。
       //   すすみ具合（0.5）だけだと、まちがえても 日を あければ 上がる ので、
       //   **1回ぶんも そろえずに** つぎへ 行けて しまう。
       //   ★すでに ここまで 来て いた 子は 止めない。openSlot が、合格の 記録が
       //     ない 子の ひらいて いる 単元を ぜんぶ「合格ずみ」に して から ここへ 来る。
+      // ★むかしは「ちがう日に 2回いじょう やった こと」も 条件だった。
+      //   その せいで、15分 まるまる がんばっても **その日は ぜったいに
+      //   つぎの 単元へ 行けなかった**（決定190）。
+      //   止めるのは 時間（1日15分）だけに して、すすむ・すすまないは
+      //   「できたか どうか」で きめる。日づけでは きめない。
       const everPassed = !!state.progress.passed?.[u.unitId];
-      if (unitProgress(u.unitId) >= 0.5 && days.length >= 2 && everPassed && list[i + 1] && !open.has(list[i + 1].unitId)) {
+      if (unitProgress(u.unitId) >= 0.5 && everPassed && list[i + 1] && !open.has(list[i + 1].unitId)) {
         open.add(list[i + 1].unitId);
         changed = true;
       }
