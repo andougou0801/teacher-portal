@@ -24,16 +24,25 @@ const warns = [];
 // ① 知らない 単元id が 入って いないか
 for (const id of Object.keys(STRAND_OF)) {
   if (!subjectOf[id]) errors.push(`${id}: そんな単元は ない`);
-  else if (subjectOf[id] !== "math") errors.push(`${id}: 算数では ない（${subjectOf[id]}）`);
   if (!STRAND_NAMES[STRAND_OF[id]]) errors.push(`${id}: すじ「${STRAND_OF[id]}」に 名前が ない`);
 }
 
-// ② 算数の 単元で すじが ついて いない もの（まとめ だけは よい）
+// ② すじが ついて いない 単元（「〇年の まとめ」だけは よい）
 for (const id of order) {
-  if (subjectOf[id] !== "math") continue;
   if (STRAND_OF[id]) continue;
   if (/まとめ/.test(titleOf[id] || "")) continue;
   errors.push(`${id}「${titleOf[id]}」: すじが ついて いない`);
+}
+
+// ②' 1本の すじに 2教科が まざって いないか
+const subjOfStrand = {};
+for (const [id, key] of Object.entries(STRAND_OF)) {
+  const sub = subjectOf[id];
+  if (!sub) continue;
+  if (!subjOfStrand[key]) subjOfStrand[key] = sub;
+  else if (subjOfStrand[key] !== sub) {
+    errors.push(`すじ「${STRAND_NAMES[key]}」に 算数と 国語が まざって いる（${id}）`);
+  }
 }
 
 // ③ 1本に 1単元しか ない すじ（前も つぎも 出ない ので 見せる いみが ない）
@@ -57,10 +66,17 @@ for (const [s, list] of Object.entries(bucket)) {
   }
 }
 
-console.log("算数の単元", order.filter((id) => subjectOf[id] === "math").length);
-console.log("すじが ついた単元", Object.keys(STRAND_OF).length, "／ すじの数", Object.keys(bucket).length);
-for (const [s, list] of Object.entries(bucket)) {
-  console.log(`  ${STRAND_NAMES[s]}（${list.length}）: ${list.map((id) => titleOf[id]).join(" → ")}`);
+for (const subject of ["math", "japanese"]) {
+  const mine = Object.entries(bucket).filter(([k]) => subjOfStrand[k] === subject);
+  const n = mine.reduce((a, [, l]) => a + l.length, 0);
+  console.log(
+    `
+=== ${subject === "math" ? "算数" : "国語"} ${order.filter((id) => subjectOf[id] === subject).length}単元 ` +
+      `／ すじ ${mine.length}本 ${n}単元 ===`,
+  );
+  for (const [k, list] of mine) {
+    console.log(`  ${STRAND_NAMES[k]}（${list.length}）: ${list.map((id) => titleOf[id]).join(" → ")}`);
+  }
 }
 if (warns.length) {
   console.log("\n気をつける こと");

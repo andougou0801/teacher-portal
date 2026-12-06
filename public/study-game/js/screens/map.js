@@ -147,6 +147,28 @@ export function enter() {
 }
 
 /**
+ * ならんだ 4つの 題が「おなじ ことば（ちがう ところ）」の かたちの ときだけ、
+ * **かっこの 中だけ**に する。
+ *
+ * ★かん字の すじは 32単元 ぜんぶが「かん字を よむ（…）」なので、
+ *   そのままだと 同じ 行が 4つ ならんで、つながりが 読めない。
+ *   「かけ算の ひっ算（2けた×1けた）」が 3つ ならぶ ところも おなじ。
+ * ★けずるのは **ぜんぶの 題が「（」で わかれて「）」で おわる**ときだけ。
+ *   それ以外で けずると「かたかなを よむ」が「を よむ」に なって しまう
+ *   （「かたかな」が そろって いる だけで、ことばの 切れ目では ない）。
+ */
+function shortLabels(titles) {
+  if (titles.length < 2) return titles;
+  if (!titles.every((t) => t.endsWith("）"))) return titles;
+  const min = Math.min(...titles.map((t) => t.length));
+  let head = 0;
+  while (head < min && titles.every((t) => t[head] === titles[0][head])) head++;
+  if (head < 4 || titles[0][head - 1] !== "（") return titles;
+  const cut = titles.map((t) => t.slice(head, t.length - 1).trim());
+  return cut.every((t) => t.length >= 2) ? cut : titles;
+}
+
+/**
  * 「つながり」の カード。まえ2つ・いま・つぎ1つ だけ。
  * ★押せない。ここから 前の 学年へ 行かせる ための ものでは ない（決定60）。
  * ★学年を かならず 書く。おなじ 題の 単元が 学年を またいで ある ため
@@ -157,17 +179,20 @@ export function enter() {
 function strandCard(path) {
   const card = el("div", "card strand");
   card.appendChild(el("div", "st-head", `つながり：${path.name}`));
+  const rows = [...path.before, path.now, ...(path.next ? [path.next] : [])];
+  const labels = shortLabels(rows.map((u) => u.title));
   const list = el("ol", "st-list");
-  const row = (u, kind, tag) => {
+  const row = (u, i, kind, tag) => {
     const li = el("li", `st-${kind}`);
-    li.innerHTML = `<span class="st-g">${u.grade}年</span><span class="st-t">${u.title}</span>${
+    li.innerHTML = `<span class="st-g">${u.grade}年</span><span class="st-t">${labels[i]}</span>${
       tag ? `<span class="st-tag">${tag}</span>` : ""
     }`;
     return li;
   };
-  for (const u of path.before) list.appendChild(row(u, "before", ""));
-  list.appendChild(row(path.now, "now", "いま"));
-  if (path.next) list.appendChild(row(path.next, "next", "つぎ"));
+  let i = 0;
+  for (const u of path.before) list.appendChild(row(u, i++, "before", ""));
+  list.appendChild(row(path.now, i++, "now", "いま"));
+  if (path.next) list.appendChild(row(path.next, i++, "next", "つぎ"));
   card.appendChild(list);
   // ★「ここまで やって きた」とは 書かない。3年から はじめた 子は
   //   1年・2年の 単元を この ゲームでは やって いない（うそに なる）。

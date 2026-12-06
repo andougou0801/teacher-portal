@@ -40,9 +40,27 @@ export const STRAND_NAMES = {
   ichi: "ものの いち",
   data: "しらべて あらわす",
   soroban: "そろばん",
+
+  // ---- 国語 ----
+  moji: "文字の よみかき",
+  jiten: "じてんの つかい方",
+  kanji: "かん字",
+  kanjiShikumi: "漢字の しくみ",
+  kugiri: "、。と かぎ",
+  bunpou: "文の つくり",
+  tsunagi: "つなぎことば",
+  goi: "ことばの なかま",
+  kotobazukai: "ことばづかい",
+  kotobaHirogari: "言葉の ひろがり",
+  dentou: "むかしから ある ことば",
+  setsumei: "せつめいを よむ",
+  monogatari: "ものがたりを よむ",
+  kaku: "文章を 書く",
+  hanasu: "話す・聞く",
+  jouhou: "しらべて つたえる",
 };
 
-/** 単元id → すじ。算数132単元ぶん（国語は これから） */
+/** 単元id → すじ。算数132 ＋ 国語132 ＝ 264単元ぶん */
 export const STRAND_OF = {
   // ---- かずの しくみ ----
   u01: "kazu", u02: "kazu", u14: "kazu", u17: "kazu",
@@ -115,8 +133,82 @@ export const STRAND_OF = {
   // ---- そろばん ----
   x20: "soroban", z21: "soroban",
 
+  // ================= 国語 132単元 =================
+  // ★「かん字を よむ（…）」は 32単元 ある。ぜんぶ 1本の すじに する。
+  //   となりどうしは「この つぎに ならう かん字」で つながって いる。
+  //   かっこの 中（しぜんと からだ、など）は その学年の 中での 分け方 なので、
+  //   すじの 名前には つかわない。
+
+  // ---- 文字の よみかき（ひらがな → かたかな → ローマ字）----
+  j01: "moji", j02: "moji", j03: "moji", j04: "moji",
+  j09: "moji", j10: "moji", j11: "moji", w03: "moji", y02: "moji",
+
+  // ---- じてんの つかい方（五十音じゅんで 引く）----
+  y03: "jiten", t03: "jiten",
+
+  // ---- かん字 ----
+  j12: "kanji", j13: "kanji", j17: "kanji",
+  w01: "kanji", w02: "kanji", w04: "kanji", w09: "kanji", w11: "kanji",
+  w14: "kanji", w17: "kanji", w19: "kanji", w21: "kanji",
+  y01: "kanji", y06: "kanji", y11: "kanji", y16: "kanji", y20: "kanji",
+  t01: "kanji", t06: "kanji", t11: "kanji", t16: "kanji", t20: "kanji",
+  q01: "kanji", q06: "kanji", q11: "kanji", q16: "kanji", q19: "kanji",
+  s01: "kanji", s06: "kanji", s11: "kanji", s16: "kanji", s19: "kanji",
+
+  // ---- 漢字の しくみ ----
+  // へんと つくり → じゅく語の 組み立て → 漢字と かなの つかい分け → 由来
+  y09: "kanjiShikumi", q03: "kanjiShikumi", s03: "kanjiShikumi", s04: "kanjiShikumi",
+
+  // ---- 、。と かぎ ----
+  j05: "kugiri", w10: "kugiri",
+
+  // ---- 文の つくり ----
+  // だれが どうする → しゅごと じゅつご → くわしく → かざることば → 語じゅん
+  j07: "bunpou", j19: "bunpou", w05: "bunpou", y04: "bunpou", t04: "bunpou",
+  q04: "bunpou",
+
+  // ---- つなぎことば ----
+  j08: "tsunagi", w13: "tsunagi", y08: "tsunagi", y12: "tsunagi", s05: "tsunagi",
+
+  // ---- ことばの なかま ----
+  j06: "goi", j18: "goi", w06: "goi", w18: "goi", y05: "goi",
+  t02: "goi", t12: "goi", q02: "goi", q10: "goi", s08: "goi", s10: "goi",
+
+  // ---- ことばづかい ----
+  // ていねいな ことば → ふつうの 言い方との ちがい → けい語 → 話し言葉と 書き言葉
+  j14: "kotobazukai", w12: "kotobazukai", y13: "kotobazukai",
+  q09: "kotobazukai", s02: "kotobazukai",
+
+  // ---- 言葉の ひろがり ----
+  q14: "kotobaHirogari", s07: "kotobaHirogari",
+
+  // ---- むかしから ある ことば ----
+  j21: "dentou", y10: "dentou", y15: "dentou", t09: "dentou", t13: "dentou",
+  q13: "dentou", s18: "dentou",
+
+  // ---- せつめいを よむ ----
+  j15: "setsumei", j20: "setsumei", w07: "setsumei", w16: "setsumei",
+  w20: "setsumei", y07: "setsumei", y14: "setsumei", y17: "setsumei",
+  t05: "setsumei", t07: "setsumei", t10: "setsumei", t18: "setsumei",
+  q05: "setsumei", q07: "setsumei", q12: "setsumei", s20: "setsumei",
+
+  // ---- ものがたりを よむ ----
+  j16: "monogatari", w08: "monogatari", y18: "monogatari", y21: "monogatari",
+  t08: "monogatari", t17: "monogatari", t21: "monogatari",
+  q08: "monogatari", q20: "monogatari", q21: "monogatari",
+
+  // ---- 文章を 書く ----
+  y19: "kaku", t19: "kaku", q15: "kaku", q18: "kaku", s15: "kaku", s17: "kaku",
+
+  // ---- 話す・聞く ----
+  w15: "hanasu", t15: "hanasu", q17: "hanasu",
+  s12: "hanasu", s13: "hanasu", s14: "hanasu",
+
+  // ---- しらべて つたえる ----
+  t14: "jouhou", s09: "jouhou", s21: "jouhou",
+
   // ---- すじに 入れない ----
-  // u22 v22 x22 z22 p22 r22（〇年の まとめ）
+  // u22 v22 x22 z22 p22 r22 j22 w22 y22 t22 q22 s22（〇年の まとめ）
 };
 
 import { allUnits, unitMeta } from "./data.js";
