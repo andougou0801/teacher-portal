@@ -154,12 +154,27 @@ export function unitProgress(unitId) {
 
 /** その力で「ばっちりおぼえた」スキルの数 */
 export function masteredByPower(power) {
-  return allSkills().filter((s) => s.power === power && isMastered(s.id)).length;
+  return myGradeSkills().filter((s) => s.power === power && isMastered(s.id)).length;
 }
 
 /** その力に いくつ スキルが あるか（星の満点を 出すのに つかう） */
+/**
+ * ★その子の 学年の スキルだけを 数える（決定183）。
+ *   前は allSkills()（**6学年ぶん 793スキル**）を 分母に して いた。
+ *   3年の子が 3年を ぜんぶ ばっちりに しても ★1〜2までしか 行かず、
+ *   「のびない」と 思わせて いた。
+ */
+function myGradeSkills() {
+  const g = myGrade();
+  const out = [];
+  for (const subject of availableSubjects(g)) {
+    for (const u of units(subject, g)) for (const sk of u.skills || []) out.push({ ...sk, unitId: u.unitId });
+  }
+  return out;
+}
+
 export function totalByPower(power) {
-  return allSkills().filter((s) => s.power === power).length;
+  return myGradeSkills().filter((s) => s.power === power).length;
 }
 
 export function masteredCount() {
@@ -237,6 +252,26 @@ export function refreshUnlocks() {
           open.add(list[i].unitId);
           changed = true;
         }
+      }
+    }
+  }
+  // ★その子の 学年の 単元だけを のこす（決定183）。
+  //   `defProgress()` が `unlockedUnits: ["u01"]` を 入れる ので、
+  //   3年の子の「えらんで ぼうけん」に **1年の いちばん 最初の 単元**が
+  //   1つだけ ならんで いた。自分で えらべる ところが それ しか ない ので、
+  //   「1年生から やらされて いる」と いちばん 強く 感じる 画面に なって いた。
+  //   ★下の 学年は `due` で もりに 混ざって 出る（決定62）。
+  //     ここで 消しても ふく習は なくならない。
+  //   ★かくにんモードは わざと ぜんぶ 開ける ので、そこでは けずらない。
+  if (!isDebug()) {
+    const mine = new Set();
+    for (const subject of availableSubjects(myGrade())) {
+      for (const u of units(subject, myGrade())) mine.add(u.unitId);
+    }
+    for (const id of [...open]) {
+      if (!mine.has(id)) {
+        open.delete(id);
+        changed = true;
       }
     }
   }

@@ -11,17 +11,20 @@ import {
   deviceDay,
   saveSettings,
   myGrade,
+  save,
 } from "../store.js";
 import { limitSec } from "../session.js";
 import { todaySubject, townName, forceSubject, SUBJECTS } from "../subject.js";
-import { availableSubjects } from "../data.js";
+import { availableSubjects, grades as availableGrades } from "../data.js";
 import { isDebug } from "../debug.js";
 import { refreshUnlocks } from "../srs.js";
+import { WEAPONS } from "../rpg.js";
 import { go, applySettings } from "../app.js";
 import { sfx } from "../audio.js";
 
 let pickedNo = 0;
 let pickedFace = -1;
+let pickedGrade = 0;
 let pressTimer = 0;
 
 export function enterStart() {
@@ -75,6 +78,30 @@ function paintLogo() {
 export function enterWho() {
   pickedNo = 0;
   pickedFace = -1;
+  pickedGrade = 0;
+  // ★学年を きく 画面（決定183）。
+  //   ここが ないと `createSlot` の 既定で **全員 1年生**に なる。
+  //   3年生の クラスに 配った 日に、35人ぜんいんが 1年の 問題を 見る。
+  //   先生が あとから 直すには 1台ずつ せんせいモードに 入って
+  //   17画面ぶん スクロールする ことに なり、35台で 25〜35分 かかる。
+  //   **子どもが 自分で 1回 押せば、先生の 作業は 0に なる。**
+  const grades = $("#who-grades");
+  clear(grades);
+  const have = new Set(availableGrades());
+  for (let g = 1; g <= 6; g++) {
+    const b = el("button", "", `${g}ねん`);
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    // まだ 問題が ない 学年は 出さない（押せない ボタンを ならべない）
+    if (!have.has(g)) continue;
+    b.addEventListener("click", () => {
+      pickedGrade = g;
+      grades.querySelectorAll("button").forEach((c) => c.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      updateOk();
+    });
+    grades.appendChild(b);
+  }
   const nums = $("#who-numbers");
   clear(nums);
   // 40こ ならべると 1年生は 自分の ばんごうを さがせないので、10ずつに くぎる
@@ -130,8 +157,8 @@ function confirmWho() {
   sheet.innerHTML = `
     <h3>これで いい？</h3>
     <div class="who-big">${face(pickedFace, "", 140)}</div>
-    <div class="who-no">${pickedNo}ばん</div>
-    <p class="note">じぶんの ばんごうと かおか、たしかめてね。<br>ちがう ときは「なおす」を おしてね。</p>`;
+    <div class="who-no">${pickedGrade}ねんせい・${pickedNo}ばん</div>
+    <p class="note">学年と ばんごうと かおを たしかめてね。<br>ちがう ときは「なおす」を おしてね。</p>`;
   const row = el("div", "row");
   const ok = el("button", "btn btn-main", "これで いい");
   ok.type = "button";
@@ -144,13 +171,23 @@ function confirmWho() {
       toast("きょうは この タブレットで たくさん あそびました。せんせいに いってね", 5000);
       return;
     }
-    const slot = createSlot(pickedNo, pickedFace);
+    const slot = createSlot(pickedNo, pickedFace, pickedGrade);
     if (!slot) {
       toast("この タブレットは いっぱいです");
       return;
     }
     forceSubject("");
     openSlot(slot);
+    // ★2年いじょうから はじめる 子に、**下の 学年ぶんの ぶきを 先に わたす**（決定61・183）。
+    //   ぶきは 1年算数の u01〜u08 にしか ひもづいて いない。
+    //   わたさないと じぶん画面に
+    //   「つぎの ぶきは かずのつえ。10までの かずを ばっちりに すると もらえるよ」
+    //   と 出て、ゲームの ほうから「1年の 単元を やれ」と 言う ことに なる。
+    //   ★わたすのは **ぶきだけ**。ざいりょうも 建物も わたさない。
+    if (pickedGrade > 1) {
+      state.progress.weapons = WEAPONS.filter((w) => w.unit).map((w) => w.id);
+      save("progress");
+    }
     refreshUnlocks();
     sfx.levelup();
     go("town");
@@ -186,13 +223,18 @@ function install() {
     if (state.settings.sound) sfx.item();
   });
   $("#who-ok").addEventListener("click", () => {
+    if (pickedGrade <= 0) {
+      toast("① なんねんせいか えらんでね");
+      $("#who-grades")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     if (pickedNo <= 0) {
-      toast("① じぶんの ばんごうを えらんでね");
+      toast("② じぶんの ばんごうを えらんでね");
       $("#who-numbers")?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
     if (pickedFace < 0) {
-      toast("② じぶんの かおを えらんでね");
+      toast("③ じぶんの かおを えらんでね");
       $("#who-faces")?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }

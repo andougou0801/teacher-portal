@@ -17,6 +17,9 @@ export const DAILY_MATERIAL_CAP = 12;
 export const DEFAULT_MINUTES = 15;
 
 export const POWERS = {
+  // ★5年・6年の 算数の 88スキルが この power を つかって いるのに
+  //   ここに なかったので、**じぶん画面に 1行も 出て いなかった**（決定183）。
+  calc: "けいさんのちから",
   count: "かぞえるちから",
   compare: "くらべるちから",
   shape: "かたちのちから",

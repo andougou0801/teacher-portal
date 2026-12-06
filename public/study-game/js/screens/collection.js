@@ -3,8 +3,8 @@
 import { $, el, clear } from "../util.js";
 import { face, moya, MOYA_NAMES, building } from "../icons.js";
 import { BUILDINGS, WEARS, TITLES, POWERS, starsFor } from "../content.js";
-import { state, save } from "../store.js";
-import { units, unitMeta, skillMeta } from "../data.js";
+import { state, save, myGrade } from "../store.js";
+import { units, unitMeta, skillMeta, availableSubjects, allUnits } from "../data.js";
 import { masteredByPower, masteredCount, isMastered, totalByPower } from "../srs.js";
 import { WEAPONS, equipped, atk, level, nextWeapon } from "../rpg.js";
 import { sfx } from "../audio.js";
@@ -108,6 +108,34 @@ export function enterAvatar() {
   body.appendChild(grid);
 }
 
+/**
+ * その子の 学年の 単元（さんすうと こくご 両方）。
+ * ★`units()` は 引数なしだと **さんすうの 全学年**を 返す。
+ *   ずかんで それを つかって いたので、取れない わくが 110こ ならび、
+ *   こくごの なかまは 1体も 出なかった（決定183）。
+ */
+function myGradeUnits() {
+  const g = myGrade();
+  const out = [];
+  for (const subject of availableSubjects(g)) out.push(...units(subject, g));
+  return out;
+}
+
+/**
+ * ずかんに ならべる たてもの。
+ * その子の 学年の もの ＋ **すでに 建てた もの**（前の 学年の 記録は のこす）。
+ */
+function myGradeBuildings(p) {
+  const g = myGrade();
+  return BUILDINGS.filter(
+    (b) => (unitMeta(b.unit)?.grade || 1) === g || p.buildings?.[b.id]?.built,
+  );
+}
+
+/** ぜんぶの 学年の、さんすうと こくご 両方の 単元 */
+function bothSubjects() {
+  return allUnits();
+}
 export function enterZukan() {
   if (!state.slot) {
     go("start");
@@ -119,7 +147,13 @@ export function enterZukan() {
 
   body.appendChild(el("h3", "", "なかま"));
   const friends = el("div", "zukan-grid");
-  for (const u of units()) {
+  // ★ここは `units()` を 引数なしで よんで いた（決定183）。
+  //   既定が さんすうなので、**さんすうの 全6学年 132体**が ならび、
+  //   **こくごの 132体は 1体も 出なかった**。
+  //   3年の子には 110わくが ずっと「？？？」の ままで、
+  //   しかも 1日おきに 遊ぶ こくごの なかまが 図かんに 1体も いなかった。
+  //   → その子の 学年の 両教科（44体）だけに する。
+  for (const u of myGradeUnits()) {
     const has = (p.friends || []).includes(u.unitId);
     const cell = el("div", `zukan-cell${has ? "" : " is-locked"}`);
     cell.innerHTML = `${moya(u.monster, has ? "friend" : "normal", 56)}<span>${
@@ -131,7 +165,12 @@ export function enterZukan() {
 
   body.appendChild(el("h3", "", "たてもの"));
   const builds = el("div", "zukan-grid");
-  for (const b of BUILDINGS) {
+  // ★`BUILDINGS` ぜんぶ（264棟）を ならべて いた（決定183）。
+  //   3年の子が 建てられるのは 44棟 なので、**220わくが ずっと「？？？」**。
+  //   まち の 画面（town.js）は ちゃんと 学年で しぼって いるのに、
+  //   ずかんだけ しぼって いなかった。
+  //   ★前の 学年で 建てた ものは のこす（きろくなので 消さない）。
+  for (const b of myGradeBuildings(p)) {
     const info = p.buildings[b.id];
     const cell = el("div", `zukan-cell${info?.built ? "" : " is-locked"}`);
     cell.innerHTML = `${building(b.shape, info?.color || 0, 56)}<span>${info?.built ? b.name : "？？？"}</span>`;
@@ -142,7 +181,10 @@ export function enterZukan() {
   body.appendChild(el("h3", "", "できるように なったこと"));
   const skills = el("div", "card");
   const done = [];
-  for (const u of units()) {
+  // ★ここも さんすうしか 見て いなかった（決定183）。
+  //   こくごで「ばっちり」に した ことが 1つも 出て いなかった。
+  //   ここは **学年で しぼらない**（前の 学年で できた ことも のこす）。
+  for (const u of bothSubjects()) {
     for (const s of u.skills || []) {
       if (isMastered(s.id)) done.push(`${s.name}（${u.title}）`);
     }

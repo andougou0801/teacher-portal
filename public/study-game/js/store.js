@@ -162,7 +162,13 @@ export function createSlot(no, faceIndex, grade = 1) {
   m.slots.push({ slot, no, face: faceIndex, updated: dayKey() });
   saveMeta(m);
   writeRaw(pk(slot, "profile"), JSON.stringify(defProfile(no, faceIndex, grade)));
-  writeRaw(pk(slot, "progress"), JSON.stringify(defProgress()));
+  // ★2年いじょうから はじめる 子には **下の 学年ぶんの ぶきを 先に わたす**（決定61・183）。
+  //   ぶきの 表（WEAPONS）は rpg.js に あり、rpg.js は この store.js を
+  //   読みこんで いる。ここで rpg.js を 読むと **まるい 読みこみ**に なるので、
+  //   わたすのは よび出しがわ（screens/start.js）で やる。
+  //   ここでは `grade` を profile に 入れる ところまで。
+  const prog = defProgress();
+  writeRaw(pk(slot, "progress"), JSON.stringify(prog));
   writeRaw(pk(slot, "srs"), JSON.stringify({}));
   writeRaw(pk(slot, "days"), JSON.stringify([]));
   writeRaw(pk(slot, "today"), JSON.stringify(defToday()));
@@ -288,7 +294,14 @@ export function exportJSON() {
       app: "kazunomachi",
       schemaVersion: SCHEMA,
       exported: new Date().toISOString().slice(0, 10),
-      profile: { no: state.profile?.no, face: state.profile?.face, titles: state.profile?.titles },
+      // ★grade を 入れわすれて いたので、**書き出して 読みこむと
+      //   3年生が 1年生に 戻って いた**（決定183）。テスト F7 が 通らない 原因。
+      profile: {
+        no: state.profile?.no,
+        face: state.profile?.face,
+        grade: state.profile?.grade,
+        titles: state.profile?.titles,
+      },
       progress: state.progress,
       srs: state.srs,
       days: state.days,
@@ -308,6 +321,9 @@ export function importJSON(text) {
   state.days = Array.isArray(data.days) ? data.days : [];
   if (isObj(data.profile)) {
     state.profile.titles = Array.isArray(data.profile.titles) ? data.profile.titles : [];
+    // ★古い 書き出しには grade が ない。その ときは いまの 学年の まま にする。
+    const g = data.profile.grade | 0;
+    if (g >= 1 && g <= 6) state.profile.grade = g;
   }
   saveNow();
 }
