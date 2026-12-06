@@ -80,6 +80,18 @@ const FIGS = new Set([
   "kakuchuu", // 角柱・円柱
   "goudou", // 合同な 図形
   "hirei", // 比例の 表と グラフ
+  // 6年（figure9.js の KINDS9）
+  // ★ここに 足しわすれると「しらない figure.kind」で **その図を つかった 問題が
+  //   ぜんぶ エラー**に なる。6年の 係が 1人、`hi` を つかおうとして 止まった。
+  //   figure9.js を 作った ときに いっしょに 足すべきだった（決定172）。
+  "taishou", // 線対しょう・点対しょう
+  "kakudai", // 拡大図と 縮図
+  "enmen", // 円（半径・直径の 寸法つき）
+  "histogram", // 柱状グラフ
+  "dotplot", // ドットプロット
+  "jukeizu", // 樹形図
+  "hanhirei", // 反比例の 表と グラフ
+  "hi", // 比の テープ
 ]);
 const ICONS = new Set([
   "apple",
