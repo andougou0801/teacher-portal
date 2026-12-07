@@ -97,8 +97,25 @@ export function enterResult(params = {}) {
       chip.innerHTML = `<span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:${MATERIALS[m].color}"></span>${MATERIALS[m].name} +${got[m]}`;
       gains.appendChild(chip);
     }
+    // ★ざいりょうが 何の ぶんか を 言う（決定191）。
+    //   数だけ 出すと「たくさん もらえる 回／もらえない 回」に 見えて、
+    //   どうすれば もらえるのかが 子どもに わからない。
+    if (params.paidNow) {
+      gains.appendChild(
+        el("div", "note", params.pass === true
+          ? "この たてものの ぶんが そろったよ。まちで たてられる"
+          : "この たてものの はんぶん。つぎに 合格したら そろうよ"),
+      );
+    }
   } else {
-    gains.appendChild(el("div", "note", "れんしゅうだから ざいりょうは なし。でも まるは ついたよ"));
+    // ★むかしは ここが いつでも「れんしゅうだから」だった。
+    //   1日12個の 上限に あたった だけの 回にも そう 出て いて、**うそ**だった。
+    //   いまは ざいりょうが 単元ばらいなので、出ない 回は つぎの 3つ。
+    gains.appendChild(
+      el("div", "note", session.isPractice()
+        ? "きょうの ぶんは おわり。でも まるは ついたよ"
+        : "この たてものの ぶんは もう そろって いるよ。ここからは ちからが のびる"),
+    );
   }
   wrap.appendChild(gains);
 

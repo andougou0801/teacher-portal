@@ -1,7 +1,7 @@
 // 保存と読み込み。端末の中（localStorage）だけ。どこにも送らない。
 // ★キーの名前は変えない。形を変えるときは新しいキーを作り、古いキーから読んで移す。
 import { dayKey, dayDiff, toast } from "./util.js";
-import { MAT_ORDER, DEFAULT_MINUTES } from "./content.js";
+import { MAT_ORDER, DEFAULT_MINUTES, BUILDINGS } from "./content.js";
 
 const K_META = "sg:meta";
 const K_SETTINGS = "sg:settings";
@@ -97,7 +97,28 @@ function defProgress() {
     wrongs: [],
     // いままでに「まちがい → 正解」に した 数。**へらない**。
     fixed: 0,
+    // ★ざいりょうを「その単元の たてもの 1棟ぶん」で はらった きろく（決定191）。
+    //   単元id → 0:まだ / 1:はんぶん はらった / 2:ぜんぶ はらった。
+    //   「passed」では だめ。openSlot が ひらいている 単元を ぜんぶ
+    //   「合格ずみ」に 書きかえて しまう ので、はらった かどうかが 分からない。
+    matPaid: {},
   };
+}
+
+/**
+ * ざいりょうの はらいずみ（決定191）を ふるい きろくに 足す。
+ * **もう 建てた たてもの**の 単元は はらいずみ（2）に する。
+ * まだ 建てて いない 単元は わざと 空。1問1個の したたりが
+ * なく なった ぶん、つぎに 合格した ときに 追いつける。
+ */
+function seedMatPaid(p) {
+  if (isObj(p.matPaid)) return;
+  p.matPaid = {};
+  for (const [id, info] of Object.entries(p.buildings || {})) {
+    if (!info?.built) continue;
+    const b = BUILDINGS.find((x) => x.id === id);
+    if (b) p.matPaid[b.unit] = 2;
+  }
 }
 
 export function newToday() {
@@ -215,6 +236,12 @@ export function openSlot(slot) {
   }
   if (!Array.isArray(p.wrongs)) p.wrongs = [];
   if (typeof p.fixed !== "number") p.fixed = 0;
+  // ★ざいりょうの はらい方を 変えた（決定191）。いま あそんで いる 子は
+  //   **もう 建てた たてもの**の ぶんを はらいずみに する。
+  //   そうしないと もう 建って いる 単元で もう一度 1棟ぶん もらえる。
+  //   まだ 建てて いない 単元は わざと 空に して おく。1問1個の
+  //   したたりが なく なる ぶん、つぎに 合格した ときに 追いつける。
+  seedMatPaid(p);
   if (typeof p.weapon !== "string") p.weapon = "kinobo";
   if (!Array.isArray(p.unlockedUnits) || !p.unlockedUnits.length) p.unlockedUnits = ["u01"];
   if (!Array.isArray(state.profile.titles)) state.profile.titles = [];
@@ -357,6 +384,10 @@ export function importJSON(text) {
   }
   if (!Array.isArray(state.progress.wrongs)) state.progress.wrongs = [];
   if (typeof state.progress.fixed !== "number") state.progress.fixed = 0;
+  // ★openSlot と **同じ** 直しかたを する。ここを わすれると、
+  //   ふるい ひかえを よみこんだ 子が もう 建てた たてものの ぶんを
+  //   もう一度 もらえる（はなまる・合格の しるしで 前に やった 事故）。
+  seedMatPaid(state.progress);
   state.srs = isObj(data.srs) ? data.srs : {};
   state.days = Array.isArray(data.days) ? data.days : [];
   if (isObj(data.profile)) {

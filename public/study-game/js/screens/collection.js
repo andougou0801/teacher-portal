@@ -6,7 +6,7 @@ import { BUILDINGS, WEARS, TITLES, POWERS, starsFor } from "../content.js";
 import { state, save, myGrade } from "../store.js";
 import { units, unitMeta, skillMeta, availableSubjects, allUnits } from "../data.js";
 import { masteredByPower, masteredCount, isMastered, totalByPower } from "../srs.js";
-import { WEAPONS, equipped, atk, level, nextWeapon } from "../rpg.js";
+import { WEAPONS, equipped, atk, level, nextWeapon, fixedBonus } from "../rpg.js";
 import { sfx } from "../audio.js";
 import { go } from "../app.js";
 
@@ -54,7 +54,12 @@ export function enterAvatar() {
   body.appendChild(el("h3", "", "ぶき"));
   const now = equipped();
   const atkCard = el("div", "card kv");
-  atkCard.innerHTML = `いまの ぶき：<b>${now.name}</b><br>こうげきりょく：<b>${atk()}</b>　レベル：<b>${level()}</b>`;
+  const fb = fixedBonus();
+  // ★「なおした もんだい」が こうげきりょくに なって いる ことを 見せる（決定191）。
+  //   出さないと、くりかえし やった ぶんが どこにも 見えない。
+  atkCard.innerHTML = `いまの ぶき：<b>${now.name}</b><br>こうげきりょく：<b>${atk()}</b>　レベル：<b>${level()}</b>${
+    fb > 0 ? `<br>そのうち <b>+${fb}</b> は、まちがいを なおした ぶん` : ""
+  }`;
   body.appendChild(atkCard);
   const wgrid = el("div", "wear-grid");
   for (const w of WEAPONS) {

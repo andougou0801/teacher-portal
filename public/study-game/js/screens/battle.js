@@ -2,7 +2,7 @@
 // ★「まける」は作らない。まちがえたら もやもやが へんしんして、おなじ型を もういちど出す。
 import { $, el, clear, sleep, toast } from "../util.js";
 import { moya } from "../icons.js";
-import { MATERIALS } from "../content.js";
+import { BUILDINGS } from "../content.js";
 import { state, save } from "../store.js";
 import { loadUnit, unitMeta, pickItems, skillMeta} from "../data.js";
 import {
@@ -21,7 +21,6 @@ import * as session from "../session.js";
 import { ask, showHintNow, cancel as cancelQuiz } from "../quiz.js";
 import { sfx, resetStreak } from "../audio.js";
 import { go } from "../app.js";
-import { REWARD_BY_UNIT } from "./map.js";
 import { atk, monsterHp, grantWeaponIfCleared } from "../rpg.js";
 
 // 1回（15分）の問題数は 合計20問。
@@ -359,24 +358,40 @@ function answerText(item) {
   return `こたえ： ${item.answer}`;
 }
 
-function giveMaterial(item, correct) {
-  if (!session.canGetMaterial()) return null;
-  const skill = skillMeta(item.skill);
-  const unitId = skill?.unitId || stageInfo?.unitId || "u01";
-  // 材料は「単元の表」を正とする（問題JSONの reward は ふるい 予備）
-  const mat = correct ? REWARD_BY_UNIT[unitId] || item.reward || "ki" : "nendo";
-  state.progress.materials[mat] = (state.progress.materials[mat] || 0) + 1;
-  state.today.mats = (state.today.mats || 0) + 1;
-  gained[mat] = (gained[mat] || 0) + 1;
-  return mat;
-}
-
-function floatGain(mat) {
-  if (!mat) return;
-  const node = el("div", "gain");
-  node.innerHTML = `<span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:${MATERIALS[mat].color};vertical-align:-2px"></span> ${MATERIALS[mat].name} +1`;
-  $("#s-battle").appendChild(node);
-  setTimeout(() => node.remove(), 450);
+/**
+ * ざいりょうを「その単元の たてもの 1棟ぶん」で はらう（決定191）。
+ *
+ * ★1問1個を やめた わけ
+ *   1日12個 × 200日 ＝ 2400個 入るのに、1学年の 町に いるのは 約800個。
+ *   **3ばい 入りすぎて いた**。上限12が それを かくす ブレーキに なって
+ *   いたので、上限を 上げると 町が 1か月で 建ちおわる。
+ *   出どころを「問題の数」から「単元を 通した こと」に うつせば、
+ *   1年ぶんの 入りが 1年ぶんの 町と **ぴったり** そろう。
+ *
+ * ★はんぶんずつ はらう わけ
+ *   合格した ときだけに すると、合格できない 子は 何日も
+ *   **町が 1ミリも 動かない**。さいごまで やりきれば はんぶん。
+ *   合格したら のこり半分（あわせて ちょうど 1棟）。
+ *
+ * @param {string} unitId その単元
+ * @param {boolean} passedNow この回で 合格したか
+ * @returns {{mat:string, n:number}|null} はらった ぶん
+ */
+function payUnitMaterial(unitId, passedNow) {
+  const b = BUILDINGS.find((x) => x.unit === unitId);
+  if (!b) return null;
+  const p = state.progress;
+  if (!p.matPaid) p.matPaid = {};
+  const done = p.matPaid[unitId] || 0;
+  const want = passedNow ? 2 : 1;
+  if (done >= want) return null;
+  const half = Math.ceil(b.cost / 2);
+  // 0→1 は はんぶん、1→2 は のこり、0→2（1回目で 合格）は まるごと
+  const n = want === 2 ? b.cost - (done === 1 ? half : 0) : half;
+  p.materials[b.mat] = (p.materials[b.mat] || 0) + n;
+  p.matPaid[unitId] = want;
+  gained[b.mat] = (gained[b.mat] || 0) + n;
+  return { mat: b.mat, n };
 }
 
 async function runBreak() {
@@ -456,7 +471,8 @@ async function runLoop() {
           state.today.pendingConfirm.push({ skill: item.skill, at: (state.today.items || 0) + 12 });
         }
       }
-      const mat = giveMaterial(item, true);
+      // ★ざいりょうは **1問ごとには 出さない**（決定191）。
+      //   単元を 1つ 通すたびに、その たてもの 1棟ぶんを まとめて はらう。
       // ★とどめ：さいごの問題に 正解したら、のこりが いくつでも 0にする
       const isLast = answered >= queue.length - 1;
       hits++;
@@ -464,14 +480,10 @@ async function runLoop() {
       paintHp();
       $("#battle-monster").classList.add("is-hit");
       setTimeout(() => $("#battle-monster").classList.remove("is-hit"), 260);
-      floatGain(mat);
-      if (mat) sfx.item();
       await showJudge(true, item);
     } else {
       sfx.again();
       showHintNow(item);
-      const mat = giveMaterial(item, false);
-      floatGain(mat);
       await showJudge(false, item);
       // もやもやが へんしんして、おなじ型を あとで もういちど
       wrongTries[item.skill] = (wrongTries[item.skill] || 0) + 1;
@@ -560,6 +572,7 @@ function finishStage() {
   let pass = null;
   let need = 0;
   let got = 0;
+  let paidNow = null;
   if (!session.isPractice()) {
     if (stageInfo.unitId) {
       const p = state.progress;
@@ -605,6 +618,13 @@ function finishStage() {
           hanamaruFirst = true;
         }
       }
+
+      // ★ざいりょう（決定191）。さいごまで やりきったら はんぶん、
+      //   合格したら のこり半分。あわせて ちょうど この単元の たてもの 1棟ぶん。
+      //   2回目から 先は 0。くりかえしは ざいりょうでは なく
+      //   ステータス（レベル・ちから・ぶき）が のびる。
+      //   ★とちゅうで やめた 回は ここに 来ない（stop のとき finishStage を よばない）。
+      paidNow = payUnitMaterial(stageInfo.unitId, pass === true);
     }
     refreshUnlocks();
   }
@@ -619,6 +639,7 @@ function finishStage() {
     newWeapon,
     hanamaru,
     hanamaruFirst,
+    paidNow,
     unitId: stageInfo.unitId,
     pass,
     need,

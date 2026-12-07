@@ -4,7 +4,7 @@
 // ・時間を使いきったら「れんしゅうモード」になり、ざいりょうも建物も増えない（延長はできない）
 import { state, save, saveNow, bumpDeviceDay, newToday } from "./store.js";
 import { dayKey, dayDiff } from "./util.js";
-import { DEFAULT_MINUTES, DAILY_MATERIAL_CAP } from "./content.js";
+import { DEFAULT_MINUTES } from "./content.js";
 import { isDebug } from "./debug.js";
 
 let tick = 0;
@@ -50,10 +50,10 @@ export function isPractice() {
   return isOver();
 }
 
-export function canGetMaterial() {
-  if (isDebug()) return true; // かくにんモード：1日の上限を 外す
-  return !isPractice() && (state.today.mats || 0) < DAILY_MATERIAL_CAP;
-}
+// ★ざいりょうの 1日の上限（DAILY_MATERIAL_CAP）は **読まなく なった**（決定191）。
+//   ざいりょうは 1問ごとでは なく「単元を 1つ 通すたびに 1棟ぶん」に なったので、
+//   1日に 入る 量を かぞえる 意味が なくなった。
+//   止めるのは 15分（isPractice）だけ。れんしゅうモードでは battle.js が はらわない。
 
 export function touch() {
   lastTouch = Date.now();
