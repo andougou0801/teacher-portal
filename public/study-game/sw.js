@@ -1,6 +1,6 @@
 // オフラインで あそべるようにする（この /study-game/ の中だけ）。
 // 本体は「まずキャッシュ」、問題のJSONは「まずネット、だめならキャッシュ」。
-const VERSION = "sg-v29"; // 版を上げると、古いキャッシュを捨てて 新しいファイルを とりにいく
+const VERSION = "sg-v30"; // 版を上げると、古いキャッシュを捨てて 新しいファイルを とりにいく
 const CORE = [
   "index.html",
   "css/base.css?v=1",
@@ -112,12 +112,28 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin || !url.pathname.startsWith("/study-game/")) return;
 
+  // ★`res.clone()` は **わたす 前**に よばないと いけない。
+  //   むかしは `caches.open(...).then((c) => c.put(req, res.clone()))` と
+  //   書いて いた。`caches.open` の あとで clone する ことに なる ので、
+  //   そのときには もう ページが 本文を 読みはじめて いて clone が こける。
+  //   しかも その しっぱいは だれも 受けとらない ので 気づけない。
+  //   → **問題の JSON が 1つも キャッシュに 入って いなかった。**
+  //   実機の Chrome で サーバーを 止めて たしかめた：アプリは ひらくのに
+  //   「Failed to fetch」で **1問も 出せなかった**（決定195）。
+  const keep = (res) => {
+    if (!res || !res.ok) return;
+    const copy = res.clone(); // ← ここで すぐ clone する
+    return caches.open(VERSION).then((c) => c.put(req, copy));
+  };
+
   const isData = url.pathname.includes("/data/");
   if (isData) {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          caches.open(VERSION).then((c) => c.put(req, res.clone()));
+          // ★`waitUntil` も つける。つけないと、しまう 前に
+          //   サービスワーカーが 眠って しまう ことが ある。
+          event.waitUntil(keep(res) || Promise.resolve());
           return res;
         })
         .catch(() => caches.match(req, { ignoreSearch: true })),
@@ -130,7 +146,7 @@ self.addEventListener("fetch", (event) => {
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       const network = fetch(req)
         .then((res) => {
-          if (res && res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+          event.waitUntil(keep(res) || Promise.resolve());
           return res;
         })
         .catch(() => hit);

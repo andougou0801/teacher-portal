@@ -98,6 +98,45 @@ export async function loadUnit(unitId) {
   return data;
 }
 
+let warming = 0;
+/**
+ * その子の 学年の 問題を、うしろで しずかに とって おく（オフライン用）。
+ * ★問題の JSON は `sw.js` の CORE に 入って いない。264ファイル・4.4MB
+ *   ある ので、入り口で ぜんぶ とると 待たせる ことに なる。
+ *   でも **1学年ぶんは 676KB**（44ファイル）なので、その子の ぶんだけなら
+ *   ためて おける。これが ないと、家に もって かえって ネットが
+ *   ない ところでは **その日に あそんだ 単元しか** ひらけない（決定195）。
+ * ★`loadUnit` では なく `fetch` だけ する。読んで しまうと 44単元ぶんの
+ *   問題が メモリに のこる（画面が つかうのは 1単元だけ）。
+ * ★1つずつ・あいだを あけて とる。子どもが いま やって いる ぶんの
+ *   じゃまを しない ため。オフラインの ときは 何も しない。
+ */
+export async function warmGrade(grade) {
+  if (warming === grade) return 0;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return 0;
+  warming = grade;
+  try {
+    await loadManifest();
+  } catch {
+    return 0;
+  }
+  let n = 0;
+  for (const u of allUnits()) {
+    if ((u.grade || 1) !== grade || !u.file) continue;
+    try {
+      const res = await fetch(`data/${u.file}?v=${V}`, { cache: "no-cache" });
+      if (res.ok) {
+        await res.arrayBuffer(); // 本文を すてる。しまうのは サービスワーカー
+        n++;
+      }
+    } catch {
+      /* とれなくて よい。つぎに その単元を ひらいた ときに とる */
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  return n;
+}
+
 /** その単元・そのスキル・そのレベルに近い問題を集める */
 export function pickItems(unit, { skill, level, count, exclude = new Set() }) {
   const pool = unit.items.filter(

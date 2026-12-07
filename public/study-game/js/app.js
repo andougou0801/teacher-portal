@@ -2,9 +2,9 @@
 import { $, $$, installPressFeedback, toast } from "./util.js";
 import * as audio from "./audio.js";
 import * as speech from "./speech.js";
-import { state, saveNow } from "./store.js";
+import { state, saveNow, myGrade } from "./store.js";
 import { isDebug } from "./debug.js";
-import { loadManifest } from "./data.js";
+import { loadManifest, warmGrade } from "./data.js";
 import * as session from "./session.js";
 
 import * as startScreen from "./screens/start.js";
@@ -58,6 +58,10 @@ export function go(name, params = {}) {
   requestAnimationFrame(() => requestAnimationFrame(showIt));
   setTimeout(showIt, 60);
   current = name;
+  // ★まちに 入った＝どの子か きまった ところで、その子の 学年の 問題を
+  //   うしろで ためて おく（オフライン用・決定195）。
+  //   `warmGrade` は 同じ学年で 2回 走らない ように なって いる。
+  if (name === "town" && state.slot) warmGrade(myGrade());
   paintDebugBadge();
   session.touch();
   const fn = SCREENS[name];
