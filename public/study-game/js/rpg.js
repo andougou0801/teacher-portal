@@ -9,31 +9,17 @@
 //
 // 第2段で入れる予定：けいけんち・MP・必殺技
 // 第3段で入れる予定：つえのきたえ・なかまのどうぐ
-import { state, save } from "./store.js";
+import { state, save, myGrade } from "./store.js";
 import { masteredCount, unitProgress } from "./srs.js";
-import { units } from "./data.js";
+import { units, availableSubjects } from "./data.js";
+export { WEAPONS } from "./weapons.js";
+import { WEAPONS } from "./weapons.js";
 
 /** 1体あたりの問題数（学年で決まる。強さでは かわらない） */
 export const QUESTIONS_BY_GRADE = { 1: 8, 2: 8, 3: 10, 4: 10, 5: 12, 6: 12 };
 
 /** HPの倍率（問題数 + 3） */
 export const HP_MARGIN = 3;
-
-/**
- * 武器は「答え方」。単元をぜんぶ ばっちりに すると 1本 もらえる。
- * 運では 出さない。地図で「この単元を おぼえたら これ」と 先に 見せる。
- */
-export const WEAPONS = [
-  { id: "kinobo", name: "きのぼう", unit: null, atk: 0, note: "はじめから もっている" },
-  { id: "kazunotsue", name: "かずのつえ", unit: "u01", atk: 2, note: "10までの かず" },
-  { id: "narabiken", name: "ならびのけん", unit: "u02", atk: 4, note: "なんばんめ" },
-  { id: "wakehammer", name: "わけっこハンマー", unit: "u03", atk: 6, note: "いくつと いくつ" },
-  { id: "tasublade", name: "たしざんブレード", unit: "u04", atk: 8, note: "たしざん" },
-  { id: "hikiyari", name: "ひきざんのやり", unit: "u05", atk: 10, note: "ひきざん" },
-  { id: "zerohoshi", name: "ゼロのほし", unit: "u06", atk: 12, note: "0の けいさん" },
-  { id: "monosashi", name: "ものさしぼう", unit: "u07", atk: 14, note: "ながさくらべ" },
-  { id: "shirabetsue", name: "しらべのつえ", unit: "u08", atk: 16, note: "かずしらべ" },
-];
 
 export const weaponById = (id) => WEAPONS.find((w) => w.id === id) || WEAPONS[0];
 export const weaponForUnit = (unitId) => WEAPONS.find((w) => w.unit === unitId) || null;
@@ -107,9 +93,14 @@ export function grantWeaponIfCleared(unitId) {
 /** まだ もっていない武器のうち、つぎに もらえるもの（地図の予告に つかう） */
 export function nextWeapon() {
   const have = new Set(state.progress?.weapons || []);
-  for (const u of units()) {
-    const w = weaponForUnit(u.unitId);
-    if (w && !have.has(w.id)) return { weapon: w, unitId: u.unitId, progress: unitProgress(u.unitId) };
+  // ★`units()` を 引数なしで よんで いた。きていは **さんすうの 全6学年**なので、
+  //   3年の子にも 国語を やって いる子にも「つぎは かずのつえ（1年）」と
+  //   出て いた（決定183 と おなじ まちがい）。その子の 学年の 両教科だけ 見る。
+  for (const subject of availableSubjects(myGrade())) {
+    for (const u of units(subject, myGrade())) {
+      const w = weaponForUnit(u.unitId);
+      if (w && !have.has(w.id)) return { weapon: w, unitId: u.unitId, progress: unitProgress(u.unitId) };
+    }
   }
   return null;
 }

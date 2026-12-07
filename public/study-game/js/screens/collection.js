@@ -62,7 +62,10 @@ export function enterAvatar() {
   }`;
   body.appendChild(atkCard);
   const wgrid = el("div", "wear-grid");
-  for (const w of WEAPONS) {
+  // ★ぶきは 264本 ある（決定192）。ぜんぶ ならべると、3年の子の 画面に
+  //   **220本の「？」**が ならぶ（ずかんで 直したのと 同じ まちがい・決定183）。
+  //   その子の 学年の 44本 ＋ すでに もって いる ぶき だけ 出す。
+  for (const w of myGradeWeapons(p)) {
     const has = w.id === "kinobo" || (p.weapons || []).includes(w.id);
     const cell = el("button", `zukan-cell${has ? "" : " is-locked"}`);
     cell.type = "button";
@@ -135,6 +138,16 @@ function myGradeBuildings(p) {
   return BUILDINGS.filter(
     (b) => (unitMeta(b.unit)?.grade || 1) === g || p.buildings?.[b.id]?.built,
   );
+}
+
+/**
+ * ぶきの わく。その子の 学年の もの ＋ **すでに もって いる もの**
+ * （前の 学年で とった ぶきは のこす。きのぼうは いつでも ある）。
+ */
+function myGradeWeapons(p) {
+  const mine = new Set(myGradeUnits().map((u) => u.unitId));
+  const have = new Set(p.weapons || []);
+  return WEAPONS.filter((w) => !w.unit || mine.has(w.unit) || have.has(w.id));
 }
 
 /** ぜんぶの 学年の、さんすうと こくご 両方の 単元 */

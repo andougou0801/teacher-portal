@@ -1,6 +1,6 @@
 // オフラインで あそべるようにする（この /study-game/ の中だけ）。
 // 本体は「まずキャッシュ」、問題のJSONは「まずネット、だめならキャッシュ」。
-const VERSION = "sg-v27"; // 版を上げると、古いキャッシュを捨てて 新しいファイルを とりにいく
+const VERSION = "sg-v28"; // 版を上げると、古いキャッシュを捨てて 新しいファイルを とりにいく
 const CORE = [
   "index.html",
   "css/base.css?v=1",
@@ -68,6 +68,7 @@ const CORE = [
   "js/savecode.js",
   "js/quiz.js",
   "js/rpg.js",
+  "js/weapons.js",
   "js/trace.js",
   "js/subject.js",
   "js/debug.js",
