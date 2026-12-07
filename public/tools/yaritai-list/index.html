@@ -136,6 +136,27 @@
   /* ---- フィルタ ---- */
   .filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
   .filters select{width:auto;flex:1;min-width:110px;}
+  /* ---- カテゴリを編集 ---- */
+  .catrow{
+    display:flex;align-items:center;gap:7px;
+    padding:7px 0;border-top:1px solid #eef2f8;
+  }
+  .catrow:first-child{border-top:none;}
+  .catrow input[type=text]{flex:1;min-width:0;font-size:14px;padding:8px 10px;}
+  .catrow .up, .catrow .del{
+    flex:none;width:34px;height:34px;border:none;border-radius:50%;
+    background:#eef3fb;color:#7c8798;cursor:pointer;padding:0;
+    display:flex;align-items:center;justify-content:center;font-size:13px;
+  }
+  .catrow .del{font-size:17px;}
+  .catrow .del:active{background:#fdecec;color:var(--rec);}
+  .catrow .up:disabled{opacity:.3;cursor:default;}
+  .catrow .sw{
+    flex:none;width:28px;height:28px;border-radius:50%;
+    border:2px solid #fff;box-shadow:0 0 0 1px var(--line);
+    cursor:pointer;padding:0;
+  }
+
   /* ---- 今日のメモ ---- */
   ul.memo{list-style:none;margin:12px 0 0;padding:0;}
   ul.memo li{
@@ -416,7 +437,8 @@
         <button class="btn" id="addBtn" type="button">追加</button>
       </div>
       <div class="catpick" id="catPick"></div>
-      <p class="hint">思いついた順でかまいません。あとで「いつやるか」「ワクワク度」をつけられます。<button class="btn ghost sm" id="exBtn" type="button" style="margin-left:4px">例から選ぶ</button></p>
+      <p class="hint">思いついた順でかまいません。あとで「いつやるか」「ワクワク度」をつけられます。<button class="btn ghost sm" id="exBtn" type="button" style="margin-left:4px">例から選ぶ</button>
+        <button class="btn ghost sm" id="catBtn" type="button" style="margin-left:4px">カテゴリを編集</button></p>
     </div>
 
     <div class="card">
@@ -544,6 +566,22 @@
   </div>
 </div>
 
+<!-- ============ カテゴリを編集 ============ -->
+<div class="modal" id="catModal">
+  <div class="sheet">
+    <h3>カテゴリを編集<button type="button" id="catClose" aria-label="閉じる">×</button></h3>
+    <p class="hint" style="margin:0">名前はそのまま書きかえられます。丸を押すと色が変わり、▲で上に動かせます。</p>
+    <div id="catEditList" style="margin-top:12px"></div>
+    <div class="addrow" style="margin-top:14px">
+      <input type="text" id="catNewName" placeholder="新しいカテゴリの名前" maxlength="12" autocomplete="off">
+      <button class="btn" id="catAdd" type="button">追加</button>
+    </div>
+    <div class="memofoot" style="margin-top:14px">
+      <button class="btn ghost sm" id="catReset" type="button">はじめの8つに戻す</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ 年度モーダル ============ -->
 <div class="modal" id="yearModal">
   <div class="sheet">
@@ -598,15 +636,33 @@
 
 /* ===================== データ定義 ===================== */
 
-var CATS = [
+/* はじめのカテゴリ。ここから自分で足したり名前を変えたりできる */
+var DEFAULT_CATS = [
   {k:"study",     n:"勉強",       c:"#2d6cdf"},
   {k:"money",     n:"お金",       c:"#2e9e6b"},
   {k:"hobby",     n:"趣味",       c:"#e0912c"},
   {k:"work",      n:"仕事",       c:"#4a5d80"},
   {k:"challenge", n:"挑戦したい", c:"#e2686d"},
   {k:"go",        n:"行きたい",   c:"#3aa8b8"},
-  {k:"eat",       n:"食べたい",   c:"#d4779b"}
+  {k:"eat",       n:"食べたい",   c:"#d4779b"},
+  {k:"want",      n:"したい",     c:"#77879a"}
 ];
+
+/** 色を押すたびに、この順でまわる */
+var CAT_COLORS = [
+  "#2d6cdf","#2e9e6b","#e0912c","#4a5d80","#e2686d",
+  "#3aa8b8","#d4779b","#8a74d6","#77879a","#c2873f"
+];
+
+var CAT_MAX = 12;
+
+/** いま使っているカテゴリ。state.cats と同じ配列を指す */
+var CATS = DEFAULT_CATS.map(function(c){ return {k:c.k, n:c.n, c:c.c}; });
+
+function setCats(list){
+  state.cats = list;
+  CATS = list;
+}
 
 /** 前の版のタグを、新しいタグに読みかえる（保存ずみのデータが迷子にならないように） */
 var OLD_CATS = {
@@ -630,8 +686,8 @@ var EXAMPLES = {
 };
 
 var KEY = "yaritai-list-v1";
-var state = {ver:1, yearNum:null, yearKind:"nendo", items:[], memo:{todo:[], buy:[]}};
-var ui = {view:"list", openId:null, addCat:"challenge", fStatus:"all", fCat:"all", fSort:"cat", mtxPicked:null};
+var state = {ver:1, yearNum:null, yearKind:"nendo", items:[], memo:{todo:[], buy:[]}, cats:CATS};
+var ui = {view:"list", openId:null, addCat:"want", fStatus:"all", fCat:"all", fSort:"cat", mtxPicked:null};
 
 /* ===================== ちいさな道具 ===================== */
 
@@ -643,8 +699,7 @@ function esc(s){
 }
 function catOf(k){
   for (var i=0;i<CATS.length;i++){ if (CATS[i].k===k) return CATS[i]; }
-  for (var j=0;j<CATS.length;j++){ if (CATS[j].k==="challenge") return CATS[j]; }
-  return CATS[0];
+  return CATS[0] || {k:"want", n:"したい", c:"#77879a"};
 }
 function uid(){
   return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -677,7 +732,7 @@ function saveSafe(){
   try {
     localStorage.setItem(KEY, JSON.stringify({
       ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
-      items:state.items, memo:state.memo
+      items:state.items, memo:state.memo, cats:state.cats
     }));
     return true;
   } catch(e){
@@ -692,7 +747,7 @@ function save(){
 function normalizeItem(raw){
   // 前の版のタグは新しいタグに読みかえる
   var want = OLD_CATS[raw.cat] || raw.cat;
-  var cat = "challenge";
+  var cat = CATS[0] ? CATS[0].k : "want";
   for (var i=0;i<CATS.length;i++){ if (CATS[i].k === want) cat = want; }
   var m = parseInt(raw.month,10);
   if (!(m>=1 && m<=12)) m = 0;
@@ -724,6 +779,7 @@ function load(){
   if (d.yearNum) state.yearNum = parseInt(d.yearNum,10) || def.num;
   if (d.yearKind === "year" || d.yearKind === "nendo") state.yearKind = d.yearKind;
   state.memo = normalizeMemo(d.memo);
+  setCats(normalizeCats(d.cats));   // 項目より先に。カテゴリが決まらないと読みかえられない
   if (Array.isArray(d.items)){
     state.items = d.items.map(normalizeItem);
     // 古いタグを読みかえたときは、その場で保存し直しておく
@@ -1088,6 +1144,7 @@ function buildExamples(){
   for (var i=0;i<CATS.length;i++){
     var c = CATS[i];
     var list = EXAMPLES[c.k] || [];
+    if (!list.length) continue;   // 自分で足したカテゴリには例がない
     h += '<div class="exgroup"><p class="exh"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' +
       c.c + ';margin-right:5px"></span>' + esc(c.n) + "</p><div class='exrow'>" +
       list.map(function(t){
@@ -1095,6 +1152,103 @@ function buildExamples(){
       }).join("") + "</div></div>";
   }
   $("exList").innerHTML = h;
+}
+
+/* ===================== カテゴリを編集 ===================== */
+
+/** カテゴリを変えたあとの立て直し。入力中のフォーカスを奪いたくないときは rebuild=false */
+function afterCatChange(rebuild){
+  save();
+  buildCatPick();
+  $("fCat").value = ui.fCat;
+  if (rebuild !== false) renderCatEdit();
+  render();
+}
+
+function renderCatEdit(){
+  $("catEditList").innerHTML = CATS.map(function(c, i){
+    return '<div class="catrow">' +
+      '<button class="up" type="button" data-up="' + esc(c.k) + '"' + (i === 0 ? " disabled" : "") + ' aria-label="上へ">▲</button>' +
+      '<button class="sw" type="button" data-color="' + esc(c.k) + '" style="background:' + c.c + '" aria-label="色を変える"></button>' +
+      '<input type="text" data-name="' + esc(c.k) + '" value="' + esc(c.n) + '" maxlength="12">' +
+      '<button class="del" type="button" data-delcat="' + esc(c.k) + '" aria-label="消す">×</button>' +
+      "</div>";
+  }).join("");
+}
+
+function moveCatUp(k){
+  for (var i = 1; i < CATS.length; i++){
+    if (CATS[i].k === k){
+      var tmp = CATS[i - 1];
+      CATS[i - 1] = CATS[i];
+      CATS[i] = tmp;
+      afterCatChange();
+      return;
+    }
+  }
+}
+
+function cycleCatColor(k){
+  var c = catOf(k);
+  var i = CAT_COLORS.indexOf(c.c);
+  c.c = CAT_COLORS[(i + 1) % CAT_COLORS.length];
+  afterCatChange();
+}
+
+function renameCat(k, name){
+  catOf(k).n = String(name).slice(0, 12);
+  afterCatChange(false);   // 入力中なので作り直さない
+}
+
+function addNewCat(){
+  var el = $("catNewName");
+  var name = el.value.trim();
+  if (!name){ el.focus(); return; }
+  if (CATS.length >= CAT_MAX){ toast("カテゴリは" + CAT_MAX + "個までです"); return; }
+  var used = CATS.map(function(c){ return c.c; });
+  var free = CAT_COLORS.filter(function(x){ return used.indexOf(x) < 0; });
+  var color = free.length ? free[0] : CAT_COLORS[CATS.length % CAT_COLORS.length];
+  setCats(CATS.concat([{k: "u" + uid(), n: name.slice(0, 12), c: color}]));
+  el.value = "";
+  afterCatChange();
+  toast("追加しました");
+}
+
+function deleteCat(k){
+  if (CATS.length <= 1){ toast("カテゴリはひとつ残してください"); return; }
+  var c = catOf(k);
+  var rest = CATS.filter(function(x){ return x.k !== k; });
+  var to = rest[0];
+  var used = state.items.filter(function(i){ return i.cat === k; }).length;
+  var msg = used
+    ? "「" + c.n + "」を消します。このカテゴリの" + used + "件は「" + to.n + "」に移ります。よろしいですか？"
+    : "「" + c.n + "」を消します。よろしいですか？";
+  if (!confirm(msg)) return;
+  state.items.forEach(function(i){ if (i.cat === k) i.cat = to.k; });
+  setCats(rest);
+  if (ui.addCat === k) ui.addCat = to.k;
+  if (ui.fCat === k) ui.fCat = "all";
+  afterCatChange();
+  toast("消しました");
+}
+
+function resetCats(){
+  if (!confirm("カテゴリをはじめの8つに戻します。\n自分で足したカテゴリは消え、そのやりたいことは「したい」に移ります。\nよろしいですか？")) return;
+  var keys = DEFAULT_CATS.map(function(c){ return c.k; });
+  state.items.forEach(function(i){ if (keys.indexOf(i.cat) < 0) i.cat = "want"; });
+  setCats(freshDefaultCats());
+  ui.addCat = "want";
+  ui.fCat = "all";
+  afterCatChange();
+  toast("もとに戻しました");
+}
+
+function closeCatEdit(){
+  // 名前が空のまま閉じられたら、見分けがつく名前に戻す
+  var fixed = false;
+  CATS.forEach(function(c){ if (!c.n.trim()){ c.n = "カテゴリ"; fixed = true; } });
+  if (fixed) afterCatChange();
+  $("catModal").classList.remove("on");
 }
 
 function buildYearModal(){
@@ -1161,6 +1315,7 @@ function bind(){
       return;
     }
     if (e.target.closest('[data-act="del"]')){
+      if (!confirm("「" + it.text + "」を消します。元にはもどせません。よろしいですか？")) return;
       state.items = state.items.filter(function(x){ return x.id !== it.id; });
       if (ui.openId === it.id) ui.openId = null;
       save(); render(); toast("消しました");
@@ -1287,6 +1442,31 @@ function bind(){
     navigator.share({files:[shotFile]}).catch(function(){});
   });
 
+  // カテゴリを編集
+  $("catBtn").addEventListener("click", function(){
+    renderCatEdit();
+    $("catModal").classList.add("on");
+  });
+  $("catClose").addEventListener("click", closeCatEdit);
+  $("catModal").addEventListener("click", function(e){ if (e.target === this) closeCatEdit(); });
+  $("catAdd").addEventListener("click", addNewCat);
+  $("catNewName").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); addNewCat(); }
+  });
+  $("catReset").addEventListener("click", resetCats);
+  $("catEditList").addEventListener("click", function(e){
+    var up = e.target.closest("button[data-up]");
+    if (up){ moveCatUp(up.dataset.up); return; }
+    var sw = e.target.closest("button[data-color]");
+    if (sw){ cycleCatColor(sw.dataset.color); return; }
+    var del = e.target.closest("button[data-delcat]");
+    if (del){ deleteCat(del.dataset.delcat); }
+  });
+  $("catEditList").addEventListener("input", function(e){
+    var f = e.target.closest("input[data-name]");
+    if (f) renameCat(f.dataset.name, f.value);
+  });
+
   // 年度モーダル
   $("yearBtn").addEventListener("click", function(){
     $("yearNum").value = String(state.yearNum);
@@ -1315,7 +1495,7 @@ function bind(){
   $("expBtn").addEventListener("click", function(){
     var data = JSON.stringify({
       ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
-      items:state.items, memo:state.memo
+      items:state.items, memo:state.memo, cats:state.cats
     }, null, 1);
     var blob = new Blob([data], {type:"application/json"});
     var a = document.createElement("a");
@@ -1339,9 +1519,11 @@ function bind(){
       if (state.items.length && !confirm("いまのリスト（" + state.items.length + "件）を、ファイルの内容に置きかえます。よろしいですか？")) return;
       if (d.yearNum) state.yearNum = parseInt(d.yearNum, 10) || state.yearNum;
       if (d.yearKind === "year" || d.yearKind === "nendo") state.yearKind = d.yearKind;
+      setCats(normalizeCats(d.cats));
       state.items = d.items.map(normalizeItem);
       state.memo = normalizeMemo(d.memo);
-      save(); render();
+      ui.addCat = CATS[0].k; ui.fCat = "all";
+      save(); buildCatPick(); $("fCat").value = "all"; render();
       toast(state.items.length + "件を読み込みました");
     };
     fr.readAsText(f);
@@ -1371,6 +1553,27 @@ var MEMO_KINDS = {
     name:"今日の買うもの", empty:"まだありません。上に書いて「追加」を押してください。"
   }
 };
+
+function freshDefaultCats(){
+  return DEFAULT_CATS.map(function(c){ return {k:c.k, n:c.n, c:c.c}; });
+}
+
+function normalizeCats(raw){
+  if (!Array.isArray(raw) || !raw.length) return freshDefaultCats();
+  var out = [], seen = {};
+  for (var i=0; i<raw.length && out.length < CAT_MAX; i++){
+    var c = raw[i];
+    if (!c || typeof c !== "object") continue;
+    var k = String(c.k == null ? "" : c.k).slice(0, 40);
+    if (!k || seen[k]) continue;
+    seen[k] = 1;
+    var n = String(c.n == null ? "" : c.n).slice(0, 12) || "カテゴリ";
+    var col = (typeof c.c === "string" && /^#[0-9a-fA-F]{6}$/.test(c.c))
+      ? c.c : CAT_COLORS[out.length % CAT_COLORS.length];
+    out.push({k:k, n:n, c:col});
+  }
+  return out.length ? out : freshDefaultCats();
+}
 
 function normalizeMemo(raw){
   var out = {todo:[], buy:[]};
