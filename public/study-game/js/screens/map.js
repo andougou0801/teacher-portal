@@ -8,7 +8,7 @@ import { unitMeta, availableSubjects } from "../data.js";
 import { strandPath } from "../strands.js";
 import { todaySubject, subjectOfUnit, townName, forcedSubject, canSwitchSubject } from "../subject.js";
 import { isDebug } from "../debug.js";
-import { dueSkills, focusUnit, unitProgress, wrongCount } from "../srs.js";
+import { dueSkills, focusUnit, focusKind, unitProgress, unitKeep, wrongCount } from "../srs.js";
 import * as session from "../session.js";
 import { go } from "../app.js";
 import { sfx } from "../audio.js";
@@ -25,6 +25,33 @@ import { sfx } from "../audio.js";
  *   かならず 成り立ち、単元を ふやしても 書きもれない。
  */
 const REWARD_BY_UNIT = Object.fromEntries(BUILDINGS.map((b) => [b.unit, b.mat]));
+
+/**
+ * 単元1つの ぐあいを あらわす 1行。
+ * ★100% に なった あとも「100% すすんだ」と 出しつづけると、
+ *   そこから 先が **ある ことに 気づけない**。100% から さきは
+ *   「わすれない」（段5。決定193）を 出す。
+ */
+function unitLine(id) {
+  const p = unitProgress(id);
+  if (p < 1) return `${Math.round(p * 100)}% すすんだ`;
+  const k = Math.round(unitKeep(id) * 100);
+  return k >= 100 ? "わすれない に なった" : `ばっちり。わすれない ${k}%`;
+}
+
+/**
+ * 「きょうの しごと」の 下の 1行。**なぜ この単元なのか**を 書く。
+ * ★`focusUnit()` は、ひらいて いる 単元が ぜんぶ 100% に なると
+ *   日づけで 順ぐりに **すでに 100% の 単元**を 出す。
+ *   いままで 理由を 出して いなかったので、子どもには
+ *   「なぜか 前に やった ところに もどされた」と しか 見えなかった。
+ */
+function focusSub(id) {
+  const kind = focusKind(subjectOfUnit(id));
+  if (kind === "keep") return `たしかめる 日・${unitLine(id)}`;
+  if (kind === "back") return `もどって しあげる 日・${unitLine(id)}`;
+  return `きょうの しごと・${unitLine(id)}`;
+}
 
 /**
  * その単元に はなまるが ついているか。
@@ -113,7 +140,7 @@ export function enter() {
         //   ちずが 1画面に おさまらなく なって いた。
         //   いま 何を するかは 下の 1行で 分かる。
         title: fm.title,
-        sub: `きょうの しごと・${Math.round(unitProgress(focus) * 100)}% すすんだ`,
+        sub: focusSub(focus),
         iconHtml: withHanamaru(moya(fm.monster, "normal", 64), focus),
         reward: REWARD_BY_UNIT[focus] || "ki",
         done: !!done[`focus:${focus}`],
@@ -234,7 +261,7 @@ function openPicker(openUnits) {
     btn.innerHTML = `
       <span class="sc-icon">${withHanamaru(moya(m.monster, "normal", 56), id)}</span>
       <span class="sc-main"><span class="sc-title">${m.title}</span>
-      <span class="sc-sub">${Math.round(unitProgress(id) * 100)}% すすんだ</span></span>
+      <span class="sc-sub">${unitLine(id)}</span></span>
       <span class="sc-reward"><i style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${MATERIALS[REWARD_BY_UNIT[id] || "ki"].color}"></i>${MATERIALS[REWARD_BY_UNIT[id] || "ki"].name}</span>`;
     btn.addEventListener("click", () => {
       overlay.hidden = true;

@@ -12,6 +12,21 @@ const GAP = [1, 2, 4, 7, 14, 30];
 export const REVIEW_CAP = 8;
 /** 「ばっちりおぼえた」とみなす stage */
 export const MASTER_STAGE = 2;
+/**
+ * 「わすれない」と みなす stage。GAP の いちばん 上（＝5）。
+ * ★`MASTER_STAGE` は **2つの 役目を 兼ねて いた**。
+ *   ・ふく習の 間かく …… 段は 5まで 上がる ので、1→2→4→7→14→30日 と
+ *     6段 ぜんぶ 使われて いる。**200日ぶん 動く。**
+ *   ・子どもに 見せる 数 …… 地図の % ・ちから★・ぶき・たてもの が
+ *     ぜんぶ `unitProgress()`（段2 が 天井）を 見て いる。
+ *     だから **40日ほどで 44単元 ぜんぶ 100%**に なり、
+ *     そのあとは ふく習が 正常に 動いて いるのに 見える 数字は
+ *     ぜんぶ てっぺんの まま、という ことに なって いた。
+ * ★`MASTER_STAGE` を 2→5 に すると いまの 100% が 40% に、★5が ★2に
+ *   **下がる**（`content.js` の「ここの数は 1年間 かえない」に ぶつかる）。
+ *   なので 下を 変えずに **上に 1段 足す**（決定193）。
+ */
+export const KEEP_STAGE = GAP.length - 1;
 
 function def() {
   return {
@@ -231,6 +246,52 @@ export function unitProgress(unitId) {
   return sum / (meta.skills.length * MASTER_STAGE);
 }
 
+/**
+ * その単元の「わすれない」ぐあい（0〜1）。stage を 5で 頭打ちに して 数える。
+ * ★`unitProgress()` とは **べつの 数**。あちらは 一文字も 変えて いない ので、
+ *   いま 100% の 子は 100% の まま、★5 の 子は ★5 の まま。
+ *   足すだけ なので、すでに 遊んで いる 子の 数字が 1つも 下がらない。
+ * ★段2→5 には GAP で 4＋7＋14＝**最低25日**の 間かくが 要る。
+ *   1学年 44単元 ぜんぶを ここまで 持って くるには 65〜70日 かかる
+ *   （いまの「40日で 見えるものが 尽きる」に 対して）。
+ */
+export function unitKeep(unitId) {
+  const meta = unitMeta(unitId);
+  if (!meta || !meta.skills?.length) return 0;
+  let sum = 0;
+  for (const s of meta.skills) {
+    const r = state.srs[s.id];
+    sum += Math.min(r ? r.stage : 0, KEEP_STAGE);
+  }
+  return sum / (meta.skills.length * KEEP_STAGE);
+}
+
+/** その単元が「わすれない」に なったか（ぜんぶの スキルが 段5） */
+export function isKept(unitId) {
+  return unitKeep(unitId) >= 1;
+}
+
+/**
+ * その単元の ぜんぶの スキルを **1回いじょう できたか**。
+ * ★`unitProgress() >= 0.5` だけだと 穴が ある。0.5 は
+ *   Σmin(段,2)÷(スキル数×2) なので、2スキルの 単元（u02・u06・u07・u08）は
+ *   **(2,0) でも 0.5**。片方を **一度も 正解しない まま** つぎが ひらく。
+ *   3スキルの 単元でも (2,1,0) で 0.5 に なる。
+ *   「すすみぐあい0.5＝ぜんぶの スキルを 1回は できた」という 下の コメントは
+ *   そのままでは 本当では なかった（決定193）。
+ * ★閾値を 1.0 に 上げるのでは なく これを 併記する。1.0 は
+ *   「ぜんぶの スキルが 段2」で ゆるめる 仕組みが なく、初日は 物理的に
+ *   届かない（決定190 で 外した ものが 戻る）。
+ * ★段0 の スキルは `buildQueue` の ③ が **いちばん 先に** 出す
+ *   （stage の 小さい順に ならべて 1問ずつ）ので、かならず 届く。
+ *   なぞり書きしか ない スキルでも `srsAnswer` は よばれる ので 止まらない。
+ */
+export function allSkillsTouched(unitId) {
+  const meta = unitMeta(unitId);
+  if (!meta || !meta.skills?.length) return false;
+  return meta.skills.every((s) => (state.srs[s.id]?.stage || 0) >= 1);
+}
+
 /** その力で「ばっちりおぼえた」スキルの数 */
 export function masteredByPower(power) {
   return myGradeSkills().filter((s) => s.power === power && isMastered(s.id)).length;
@@ -262,6 +323,22 @@ export function masteredCount() {
 
 /** きょう取り組む単元（まだ終わっていない、いちばん前の単元） */
 export function focusUnit(subject = "math") {
+  return focusInfo(subject).id;
+}
+
+/**
+ * きょうの しごとが **どういう 日なのか**。"new" / "back" / "keep"。
+ * ★ぜんぶの 単元が 100% に なると `focusInfo` の 3つめの まわし
+ *   （日づけで 順ぐり）に おちて、**すでに 100% の 単元**が
+ *   「きょうの しごと」に 出る。いままで その 理由を 一言も 出して
+ *   いなかったので、子どもには「なぜか 前に やった ところに
+ *   もどされた」と しか 見えなかった（決定193）。
+ */
+export function focusKind(subject = "math") {
+  return focusInfo(subject).kind;
+}
+
+function focusInfo(subject = "math") {
   // ★その子の 学年の 単元だけを 見る。前の学年に もどらせない（決定60）。
   const mine = new Set(units(subject, myGrade()).map((u) => u.unitId));
   const all = state.progress.unlockedUnits || ["u01"];
@@ -269,30 +346,53 @@ export function focusUnit(subject = "math") {
   if (!open.length) {
     // その教科を まだ 1つも ひらいていない＝その学年の さいしょの単元
     const first = units(subject, myGrade())[0];
-    return first ? first.unitId : "u01";
+    return { id: first ? first.unitId : "u01", kind: "new" };
   }
   // まだ半分も すすんでいない単元を いちばん前から
   for (const id of open) {
-    if (unitProgress(id) < 0.5) return id;
+    if (unitProgress(id) < 0.5) return { id, kind: "new" };
   }
   // つぎに、半分はすすんだが まだ終わっていない単元
   for (const id of open) {
-    if (unitProgress(id) < 1) return id;
+    if (unitProgress(id) < 1) return { id, kind: "back" };
   }
   // ★ぜんぶ終わったあと、いつも最後の単元を出すと、同じ材料しか たまらない。
   //   日によって かわる ようにして、材料が かたよらないようにする。
-  if (open.length) {
-    const day = Number(dayKey().slice(-2)) || 1;
-    return open[day % open.length];
-  }
-  return "u01";
+  const day = Number(dayKey().slice(-2)) || 1;
+  return { id: open[day % open.length], kind: "keep" };
+}
+
+/**
+ * せんせいの にげ道：この単元の **つぎを 1つ ひらく**。条件は 見ない。
+ * ★けっか画面の「せんせい：このまま つぎへ すすめる」は、`passed` を
+ *   書いて `refreshUnlocks()` を よぶ だけ だった。でも 自動開放には
+ *   すすみぐあいの 条件も あるので、**1回目で とどかなかった 子**
+ *   （すすみぐあい 0.3 など）では **何も ひらかないのに**
+ *   「つぎの ばしょが ひらきました」と 出て いた＝うそ。
+ *   決定193 で 条件を 1つ ふやした ので、なおさら 当たりやすく なる。
+ *   にげ道は 条件を 見ずに ひらく。ひらいた単元を かえす（なければ null）。
+ */
+export function openNextUnit(unitId) {
+  const subject = subjectOfUnit(unitId);
+  const list = units(subject, myGrade());
+  const i = list.findIndex((u) => u.unitId === unitId);
+  const next = i >= 0 ? list[i + 1] : null;
+  if (!next) return null;
+  const open = new Set(state.progress.unlockedUnits || ["u01"]);
+  if (open.has(next.unitId)) return null;
+  open.add(next.unitId);
+  const order = allUnits().map((u) => u.unitId);
+  state.progress.unlockedUnits = order.filter((id) => open.has(id));
+  save("progress");
+  return next.unitId;
 }
 
 /** 単元の自動開放：いまの単元が半分すすんだら、つぎの単元をひらく */
 /**
  * 単元の自動開放。教科ごとに、前から じゅんに ひらいていく。
  * ★条件は 2つ だけ。どちらも「できたか どうか」で、日づけは 見ない（決定190）。
- *   ・その単元の すすみぐあいが 半分いじょう（ぜんぶの スキルを 1回は できた）
+ *   ・その単元の すすみぐあいが 半分いじょう、**かつ** ぜんぶの スキルを 1回は できた
+ *     （0.5 だけでは (2,0) で 通って しまう。決定193）
  *   ・その単元で 1回は 合格ラインに とどいた
  */
 export function refreshUnlocks() {
@@ -329,7 +429,17 @@ export function refreshUnlocks() {
       //   止めるのは 時間（1日15分）だけに して、すすむ・すすまないは
       //   「できたか どうか」で きめる。日づけでは きめない。
       const everPassed = !!state.progress.passed?.[u.unitId];
-      if (unitProgress(u.unitId) >= 0.5 && everPassed && list[i + 1] && !open.has(list[i + 1].unitId)) {
+      // ★0.5 だけでは **ぜんぶの スキルを 1回は できた**が 成り立たない。
+      //   `allSkillsTouched` を 併記する（決定193）。
+      //   すでに ひらいて いる 単元は 閉じない（`open` は 足すだけ）ので、
+      //   ここまで 来て いた 子が もどされる ことは ない。
+      if (
+        unitProgress(u.unitId) >= 0.5 &&
+        allSkillsTouched(u.unitId) &&
+        everPassed &&
+        list[i + 1] &&
+        !open.has(list[i + 1].unitId)
+      ) {
         open.add(list[i + 1].unitId);
         changed = true;
       }

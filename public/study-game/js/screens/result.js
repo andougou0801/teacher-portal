@@ -7,7 +7,7 @@ import { state, save } from "../store.js";
 import { skillMeta, unitMeta } from "../data.js";
 import { buildableList } from "./town.js";
 import * as session from "../session.js";
-import { refreshUnlocks } from "../srs.js";
+import { refreshUnlocks, openNextUnit, unitProgress, unitKeep } from "../srs.js";
 import { sfx } from "../audio.js";
 import { go } from "../app.js";
 
@@ -114,7 +114,7 @@ export function enterResult(params = {}) {
     gains.appendChild(
       el("div", "note", session.isPractice()
         ? "きょうの ぶんは おわり。でも まるは ついたよ"
-        : "この たてものの ぶんは もう そろって いるよ。ここからは ちからが のびる"),
+        : keepLine(params.unitId)),
     );
   }
   wrap.appendChild(gains);
@@ -151,11 +151,32 @@ export function enterResult(params = {}) {
       state.progress.passed[params.unitId] = true;
       save("progress");
       refreshUnlocks();
+      // ★条件を 見ない 開放も ためす。`refreshUnlocks()` だけでは
+      //   すすみぐあいが たりない 子で **何も ひらかない のに**
+      //   「ひらきました」と 出て いた（決定193）。
+      const opened = openNextUnit(params.unitId);
       pass.disabled = true;
-      toast("つぎの ばしょが ひらきました", 3000);
+      toast(
+        opened ? "つぎの ばしょが ひらきました" : "つぎの ばしょは もう ひらいて います",
+        3000,
+      );
     });
     wrap.appendChild(pass);
   }
+}
+
+/**
+ * ざいりょうが もう 出ない 単元で 出す 1行。
+ * ★「ここからは ちからが のびる」だけ だと、**どこへ のびるのかが
+ *   見えない**。100% から さきに「わすれない」（段5。決定193）が
+ *   ある ことを ここで 言う。
+ */
+function keepLine(unitId) {
+  if (!unitId) return "この たてものの ぶんは もう そろって いるよ";
+  const k = Math.round(unitKeep(unitId) * 100);
+  if (unitProgress(unitId) < 1) return "この たてものの ぶんは もう そろって いるよ";
+  if (k >= 100) return "ここは「わすれない」に なったよ。ちからが のびる";
+  return `ここは ばっちり。くりかえすと「わすれない」に なるよ（いま ${k}%）`;
 }
 
 /** 画面から はなれる出口。紙でやる3もん（答えは書かない） */

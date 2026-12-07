@@ -25,7 +25,7 @@ import { subjectMode, setSubjectMode, subjectName } from "../subject.js";
 import { isDebug, setDebug } from "../debug.js";
 import { MAT_ORDER } from "../content.js";
 import { dayKey, addDays } from "../util.js";
-import { rec, refreshUnlocks } from "../srs.js";
+import { rec, refreshUnlocks, unitProgress, unitKeep, isKept } from "../srs.js";
 import * as session from "../session.js";
 import * as speech from "../speech.js";
 import { makeCode, readCode } from "../savecode.js";
@@ -664,7 +664,61 @@ function gradeCard() {
       el("p", "note", `もんだいが あるのは ${have.join("・")}年だけです（${missing.join("・")}年は これから）。`),
     );
   }
+  card.appendChild(gradeStatus());
   return card;
+}
+
+/**
+ * この子が いま 学年の どこまで 来たか（先生だけに 見せる）。
+ * ★子どもの 画面には 出さない（学年ぜんたいの 数は 先生モードだけ）。
+ * ★「学年を 上げる 時期です」を 出す ために ある。よく できる子は
+ *   1学年を 65〜70日で「わすれない」まで 持って いける ので、
+ *   200日 使う には 学年を 上げる しか ない。ところが いままで
+ *   **終わった ことが どこにも 出て いなかった**ので、気づかれない 子は
+ *   のこり 130日を ふく習だけで すごす ことに なって いた（決定193）。
+ */
+function gradeStatus() {
+  const box = el("div", "card");
+  const g = myGrade();
+  const list = [];
+  for (const subject of availableSubjects(g)) list.push(...units(subject, g));
+  if (!list.length) {
+    box.appendChild(el("p", "note", "この学年の もんだいは まだ ありません。"));
+    return box;
+  }
+  const open = new Set(state.progress.unlockedUnits || []);
+  const opened = list.filter((u) => open.has(u.unitId)).length;
+  const done = list.filter((u) => unitProgress(u.unitId) >= 1).length;
+  const kept = list.filter((u) => isKept(u.unitId)).length;
+  const keepPct = Math.round(
+    (list.reduce((a, u) => a + unitKeep(u.unitId), 0) / list.length) * 100,
+  );
+  box.appendChild(el("div", "s-name", `${g}年の すすみ`));
+  box.appendChild(
+    el(
+      "p",
+      "note",
+      `ひらいた ${opened}／${list.length}単元　ばっちり ${done}／${list.length}　わすれない ${kept}／${list.length}（ぜんたい ${keepPct}%）`,
+    ),
+  );
+  if (kept >= list.length) {
+    box.appendChild(
+      el(
+        "p",
+        "note",
+        `この子は ${g}年ぶんを ぜんぶ「わすれない」に しました。学年を 上げる 時期です。上の ボタンで かえられます（まちも きろくも のこります）。`,
+      ),
+    );
+  } else if (done >= list.length) {
+    box.appendChild(
+      el(
+        "p",
+        "note",
+        `${g}年ぶんは ぜんぶ「ばっちり」です。いまは 日を あけて「わすれない」に して いる ところ（段2→5に 最低25日 かかります）。急ぐ 必要が あれば 学年を 上げて ください。`,
+      ),
+    );
+  }
+  return box;
 }
 
 function debugCard() {

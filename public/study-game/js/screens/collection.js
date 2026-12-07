@@ -5,7 +5,7 @@ import { face, moya, MOYA_NAMES, building } from "../icons.js";
 import { BUILDINGS, WEARS, TITLES, POWERS, starsFor } from "../content.js";
 import { state, save, myGrade } from "../store.js";
 import { units, unitMeta, skillMeta, availableSubjects, allUnits } from "../data.js";
-import { masteredByPower, masteredCount, isMastered, totalByPower } from "../srs.js";
+import { masteredByPower, masteredCount, isMastered, totalByPower, isKept } from "../srs.js";
 import { WEAPONS, equipped, atk, level, nextWeapon, fixedBonus } from "../rpg.js";
 import { sfx } from "../audio.js";
 import { go } from "../app.js";
@@ -49,6 +49,18 @@ export function enterAvatar() {
   body.appendChild(
     el("p", "note", "ちからは「ばっちり おぼえた」が ふえると のびるよ"),
   );
+  // ★「ばっちり」の 上の 段（わすれない＝段5。決定193）。
+  //   地図の % は 段2 が 天井 なので、2回 行けば 100% に なる。
+  //   その さきが ある ことを ここでも 言う。
+  //   ★0 の ときは 出さない。ずっと「0こ」だと「のびない」と
+  //     思わせて しまう（決定183 で ★に ついて 直したのと 同じ 理由）。
+  //   ★分母は 出さない。学年ぜんたいの のこりを 子どもに つきつけない。
+  const keptN = myGradeUnits().filter((u) => isKept(u.unitId)).length;
+  if (keptN > 0) {
+    body.appendChild(
+      el("p", "note", `「わすれない」に なった ところ：${keptN}こ。日を あけて やると ふえるよ`),
+    );
+  }
 
   // ぶき（単元を ぜんぶ ばっちりに すると 1本 もらえる）
   body.appendChild(el("h3", "", "ぶき"));
