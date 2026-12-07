@@ -445,13 +445,20 @@ export function refreshUnlocks() {
       }
     }
     // せんせいモードのコードで ひらいた分（累積開放）
-    const upto = state.progress.teacherUnlock | 0;
-    if (subject === "math") {
-      for (let i = 0; i < Math.min(upto, list.length); i++) {
-        if (!open.has(list[i].unitId)) {
-          open.add(list[i].unitId);
-          changed = true;
-        }
+    // ★むかしは `subject === "math"` の ときだけ 見て いたので、
+    //   **こくごには 一切 きかなかった**。しかも `settings.js` が
+    //   `units()` を 引数なしで よんで いた（＝さんすうの 全6学年132単元）ので、
+    //   番号の きじゅんが ここ（その子の 学年の 22単元）と ちがい、
+    //   2年の 8単元目（通算30）を おすと `Math.min(30, 22)` で
+    //   **その学年の さんすう 22単元 ぜんぶ**が ひらいて いた（決定194）。
+    const upto =
+      (subject === "japanese"
+        ? state.progress.teacherUnlockJp
+        : state.progress.teacherUnlock) | 0;
+    for (let i = 0; i < Math.min(upto, list.length); i++) {
+      if (!open.has(list[i].unitId)) {
+        open.add(list[i].unitId);
+        changed = true;
       }
     }
   }

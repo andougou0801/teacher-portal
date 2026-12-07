@@ -80,7 +80,12 @@ function defProgress() {
     wears: [],
     wearing: "",
     unlockedUnits: ["u01"],
+    // ★せんせいが「ここまで ひらく」と きめた 単元の 数。**教科ごと**に 持つ。
+    //   むかしは 1つ しか なく、しかも `srs.js` が `subject === "math"` の
+    //   ときだけ 見て いたので、**こくごには 一切 きかなかった**（決定194）。
+    //   数は その子の 学年の 中の 番号（1〜22）。
     teacherUnlock: 0,
+    teacherUnlockJp: 0,
     weapons: [],
     weapon: "kinobo",
     // ★「はなまる」＝その単元を 1回ぜんぶ 正解した しるし（単元id → true）。

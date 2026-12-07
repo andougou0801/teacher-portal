@@ -353,7 +353,7 @@ function renderTeacher(body) {
     el(
       "p",
       "note",
-      "4けた：まえの2けたが 単元のばんごう、うしろの2けたが 段（1〜5）。例 0402＝単元4の段2まで。そこまで ぜんぶ ひらきます。ふだんは 子どもの すすみぐあいで じどうに ひらくので、入れなくてだいじょうぶです。",
+      "4けた：まえの2けたが その学年の 中の 単元のばんごう、うしろの2けたが 段（1〜5）。例 0402＝4つめの 単元まで、段2で ひらきます。さんすうと こくご 両方に ききます。ふだんは 子どもの すすみぐあいで じどうに ひらくので、入れなくてだいじょうぶです。",
     ),
   );
   const codeInput = el("input", "code-input");
@@ -372,35 +372,47 @@ function renderTeacher(body) {
     }
     const unitNo = parseInt(v.slice(0, 2), 10);
     const step = parseInt(v.slice(2), 10);
-    const list = units();
-    if (unitNo < 1 || unitNo > list.length) {
-      toast("その 単元は ありません");
+    // ★その子の 学年の 中の 単元数で みる（むかしは 全6学年132で みて いた）。
+    const most = Math.max(
+      ...availableSubjects(myGrade()).map((sub) => units(sub, myGrade()).length),
+      0,
+    );
+    if (unitNo < 1 || unitNo > most) {
+      toast(`1〜${most} の あいだで 入れてください`, 4000);
       return;
     }
     openUpTo(unitNo, step);
-    toast(`${list[unitNo - 1].title} まで ひらきました`);
+    toast(`${unitNo}つめの 単元まで ひらきました（さんすう・こくご 両方）`, 4000);
   });
   unlock.appendChild(codeBtn);
   // コードを 覚えていなくても、単元を おすだけで 開けるようにする
   unlock.appendChild(el("p", "note", "単元を おして ひらくこともできます（そこまで ぜんぶ 開きます）"));
-  const unitRow = el("div", "row");
-  units().forEach((u, i) => {
-    const b = el("button", "toggle");
-    b.type = "button";
-    b.style.minWidth = "auto";
-    // 絵（その単元の もやもや）も つけて、ぱっと 見分けられるようにする
-    b.innerHTML = `<span style="display:inline-block;width:26px;height:26px;vertical-align:-6px">${moya(
-      u.monster,
-      "normal",
-      26,
-    )}</span> ${String(i + 1).padStart(2, "0")} ${u.title}`;
-    b.addEventListener("click", () => {
-      openUpTo(i + 1, 2);
-      toast(`${u.title} まで ひらきました`);
+  // ★むかしは `units()`（さんすう 全6学年132単元）を ならべて いた。
+  //   3年の先生の 画面に 1年の単元が ならび、おした 番号と ひらく 場所が
+  //   ずれて いた。いまは **その子の 学年の 教科ごと**に ならべる（決定194）。
+  for (const subject of availableSubjects(myGrade())) {
+    const list = units(subject, myGrade());
+    if (!list.length) continue;
+    unlock.appendChild(el("div", "note", `${subjectName(subject)}（${list.length}単元）`));
+    const unitRow = el("div", "row");
+    list.forEach((u, i) => {
+      const b = el("button", "toggle");
+      b.type = "button";
+      b.style.minWidth = "auto";
+      // 絵（その単元の もやもや）も つけて、ぱっと 見分けられるようにする
+      b.innerHTML = `<span style="display:inline-block;width:26px;height:26px;vertical-align:-6px">${moya(
+        u.monster,
+        "normal",
+        26,
+      )}</span> ${String(i + 1).padStart(2, "0")} ${u.title}`;
+      b.addEventListener("click", () => {
+        openUpTo(i + 1, 2);
+        toast(`${u.title} まで ひらきました`);
+      });
+      unitRow.appendChild(b);
     });
-    unitRow.appendChild(b);
-  });
-  unlock.appendChild(unitRow);
+    unlock.appendChild(unitRow);
+  }
   body.appendChild(unlock);
 
   // セーブコード
@@ -428,7 +440,14 @@ function renderTeacher(body) {
     });
     code.appendChild(copy);
     code.appendChild(
-      el("p", "note", "紙に ひかえて おくと、きろくが きえても ここから もどせます。なまえは 入っていません。"),
+      el(
+        "p",
+        "note",
+        // ★むかしは「紙に ひかえて おくと」と 書いて いた。コードは **450文字ほど**
+        //   ある ので、手で 書きうつすのは むり。コピーして メールや メモに
+        //   はる のが 本当の つかい方 なので、そう 書く。
+        "コードを コピーして、メモや メールに はって おいてください（450文字ほど あるので、手で 書きうつすのは むずかしいです）。学年・すすみぐあい・はなまる・たてもの・ざいりょうが 入ります。なまえは 入っていません。",
+      ),
     );
   } else {
     code.appendChild(el("p", "note", "先に 子どもを えらぶと コードが 出ます"));
@@ -872,18 +891,35 @@ function openTrace(ch) {
 }
 
 /** その単元まで まとめて ひらく（累積開放。欠席・転入の子が 1回で 追いつける） */
+/**
+ * せんせいが「ここまで ひらく」と きめる（転入・欠席の子を 追いつかせる）。
+ * ★むかしは `units()` を **引数なし**で よんで いた。きていは さんすう・全6学年
+ *   なので 番号は 1〜132 に なり、`srs.js` が 当てる 先は その子の 学年の
+ *   22単元。**番号の きじゅんが ちがった**ので、2年の 8単元目（通算30）を
+ *   おすと `Math.min(30, 22)` で その学年の さんすうが **ぜんぶ** ひらいた。
+ *   しかも `srs.js` は さんすうの ときだけ 見て いたので
+ *   **こくごには 一切 きかなかった**（決定194）。
+ * ★いまは その子の 学年の 中の 番号（1〜22）で、さんすうと こくご 両方に きく。
+ */
 function openUpTo(unitNo, step) {
   if (!state.slot) {
     toast("先に 子どもを えらんでください（はじめの画面で ばんごうを おす）", 4000);
     return;
   }
-  const list = units();
-  state.progress.teacherUnlock = unitNo;
-  const openIds = list.slice(0, unitNo).map((u) => u.unitId);
-  for (const s of allSkills()) {
-    if (!openIds.includes(s.unitId)) continue;
-    const r = rec(s.id);
-    r.lv = Math.max(r.lv, Math.min(5, Math.max(1, step)));
+  const g = myGrade();
+  const lv = Math.min(5, Math.max(1, step));
+  for (const subject of availableSubjects(g)) {
+    const list = units(subject, g);
+    if (!list.length) continue;
+    const n = Math.min(unitNo, list.length);
+    if (subject === "japanese") state.progress.teacherUnlockJp = n;
+    else state.progress.teacherUnlock = n;
+    const openIds = new Set(list.slice(0, n).map((u) => u.unitId));
+    for (const sk of allSkills()) {
+      if (!openIds.has(sk.unitId)) continue;
+      const r = rec(sk.id);
+      r.lv = Math.max(r.lv, lv);
+    }
   }
   save();
   refreshUnlocks();

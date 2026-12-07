@@ -4,13 +4,15 @@
 // ・読みまちがえにくい32文字（I L O U を使わない）
 // ・さいごの1文字はチェック文字（打ちまちがいに気づけるように）
 // ・小1には打てないので、使うのは先生か おうちの人
-import { state, save } from "./store.js";
+import { state, save, myGrade, setMyGrade } from "./store.js";
 import { BUILDINGS, MAT_ORDER } from "./content.js";
 import { allSkills } from "./data.js";
+import { WEAPONS } from "./weapons.js";
+import { refreshUnlocks, unitProgress } from "./srs.js";
 import { dayKey, addDays } from "./util.js";
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // I L O U を入れない
-const VERSION = 1;
+const VERSION = 2;
 
 class BitWriter {
   constructor() {
@@ -91,21 +93,67 @@ function normalize(text) {
     .replace(/U/g, "V");
 }
 
+/**
+ * 入れる もの / 入れない もの（ばん2）。
+ *
+ * ★ばん1 は **ほとんど もどせて いなかった**。
+ *   ・`w.put(Math.min(63, skills.length), 6)` と 書いて いたので 数が **63 固定**。
+ *     793スキルぶん 書いて いるのに 読むのは 63個 だけ。`allUnits()` は
+ *     マニフェスト順で **国語1年が 先頭** なので、もどるのは
+ *     **国語1年の はじめの ぶんだけ。算数は 1問も もどらなかった。**
+ *   ・`unlockedUnits` と `passed` が 入って いなかった。新しい 端末では
+ *     `passed` が 空 なので、ひらいた 道が ぜんぶ 消えて、
+ *     1単元ずつ 合格し直す ことに なって いた。
+ *   ・`matPaid`（ざいりょうを はらった きろく）も 入って いない のに
+ *     たてものは「建てた」に して いた。→ **建って いる たてものの
+ *     ざいりょうを、つぎの 合格で もう一度 もらえた**（決定191 の 事故の 再発）。
+ *   ・はなまる・ぶき・なおした もんだいの 数も 入って いなかった。
+ *
+ * ★ばん2 で 入れる もの（これだけで 続きから 遊べる）
+ *   学年・顔・ばんごう・先生の 単元ひらき・みにつけるもの・ざいりょう・
+ *   なおした もんだいの 数・いま つけて いる ぶき・
+ *   単元ごとの「建てた／合格した／はなまる」・スキルごとの 段
+ *
+ * ★ばん2 で 入れない もの（**計算で 出せる** ので 入れない）
+ *   ・なかま …… すすみぐあい 0.5 いじょうで もらえる（battle.js:579）
+ *   ・ぶきの 持ちもの …… すすみぐあい 1.0 で もらえる（rpg.js:85）
+ *   ・ひらいて いる 単元 …… `passed` と 段から `refreshUnlocks()` が 組み直す
+ *   ・`matPaid` …… 建てた か 合格した なら「ぜんぶ はらった」。
+ *     少し 多めに 見て おく（はらい忘れより **二重に はらう** ほうが わるい）
+ *
+ * ★スキルの 段は **すかすかに 書く**（0 の スキルが ほとんど なので）。
+ *   793ビットの「0かどうか」の しるし ＋ 0でない ぶんだけ 3ビット。
+ *   1年生の子で 2074ビット（＝519文字）。ぜんぶ 3ビットで 書くと 744文字。
+ *
+ * ★ばん1 の コードも 読める ように のこして ある（もどる のは 少しだけ だが、
+ *   「この コードは つかえません」と 突き返すより ましなので）。
+ */
+const WEARS_ORDER = ["hat", "ribbon", "glasses", "scarf", "badge", "mantle", "crown", "stick"];
+
 export function makeCode() {
   const w = new BitWriter();
   const p = state.progress;
+  const skills = allSkills();
   w.put(VERSION, 4);
+  w.put(myGrade(), 3);
   w.put(state.profile?.face || 0, 3);
   w.put(state.profile?.no || 1, 6);
+  // ★4ビットだと 15 までしか 入らず、16いじょうは **黙って 15に なって いた**。
+  //   いまは その子の 学年の 中の 番号（1〜22）なので 5ビットで 足りる。
+  w.put(p.teacherUnlock || 0, 5);
+  w.put(p.teacherUnlockJp || 0, 5);
+  for (const id of WEARS_ORDER) w.put((p.wears || []).includes(id) ? 1 : 0, 1);
+  // ★7ビット（127どまり）だと、ざいりょうを ためた子の 数が 黙って へる。
+  for (const m of MAT_ORDER) w.put(Math.min(1023, p.materials?.[m] || 0), 10);
+  w.put(Math.min(4095, p.fixed || 0), 12);
+  const wi = WEAPONS.findIndex((x) => x.id === (p.weapon || "kinobo"));
+  w.put(wi < 0 ? 0 : wi, 9);
   for (const b of BUILDINGS) w.put(p.buildings?.[b.id]?.built ? 1 : 0, 1);
-  for (const b of BUILDINGS) w.put((p.friends || []).includes(b.unit) ? 1 : 0, 1);
-  const wearsOrder = ["hat", "ribbon", "glasses", "scarf", "badge", "mantle", "crown", "stick"];
-  for (const id of wearsOrder) w.put((p.wears || []).includes(id) ? 1 : 0, 1);
-  for (const m of MAT_ORDER) w.put(Math.min(127, p.materials?.[m] || 0), 7);
-  w.put(p.teacherUnlock || 0, 4);
-  const skills = allSkills();
-  w.put(Math.min(63, skills.length), 6);
-  for (const s of skills) w.put(Math.min(5, state.srs?.[s.id]?.stage || 0), 3);
+  for (const b of BUILDINGS) w.put(p.passed?.[b.unit] ? 1 : 0, 1);
+  for (const b of BUILDINGS) w.put(p.hanamaru?.[b.unit] ? 1 : 0, 1);
+  const stages = skills.map((s) => Math.min(5, state.srs?.[s.id]?.stage || 0));
+  for (const st of stages) w.put(st > 0 ? 1 : 0, 1);
+  for (const st of stages) if (st > 0) w.put(st, 3);
   const bytes = w.bytes();
   bytes.push(crc8(bytes));
   const code = toBase32(bytes);
@@ -121,16 +169,121 @@ export function readCode(text) {
   if (crc8(bytes) !== check) throw new Error("コードが ちがうようです。もう一度 たしかめてね");
   const r = new BitReader(bytes);
   const ver = r.get(4);
+  if (ver === 1) return readV1(r);
   if (ver !== VERSION) throw new Error("この コードは あたらしい ばんごうです");
+
+  const grade = r.get(3);
+  const face = r.get(3);
+  const no = r.get(6);
+  const teacherUnlock = r.get(5);
+  const teacherUnlockJp = r.get(5);
+  const wears = WEARS_ORDER.map(() => r.get(1));
+  const mats = MAT_ORDER.map(() => r.get(10));
+  const fixed = r.get(12);
+  const weaponIdx = r.get(9);
+  const built = BUILDINGS.map(() => r.get(1));
+  const passed = BUILDINGS.map(() => r.get(1));
+  const hana = BUILDINGS.map(() => r.get(1));
+  const skills = allSkills();
+  const flags = skills.map(() => r.get(1));
+  const stages = flags.map((f) => (f ? r.get(3) : 0));
+
+  const p = state.progress;
+  state.profile.face = face;
+  state.profile.no = no || state.profile.no;
+  if (grade >= 1 && grade <= 6) setMyGrade(grade);
+  p.teacherUnlock = teacherUnlock;
+  p.teacherUnlockJp = teacherUnlockJp;
+  p.wears = WEARS_ORDER.filter((id, i) => wears[i]);
+  p.wearing = p.wears[p.wears.length - 1] || "";
+  MAT_ORDER.forEach((m, i) => {
+    p.materials[m] = mats[i];
+  });
+  p.fixed = fixed;
+  p.weapon = WEAPONS[weaponIdx]?.id || "kinobo";
+
+  // ★段は **入れかえる**（今ある ものと 混ぜない）。
+  //   混ぜると、前に この枠を つかって いた子の 段が のこる。
+  const srs = {};
+  const today = dayKey();
+  skills.forEach((s, i) => {
+    const stage = stages[i];
+    if (!stage) return;
+    srs[s.id] = {
+      lv: Math.max(1, Math.min(5, stage + 1)),
+      stage,
+      // ★「つぎに出す日」を 空のままに しない。空だと 復習に 一度も 出てこなくなる。
+      due: addDays(today, 1),
+      seen: stage * 2,
+      ok: stage * 2,
+      last5: 0,
+      first: today,
+      upDay: "",
+      stageDay: "",
+      downDay: "",
+    };
+  });
+  state.srs = srs;
+
+  p.buildings = {};
+  BUILDINGS.forEach((b, i) => {
+    if (built[i]) p.buildings[b.id] = { built: true, color: 0, anim: true };
+  });
+  p.passed = {};
+  BUILDINGS.forEach((b, i) => {
+    if (passed[i]) p.passed[b.unit] = true;
+  });
+  p.hanamaru = {};
+  BUILDINGS.forEach((b, i) => {
+    if (hana[i]) p.hanamaru[b.unit] = true;
+  });
+  deriveRest(p);
+  save();
+  return { no, face };
+}
+
+/**
+ * 計算で 出せる ぶんを 組み直す。
+ * ★`friends`・`weapons`・`matPaid`・`unlockedUnits` は コードに 入れない。
+ *   入れると 264ビットずつ ふえる のに、段と `passed` から ぴったり 出せる。
+ */
+function deriveRest(p) {
+  p.friends = [];
+  p.weapons = [];
+  p.matPaid = {};
+  for (const b of BUILDINGS) {
+    const prog = unitProgress(b.unit);
+    if (prog >= 0.5) p.friends.push(b.unit);
+    if (prog >= 1) {
+      const w = WEAPONS.find((x) => x.unit === b.unit);
+      if (w) p.weapons.push(w.id);
+    }
+    // ★建てた か 合格した なら「1棟ぶん ぜんぶ はらった」。
+    //   はんぶんの ところは 分からない ので **はらった ことに する**。
+    //   もらい忘れ（たてもの1棟ぶん）より、二重に もらえる ほうが わるい。
+    if (p.buildings?.[b.id]?.built || p.passed?.[b.unit]) p.matPaid[b.unit] = 2;
+    else if (prog > 0) p.matPaid[b.unit] = 1;
+  }
+  if (!p.weapons.includes(p.weapon) && p.weapon !== "kinobo") p.weapon = "kinobo";
+  // ★ひらいて いる 単元は `passed` と 段から 組み直す。
+  //   のこって いる ふるい ものは すてる（枠を 上書きして いるため）。
+  p.unlockedUnits = [];
+  refreshUnlocks();
+}
+
+/**
+ * ばん1 の コード。もどるのは **国語1年の はじめの 63スキルぶん**だけ。
+ * 新しく 作る ことは もう ない（`VERSION` は 2）。読む ためだけに のこす。
+ */
+function readV1(r) {
   const face = r.get(3);
   const no = r.get(6);
   const p = state.progress;
   const built = BUILDINGS.map(() => r.get(1));
   const friends = BUILDINGS.map(() => r.get(1));
-  const wearsOrder = ["hat", "ribbon", "glasses", "scarf", "badge", "mantle", "crown", "stick"];
-  const wears = wearsOrder.map(() => r.get(1));
+  const wears = WEARS_ORDER.map(() => r.get(1));
   const mats = MAT_ORDER.map(() => r.get(7));
-  const teacherUnlock = r.get(4);
+  p.teacherUnlock = r.get(4);
   const n = r.get(6);
   const skills = allSkills();
   const stages = [];
@@ -142,30 +295,38 @@ export function readCode(text) {
   BUILDINGS.forEach((b, i) => {
     if (built[i]) p.buildings[b.id] = { built: true, color: 0, anim: true };
   });
-  p.friends = BUILDINGS.filter((b, i) => friends[i]).map((b) => b.unit);
-  p.wears = wearsOrder.filter((id, i) => wears[i]);
+  p.wears = WEARS_ORDER.filter((id, i) => wears[i]);
   p.wearing = p.wears[p.wears.length - 1] || "";
   MAT_ORDER.forEach((m, i) => {
     p.materials[m] = mats[i];
   });
-  p.teacherUnlock = teacherUnlock;
-  state.srs = state.srs || {};
+  const today = dayKey();
+  const srs = {};
   skills.forEach((s, i) => {
-    if (i >= stages.length) return;
     const stage = stages[i];
-    const cur = state.srs[s.id];
-    state.srs[s.id] = {
-      lv: cur?.lv || Math.max(1, Math.min(5, stage + 1)),
+    if (i >= stages.length || !stage) return;
+    srs[s.id] = {
+      lv: Math.max(1, Math.min(5, stage + 1)),
       stage,
-      // ★「つぎに出す日」を 空のままに しない。空だと 復習に 一度も 出てこなくなる。
-      due: cur?.due || (stage > 0 ? addDays(dayKey(), 1) : ""),
-      seen: cur?.seen || stage * 2,
-      ok: cur?.ok || stage * 2,
-      last5: cur?.last5 || 0,
-      first: cur?.first || "",
+      due: addDays(today, 1),
+      seen: stage * 2,
+      ok: stage * 2,
+      last5: 0,
+      first: today,
       upDay: "",
+      stageDay: "",
+      downDay: "",
     };
   });
+  state.srs = srs;
+  // ★ばん1 は `passed` を 持って いない。すすみぐあいが たりて いる 単元を
+  //   「合格ずみ」に して 道を つなぐ（`openSlot` が やって いるのと 同じ）。
+  p.passed = {};
+  for (const b of BUILDINGS) {
+    if (unitProgress(b.unit) >= 0.5) p.passed[b.unit] = true;
+  }
+  p.friends = BUILDINGS.filter((b, i) => friends[i]).map((b) => b.unit);
+  deriveRest(p);
   save();
   return { no, face };
 }
