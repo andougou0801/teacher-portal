@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
@@ -2367,12 +2367,25 @@
     b4: { yomi: 52, kaki: 32, mix: 36 },
     a3: { yomi: 68, kaki: 44, mix: 52 }
   };
-  function hairuDashi(){
-    const t = HAIRU_DASHI[paperSelect ? paperSelect.value : 'a4'] || HAIRU_DASHI.a4;
+  function hairuDashi(youshi){
+    const key = youshi || (paperSelect ? paperSelect.value : 'a4');
+    const t = HAIRU_DASHI[key] || HAIRU_DASHI.a4;
     const masuEl = document.querySelector('input[name="masuSize"]:checked');
     const mm = masuEl ? Number(masuEl.value) : 10;
     const hojo = mm <= 8 ? 1.45 : (10 / Math.max(10, mm));
     return Math.max(1, Math.round((t[selectedFormat()] || t.yomi) * hojo));
+  }
+
+  /* その問題数が、字を小さくしないで入るいちばん小さい用紙を選ぶ。
+     どれにも入らないときはいちばん大きいA3にする（印刷のときに
+     プリンター側で用紙を変えれば縮小して出せるため、
+     小さい紙に詰めこんで字をつぶすより、大きい紙で作るほうがよい）。 */
+  const YOUSHI_JUN = ['a4', 'b4', 'a3'];
+  function youshiErabu(n){
+    for(const key of YOUSHI_JUN){
+      if(hairuDashi(key) >= n) return key;
+    }
+    return YOUSHI_JUN[YOUSHI_JUN.length - 1];
   }
   function updateCountMaxBtn(){
     const btn = document.getElementById('countMaxBtn');
@@ -2469,8 +2482,8 @@
 
   /* 用紙を自動で変えたかどうか。50問で勝手にB4にしたあと、
      10問に戻したらA4に戻す（以前はB4のままだった）。
-     自分でB4を選んだ場合は勝手に戻さない。 */
-  let paperJidouHenkou = false;
+     自分で用紙を選んだあとは、その紙に入るかぎり勝手に変えない。 */
+  let paperTeErabi = false;   // 自分で用紙を選んだか
 
   document.querySelectorAll('[data-count]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2483,17 +2496,27 @@
       const n = Math.min(Number(raw), Math.max(poolN, 1));
       nozomuKazu = n;
       countInput.value = String(n);
-      // 50問はA4よこだと1列が短くなって字が小さくなりすぎるので、用紙も合わせる
-      if(n >= 45 && paperSelect && paperSelect.value === 'a4'){
-        paperSelect.value = 'b4';
-        paperJidouHenkou = true;
-        applyPaper();
-        setStatus('50問は用紙をB4よこにしました（A4よこでは字が小さくなりすぎます）', false);
-      }else if(n < 45 && paperJidouHenkou && paperSelect && paperSelect.value === 'b4'){
-        paperSelect.value = 'a4';
-        paperJidouHenkou = false;
-        applyPaper();
-        setStatus(n + '問なので用紙をA4よこに戻しました', false);
+      /* 問題数に合う用紙へ自動で切りかえる。
+         A4に50問を詰めこむと字が4mm台までつぶれるので、
+         入りきらない数のときは大きい紙で作る。
+         （紙が無いときは、印刷のときにプリンター側で用紙を変えれば縮小して出せる）
+         自分で用紙を選んだあとは、その紙で入るかぎり勝手に変えない。 */
+      if(paperSelect){
+        const ima = paperSelect.value;
+        const yoi = youshiErabu(n);
+        // 自分で用紙を選んだあとは、その紙に入るかぎり変えない
+        const kaeru = paperTeErabi ? (hairuDashi(ima) < n) : (ima !== yoi);
+        if(kaeru && yoi !== ima){
+          const ookiku = YOUSHI_JUN.indexOf(yoi) > YOUSHI_JUN.indexOf(ima);
+          paperSelect.value = yoi;
+          applyPaper();
+          setStatus(ookiku
+            ? (n + '問は' + PAPER[ima].label + 'だと字が小さくなりすぎるので、用紙を' + PAPER[yoi].label
+               + 'にしました（印刷するときはプリンターの用紙を' + PAPER[yoi].label + 'にするか、'
+               + PAPER[ima].label + 'に縮小して印刷してください）')
+            : (n + '問なら' + PAPER[yoi].label + '1枚に収まるので、用紙を' + PAPER[yoi].label + 'に戻しました'),
+            false);
+        }
       }
       updatePoolSizeNote();
       markDirty();
@@ -2502,7 +2525,7 @@
 
   if(paperSelect){
     paperSelect.addEventListener('change', () => {
-      paperJidouHenkou = false;   // 自分で選んだので、以降は勝手に変えない
+      paperTeErabi = true;   // 自分で選んだので、入るかぎり勝手に変えない
       applyPaper();
       updatePoolSizeNote();
       if(currentMode === 'auto'){
@@ -3356,7 +3379,7 @@
     // B4で作った50問テストを読み込むとA4に戻って紙からはみ出していた）
     if(p.paper && PAPER[p.paper] && paperSelect){
       paperSelect.value = p.paper;
-      paperJidouHenkou = false;
+      paperTeErabi = true;   // 保存したときの用紙を尊重する
       applyPaper();
     }
     const bothEl = document.getElementById('bothReadings');
@@ -3728,7 +3751,10 @@
         gradeSelect.value = String(s.grade);
         titleInput.value = defaultTitle();
       }
-      if(s.paper && PAPER[s.paper] && paperSelect) paperSelect.value = s.paper;
+      if(s.paper && PAPER[s.paper] && paperSelect){
+        paperSelect.value = s.paper;
+        paperTeErabi = true;   // 前回使っていた用紙を尊重する
+      }
       const fmtEl = s.format && document.querySelector('input[name="format"][value="' + s.format + '"]');
       if(fmtEl) fmtEl.checked = true;
       const bothEl = document.getElementById('bothReadings');
