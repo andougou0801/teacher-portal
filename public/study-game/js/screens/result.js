@@ -112,8 +112,8 @@ export function enterResult(params = {}) {
     //   1日12個の 上限に あたった だけの 回にも そう 出て いて、**うそ**だった。
     //   いまは ざいりょうが 単元ばらいなので、出ない 回は つぎの 3つ。
     gains.appendChild(
-      el("div", "note", session.isPractice()
-        ? "きょうの ぶんは おわり。でも まるは ついたよ"
+      el("div", "note", session.isOver()
+        ? "きょうの ぶんは おわり。ここまでの ぶんは ちゃんと のこって いるよ"
         : keepLine(params.unitId)),
     );
   }

@@ -39,6 +39,8 @@ let hits = 0; // あてた回数（バーは これで 見せる＝1問で か�
 let correctCount = 0;
 let gained = {};
 let wrongTries = {};
+// この ぼうけんを はじめた とき、もう 時間が おわって いたか（決定201）
+let startedOver = false;
 // ★はなまるの 判定に つかう 3つ。
 //   judgeable … まるつけの できる 問題の 数（なぞり書きは かぞえない）
 //   missed    … そのうち まちがえた 数
@@ -57,6 +59,11 @@ export async function enter(params = {}) {
   if (params.resume) return;
   if (running) return;
   running = true;
+  // ★この ぼうけんを はじめた とき、もう 時間が おわって いたか（決定201）。
+  //   おわりの けっかは **ここで きめた もの**で はらう。
+  //   おわった ときの 時計で 見ると、14分に はじめた ぼうけんが
+  //   16分に おわった だけで **その回ぜんぶが 0**に なって しまう。
+  startedOver = session.isOver();
   stop = false;
   answered = 0;
   correctCount = 0;
@@ -564,8 +571,9 @@ function finishStage() {
   state.today.stages[stageInfo.key] = true;
 
   // もやもやが なかまになる（その単元が 半分 すすんだとき）
-  // ★れんしゅうモード（きょうの ぶんが おわったあと）では、なかまも つぎの場所も ふえない。
-  //   「おわり」と言いながら ごほうびが 出つづけると、おわれなくなるため。
+  // ★きょうの ぶんが おわった **あとに はじめた** ぼうけんでは、
+  //   なかまも つぎの場所も ふえない（決定201）。いまは その ぼうけん自体に
+  //   入れない ので、ここを 通るのは かくにんモードの ときだけ。
   let newFriend = null;
   let newWeapon = null;
   let hanamaru = false;
@@ -576,7 +584,7 @@ function finishStage() {
   let need = 0;
   let got = 0;
   let paidNow = null;
-  if (!session.isPractice()) {
+  if (!startedOver) {
     if (stageInfo.unitId) {
       const p = state.progress;
       if (unitProgress(stageInfo.unitId) >= 0.5 && !(p.friends || []).includes(stageInfo.unitId)) {
@@ -609,7 +617,7 @@ function finishStage() {
       //     学びと ごほうびが きりはなれる（決定29 でやらないと きめた かたち）。
       //   ・ふくしゅう（もういちどの もり）には つけない。単元が まざるので
       //     どの単元に つけるのか きまらない。
-      //   ・れんしゅうモード（15分の あとの おまけ）では つけない。
+      //   ・きょうの ぶんが おわった あとに はじめた 回では つけない（決定201）。
       //   ・まるつけの できる 問題が 4問 未満の 回は 判定しない。
       //   ・1回 ついたら 消えない。あとから いつでも 取れる。
       if (judgeable >= PASS_MIN_JUDGEABLE && missed === 0 && !rescued) {

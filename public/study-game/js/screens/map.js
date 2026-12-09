@@ -77,11 +77,18 @@ export function enter() {
   const body = $("#map-body");
   clear(body);
 
-  if (session.isPractice()) {
+  // ★おわって いたら、ここで 止める（決定201）。
+  //   前は「ここからは れんしゅう」と 書いて、いくらでも 入れて いた。
+  if (session.isOver()) {
     const note = el("div", "card");
     note.innerHTML =
-      "<b>きょうの ぶんは おわりました。</b><br>ここからは れんしゅう。ざいりょうは もらえないけど、まるは つくよ。";
+      "<b>きょうの ぶんは おわりました。</b><br>よく がんばったね。きょうは ここまで。あしたも まってるよ。";
     body.appendChild(note);
+    const back = el("button", "btn btn-main", "まちへ もどる");
+    back.type = "button";
+    back.addEventListener("click", () => go("town"));
+    body.appendChild(back);
+    return;
   }
 
   // きょうの教科（じどうで 交互。せんせいモードで 片方に 固定できる）

@@ -306,8 +306,8 @@ function render() {
 
   const tip = el("div", "town-tip");
   const ready = buildableList().filter((b) => b.ready);
-  if (session.isPractice()) {
-    tip.textContent = "きょうの ぶんは おわり。れんしゅうは できるよ";
+  if (session.isOver()) {
+    tip.textContent = "きょうの ぶんは おわり。また あした！";
   } else if (ready.length) {
     tip.textContent = `${ready[0].name}が たてられる！`;
   } else {
@@ -323,8 +323,11 @@ function render() {
   stage.appendChild(tip);
 
   const goBtn = $("#btn-go");
-  if (session.isPractice()) {
-    goBtn.textContent = "れんしゅう する";
+  if (session.isOver()) {
+    // ★キリの いい ところで 終われる ように する（決定201）。
+    //   前は ここが「れんしゅう する」で、町に もどる たびに
+    //   もう一回 さそって いた。
+    goBtn.textContent = "きょうは おしまい";
   } else {
     // のこり時間は 出さない（急かされているように 見えるため）。
     // おわる2分前に 1回だけ 知らせる仕組みが 別にある。
@@ -356,7 +359,7 @@ export async function buildNow(id) {
     toast(`${MATERIALS[b.mat].name}が たりないよ`);
     return;
   }
-  if (session.isPractice()) {
+  if (session.isOver()) {
     toast("きょうの ぶんは おわり。あしたの おたのしみ！");
     return;
   }
@@ -426,4 +429,11 @@ function openColorSheet(id) {
   overlay.appendChild(sheet);
 }
 
-$("#btn-go").addEventListener("click", () => go("map"));
+$("#btn-go").addEventListener("click", () => {
+  // おわって いたら、つぎの ぼうけんには 入らない（決定201）
+  if (session.isOver()) {
+    toast("きょうは おしまい。あしたも まってるよ", 3500);
+    return;
+  }
+  go("map");
+});

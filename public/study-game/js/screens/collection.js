@@ -74,43 +74,48 @@ export function enterAvatar() {
   }`;
   body.appendChild(atkCard);
   const wgrid = el("div", "wear-grid");
-  // ★ぶきは 264本 ある（決定192）。ぜんぶ ならべると、3年の子の 画面に
-  //   **220本の「？」**が ならぶ（ずかんで 直したのと 同じ まちがい・決定183）。
-  //   その子の 学年の 44本 ＋ すでに もって いる ぶき だけ 出す。
-  for (const w of myGradeWeapons(p)) {
-    const has = w.id === "kinobo" || (p.weapons || []).includes(w.id);
-    const cell = el("button", `zukan-cell${has ? "" : " is-locked"}`);
+  // ★ならべるのは **もって いる ぶき ＋ つぎの 1本だけ**（決定201）。
+  //
+  //   ぶきは 264本 ある（決定192）。ぜんぶ ならべると 3年の子の 画面に
+  //   220本の わくが ならぶ ので、まず その子の 学年の 44本に しぼった（決定183）。
+  //   つぎに まだ もって いない ぶきの 名前を かくした（決定197）。
+  //   それでも **44個の「？？？」が ならんだ 棚**が のこり、
+  //   これは 決定183 で 問題に した「取れて いない わくを かぞえる 画面」と
+  //   同じ 形だった。埋めたく なる 空らんが 44個、いつでも 見えて いる。
+  //
+  //   棚を たたんで、見せるのは「つぎの 1本」だけに する。
+  //   おどろきは のこり、「あと40個 ある」という 圧は 消える。
+  const nx = nextWeapon();
+  const mine = myGradeWeapons(p).filter(
+    (w) => w.id === "kinobo" || (p.weapons || []).includes(w.id),
+  );
+  for (const w of mine) {
+    const cell = el("button", "zukan-cell");
     cell.type = "button";
     cell.setAttribute("aria-pressed", String(now.id === w.id));
-    // ★まだ もって いない ぶきは **名前を 出さない**（決定197）。
-    //   名前が 先に 見えて いると、手に 入れた ときの おどろきが なくなる。
-    //   ただし 下に 単元の 中みは のこす。「どこを おぼえたら もらえるか」を
-    //   かくすと、こんどは 運で もらえる ものに 見えて しまう（決定192の きまり）。
-    //   ★「？」と「？？？」を 両方 出すと しるしが 2つに なって ごちゃつく。
-    //     名前の ばしょに 「？？？」だけを 大きく 出す。
-    cell.innerHTML = has
-      ? `<span class="w-mark">⚔</span><span>${w.name}</span>`
-      : `<span class="w-mark w-q">？？？</span><span class="w-sub">${w.note}</span>`;
-    if (has) {
-      cell.addEventListener("click", () => {
-        p.weapon = w.id;
-        save("progress");
-        sfx.tap();
-        enterAvatar();
-      });
-    }
+    cell.innerHTML = `<span class="w-mark">⚔</span><span>${w.name}</span>`;
+    cell.addEventListener("click", () => {
+      p.weapon = w.id;
+      save("progress");
+      sfx.tap();
+      enterAvatar();
+    });
+    wgrid.appendChild(cell);
+  }
+  if (nx) {
+    // ★名前は 出さない（決定197）。下の 単元の 中みは のこす。
+    //   かくすと こんどは「運で もらえる もの」に 見えて しまう（決定192）。
+    const cell = el("div", "zukan-cell is-locked");
+    cell.innerHTML = `<span class="w-mark w-q">？？？</span><span class="w-sub">${nx.weapon.note}</span>`;
     wgrid.appendChild(cell);
   }
   body.appendChild(wgrid);
-  const nx = nextWeapon();
   if (nx) {
     body.appendChild(
       el(
         "p",
         "note",
-        // ★ここも 名前を 出さない（決定197）。前は ぶきの 名前を そのまま 書いて
-        //   いたので、まだ 持って いない ぶきの 名前が ぜんぶ 先に わかって しまった。
-        `つぎの ぶきは ？？？。${nx.weapon.note}を ぜんぶ ばっちりに すると もらえるよ（いま ${Math.round(nx.progress * 100)}%）`,
+        `${nx.weapon.note}を ぜんぶ ばっちりに すると、つぎの ぶきが もらえるよ（いま ${Math.round(nx.progress * 100)}%）`,
       ),
     );
   }
@@ -266,7 +271,17 @@ export function enterRecord() {
   for (let i = 0; i < first.getDay(); i++) cal.appendChild(el("div", "is-pad", ""));
   for (let d = 1; d <= days; d++) {
     const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    const cell = el("div", doneDays.has(key) ? "is-done" : "", doneDays.has(key) ? "⭐" : String(d));
+    // ★日づけは ぜんぶ 残す（決定201）。
+    //   前は あそんだ日の 日づけを ⭐で **置きかえて** いたので、
+    //   あそばなかった日だけが 数字で のこり、**穴**に 見えて いた。
+    //   ふくしゅうの 間が 14日・30日と あくのは **よく おぼえた しるし**なのに、
+    //   いちばん よく 仕上がった子の カレンダーが いちばん 穴だらけに 見える、
+    //   という さかさまが おきて いた（design.md「ストリーク表示は 入れない」）。
+    //   日づけの 下に 小さく ⭐を そえる だけに する。
+    const done = doneDays.has(key);
+    const cell = el("div", done ? "is-done" : "");
+    cell.appendChild(el("span", "cal-d", String(d)));
+    if (done) cell.appendChild(el("span", "cal-star", "⭐"));
     cell.title = String(d);
     cal.appendChild(cell);
   }
