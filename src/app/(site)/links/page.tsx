@@ -21,7 +21,7 @@ export default async function LinksPage() {
         <h1 className="mt-2 mb-2 text-2xl font-bold">🔗 便利な公式サイト集</h1>
         <p className="mx-auto max-w-lg text-sm text-muted">
           授業準備に使えるサイトを、何ができるか・どんなときに使うかとあわせて紹介します。
-          教科や学年でしぼり込めるので、明日の授業で使うものだけを探せます。
+          教科や言葉でしぼり込めるので、明日の授業で使うものだけを探せます。
         </p>
       </div>
 
