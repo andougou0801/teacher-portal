@@ -63,7 +63,17 @@ const DEF_META = { schemaVersion: SCHEMA, slots: [] };
 // ★音は はじめ オフ。教室で30台が いっせいに 鳴ると、先生の しじが とおらなくなるため。
 //   家で つかうときは、はじめの画面の スピーカーボタンで すぐ つけられる。
 const DEF_SETTINGS = { sound: false, speech: true, autoSpeak: false, textSize: 1 };
-const DEF_TEACHER = { pin: "", minutes: DEFAULT_MINUTES, classTimer: 0, unlockLevel: 0 };
+// ★classTimerDay＝じゅぎょうタイマーを 押した 日（決定199）。
+//   これが きょうでない ときは classTimer を 読まない。
+//   前は 押しっぱなしで、研究授業で 45ふんに した 端末が **つぎの日も 45ふん**
+//   だった。「おわると もとに もどります」と 書いて あるのに 戻って いなかった。
+const DEF_TEACHER = {
+  pin: "",
+  minutes: DEFAULT_MINUTES,
+  classTimer: 0,
+  classTimerDay: "",
+  unlockLevel: 0,
+};
 
 function defProfile(no, faceIndex, grade = 1) {
   // ★grade＝その子が いま 何年生か。先生が せんせいモードで きめる。

@@ -1,7 +1,8 @@
 // 1日の時間の管理。
 // ・1秒ごとに数えて、すぐ保存する（タブを閉じても巻きもどらない）
 // ・画面がかくれたとき、60秒さわらなかったときは止める
-// ・時間を使いきったら「れんしゅうモード」になり、ざいりょうも建物も増えない（延長はできない）
+// ・時間を使いきったら「れんしゅうモード」になり、ざいりょうも建物もはなまるも増えない
+//   （もんだいは 解けるが、1日の 持ち時間は ふえない）
 import { state, save, saveNow, bumpDeviceDay, newToday } from "./store.js";
 import { dayKey, dayDiff } from "./util.js";
 import { DEFAULT_MINUTES } from "./content.js";
@@ -28,8 +29,28 @@ function emit() {
 
 export function limitSec() {
   const t = state.teacher || {};
-  const minutes = t.classTimer > 0 ? t.classTimer : t.minutes > 0 ? t.minutes : DEFAULT_MINUTES;
+  // ★じゅぎょうタイマーは **その日かぎり**（決定199）。
+  //   押した日が きょうでなければ、1日の めやすに もどる。
+  const classOn = t.classTimer > 0 && t.classTimerDay === dayKey();
+  const minutes = classOn ? t.classTimer : t.minutes > 0 ? t.minutes : DEFAULT_MINUTES;
   return minutes * 60;
+}
+
+/**
+ * きのうまでの じゅぎょうタイマーを 消す（決定199）。
+ * limitSec() は 日で 見て いる ので これが なくても 時間は 正しいが、
+ * せんせいモードの 画面に 45ふんが 押された まま 見えて いると
+ * 「まだ きいて いる」と 思わせて しまう。見ためも そろえる。
+ */
+export function dropStaleClassTimer() {
+  const t = state.teacher || {};
+  if (t.classTimer > 0 && t.classTimerDay !== dayKey()) {
+    t.classTimer = 0;
+    t.classTimerDay = "";
+    saveNow();
+    return true;
+  }
+  return false;
 }
 
 export function usedSec() {
@@ -62,6 +83,7 @@ export function touch() {
 export function start() {
   stop();
   touch();
+  dropStaleClassTimer();
   tick = setInterval(() => {
     if (!state.today) return;
     if (document.hidden) return;
@@ -87,6 +109,8 @@ export function start() {
       }
       // ★形は store.js の newToday() に そろえる（ここで 手書きすると 中身が ずれる）
       state.today = newToday();
+      // 日が かわったら じゅぎょうタイマーも おろす（決定199）
+      dropStaleClassTimer();
       saveNow();
       emit();
       return;
@@ -118,18 +142,21 @@ export function stop() {
 }
 
 /**
- * じゅぎょうタイマー（せんせいモードでだけ差しかえ。終わったら元にもどる）
+ * じゅぎょうタイマー（せんせいモードでだけ差しかえ。**きょう 1日かぎり**）
  * ★ここで「きょう つかった時間」を 0 にもどしてはいけない。
- *   もどすと、タイマーを 押すだけで 何時間でも 遊べてしまう（延長はできない、という決まりが こわれる）。
+ *   もどすと、タイマーを 押すだけで 何時間でも 遊べてしまう（1日の 持ち時間が こわれる）。
+ * ★押した日を のこす。あしたは limitSec() が これを 読まなく なる（決定199）。
  */
 export function setClassTimer(minutes) {
   state.teacher.classTimer = minutes | 0;
+  state.teacher.classTimerDay = dayKey();
   saveNow();
   emit();
 }
 
 export function clearClassTimer() {
   state.teacher.classTimer = 0;
+  state.teacher.classTimerDay = "";
   saveNow();
   emit();
 }
