@@ -14,12 +14,13 @@ import {
   importJSON,
   readSlotSrs,
   readSlotProgress,
+  openSlot,
   deviceDay,
   myGrade,
   setMyGrade,
 } from "../store.js";
 import { units, allSkills, skillMeta, availableSubjects, grades } from "../data.js";
-import { moya } from "../icons.js";
+import { moya, face } from "../icons.js";
 import { runTrace } from "../trace.js";
 import { subjectMode, setSubjectMode, subjectName } from "../subject.js";
 import { isDebug, setDebug } from "../debug.js";
@@ -141,14 +142,61 @@ function toggleRow(name, on, onChange) {
 /* ================= せんせいモード ================= */
 let unlocked = false;
 
-async function digest(text) {
-  try {
-    if (!window.crypto?.subtle) return `plain:${text}`;
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
-  } catch {
-    return `plain:${text}`;
+/**
+ * あんしょうばんごうを しまう ための ハッシュ（決定200）。
+ *
+ * ★前は どこが まずかったか
+ *   crypto.subtle（SHA-256）を つかい、それが 無い ところでは
+ *   `plain:1234` と **番号を そのまま** しまって いた。まずい ことが 2つ。
+ *   ・子どもが ブラウザの きろくを のぞくと 番号が そのまま 読める
+ *   ・crypto.subtle は https と localhost でしか つかえない。
+ *     **https で きめた 番号が、ふつうの http では 一致しない**。
+ *     正しい 番号なのに 入れない、という ことが おきる
+ *
+ * ★4けたの 番号は、どんな ハッシュでも 1万とおり 試せば 破れる。
+ *   だから ここで まもれるのは「そのまま 書いて おかない」ことだけ。
+ *   それなら **どこでも 同じ 計算**に して、一致しない 事故を なくす ほうが よい。
+ *   （先生の 番号は 子どもから かくす ための もので、秘密の かぎでは ない）
+ */
+const PIN_SALT = "kazunomachi-pin";
+
+function digest(text) {
+  // FNV-1a を 2本（ちがう たねで）まわして 16けたに する。
+  // 外の ライブラリも crypto も つかわない ので、どの 端末でも 同じ 答えに なる。
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  const src = `${PIN_SALT}:${text}`;
+  for (let i = 0; i < src.length; i++) {
+    const c = src.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b + c, 0x85ebca6b) >>> 0;
+    b = (b ^ (b >>> 13)) >>> 0;
   }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
+
+/**
+ * 前の やり方で しまった 番号とも くらべる（決定200）。
+ * もう 番号を きめて いる 先生が、入れなく ならない ように する。
+ * 合ったら その場で 新しい 形に 書きかえる（1回だけ）。
+ */
+async function matchesPin(input, stored) {
+  if (!stored) return false;
+  if (digest(input) === stored) return true;
+  if (stored === `plain:${input}`) return true;
+  try {
+    if (window.crypto?.subtle) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+      const old = [...new Uint8Array(buf)]
+        .map((x) => x.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 16);
+      if (old === stored) return true;
+    }
+  } catch {
+    /* つかえない ときは 前の 形では なかった、という ことに する */
+  }
+  return false;
 }
 
 /** 画面を はなれたら かぎを かけ直す（開けっぱなしに しない） */
@@ -171,7 +219,7 @@ export function enterTeacher(params = {}) {
       return;
     }
     body.appendChild(pinForm("あんしょうばんごうを きめてください（4けた）", async (pin) => {
-      state.teacher.pin = await digest(pin);
+      state.teacher.pin = digest(pin);
       saveTeacher();
       unlocked = true;
       enterTeacher();
@@ -180,7 +228,12 @@ export function enterTeacher(params = {}) {
   }
   if (!unlocked) {
     body.appendChild(pinForm("あんしょうばんごう（4けた）", async (pin) => {
-      if ((await digest(pin)) === state.teacher.pin) {
+      if (await matchesPin(pin, state.teacher.pin)) {
+        // 前の 形で しまって あった ときは、ここで 新しい 形に 書きかえる
+        if (state.teacher.pin !== digest(pin)) {
+          state.teacher.pin = digest(pin);
+          saveTeacher();
+        }
         unlocked = true;
         enterTeacher();
       } else {
@@ -527,9 +580,29 @@ function renderTeacher(body) {
   slots.appendChild(el("div", "s-name", "この タブレットの 子ども（さいだい6人）"));
   const list = listSlots();
   if (!list.length) slots.appendChild(el("p", "note", "まだ だれも いません"));
+  // ★いま どの子を 見て いるか（決定200）。
+  //   前は ここに「けす」しか なく、セーブコードの ところには
+  //   「先に 子どもを えらぶと コードが 出ます」と 書いて あるのに、
+  //   **えらぶ 場所が 画面に なかった**。いったん 出て → はじめの画面 →
+  //   その子 → 町 → せってい → あんしょうばんごうを 入れ直し、だった。
   list.forEach((s) => {
     const row = el("div", "set-row");
-    row.appendChild(el("span", "s-name", `${s.no}ばん（さいご：${s.updated || "-"}）`));
+    const now = state.slot === s.slot;
+    row.appendChild(
+      el("span", "s-name", `${now ? "▶ " : ""}${s.no}ばん（さいご：${s.updated || "-"}）`),
+    );
+    if (!now) {
+      const pick = el("button", "toggle", "この子に する");
+      pick.type = "button";
+      pick.addEventListener("click", () => {
+        saveNow(); // いまの子の きろくを 先に しまう
+        openSlot(s.slot);
+        refreshUnlocks();
+        toast(`${s.no}ばんに しました`);
+        renderTeacherReload();
+      });
+      row.appendChild(pick);
+    }
     const del = el("button", "toggle danger", "けす");
     del.type = "button";
     del.addEventListener("click", () => {
@@ -554,6 +627,33 @@ function renderTeacher(body) {
     ),
   );
   body.appendChild(slots);
+
+  // ★かおを えらび直す（決定200）。
+  //   いままで profile.face を 書きかえて いたのは セーブコードの 読みこみ
+  //   だけで、4月に いきおいで 押した 子は **1年間 そのまま**だった。
+  //   子どもの せっていには 置かない。15分の 中で さわる ものを ふやさない。
+  if (state.slot) {
+    const faceCard = el("div", "card");
+    faceCard.appendChild(el("div", "s-name", `かおを かえる（いま ${state.profile.no}ばん）`));
+    const faceRow = el("div", "row");
+    for (let i = 0; i < 6; i++) {
+      const b = el("button", "toggle");
+      b.type = "button";
+      b.innerHTML = face(i, state.progress?.wearing || "", 56);
+      b.setAttribute("aria-label", `${i + 1}ばんめの かお`);
+      b.setAttribute("aria-pressed", String(state.profile.face === i));
+      b.addEventListener("click", () => {
+        state.profile.face = i;
+        save("profile");
+        saveNow();
+        toast("かおを かえました");
+        renderTeacherReload();
+      });
+      faceRow.appendChild(b);
+    }
+    faceCard.appendChild(faceRow);
+    body.appendChild(faceCard);
+  }
 
   // この子の 学年
   body.appendChild(gradeCard());
@@ -627,7 +727,7 @@ function renderTeacher(body) {
     clear(body);
     body.appendChild(
       pinForm("あたらしい あんしょうばんごう（4けた）", async (next) => {
-        state.teacher.pin = await digest(next);
+        state.teacher.pin = digest(next);
         saveTeacher();
         toast("かえました");
         renderTeacherReload();

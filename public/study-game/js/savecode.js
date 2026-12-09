@@ -214,8 +214,14 @@ export function readCode(text) {
       stage,
       // ★「つぎに出す日」を 空のままに しない。空だと 復習に 一度も 出てこなくなる。
       due: addDays(today, 1),
-      seen: stage * 2,
-      ok: stage * 2,
+      // ★0から はじめる（決定200）。前は seen も ok も stage×2 で、
+      //   **正答率100%を でっち上げて** いた。せんせいモードの つまずき一覧は
+      //   seen>=3 かつ ok/seen<0.6 で 出すので、引きついだ 子は
+      //   どれだけ まちがえても **二度と 出てこなかった**。
+      //   コードは 段しか 運べない。正答の ぐあいは 運べないので、
+      //   「まだ 見て いない」に して、この端末で 数え直す。
+      seen: 0,
+      ok: 0,
       last5: 0,
       first: today,
       upDay: "",
@@ -309,8 +315,14 @@ function readV1(r) {
       lv: Math.max(1, Math.min(5, stage + 1)),
       stage,
       due: addDays(today, 1),
-      seen: stage * 2,
-      ok: stage * 2,
+      // ★0から はじめる（決定200）。前は seen も ok も stage×2 で、
+      //   **正答率100%を でっち上げて** いた。せんせいモードの つまずき一覧は
+      //   seen>=3 かつ ok/seen<0.6 で 出すので、引きついだ 子は
+      //   どれだけ まちがえても **二度と 出てこなかった**。
+      //   コードは 段しか 運べない。正答の ぐあいは 運べないので、
+      //   「まだ 見て いない」に して、この端末で 数え直す。
+      seen: 0,
+      ok: 0,
       last5: 0,
       first: today,
       upDay: "",

@@ -39,6 +39,10 @@ function labelOf(c) {
 }
 
 function isPositional(choices) {
+  // ★絵そのものの 札（{icon:…}）も さわらない（決定200）。
+  //   ならびは 絵の ならびで きまる。labelOf は 絵の 札では "" を 返すので、
+  //   下の 一覧だけでは 見のがして いた。
+  if (choices.some((c) => c && typeof c === "object" && typeof c.icon === "string")) return true;
   return choices.some((c) => POSITIONAL.includes(labelOf(c).trim()));
 }
 

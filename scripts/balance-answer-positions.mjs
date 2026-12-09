@@ -28,10 +28,29 @@ const unitDir = join(root, "docs", "study-game", "questions", "units");
 /** 絵の ばしょを さす ことば */
 const POSITIONAL = ["ひだり", "左", "まん中", "まんなか", "みぎ", "右", "うえ", "上", "した", "下", "ア", "イ", "ウ"];
 
-/** 札が 絵の ばしょを さして いるか（figure が ある ときだけ 意味を もつ） */
+/**
+ * 札が 絵に ひもづいて いるか（figure が ある ときだけ 意味を もつ）。
+ *
+ * ★ここは きいて いなかった（決定200）。
+ *   札は 文字列の ほかに {label:"うえ"} や {icon:"apple"} の 形が ある。
+ *   前は `String(c)` で 読んで いたので、その 2つは どちらも
+ *   "[object Object]" に なり、**ばしょを さす 札を 見分けられて いなかった**。
+ *   その けっか ならびが ちらされ、「うえ／した」の ボタンが
+ *   下・上の 順に ならぶ 問題が 20問 のこって いた
+ *   （なおし方は scripts/order-figure-choices.mjs）。
+ * ★{icon:…} の 札も 動かしては いけない。ならびは 絵の ならびで きまる。
+ */
+function labelOf(c) {
+  if (typeof c === "string") return c;
+  if (c && typeof c.label === "string") return c.label;
+  return "";
+}
+
 function pointsAtFigure(it) {
   if (!it.figure) return false;
-  return (it.choices || []).some((c) => POSITIONAL.includes(String(c).trim()));
+  const choices = it.choices || [];
+  if (choices.some((c) => c && typeof c === "object" && typeof c.icon === "string")) return true;
+  return choices.some((c) => POSITIONAL.includes(labelOf(c).trim()));
 }
 
 /**

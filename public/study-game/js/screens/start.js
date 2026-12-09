@@ -104,15 +104,27 @@ export function enterWho() {
   }
   const nums = $("#who-numbers");
   clear(nums);
+  // ★もう つかって いる ばんごうを しるす（決定200）。
+  //   前は 1〜40が ぜんぶ 同じ 見ためで、同じ「7ばん」が 2つ できた。
+  //   2つ ならぶと 本人も 先生も どちらが 自分のか 分からない。
+  //   おせない ボタンには しない（1年生には 理由が わからないため）。
+  //   押したら「あなたの まち？」と きいて、その子の まちへ もどす。
+  const taken = new Map(listSlots().map((sl) => [sl.no, sl]));
   // 40こ ならべると 1年生は 自分の ばんごうを さがせないので、10ずつに くぎる
   for (let start = 1; start <= 40; start += 10) {
     const label = el("div", "numgroup", `${start} 〜 ${start + 9}`);
     nums.appendChild(label);
     for (let i = start; i < start + 10; i++) {
-      const b = el("button", "", String(i));
+      const used = taken.get(i);
+      const b = el("button", used ? "is-used" : "", String(i));
       b.type = "button";
       b.setAttribute("aria-pressed", "false");
+      if (used) b.setAttribute("aria-label", `${i}ばん（もう あります）`);
       b.addEventListener("click", () => {
+        if (used) {
+          askIsYours(used);
+          return;
+        }
         pickedNo = i;
         nums.querySelectorAll("button").forEach((c) => c.setAttribute("aria-pressed", "false"));
         b.setAttribute("aria-pressed", "true");
@@ -148,6 +160,43 @@ function updateOk() {
   btn.textContent = pickedNo > 0 ? `${pickedNo}ばんで はじめる` : "これで はじめる";
 }
 
+/**
+ * もう ある ばんごうを 押した とき（決定200）。
+ * ★新しく 作らせない。同じ ばんごうが 2つ できると、本人も 先生も
+ *   どちらが 自分の まちか 分からなく なる。
+ * ★「ちがう」と 言える ように して おく。おなじ クラスでも、
+ *   まえに この タブレットを つかった 子の ばんごうかも しれない。
+ */
+function askIsYours(slot) {
+  const overlay = $("#overlay");
+  overlay.hidden = false;
+  clear(overlay);
+  const sheet = el("div", "sheet who-confirm");
+  sheet.innerHTML = `
+    <h3>${slot.no}ばんの まちは もう あるよ</h3>
+    <div class="who-big">${face(slot.face, "", 140)}</div>
+    <p class="note">これは あなたの まち？<br>ちがう ときは、ほかの ばんごうを えらんでね。</p>`;
+  const row = el("div", "row");
+  const mine = el("button", "btn btn-main", "わたしの まち");
+  mine.type = "button";
+  mine.addEventListener("click", () => {
+    overlay.hidden = true;
+    forceSubject("");
+    openSlot(slot.slot);
+    refreshUnlocks();
+    go("town");
+  });
+  const other = el("button", "btn", "ちがう");
+  other.type = "button";
+  other.addEventListener("click", () => {
+    overlay.hidden = true;
+  });
+  row.appendChild(mine);
+  row.appendChild(other);
+  sheet.appendChild(row);
+  overlay.appendChild(sheet);
+}
+
 /** 「あなたは ○ばん で いいですか？」の たしかめ画面 */
 function confirmWho() {
   const overlay = $("#overlay");
@@ -165,9 +214,14 @@ function confirmWho() {
   ok.addEventListener("click", () => {
     overlay.hidden = true;
     // ★新しい枠を つくって 1日を やり直す、という 抜け道を ふさぐ。
-    //   1台を 何人かで つかう学校が あるので、ふつうに つかうぶんには 止めない
-    //   （めやすの2倍を こえたときだけ 止める）。
-    if (!isDebug() && deviceDay().sec > limitSec() * 2) {
+    //   ★ここは もともと「めやすの 2倍」の 決めうちだった（決定200）。
+    //     1台を 6人で つかうと 6×15＝90分 なのに、30分で 止まる。
+    //     **3人目が 初日に 枠を 作れない**。「さいだい6人」と 言って いる
+    //     運用が、その日のうちに 破れて いた。
+    //     いま いる 人数ぶん（＋これから 作る 1人ぶん＋よゆう 1人ぶん）まで
+    //     みとめる。1人しか いない 端末では いままでと 同じ 2倍。
+    const allow = limitSec() * (listSlots().length + 2);
+    if (!isDebug() && deviceDay().sec > allow) {
       toast("きょうは この タブレットで たくさん あそびました。せんせいに いってね", 5000);
       return;
     }

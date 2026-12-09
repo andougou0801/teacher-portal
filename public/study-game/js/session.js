@@ -10,6 +10,9 @@ import { isDebug } from "./debug.js";
 
 let tick = 0;
 let lastTouch = Date.now();
+// のこり2分の しらせを もう 出したか。
+// 日が かわった とき と、じゅぎょうタイマーを 差しかえた ときに もどす。
+let soonTold = false;
 const listeners = new Set();
 
 export function onChange(fn) {
@@ -109,6 +112,7 @@ export function start() {
       }
       // ★形は store.js の newToday() に そろえる（ここで 手書きすると 中身が ずれる）
       state.today = newToday();
+      soonTold = false; // 日が かわったので しらせを もう一度 出せる ように
       // 日が かわったら じゅぎょうタイマーも おろす（決定199）
       dropStaleClassTimer();
       saveNow();
@@ -121,8 +125,12 @@ export function start() {
     // 毎秒 書くと 古い端末では おもいので、5秒ごとに まとめて 書く。
     if (state.today.sec % 5 === 0) bumpDeviceDay(5);
     save("today");
-    // おわりが とつぜん 来ると びっくりするので、2分前に 1回だけ 知らせる
-    if (remainSec() === 120) {
+    // おわりが とつぜん 来ると びっくりするので、2分前に 1回だけ 知らせる。
+    // ★前は remainSec() === 120 の ぴったり一致だった（決定200）。
+    //   じゅぎょうタイマーを とちゅうで 差しかえて 120秒を またぐと、
+    //   その回は **一度も 出ない**。「以下」で 見て、1日1回だけ 出す。
+    if (!soonTold && remainSec() <= 120 && remainSec() > 0) {
+      soonTold = true;
       document.dispatchEvent(new CustomEvent("time-soon"));
     }
     if (!was && isOver()) emit();
@@ -150,6 +158,8 @@ export function stop() {
 export function setClassTimer(minutes) {
   state.teacher.classTimer = minutes | 0;
   state.teacher.classTimerDay = dayKey();
+  // 時間が のびたら、のこり2分の しらせも もう一度 出す（決定200）
+  soonTold = false;
   saveNow();
   emit();
 }
@@ -157,6 +167,7 @@ export function setClassTimer(minutes) {
 export function clearClassTimer() {
   state.teacher.classTimer = 0;
   state.teacher.classTimerDay = "";
+  soonTold = false;
   saveNow();
   emit();
 }

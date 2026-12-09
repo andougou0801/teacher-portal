@@ -281,9 +281,17 @@ export function enterRecord() {
   // ★「なおした もんだい」は **へらない 数**（決定186）。
   //   まちがえた 数は 出さない。出すと 0に する ための 数に なる。
   const fixed = state.progress?.fixed || 0;
-  card.innerHTML = `いままでに できた もんだい： <b>${total}</b>もん<br>できるように なったこと： <b>${newTotal.size}</b>こ${
-    fixed > 0 ? `<br>なおした もんだい： <b>${fixed}</b>もん` : ""
-  }`;
+  // ★0の あつかいを そろえる（決定200）。「なおした もんだい」は 0の とき
+  //   出さないのに、すぐ となりの「できるように なったこと」は 0でも 出て いた。
+  //   段が 上がるのは 1日1段なので **はじめの日は かならず 0**。
+  //   はじめて ひらいた 子が いちばん さいしょに 見る 数が 0に なって いた。
+  card.innerHTML = [
+    `いままでに できた もんだい： <b>${total}</b>もん`,
+    newTotal.size > 0 ? `できるように なったこと： <b>${newTotal.size}</b>こ` : "",
+    fixed > 0 ? `なおした もんだい： <b>${fixed}</b>もん` : "",
+  ]
+    .filter(Boolean)
+    .join("<br>");
   body.appendChild(card);
 
   if (newTotal.size) {

@@ -38,6 +38,11 @@ export function go(name, params = {}) {
   if (!next) return;
   // せんせいモードから はなれたら、もう一度 あんしょうばんごうが いるようにする
   if (current === "teacher" && name !== "teacher") settingsScreen.lockTeacher();
+  // ★画面を かえる ときは、出しっぱなしの シートを かならず とじる（決定200）。
+  //   シートを 出す ところは 5か所 あり、どこも 自分で とじて いるが、
+  //   1つでも とじわすれると **画面の 上に のこって 何も 押せなく なる**。
+  const overlay = $("#overlay");
+  if (overlay) overlay.hidden = true;
   const prev = $(`#app .screen.is-active`);
   if (prev && prev !== next) {
     prev.classList.remove("is-active", "is-in");
@@ -145,6 +150,17 @@ async function boot() {
   window.addEventListener("beforeunload", saveNow);
 
   go("start");
+
+  // ★きろくを 消されない ように たのむ（決定200）。
+  //   iPad は しばらく つかわない サイトの きろくを **だまって 消す**。
+  //   夏休み・冬休みと 正面から ぶつかる。たのんでも ことわられる ことは
+  //   あるが、たのまなければ かならず 消される。
+  //   （ホーム画面に 入れて あると 通りやすい）
+  try {
+    await navigator.storage?.persist?.();
+  } catch {
+    /* つかえない ブラウザでも ゲームは 動く */
+  }
 
   // オフラインで遊べるようにする（この /study-game/ の中だけ）
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
