@@ -136,6 +136,32 @@
   /* ---- フィルタ ---- */
   .filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
   .filters select{width:auto;flex:1;min-width:110px;}
+  /* ---- 声で入力 ---- */
+  .mic{
+    flex:none;width:48px;min-height:44px;border:none;border-radius:12px;
+    background:#eef3fb;color:#5a6474;font-size:19px;cursor:pointer;padding:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .mic.on{background:#fdecec;color:var(--rec);}
+
+  /* ---- メモ ---- */
+  #noteText{min-height:230px;font-size:15px;line-height:1.7;}
+  .notefoot{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .notefoot .sp{flex:1;}
+  .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .thumb{
+    position:relative;width:76px;height:76px;border-radius:12px;
+    overflow:hidden;border:1px solid var(--line);background:#fff;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer;}
+  .thumb .x{
+    position:absolute;top:3px;right:3px;width:24px;height:24px;border:none;
+    border-radius:50%;background:rgba(28,40,60,.62);color:#fff;font-size:14px;
+    line-height:1;cursor:pointer;padding:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .thumb .x::after{content:"";position:absolute;inset:-7px;}
+
   /* ---- テンプレート ---- */
   .nothing{
     font-size:12px;color:var(--sub);line-height:1.9;
@@ -410,6 +436,7 @@
     <button type="button" role="tab" data-view="cal"   aria-selected="false">こよみ</button>
     <button type="button" role="tab" data-view="back"  aria-selected="false">ふり返り</button>
     <button type="button" role="tab" data-view="memo"  aria-selected="false">今日</button>
+    <button type="button" role="tab" data-view="note"  aria-selected="false">メモ</button>
   </div>
 
   <!-- ============ リスト ============ -->
@@ -418,6 +445,7 @@
       <h2><span class="ico">1</span>書き出す</h2>
       <div class="addrow">
         <input type="text" id="addInput" placeholder="例：海を見に行く" maxlength="80" autocomplete="off">
+        <button class="mic" id="addMic" type="button" hidden aria-label="声で入力する">🎤</button>
         <button class="btn" id="addBtn" type="button">追加</button>
       </div>
       <div class="catpick" id="catPick"></div>
@@ -498,6 +526,7 @@
       <h2><span class="ico">✓</span>今日のやること</h2>
       <div class="addrow">
         <input type="text" id="todoInput" placeholder="例：プリントを印刷する" maxlength="60" autocomplete="off">
+        <button class="mic" id="todoMic" type="button" hidden aria-label="声で入力する">🎤</button>
         <button class="btn" id="todoAdd" type="button">追加</button>
       </div>
       <ul class="memo" id="todoList"></ul>
@@ -511,6 +540,7 @@
       <h2><span class="ico">🛒</span>今日の買うもの</h2>
       <div class="addrow">
         <input type="text" id="buyInput" placeholder="例：牛乳" maxlength="60" autocomplete="off">
+        <button class="mic" id="buyMic" type="button" hidden aria-label="声で入力する">🎤</button>
         <button class="btn" id="buyAdd" type="button">追加</button>
       </div>
       <ul class="memo" id="buyList"></ul>
@@ -535,6 +565,21 @@
     <div class="exlist" id="exList"></div>
   </div>
 </div>
+
+  <!-- ============ メモ ============ -->
+  <section id="view-note" hidden>
+    <div class="card">
+      <h2><span class="ico">✎</span>メモ</h2>
+      <textarea id="noteText" maxlength="5000" placeholder="なんでも書いておけます。思いついたこと、連絡、覚えておきたいこと。"></textarea>
+      <div class="notefoot noprint">
+        <button class="btn ghost sm" id="notePhotoBtn" type="button">📷 写真を入れる</button>
+        <span class="sp"></span>
+        <button class="mic" id="noteMic" type="button" hidden aria-label="声で入力する">🎤</button>
+      </div>
+      <div class="thumbs" id="notePhotos"></div>
+      <p class="hint">書いたそばから保存されます。写真は小さくしてから入れるので、何枚か入れても重くなりません。このメモもこの端末の中だけに残ります。</p>
+    </div>
+  </section>
 
 <!-- ============ テンプレート ============ -->
 <div class="modal" id="tplModal">
@@ -670,7 +715,7 @@ var EXAMPLES = {
 
 var KEY = "yaritai-list-v1";
 var state = {ver:1, yearNum:null, yearKind:"nendo", items:[], memo:{todo:[], buy:[]}, cats:CATS,
-  templates:{todo:[], buy:[]}};
+  templates:{todo:[], buy:[]}, note:{text:"", photos:[]}};
 var ui = {view:"list", openId:null, addCat:"want", fStatus:"all", fCat:"all", fSort:"cat"};
 
 /* ===================== ちいさな道具 ===================== */
@@ -717,7 +762,7 @@ function saveSafe(){
     localStorage.setItem(KEY, JSON.stringify({
       ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
       items:state.items, memo:state.memo, cats:state.cats,
-      templates:state.templates
+      templates:state.templates, note:state.note
     }));
     return true;
   } catch(e){
@@ -767,6 +812,7 @@ function load(){
   if (d.yearKind === "year" || d.yearKind === "nendo") state.yearKind = d.yearKind;
   state.memo = normalizeMemo(d.memo);
   state.templates = normalizeTemplates(d.templates);
+  state.note = normalizeNote(d.note);
   setCats(normalizeCats(d.cats));   // 項目より先に。カテゴリが決まらないと読みかえられない
   if (Array.isArray(d.items)){
     state.items = d.items.map(normalizeItem);
@@ -789,7 +835,7 @@ function defaultYear(){
 
 function setView(v){
   ui.view = v;
-  var names = ["list","cal","back","memo"];
+  var names = ["list","cal","back","memo","note"];
   for (var i=0;i<names.length;i++){
     $("view-" + names[i]).hidden = (names[i] !== v);
   }
@@ -810,6 +856,7 @@ function render(){
   if (ui.view === "cal")  renderCalendar();
   if (ui.view === "back") renderBack();
   if (ui.view === "memo"){ renderMemo("todo"); renderMemo("buy"); }
+  if (ui.view === "note") renderNote();
 }
 
 function renderProgress(){
@@ -1285,10 +1332,36 @@ function bind(){
     $(cfg.clear).addEventListener("click", function(){ clearMemo(kind); });
     $(cfg.list).addEventListener("click", function(e){
       var p = e.target.closest("button[data-photo]");
-      if (p){ openPhoto(p.dataset.photo); return; }
+      if (p){ openPhoto("buy", p.dataset.photo); return; }
       var b = e.target.closest("button[data-del]");
       if (b) delMemo(kind, b.dataset.del);
     });
+  });
+
+  // メモ
+  var noteSaveTimer = null;
+  $("noteText").addEventListener("input", function(){
+    var v = this.value;
+    clearTimeout(noteSaveTimer);
+    noteSaveTimer = setTimeout(function(){ saveNoteText(v); }, 400);
+  });
+  $("noteText").addEventListener("blur", function(){
+    clearTimeout(noteSaveTimer);
+    saveNoteText(this.value);
+  });
+  $("notePhotoBtn").addEventListener("click", function(){
+    if (noteOf().photos.length >= NOTE_PHOTO_MAX){ toast("写真は" + NOTE_PHOTO_MAX + "枚までです"); return; }
+    pickPhoto("note", null);
+  });
+  $("notePhotos").addEventListener("click", function(e){
+    var del = e.target.closest("button[data-notedel]");
+    if (del){
+      if (!confirm("この写真を消します。よろしいですか？")) return;
+      delNotePhoto(del.dataset.notedel);
+      return;
+    }
+    var img = e.target.closest("img[data-notephoto]");
+    if (img) openPhoto("note", img.dataset.notephoto);
   });
 
   // テンプレート
@@ -1313,16 +1386,19 @@ function bind(){
     var file = this.files && this.files[0];
     var id = photoTargetId;
     this.value = "";
-    if (!file || !id) return;
+    if (!file) return;
+    if (photoKind !== "note" && !id) return;
     toast("写真を取りこんでいます…");
+    var kind = photoKind;
     shrinkPhoto(file, function(dataUrl){
       if (!dataUrl){ toast("この写真は読みこめませんでした"); return; }
-      setPhoto(id, dataUrl);
+      if (kind === "note") setNotePhoto(id, dataUrl);
+      else setPhoto(id, dataUrl);
     });
   });
   $("photoClose").addEventListener("click", closePhoto);
   $("photoModal").addEventListener("click", function(e){ if (e.target === this) closePhoto(); });
-  $("photoChange").addEventListener("click", function(){ pickPhoto(photoTargetId); });
+  $("photoChange").addEventListener("click", function(){ pickPhoto(photoKind, photoTargetId); });
   $("photoDel").addEventListener("click", removePhoto);
 
   // 写真にする
@@ -1399,7 +1475,7 @@ function bind(){
     var data = JSON.stringify({
       ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
       items:state.items, memo:state.memo, cats:state.cats,
-      templates:state.templates
+      templates:state.templates, note:state.note
     }, null, 1);
     var blob = new Blob([data], {type:"application/json"});
     var a = document.createElement("a");
@@ -1427,6 +1503,7 @@ function bind(){
       state.items = d.items.map(normalizeItem);
       state.memo = normalizeMemo(d.memo);
       state.templates = normalizeTemplates(d.templates);
+      state.note = normalizeNote(d.note);
       ui.addCat = CATS[0].k; ui.fCat = "all";
       save(); buildCatPick(); $("fCat").value = "all"; render();
       toast(state.items.length + "件を読み込みました");
@@ -1501,6 +1578,22 @@ function normalizeMemo(raw){
   return out;
 }
 
+function normalizeNote(raw){
+  var out = {text:"", photos:[]};
+  if (!raw || typeof raw !== "object") return out;
+  if (typeof raw.text === "string") out.text = raw.text.slice(0, 5000);
+  if (Array.isArray(raw.photos)){
+    out.photos = raw.photos
+      .filter(function(p){
+        return p && typeof p.data === "string" &&
+               p.data.indexOf("data:image/") === 0 && p.data.length <= 3000000;
+      })
+      .slice(0, NOTE_PHOTO_MAX)
+      .map(function(p){ return {id: p.id ? String(p.id) : uid(), data: p.data}; });
+  }
+  return out;
+}
+
 function normalizeTemplates(raw){
   var out = {todo:[], buy:[]};
   if (!raw || typeof raw !== "object") return out;
@@ -1544,6 +1637,128 @@ function renderMemo(kind){
     return "<li><span class=\"t\">" + esc(m.text) + "</span>" + photo +
       '<button class="x" type="button" data-del="' + esc(m.id) + '" aria-label="消す">×</button></li>';
   }).join("");
+}
+
+/* ===================== メモ =====================
+   名前のとおり、ただ書いておくところ。写真も入れられる。 */
+
+function noteOf(){
+  if (!state.note || typeof state.note !== "object") state.note = {text:"", photos:[]};
+  if (typeof state.note.text !== "string") state.note.text = "";
+  if (!Array.isArray(state.note.photos)) state.note.photos = [];
+  return state.note;
+}
+
+function notePhoto(id){
+  var arr = noteOf().photos;
+  for (var i=0;i<arr.length;i++){ if (arr[i].id === id) return arr[i]; }
+  return null;
+}
+
+function renderNote(){
+  var n = noteOf();
+  var ta = $("noteText");
+  if (ta.value !== n.text) ta.value = n.text;
+  $("notePhotos").innerHTML = n.photos.map(function(p){
+    return '<div class="thumb"><img src="' + p.data + '" alt="メモの写真" data-notephoto="' + esc(p.id) + '">' +
+      '<button class="x" type="button" data-notedel="' + esc(p.id) + '" aria-label="消す">×</button></div>';
+  }).join("");
+}
+
+function saveNoteText(text){
+  noteOf().text = String(text).slice(0, 5000);
+  if (!saveSafe()) toast("保存できませんでした");
+}
+
+function setNotePhoto(replaceId, dataUrl){
+  var n = noteOf();
+  var before = n.photos.slice();
+  if (replaceId){
+    var p = notePhoto(replaceId);
+    if (!p) return;
+    p.data = dataUrl;
+  } else {
+    if (n.photos.length >= NOTE_PHOTO_MAX){ toast("写真は" + NOTE_PHOTO_MAX + "枚までです"); return; }
+    n.photos.push({id: uid(), data: dataUrl});
+  }
+  if (!saveSafe()){
+    n.photos = before;
+    saveSafe();
+    renderNote();
+    alert("写真を保存できませんでした。\nこの端末に置いておける量を超えています。\nいらない写真を消してから、もう一度ためしてください。");
+    return;
+  }
+  renderNote();
+  if (replaceId && $("photoModal").classList.contains("on")) $("photoImg").src = dataUrl;
+  toast("写真を入れました");
+}
+
+function delNotePhoto(id){
+  var n = noteOf();
+  n.photos = n.photos.filter(function(p){ return p.id !== id; });
+  save();
+  renderNote();
+  toast("写真を消しました");
+}
+
+/* ===================== 声で入力 =====================
+   うまく使えない端末もあるので、使えるときだけボタンを出す。 */
+
+var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+var voiceRec = null;
+var voiceBtn = null;
+
+function stopVoice(){
+  if (voiceRec){ try { voiceRec.stop(); } catch(e){} }
+}
+
+function startVoice(targetId, btn){
+  if (!SpeechRec) return;
+  if (voiceRec){ stopVoice(); return; }   // もう一度押したら止める
+
+  var el = $(targetId);
+  var base = el.value;
+  if (base && !/\s$/.test(base)) base += "";
+
+  var r = new SpeechRec();
+  r.lang = "ja-JP";
+  r.interimResults = true;
+  r.continuous = false;
+
+  r.onresult = function(e){
+    var txt = "";
+    for (var i=0;i<e.results.length;i++) txt += e.results[i][0].transcript;
+    el.value = base + txt;
+    if (targetId === "noteText") saveNoteText(el.value);
+  };
+  r.onerror = function(e){
+    if (e.error === "not-allowed" || e.error === "service-not-allowed"){
+      toast("マイクが使えません。端末の設定を見てください");
+    } else if (e.error !== "aborted" && e.error !== "no-speech"){
+      toast("聞き取れませんでした");
+    }
+  };
+  r.onend = function(){
+    voiceRec = null;
+    if (voiceBtn) voiceBtn.classList.remove("on");
+    voiceBtn = null;
+  };
+
+  try { r.start(); } catch(e){ return; }
+  voiceRec = r;
+  voiceBtn = btn;
+  btn.classList.add("on");
+  toast("どうぞ、話してください");
+}
+
+function setupVoice(){
+  var pairs = [["addMic","addInput"], ["todoMic","todoInput"], ["buyMic","buyInput"], ["noteMic","noteText"]];
+  if (!SpeechRec) return;                       // 使えない端末ではボタンを出さない
+  pairs.forEach(function(p){
+    var btn = $(p[0]);
+    btn.hidden = false;
+    btn.addEventListener("click", function(){ startVoice(p[1], btn); });
+  });
 }
 
 /* ----- テンプレート -----
@@ -1627,6 +1842,8 @@ function delTpl(id){
 var PHOTO_MAX = 1000;      // 長いほうの辺（px）。端末の保存容量に収めるため縮める
 var PHOTO_QUALITY = 0.7;
 var photoTargetId = null;
+var photoKind = "buy";          // "buy" = 買うもの / "note" = メモ
+var NOTE_PHOTO_MAX = 8;
 
 function buyItem(id){
   var arr = memoOf("buy");
@@ -1634,8 +1851,9 @@ function buyItem(id){
   return null;
 }
 
-function pickPhoto(id){
-  photoTargetId = id;
+function pickPhoto(kind, id){
+  photoKind = kind;
+  photoTargetId = id || null;
   var f = $("photoFile");
   f.value = "";
   f.click();
@@ -1690,11 +1908,20 @@ function setPhoto(id, dataUrl){
   toast("写真をつけました");
 }
 
-function openPhoto(id){
+function openPhoto(kind, id){
+  if (kind === "note"){
+    var p = notePhoto(id);
+    if (!p) return;
+    photoKind = "note"; photoTargetId = id;
+    $("photoTitle").textContent = "メモの写真";
+    $("photoImg").src = p.data;
+    $("photoModal").classList.add("on");
+    return;
+  }
   var m = buyItem(id);
   if (!m) return;
-  if (!m.photo){ pickPhoto(id); return; }
-  photoTargetId = id;
+  if (!m.photo){ pickPhoto("buy", id); return; }
+  photoKind = "buy"; photoTargetId = id;
   $("photoTitle").textContent = m.text;
   $("photoImg").src = m.photo;
   $("photoModal").classList.add("on");
@@ -1705,6 +1932,12 @@ function closePhoto(){
 }
 
 function removePhoto(){
+  if (photoKind === "note"){
+    if (!confirm("この写真を消します。よろしいですか？")) return;
+    delNotePhoto(photoTargetId);
+    closePhoto();
+    return;
+  }
   var m = buyItem(photoTargetId);
   if (!m) return;
   if (!confirm("「" + m.text + "」の写真を消します。よろしいですか？")) return;
@@ -2021,6 +2254,7 @@ buildCatPick();
 buildExamples();
 buildYearModal();
 bind();
+setupVoice();
 setupInstall();
 render();
 
