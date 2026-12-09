@@ -277,15 +277,16 @@
 
   /* ---- print preview area（A4横・縦書き） ---- */
   .preview-wrap{max-width:640px;margin:0 auto;}
-  /* プレビューの中身は、印刷できる範囲（267mm×180mm）と同じ大きさにする。
-     以前は padding:16mm だったので中身が265mm×178mmになり、
-     画面で収まって見えても紙では列が1つはみ出すことがあった */
+  /* プレビューの中身は、印刷できる範囲と同じ大きさにする。
+     用紙を変えられるようにしたので、寸法は JS が --kami-w などに入れる。
+     （以前は padding:16mm だったので中身が2mm小さく、
+       画面で収まって見えても紙では列が1つはみ出すことがあった） */
   #a4-frame, #a4-frame-answer{
-    width:297mm;
-    aspect-ratio:297/210;
+    width:var(--kami-w, 297mm);
+    height:var(--kami-h, 210mm);
     overflow:hidden;
     box-sizing:border-box;
-    padding:15mm;
+    padding:var(--kami-margin, 15mm);
     margin:0 auto;
     background:#ffffff;
     border-radius:4px;
@@ -507,13 +508,13 @@
     .no-print{display:none;}
     body{background:#fff;padding:0;}
     .preview-wrap{max-width:none;}
-    /* 印刷できる範囲は A4よこ − @page margin:15mm ＝ 267mm × 180mm。
+    /* 印刷できる範囲は 用紙 − @page margin:15mm。
        レイアウトの計算（layoutMondai）もこの実寸で測っているので、
        印刷のときも同じ値を使い、画面と紙でずれないようにする */
     #a4-frame, #a4-frame-answer{
-      width:267mm;
+      width:var(--naka-w, 267mm);
       aspect-ratio:auto;
-      height:180mm;
+      height:var(--naka-h, 180mm);
       overflow:visible;
       padding:0;
       margin:0;
@@ -525,10 +526,55 @@
     .answer-page{margin-top:0;}
     #a4-frame-answer{break-before:page;page-break-before:always;}
   }
-  @page{
-    size:A4 landscape;
-    margin:15mm;
+  /* 用紙の指定は JS が page-style に書きこむ（A4／B4／A3 を選べるため） */
+
+  /* 問題の順番を手で入れかえる一覧 */
+  .order-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    max-height:320px;
+    overflow-y:auto;
+    border:1px solid #dde3ec;
+    border-radius:6px;
   }
+  .order-list li{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:5px 8px;
+    border-bottom:1px solid #eef2f7;
+    font-size:13px;
+  }
+  .order-list li:last-child{border-bottom:none;}
+  .order-no{
+    flex:none;
+    width:2.2em;
+    color:#8a93a3;
+    font-size:12px;
+  }
+  .order-kind{
+    flex:none;
+    font-size:11px;
+    border:1px solid #c6cedb;
+    border-radius:4px;
+    padding:0 5px;
+    color:#5a6478;
+  }
+  .order-word{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .order-btn{
+    flex:none;
+    border:1px solid #c6cedb;
+    background:#fff;
+    border-radius:4px;
+    width:28px;
+    height:26px;
+    cursor:pointer;
+    font-size:12px;
+    line-height:1;
+  }
+  .order-btn:hover{background:#eef3fb;}
+  .order-btn:disabled{opacity:.35; cursor:default;}
 </style>
 </head>
 <body>
@@ -584,6 +630,14 @@
       <p style="font-size:12px; color:#8a93a3; margin-top:8px; margin-bottom:0;" id="kanjiPickCountNote">選択中：0字</p>
     </div>
 
+    <label for="paperSelect">用紙</label>
+    <select id="paperSelect" style="width:100%;">
+      <option value="a4" selected>A4よこ（10〜40問むき）</option>
+      <option value="b4">B4よこ（50問テストむき）</option>
+      <option value="a3">A3よこ（いちばん大きく）</option>
+    </select>
+    <p class="sub-note" id="paperNote">※50問は字が小さくなるので、B4よこをおすすめします。印刷するときは、プリンターの用紙もこれに合わせてください。</p>
+
     <label>出題形式</label>
     <div class="fmt-row">
       <label><input type="radio" name="format" value="yomi" checked> 読み方（漢字 → よみがな）</label>
@@ -605,6 +659,7 @@
       <input type="number" id="countInput" min="1" max="80" value="10">
       <button class="btn-small" data-count="10">10問</button>
       <button class="btn-small" data-count="20">20問</button>
+      <button class="btn-small" data-count="50">50問テスト</button>
       <button class="btn-small" data-count="80">全問</button>
       <span style="font-size:12px;color:#8a93a3;" id="poolSizeNote"></span>
     </div>
@@ -622,8 +677,17 @@
     <div class="btn-row">
       <button class="btn-sub" id="printBtn">印刷する</button>
       <button class="btn-sub" id="shuffleOrderBtn">問題の順番だけ入れかえる（B版を作る）</button>
+      <button class="btn-sub" id="orderToggleBtn">順番を手で変える</button>
     </div>
     <p class="sub-note">同じ問題のまま並び順だけ変えられます。となりの席と違う順番にしたいときに使えます。</p>
+
+    <div id="orderPanel" class="hidden">
+      <p class="sub-note" style="margin-top:10px;">
+        上から順に出題されます。▲▼で入れかえ、✕でその問題だけ外せます。
+        外した分は問題数が減ります。
+      </p>
+      <ol class="order-list" id="orderList"></ol>
+    </div>
 
     <div class="preset-row">
       <select id="presetSelect"><option value="">保存済み設定を選択…</option></select>
@@ -1851,6 +1915,43 @@
   const kanjiRangeTo = document.getElementById('kanjiRangeTo');
   const kanjiPasteInput = document.getElementById('kanjiPasteInput');
 
+  /* ---- 用紙の大きさ ----
+     50問を1枚に並べると、A4よこでは1列あたりの高さが足りずに字が小さくなりすぎる。
+     B4よこ・A3よこを選べるようにして、@page とプレビューの両方を合わせる。 */
+  const PAPER = {
+    a4: { name: 'A4', w: 297, h: 210 },
+    b4: { name: 'B4', w: 364, h: 257 },
+    a3: { name: 'A3', w: 420, h: 297 }
+  };
+  const PAPER_MARGIN = 15;
+  const paperSelect = document.getElementById('paperSelect');
+
+  function currentPaper(){
+    return PAPER[paperSelect ? paperSelect.value : 'a4'] || PAPER.a4;
+  }
+  /** いま選んでいる用紙で、実際に印刷できる中身の大きさ（mm） */
+  function paperInnerMm(){
+    const p = currentPaper();
+    return { w: p.w - PAPER_MARGIN * 2, h: p.h - PAPER_MARGIN * 2 };
+  }
+  function applyPaper(){
+    const p = currentPaper();
+    const inner = paperInnerMm();
+    const root = document.documentElement.style;
+    root.setProperty('--kami-w', p.w + 'mm');
+    root.setProperty('--kami-h', p.h + 'mm');
+    root.setProperty('--kami-margin', PAPER_MARGIN + 'mm');
+    root.setProperty('--naka-w', inner.w + 'mm');
+    root.setProperty('--naka-h', inner.h + 'mm');
+    let st = document.getElementById('page-style');
+    if(!st){
+      st = document.createElement('style');
+      st.id = 'page-style';
+      document.head.appendChild(st);
+    }
+    st.textContent = '@page{size:' + p.name + ' landscape;margin:' + PAPER_MARGIN + 'mm;}';
+  }
+
   const PRESET_KEY = 'kanji-test-maker-presets-v1';
   let presets = {};
   let currentQuestions = [];
@@ -2089,9 +2190,23 @@
       const n = Number(btn.getAttribute('data-count'));
       const max = Number(countInput.max) || 80;
       countInput.value = String(Math.min(n, max));
+      // 50問はA4よこだと1列が短くなって字が小さくなりすぎるので、用紙も合わせる
+      if(n >= 50 && paperSelect && paperSelect.value === 'a4'){
+        paperSelect.value = 'b4';
+        applyPaper();
+        setStatus('50問は用紙をB4よこにしました（A4よこでは字が小さくなりすぎます）', false);
+      }
       markDirty();
     });
   });
+
+  if(paperSelect){
+    paperSelect.addEventListener('change', () => {
+      applyPaper();
+      if(currentQuestions.length > 0) render();
+      markDirty();
+    });
+  }
 
   function selectedFormat(){
     const el = document.querySelector('input[name="format"]:checked');
@@ -2236,6 +2351,7 @@
     document.getElementById('title-hyouji').textContent = titleInput.value || defaultTitle();
     document.getElementById('instruction-hyouji').textContent = instructionText(format, grade);
     render();
+    renderOrderList();
     clearDirty();
   }
 
@@ -2339,8 +2455,9 @@
     mondai.innerHTML = '<div class="mondai-row">' + itemHtmls.join('') + '</div>';
 
     const motoNoCss = frame.style.cssText;
-    frame.style.width = '267mm';
-    frame.style.height = '180mm';
+    const innerMm = paperInnerMm();
+    frame.style.width = innerMm.w + 'mm';
+    frame.style.height = innerMm.h + 'mm';
     frame.style.aspectRatio = 'auto';
     frame.style.overflow = 'visible';
     frame.style.padding = '0';
@@ -2475,7 +2592,78 @@
     }
     currentQuestions = shuffle(currentQuestions);
     render();
+    renderOrderList();
     setStatus('同じ問題のまま、順番を入れかえました', false);
+  });
+
+  /* ---- 問題の順番を手で変える ----
+     ランダムの入れかえだけだと「この字は最後に出したい」「この1問は外したい」が
+     できなかったので、一覧から1問ずつ動かせるようにした。 */
+  const orderPanel = document.getElementById('orderPanel');
+  const orderList = document.getElementById('orderList');
+
+  function orderMidashi(q){
+    if(q.qType === 'yomi') return '読み';
+    return '書き';
+  }
+
+  function renderOrderList(){
+    if(!orderList) return;
+    if(currentQuestions.length === 0){
+      orderList.innerHTML = '<li style="color:#8a93a3;">先に「テストを作る」を押してください。</li>';
+      return;
+    }
+    orderList.innerHTML = currentQuestions.map((q, i) => {
+      const kotoba = q.qType === 'yomi'
+        ? q.entry.word + '（' + q.entry.yomi + '）'
+        : q.entry.word + '（' + q.entry.yomi + '）';
+      return '<li>'
+        + '<span class="order-no">' + (i + 1) + '.</span>'
+        + '<span class="order-kind">' + orderMidashi(q) + '</span>'
+        + '<span class="order-word">' + escapeHtml(kotoba) + '</span>'
+        + '<button type="button" class="order-btn" data-move="up" data-i="' + i + '"'
+        + (i === 0 ? ' disabled' : '') + ' title="1つ上へ">▲</button>'
+        + '<button type="button" class="order-btn" data-move="down" data-i="' + i + '"'
+        + (i === currentQuestions.length - 1 ? ' disabled' : '') + ' title="1つ下へ">▼</button>'
+        + '<button type="button" class="order-btn" data-move="del" data-i="' + i + '" title="この問題を外す">✕</button>'
+        + '</li>';
+    }).join('');
+  }
+
+  if(orderList){
+    orderList.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.order-btn');
+      if(!btn) return;
+      const i = Number(btn.getAttribute('data-i'));
+      const move = btn.getAttribute('data-move');
+      if(!Number.isInteger(i) || i < 0 || i >= currentQuestions.length) return;
+      if(move === 'up' && i > 0){
+        const t = currentQuestions[i - 1];
+        currentQuestions[i - 1] = currentQuestions[i];
+        currentQuestions[i] = t;
+      }else if(move === 'down' && i < currentQuestions.length - 1){
+        const t = currentQuestions[i + 1];
+        currentQuestions[i + 1] = currentQuestions[i];
+        currentQuestions[i] = t;
+      }else if(move === 'del'){
+        currentQuestions.splice(i, 1);
+        countInput.value = String(Math.max(1, currentQuestions.length));
+      }else{
+        return;
+      }
+      render();
+      renderOrderList();
+    });
+  }
+
+  document.getElementById('orderToggleBtn').addEventListener('click', () => {
+    if(currentQuestions.length === 0){
+      setStatus('先に「テストを作る」を押してください', true);
+      return;
+    }
+    const hiraku = orderPanel.classList.contains('hidden');
+    orderPanel.classList.toggle('hidden', !hiraku);
+    if(hiraku) renderOrderList();
   });
 
   function masuSizeUpdate(){
@@ -2815,10 +3003,12 @@
     setCustomStatus('「' + name + '」を削除しました', false);
   });
 
+  applyPaper();
   initGradeSelect();
   loadPresets();
   renderPresetSelect('');
   makeTest();
+  renderOrderList();
   renderCustomList();
   loadCustomPresets();
   renderCustomPresetSelect('');
