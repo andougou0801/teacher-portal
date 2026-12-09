@@ -10,6 +10,9 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+// ★絵の 名前は ゲーム本体（icons.js）から もらう。
+//   ここに 同じ 表を 書くと かならず ずれる。じっさい clip が ぬけて いた（決定198）。
+import { ICON_NAMES, ICON_LABELS } from "../public/study-game/js/icons.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const unitDir = join(root, "docs", "study-game", "questions", "units");
@@ -93,31 +96,18 @@ const FIGS = new Set([
   "hanhirei", // 反比例の 表と グラフ
   "hi", // 比の テープ
 ]);
-const ICONS = new Set([
-  "apple",
-  "candy",
-  "balloon",
-  "star",
-  "flower",
-  "cat",
-  "dog",
-  "rabbit",
-  "fish",
-  "car",
-  "clip",
-]);
-const ICON_NAME = {
-  apple: "りんご",
-  candy: "あめ",
-  balloon: "ふうせん",
-  star: "ほし",
-  flower: "はな",
-  cat: "ねこ",
-  dog: "いぬ",
-  rabbit: "うさぎ",
-  fish: "さかな",
-  car: "くるま",
-};
+const ICONS = new Set(ICON_NAMES);
+const ICON_NAME = ICON_LABELS;
+// ★名前の ない 絵が できたら ここで 止める。
+//   名前が ないと 読み上げの ボタンが「Nばんめ」に にげて、
+//   「Nばんめは どれ？」の 答えを ばらして しまう（決定198）。
+{
+  const missing = ICON_NAMES.filter((n) => !ICON_LABELS[n]);
+  if (missing.length) {
+    console.error(`icons.js の ICON_LABELS に 名前が ない 絵： ${missing.join("・")}`);
+    process.exit(1);
+  }
+}
 
 const errors = [];
 const warns = [];

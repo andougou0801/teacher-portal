@@ -3,7 +3,7 @@
 // ・制限時間はつけない。36秒こまっていたら、だまって「ヒント みる？」を出す
 import { $, el, clear } from "./util.js";
 import { renderFigure } from "./figure.js";
-import { icon } from "./icons.js";
+import { icon, iconLabel } from "./icons.js";
 import { sfx } from "./audio.js";
 import * as speech from "./speech.js";
 import { state } from "./store.js";
@@ -32,7 +32,10 @@ function renderChoices(item, box, done) {
       btn.textContent = c;
     } else if (c && c.icon) {
       btn.innerHTML = icon(c.icon, 72);
-      btn.setAttribute("aria-label", `${i + 1}ばんめ`);
+      // ★絵の 名前で 読む（決定198）。前は「${i + 1}ばんめ」と 書いて いて、
+      //   「まえから Nばんめは どれ？」の とき、読み上げが 答えを ばらして いた。
+      //   名前を しらない 絵の ときだけ 位置に にげる。
+      btn.setAttribute("aria-label", iconLabel(c.icon) || `${i + 1}ばんめ`);
     } else if (c && c.label) {
       btn.innerHTML = `<span class="c-label">${c.label}</span>`;
     }

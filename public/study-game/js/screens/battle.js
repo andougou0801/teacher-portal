@@ -1,7 +1,7 @@
 // たたかう画面。もんだいを1問ずつ出す。
 // ★「まける」は作らない。まちがえたら もやもやが へんしんして、おなじ型を もういちど出す。
 import { $, el, clear, sleep, toast } from "../util.js";
-import { moya } from "../icons.js";
+import { moya, iconLabel } from "../icons.js";
 import { BUILDINGS } from "../content.js";
 import { state, save } from "../store.js";
 import { loadUnit, unitMeta, pickItems, skillMeta} from "../data.js";
@@ -350,6 +350,9 @@ function answerText(item) {
     const c = item.choices[item.answer];
     if (typeof c === "string") return `こたえ： ${c}`;
     if (c && c.label) return `こたえ： ${c.label}`;
+    // ★絵の こたえも 名前で 言う（決定198）。前は「こたえを よく みてね」と
+    //   34pxの 太字で 出して いて、まちがえた 子に 何も 教えて いなかった。
+    if (c && c.icon && iconLabel(c.icon)) return `こたえ： ${iconLabel(c.icon)}`;
     return "こたえを よく みてね";
   }
   if (item.type === "order") {

@@ -99,6 +99,42 @@ const SHAPES = {
 
 export const ICON_NAMES = Object.keys(SHAPES);
 
+/**
+ * 絵の 日本語の 名前。
+ *
+ * ★なぜ 絵のそばに 名前が いるのか
+ *   絵を えらぶ もんだいの ボタンは、中が 絵だけで 字が ない。
+ *   読み上げを つかう 子には「1ばんめ」「2ばんめ」と しか 聞こえて いなかった。
+ *   1年算数 u02 の「まえから Nばんめは どれ？」では、絵を 見ないで
+ *   **「Nばんめ」と 聞こえた ボタンを 押すだけで 19問中12問 当たる**（まえからの
+ *   8問は 8問とも 当たる）。3〜5択だから まぐれなら 4〜6問の ところ。
+ *   つまり ラベルが 答えを ばらして いて、その子の 習得の きろくも、
+ *   先生の「つまずき」の 画面も まるごと あてに ならなく なって いた。
+ *   名前を 読めば、どの もんだいでも 絵（ならびや 本数）を 見ないと 解けない。
+ *
+ * ★ここが 名前の ゆいいつの 出どころ
+ *   前は scripts/check-study-game-questions.mjs の 中にも 同じ 表が あって、
+ *   そちらには clip が 入って いなかった。2か所に 置くと かならず ずれる。
+ */
+export const ICON_LABELS = {
+  apple: "りんご",
+  candy: "あめ",
+  balloon: "ふうせん",
+  star: "ほし",
+  flower: "はな",
+  cat: "ねこ",
+  dog: "いぬ",
+  rabbit: "うさぎ",
+  fish: "さかな",
+  car: "くるま",
+  clip: "クリップ",
+};
+
+/** 絵の 名前。しらない 絵の ときは 空文字（よびだし側で にげ道を 用意する） */
+export function iconLabel(name) {
+  return ICON_LABELS[name] || "";
+}
+
 export function icon(name, size = 100) {
   const shape = SHAPES[name] || SHAPES.star;
   return svg(shape, size);
