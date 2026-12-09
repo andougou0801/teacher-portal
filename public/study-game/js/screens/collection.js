@@ -82,7 +82,15 @@ export function enterAvatar() {
     const cell = el("button", `zukan-cell${has ? "" : " is-locked"}`);
     cell.type = "button";
     cell.setAttribute("aria-pressed", String(now.id === w.id));
-    cell.innerHTML = `<span class="w-mark">${has ? "⚔" : "？"}</span><span>${has ? w.name : w.note}</span>`;
+    // ★まだ もって いない ぶきは **名前を 出さない**（決定197）。
+    //   名前が 先に 見えて いると、手に 入れた ときの おどろきが なくなる。
+    //   ただし 下に 単元の 中みは のこす。「どこを おぼえたら もらえるか」を
+    //   かくすと、こんどは 運で もらえる ものに 見えて しまう（決定192の きまり）。
+    //   ★「？」と「？？？」を 両方 出すと しるしが 2つに なって ごちゃつく。
+    //     名前の ばしょに 「？？？」だけを 大きく 出す。
+    cell.innerHTML = has
+      ? `<span class="w-mark">⚔</span><span>${w.name}</span>`
+      : `<span class="w-mark w-q">？？？</span><span class="w-sub">${w.note}</span>`;
     if (has) {
       cell.addEventListener("click", () => {
         p.weapon = w.id;
@@ -100,7 +108,9 @@ export function enterAvatar() {
       el(
         "p",
         "note",
-        `つぎの ぶきは「${nx.weapon.name}」。${nx.weapon.note}を ぜんぶ ばっちりに すると もらえるよ（いま ${Math.round(nx.progress * 100)}%）`,
+        // ★ここも 名前を 出さない（決定197）。前は ぶきの 名前を そのまま 書いて
+        //   いたので、まだ 持って いない ぶきの 名前が ぜんぶ 先に わかって しまった。
+        `つぎの ぶきは ？？？。${nx.weapon.note}を ぜんぶ ばっちりに すると もらえるよ（いま ${Math.round(nx.progress * 100)}%）`,
       ),
     );
   }
