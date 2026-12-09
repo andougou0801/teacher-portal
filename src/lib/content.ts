@@ -169,6 +169,7 @@ type OfficialLinkRow = {
   when_to_use: string | null;
   category: string;
   subject: string | null;
+  grade: string | null;
   sort_order: number | null;
 };
 
@@ -180,6 +181,7 @@ function toOfficialLink(row: OfficialLinkRow): OfficialLink {
     whenToUse: row.when_to_use ?? "",
     category: row.category as OfficialLink["category"],
     subject: row.subject ?? undefined,
+    grade: row.grade ?? undefined,
   };
 }
 
@@ -187,12 +189,23 @@ function toOfficialLink(row: OfficialLinkRow): OfficialLink {
 export async function getOfficialLinks(): Promise<OfficialLink[]> {
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data, error } = await supabase
+    // grade 列は 012_official_links_grade.sql で足した。
+    // まだ実行していないデータベースでも落ちないよう、失敗したら列を外して読み直す。
+    const withGrade = await supabase
+      .from("official_links")
+      .select("name,url,description,when_to_use,category,subject,grade,sort_order")
+      .order("sort_order", { ascending: true });
+    if (!withGrade.error && withGrade.data && withGrade.data.length > 0) {
+      return (withGrade.data as OfficialLinkRow[]).map(toOfficialLink);
+    }
+    const withoutGrade = await supabase
       .from("official_links")
       .select("name,url,description,when_to_use,category,subject,sort_order")
       .order("sort_order", { ascending: true });
-    if (!error && data && data.length > 0) {
-      return (data as OfficialLinkRow[]).map(toOfficialLink);
+    if (!withoutGrade.error && withoutGrade.data && withoutGrade.data.length > 0) {
+      return (withoutGrade.data as Omit<OfficialLinkRow, "grade">[]).map((row) =>
+        toOfficialLink({ ...row, grade: null })
+      );
     }
   }
   return staticOfficialLinks;

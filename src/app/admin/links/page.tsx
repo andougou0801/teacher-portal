@@ -7,6 +7,7 @@ import { getSupabaseClient } from "@/lib/supabaseClient";
 /** 表示の並び順。サイト側（/links）と同じ順番にしておく。 */
 const CATEGORIES = [
   "教育委員会・公的機関",
+  "学年別の学習サイト",
   "プリント・ドリル",
   "教科の理解を深める",
   "教科書会社の授業サポート",
@@ -14,6 +15,7 @@ const CATEGORIES = [
   "毎日の話題（朝の会・帰りの会）",
   "ぬりえ",
   "めいろ・なぞなぞ",
+  "忙しい先生のためのページ",
 ] as const;
 
 type LinkRow = {
@@ -24,6 +26,7 @@ type LinkRow = {
   when_to_use: string;
   category: string;
   subject: string | null;
+  grade: string | null;
   sort_order: number;
   hidden: boolean;
 };
@@ -37,6 +40,7 @@ const EMPTY: Draft = {
   when_to_use: "",
   category: CATEGORIES[0],
   subject: "",
+  grade: "",
   hidden: false,
 };
 
@@ -59,7 +63,9 @@ export default function AdminLinksPage() {
     }
     const { data, error } = await supabase
       .from("official_links")
-      .select("id,name,url,description,when_to_use,category,subject,sort_order,hidden")
+      .select(
+        "id,name,url,description,when_to_use,category,subject,grade,sort_order,hidden",
+      )
       .order("sort_order", { ascending: true });
     if (error) {
       // テーブルがまだ無いときは、SQLの実行を案内する
@@ -95,6 +101,7 @@ export default function AdminLinksPage() {
       when_to_use: draft.when_to_use.trim(),
       category: draft.category,
       subject: draft.subject?.trim() ? draft.subject.trim() : null,
+      grade: draft.grade?.trim() ? draft.grade.trim() : null,
       hidden: draft.hidden,
       updated_at: new Date().toISOString(),
     };
@@ -255,12 +262,22 @@ export default function AdminLinksPage() {
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-[13px] font-bold">
-                教科（「教科の理解を深める」のときだけ）
+                教科（しぼり込みに使います）
                 <input
                   type="text"
                   value={draft.subject ?? ""}
                   placeholder="国語・算数 など"
                   onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
+                  className="rounded-xl border border-line px-3 py-2 text-sm font-normal"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[13px] font-bold">
+                学年（分かるときだけ）
+                <input
+                  type="text"
+                  value={draft.grade ?? ""}
+                  placeholder="3年、3年・4年 など"
+                  onChange={(e) => setDraft({ ...draft, grade: e.target.value })}
                   className="rounded-xl border border-line px-3 py-2 text-sm font-normal"
                 />
               </label>
@@ -313,6 +330,11 @@ export default function AdminLinksPage() {
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold">{row.name}</span>
+                      {row.grade && (
+                        <span className="rounded-full bg-background px-2 py-0.5 text-[13px] font-bold text-muted">
+                          {row.grade}
+                        </span>
+                      )}
                       {row.subject && (
                         <span className="rounded-full bg-[#EAF2FA] px-2 py-0.5 text-[13px] font-bold text-navy">
                           {row.subject}
@@ -338,6 +360,7 @@ export default function AdminLinksPage() {
                             when_to_use: row.when_to_use,
                             category: row.category,
                             subject: row.subject ?? "",
+                            grade: row.grade ?? "",
                             hidden: row.hidden,
                           })
                         }
