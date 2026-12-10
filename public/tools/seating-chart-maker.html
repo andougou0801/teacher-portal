@@ -170,10 +170,12 @@
 
   <div class="card">
     <h2>② 名簿</h2>
+    <p class="hint" style="margin:0 0 8px;">上で人数を入れると、ここに出席番号が入ります。名前で使いたいときは、上から順に書きかえるか、名簿ソフトから貼り付けて「名簿を取り込む」を押してください。</p>
     <textarea id="rosterInput" placeholder="1行に1人ずつ名前を入力してください（出席番号順など）&#10;例）&#10;たなか いちろう&#10;さとう はなこ&#10;すずき じろう"></textarea>
     <div class="row" style="margin-top:10px;">
       <button class="btn-primary" id="loadRosterBtn">名簿を取り込む</button>
-      <button class="btn" id="orderBtn">出席番号順に並べる</button>
+      <button class="btn" id="numberBtn">出席番号で入れ直す</button>
+      <button class="btn" id="orderBtn">名簿の順に並べる</button>
       <button class="btn-danger" id="clearBtn">席を全部あける</button>
     </div>
     <p class="hint" id="rosterHint"></p>
@@ -287,7 +289,7 @@
     <summary>はじめての方へ（使い方）</summary>
     <ol>
       <li><b>学級の人数を入れる</b> … 人数を入れて「この人数で席をつくる」を押すと、たて・よこの数が決まり、あまった机は「使わない席」になります。教室に合わせて、たて・よこを直接直すこともできます。</li>
-      <li><b>名簿を貼る</b> … Excelや名簿ソフトから名前の列をコピーして貼り付け、「名簿を取り込む」。</li>
+      <li><b>名簿を用意する</b> … 人数を入れた時点で出席番号（1番〜）が入っています。そのまま使っても、Excelや名簿ソフトから名前の列を貼り付けて「名簿を取り込む」を押してもかまいません。<b>番号のまま使えば、貼り出しても名前が出ません。</b></li>
       <li><b>配慮にチェック</b> … 黒板が見えにくい子に「前の方」、背の高い子に「後ろの方」など。はなしたい組み合わせもここで指定します。</li>
       <li><b>席替えを実行</b> … 「配慮を守って席替え」を押すと、条件を守ったまま残りをランダムに決めます。守れなかった条件があれば下に出ます。</li>
       <li><b>手で直す</b> … 机をドラッグするか、2つの机を続けてクリックすると入れ替わります。</li>
@@ -927,6 +929,14 @@
     if(!n || n < 1){ setStatus('学級の人数を入れてください。', true); return; }
     if(n > 120){ setStatus('この表で用意できるのは120人までです。', true); return; }
 
+    // 名前が手で入っていれば壊さない。空か、このツールの出席番号だけなら入れ直す
+    const current = roster.length ? roster : seatedNames();
+    const madeNumbers = current.length === 0 || isAutoNumbers(current);
+    if(madeNumbers){
+      const names = attendanceNames(n);
+      setRoster(names);
+      rosterInput.value = names.join('\n');
+    }
     const keep = people();                 // 名簿、なければ今座っている人
     const lay = layoutFor(n);
     rows = lay.rows; cols = lay.cols; classSize = n;
@@ -958,7 +968,9 @@
 
     let msg = n + '人なので ' + rows + '行 × ' + cols + '列 にしました。';
     if(extraCount > 0) msg += 'あまった机' + extraCount + 'つは「使わない席」にしています。';
-    if(keep.length > n) msg += '　名簿は' + keep.length + '人なので、' + (keep.length - n) + '人が座れていません。';
+    if(madeNumbers) msg += '　名簿に出席番号1番〜' + n + '番を入れて、席に並べました。あとから名前に書きかえられます。';
+    else if(keep.length !== n) msg += '　名簿の名前はそのままにしました（' + keep.length + '人）。';
+    if(keep.length > n) msg += '　' + (keep.length - n) + '人が座れていません。';
     setStatus(msg, keep.length > n);
     rosterHint.textContent = msg;
   }
@@ -982,14 +994,43 @@
     saveCurrentToPresets();
   }
 
-  function loadRoster(){
-    const names = rosterInput.value.split('\n').map(s => s.trim()).filter(Boolean);
-    const dup = names.filter((n, i) => names.indexOf(n) !== i);
+  // 1番・2番… の出席番号をつくる
+  function attendanceNames(n){
+    return Array.from({length: n}, (_, i) => (i + 1) + '番');
+  }
+  // 名簿がこのツールの作った出席番号だけなら、入れ直してよい
+  function isAutoNumbers(list){
+    return list.length > 0 && list.every((v, i) => v === (i + 1) + '番');
+  }
+  // 名簿を差し替え、消えた人の配慮・目印を落とす
+  function setRoster(names){
     roster = names;
-    // 名簿から消えた人の配慮・目印は残さない
     for(const nm in needs) if(!names.includes(nm)) delete needs[nm];
     for(const nm in roles) if(!names.includes(nm)) delete roles[nm];
     separate = separate.filter(p => names.includes(p[0]) && names.includes(p[1]));
+  }
+
+  function fillWithNumbers(){
+    const n = parseInt(classSizeInput.value, 10) || classSize || roster.length;
+    if(!n || n < 1){ setStatus('先に学級の人数を入れてください。', true); return; }
+    if(n > 120){ setStatus('この表で用意できるのは120人までです。', true); return; }
+    const names = attendanceNames(n);
+    setRoster(names);
+    rosterInput.value = names.join('\n');
+    classSize = n;
+    classSizeInput.value = n;
+    placeInOrder();
+    const capacity = buildCells(rows, cols, disabled).length;
+    let msg = '出席番号1番〜' + n + '番を名簿に入れて、席に並べました。あとから名前に書きかえられます。';
+    if(n > capacity) msg += '　席が' + capacity + 'しかないため、' + (n - capacity) + '人は座れていません。';
+    rosterHint.textContent = msg;
+    setStatus(msg, n > capacity);
+  }
+
+  function loadRoster(){
+    const names = rosterInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+    const dup = names.filter((n, i) => names.indexOf(n) !== i);
+    setRoster(names);
     placeInOrder();
     const capacity = buildCells(rows, cols, disabled).length;
     let msg = `${Math.min(names.length, capacity)}人を取り込みました。`;
@@ -1242,6 +1283,7 @@
   });
 
   $('loadRosterBtn').addEventListener('click', loadRoster);
+  $('numberBtn').addEventListener('click', fillWithNumbers);
   $('orderBtn').addEventListener('click', () => {
     placeInOrder();
     setStatus('名簿の順に並べました。');
