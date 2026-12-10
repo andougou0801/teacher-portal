@@ -2,10 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>日本国土・産業開拓トレジャーハント｜都道府県マスターゲーム</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
     --accent:#2e9e6b;
@@ -49,11 +47,9 @@
   .mode-btn .txt b{display:block;font-size:15px;color:#333;line-height:1.7;}
   .mode-btn .txt span{display:block;font-size:12px;color:#888;margin-top:2px;line-height:1.8;}
   .mode-btn[data-mode="A"]{border-color:#a8dadc;}
-  .mode-btn[data-mode="B"]{border-color:#caffbf;}
-  .mode-btn[data-mode="C"]{border-color:#ffd6a5;}
   .mode-btn[data-mode="D"]{border-color:#b8c0f0;}
   .mode-btn[data-mode="E"]{border-color:#f5c6a5;}
-  .mode-btn[data-mode="R"]{border-color:#ffc6ff;}
+  .mode-btn[data-mode="T"]{border-color:#ffb703;background:#fffaf0;}
   .mode-btn.selected{background:#fffbe8;box-shadow:0 0 0 3px #ffd23f,0 4px 10px rgba(0,0,0,0.1);position:relative;}
   .mode-btn.selected::after{content:"✓";position:absolute;top:-10px;right:-8px;background:#ffd23f;color:#5c3d00;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;box-shadow:0 2px 4px rgba(0,0,0,0.2);}
 
@@ -66,6 +62,23 @@
   details.teacher-note summary{cursor:pointer;font-weight:800;}
   details.teacher-note ul{margin:8px 0 2px;padding-left:18px;line-height:1.7;}
 
+  .qcount-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px;}
+  .qcount-label{font-size:13px;font-weight:800;color:#6b7472;}
+  .qcount-btns{display:flex;gap:6px;flex-wrap:wrap;}
+  .qcount-btns button{
+    border:2px solid #e2e8f0;background:#fff;border-radius:12px;padding:9px 14px;
+    font-size:13px;font-weight:800;color:#6b7472;cursor:pointer;min-height:40px;
+    font-family:inherit;touch-action:manipulation;
+  }
+  .qcount-btns button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-dark);}
+  .qcount-btns button:active{transform:scale(0.96);}
+
+  .home-notice{
+    background:#fff8ec;border:2px solid #ffb703;border-radius:14px;
+    padding:12px 14px;margin-top:12px;font-size:13.5px;font-weight:800;
+    color:#8a6a2a;line-height:1.9;text-align:center;
+  }
+
   .region-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;}
   .region-btn{border:3px solid #e5ece8;background:#fbfdfc;border-radius:14px;padding:14px 10px;text-align:center;cursor:pointer;}
   .region-btn.all{grid-column:1 / -1;border-color:#ffd23f;background:#fffaeb;}
@@ -74,10 +87,12 @@
   .region-btn:active{transform:scale(0.97);}
 
   /* ---- map ---- */
-  .map-box{background:#eef6fb;border-radius:16px;padding:10px;position:relative;overflow:hidden;}
+  /* 地図は正方形なので、幅を縛れば高さも縛れる。問題文と地図を1画面に収めるため */
+  .map-box{background:#eef6fb;border-radius:16px;padding:10px;position:relative;overflow:hidden;max-width:min(100%,70vh);margin:0 auto;}
   .map-box svg{width:100%;height:auto;display:block;}
-  .prefecture{fill:#d7e0e6;stroke:#ffffff;stroke-width:1.4;cursor:pointer;transition:fill .2s;}
-  .prefecture:hover{filter:brightness(0.93);}
+  /* non-scaling-stroke: 画面が小さいときも県境の線が消えないようにする */
+  .prefecture{fill:#d7e0e6;stroke:#ffffff;stroke-width:1.4;cursor:pointer;transition:fill .2s;vector-effect:non-scaling-stroke;}
+  @media (hover:hover){ .prefecture:hover{filter:brightness(0.93);} }
   .prefecture.discovered.hokkaido{fill:#8ecae6;}
   .prefecture.discovered.tohoku{fill:#a8dadc;}
   .prefecture.discovered.kanto{fill:#ffd6a5;}
@@ -90,18 +105,39 @@
   .pref-icon{font-size:17px;text-anchor:middle;opacity:0;pointer-events:none;transition:opacity .25s;}
   .pref-icon.show{opacity:1;}
   .flash-wrong{animation:wrongPulse .5s ease;}
-  @keyframes wrongPulse{0%,100%{fill:#d7e0e6;}40%{fill:#ff8a8a;}}
-  .flash-correct{animation:correctPop .5s ease;}
-  @keyframes correctPop{0%{transform:scale(1);}45%{transform:scale(1.15);}100%{transform:scale(1);}}
-  .nudge{animation:nudgeGlow 1s ease infinite;}
-  @keyframes nudgeGlow{0%,100%{stroke:#ffffff;stroke-width:1.4;}50%{stroke:#ffd23f;stroke-width:4;}}
+  @keyframes wrongPulse{40%{fill:#ff8a8a;}}
+  /* 各県の<g>は transform="matrix(...)" 属性で配置されている。CSSのtransformは
+     この属性を上書きしてしまい、アニメーション中だけ県が地図の原点へ飛ぶ。
+     そのため拡大ではなく、影と輪郭で祝う。 */
+  .flash-correct{animation:correctPop .6s ease;}
+  @keyframes correctPop{
+    0%,100%{filter:none;stroke:#ffffff;stroke-width:1.4;}
+    40%{filter:drop-shadow(0 0 7px #ffd23f) brightness(1.06);stroke:#ffd23f;stroke-width:4;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+    .answer-reveal{stroke:#ff6b6b !important;stroke-width:5 !important;}
+  }
+  .answer-reveal{animation:answerGlow 1s ease infinite;}
+  @keyframes answerGlow{0%,100%{stroke:#ff6b6b;stroke-width:2.5;}50%{stroke:#ffd23f;stroke-width:5;}}
+
+  .reveal-card{
+    background:#fff8ec;border:3px solid #ffb703;border-radius:16px;
+    padding:14px 16px;margin-top:12px;animation:revealIn .35s ease;
+  }
+  @keyframes revealIn{0%{opacity:0;transform:translateY(-6px);}100%{opacity:1;transform:translateY(0);}}
+  .reveal-card .rv-head{font-size:15px;font-weight:800;color:#b5502e;line-height:1.9;margin-bottom:6px;}
+  .reveal-card .rv-fact{font-size:13px;color:#6a5a48;line-height:2;margin-bottom:12px;}
+  .reveal-card .rv-note{font-size:11.5px;color:#9a8878;line-height:1.8;margin-bottom:10px;}
+  .reveal-card.test-wrong{background:#fff4f4;border-color:#ff9a9a;}
+  .reveal-card.test-wrong .rv-head{color:#b23a3a;}
 
   .not-yet-toast{
-    position:absolute;left:10px;right:10px;bottom:10px;background:#fff;border-radius:14px;
+    background:#fff;border-radius:14px;margin-bottom:10px;
     padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,0.15);font-size:13px;line-height:2;color:#555;
     border-left:6px solid #ffb703;display:flex;gap:10px;align-items:flex-start;
   }
-  .not-yet-toast .close-x{margin-left:auto;background:none;border:none;font-size:16px;color:#aaa;cursor:pointer;flex:none;}
+  .not-yet-toast .close-x{margin-left:auto;background:none;border:none;font-size:16px;color:#8a8a8a;cursor:pointer;flex:none;min-width:44px;min-height:44px;touch-action:manipulation;}
 
   /* ---- quiz screen ---- */
   .quiz-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
@@ -109,11 +145,9 @@
   .quit-btn:active{opacity:0.6;}
   .mode-tag{display:inline-block;color:#fff;border-radius:10px;padding:4px 12px;font-size:12px;font-weight:800;}
   .mode-tag.A{background:#3d8f92;}
-  .mode-tag.B{background:#4caf50;}
-  .mode-tag.C{background:#e08a3c;}
   .mode-tag.D{background:#5c6bc0;}
   .mode-tag.E{background:#c0742f;}
-  .mode-tag.R{background:#9c5fc4;}
+  .mode-tag.T{background:#d98a00;}
   .mode-tag.W{background:#e05a5a;}
   .q-progress{font-size:13px;font-weight:800;color:#888;}
   .combo-badge{background:#fff3cd;color:#c07a1f;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:800;display:none;align-items:center;gap:3px;animation:comboPop .35s ease;}
@@ -131,10 +165,10 @@
   .skip-hint-row button{background:none;border:none;color:#4a90c4;font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer;}
 
   /* ---- feedback modal ---- */
+  /* 下から出るシートに統一する。中央寄せだと地図（＝色づいた瞬間のごほうび）を
+     完全に覆ってしまい、横向きの小さい画面ではボタンが画面外に出る */
   .modal-backdrop{position:fixed;inset:0;background:rgba(30,40,35,0.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;}
-  @media(min-width:600px){.modal-backdrop{align-items:center;}}
-  .modal-card{background:#fff;border-radius:22px 22px 0 0;padding:24px 22px 26px;max-width:520px;width:100%;box-shadow:0 -6px 24px rgba(0,0,0,0.18);}
-  @media(min-width:600px){.modal-card{border-radius:22px;}}
+  .modal-card{background:#fff;border-radius:22px 22px 0 0;padding:24px 22px 26px;max-width:520px;width:100%;box-shadow:0 -6px 24px rgba(0,0,0,0.18);max-height:88vh;overflow:auto;}
   .modal-card .result-emoji{font-size:44px;text-align:center;margin-bottom:6px;}
   .modal-card h3{margin:0 0 8px;text-align:center;font-size:19px;color:#2c5c46;line-height:1.8;}
   .modal-card .fact-box{background:#f6faf8;border-radius:14px;padding:14px 16px;font-size:14px;line-height:2.1;color:#444;margin-bottom:14px;}
@@ -151,8 +185,64 @@
   .stat-box span{font-size:11.5px;color:#888;line-height:1.8;}
   .celebrate-banner{background:linear-gradient(90deg,#ffd23f,#ff9f1c);color:#5c3d00;border-radius:14px;padding:12px 14px;text-align:center;font-weight:800;font-size:13.5px;margin-bottom:12px;line-height:1.8;}
   .celebrate-banner.rankup{background:linear-gradient(90deg,#8ecae6,#5c9fd6);color:#0d3a5c;}
+  .celebrate-banner.test-score{background:linear-gradient(90deg,#9adbb0,#5bb98a);color:#0d3a24;font-size:16px;}
+  .missed-box{background:#fff4f4;border:2px solid #ffc9c9;border-radius:14px;padding:13px 15px;margin-bottom:12px;}
+  .missed-box>b{display:block;font-size:13.5px;color:#b23a3a;margin-bottom:8px;line-height:1.8;}
+  .missed-list{display:flex;flex-wrap:wrap;gap:6px;}
+  .missed-list span{background:#fff;border:2px solid #ffd9d9;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;color:#7a4a4a;line-height:1.7;}
+  .missed-note{font-size:11.5px;color:#9a8878;margin:9px 0 0;line-height:1.8;}
 
   /* ---- atlas ---- */
+  /* ---- 都道府県ずかん（学習ページ） ---- */
+  .study-card{background:var(--accent-soft);border:3px solid #cdeadd;border-radius:18px;padding:18px 16px;margin-bottom:12px;}
+  .study-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;}
+  .study-head .sh-icon{font-size:40px;line-height:1;}
+  .study-head .sh-name{font-size:24px;font-weight:800;color:var(--accent-dark);line-height:1.7;}
+  .study-head .sh-region{font-size:12.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:10px;padding:4px 10px;}
+  /* 案内役のちずまると、ふきだし */
+  .chizu-intro{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;}
+  .chizu-avatar{width:78px;flex:none;}
+  .chizu-avatar svg{width:100%;height:auto;display:block;}
+  .chizu-talk{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .chizu-talk .chizu-avatar{width:56px;}
+  .chizu-name{font-size:12.5px;font-weight:800;color:var(--accent-dark);background:#fff;border-radius:10px;padding:5px 11px;}
+  .bubbles{display:flex;flex-direction:column;gap:9px;}
+  .bubble{
+    position:relative;background:#fff;border-radius:14px;padding:12px 14px;
+    font-size:14.5px;line-height:2;color:#3a3a3a;font-weight:700;
+    box-shadow:0 2px 6px rgba(60,80,70,0.08);
+  }
+  /* ふきだしの小さな三角（ちずまるがしゃべっている感じを出す） */
+  .bubble::before{
+    content:"";position:absolute;left:-7px;top:16px;width:0;height:0;
+    border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:8px solid #fff;
+  }
+  .bubble .bl{display:block;font-size:12px;font-weight:800;color:var(--accent-dark);margin-bottom:2px;}
+  .bubble .bt{display:block;}
+  .bubble-intro{font-size:14px;}
+  .study-src{font-size:11px;color:#8a9490;line-height:1.8;margin:12px 0 0;text-align:right;}
+  .study-nav{display:flex;gap:8px;margin-top:12px;}
+  .study-nav button{
+    flex:1;border:2px solid #e2e8f0;background:#fff;border-radius:12px;padding:12px 8px;
+    font-size:13px;font-weight:800;color:#6b7472;cursor:pointer;min-height:44px;
+    font-family:inherit;touch-action:manipulation;
+  }
+  .study-nav button:active{transform:scale(0.97);}
+  .study-empty{background:#f6faf8;border-radius:14px;padding:16px;text-align:center;font-size:13.5px;color:#6b7472;line-height:1.9;margin-bottom:12px;}
+
+  .study-region{margin-top:14px;}
+  .study-region h3{margin:0 0 7px;font-size:12.5px;font-weight:800;color:#6b7472;}
+  .study-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .study-chips button{
+    border:2px solid #e5ece8;background:#fbfdfc;border-radius:11px;padding:9px 11px;
+    font-size:13px;font-weight:800;color:#3a3a3a;cursor:pointer;min-height:40px;
+    font-family:inherit;touch-action:manipulation;
+  }
+  .study-chips button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-dark);}
+  .study-chips button:active{transform:scale(0.96);}
+  .study-sel .pref-shape, .prefecture.study-sel{fill:#ffd23f !important;}
+  .prefecture.study-sel{stroke:#b5502e;stroke-width:2.6;}
+
   .atlas-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:11.5px;color:#777;}
   .atlas-legend span{display:inline-flex;align-items:center;gap:4px;}
   .legend-dot{width:12px;height:12px;border-radius:4px;display:inline-block;}
@@ -176,24 +266,34 @@
   <div id="screen-home">
     <div class="card">
       <h2 class="section-title">🚩 <span class="rb">たんけんに出発しよう!</span></h2>
-      <p class="lead rb">社会科で学んだ「地形・気候」「食料生産」「工業・交通」のヒントから、日本地図の中のこたえの都道府県をタップして見つけよう!正解するとその県が地図に色づき、図鑑がうまっていくよ。</p>
+      <p class="lead rb">ヒントを手がかりに、日本地図の中のこたえの都道府県をタップして見つけよう!まずは練習のクイズでなれて、じしんがついたら「確認テスト」に挑戦。テストで正解した県が図鑑に記録されるよ。</p>
       <div class="mode-grid">
-        <div class="mode-btn" data-mode="D"><div class="emoji">🔤</div><div class="txt"><b class="rb">県名クイズ：これはどこかな？</b><span class="rb">都道府県の名前を見て地図でさがす（低学年にもおすすめ）</span></div></div>
-        <div class="mode-btn" data-mode="E"><div class="emoji">🏛️</div><div class="txt"><b class="rb">県庁所在地クイズ</b><span class="rb">市の名前から、どの都道府県かをさがす</span></div></div>
-        <div class="mode-btn" data-mode="A"><div class="emoji">⛰️</div><div class="txt"><b class="rb">モードA：地形と気候の冒険</b><span class="rb">山脈・平野・気候から都道府県をさがす</span></div></div>
-        <div class="mode-btn" data-mode="B"><div class="emoji">🌾</div><div class="txt"><b class="rb">モードB：食料生産・特産品ハンター</b><span class="rb">農業・水産業・特産品のヒントでさがす</span></div></div>
-        <div class="mode-btn" data-mode="C"><div class="emoji">🚢</div><div class="txt"><b class="rb">モードC：工業生産とつながる交通網</b><span class="rb">工業地帯・港・貿易のヒントでさがす</span></div></div>
-        <div class="mode-btn" data-mode="R"><div class="emoji">🎲</div><div class="txt"><b class="rb">まぜまぜチャレンジ</b><span class="rb">A・B・Cのモードからランダムに15問</span></div></div>
+        <div class="mode-btn" data-mode="D"><div class="emoji">🔤</div><div class="txt"><b class="rb">県名クイズ：これはどこかな？</b><span class="rb">都道府県の名前を見て地図でさがす（ヒントあり・低学年にもおすすめ）</span></div></div>
+        <div class="mode-btn" data-mode="E"><div class="emoji">🏛️</div><div class="txt"><b class="rb">県庁所在地クイズ</b><span class="rb">市の名前から、どの都道府県かをさがす（ヒントあり）</span></div></div>
+        <div class="mode-btn" data-mode="A"><div class="emoji">🗾</div><div class="txt"><b class="rb">社会科クイズ</b><span class="rb">地形・気候・食料生産・工業・交通のヒントからさがす（5年生向け）</span></div></div>
+        <div class="mode-btn test" data-mode="T"><div class="emoji">✅</div><div class="txt"><b class="rb">確認テスト</b><span class="rb">ヒントなし・1回勝負。合格した県だけが図鑑に記録されるよ</span></div></div>
+      </div>
+      <div class="qcount-row">
+        <span class="qcount-label rb">1回の問題数</span>
+        <div class="qcount-btns" id="qcount-btns">
+          <button type="button" data-n="5">5問</button>
+          <button type="button" data-n="10">10問</button>
+          <button type="button" data-n="15">15問</button>
+          <button type="button" data-n="0" class="rb">ぜんぶ</button>
+        </div>
       </div>
       <button class="btn-primary" id="btn-start" style="margin-top:6px;">えらんだモードでスタート！</button>
+      <div id="home-notice"></div>
+      <button class="btn-secondary rb" id="btn-study">📚 都道府県ずかんで調べる（学習ページ）</button>
       <button class="btn-secondary rb" id="btn-atlas">📖 開拓図鑑をひらく（進み具合を見る）</button>
       <button class="btn-secondary rb" id="btn-review">🔁 苦手な県を復習する（0県）</button>
       <details class="teacher-note">
         <summary>👩‍🏫 先生方へ（活用のヒント）</summary>
         <ul>
-          <li>低学年のクラスや、5年生でもまず都道府県の名前と位置を覚えたい段階では「県名クイズ」がおすすめです。地方ごとに問題数をしぼれるので、短時間でも取り組めます。</li>
-          <li>授業の導入で「まぜまぜチャレンジ」を数分行うと、既習事項の想起・意欲づけになります。</li>
-          <li>各単元の振り返りでは、対応するモード（地形→A／食料生産→B／工業→C）だけをプレイさせると、その時間の学習内容の定着確認になります。開拓図鑑は端末ごとに保存されます。</li>
+          <li><b>練習と評価を分けています。</b>「県名クイズ」「県庁所在地クイズ」「社会科クイズ」はヒントつきの練習で、何度やっても図鑑の記録は変わりません。<b>「確認テスト」で正解した県だけが図鑑に記録されます</b>（テストで間違えた県は記録から外れます）。図鑑の数がそのまま「テストで言い当てられた県の数」になります。</li>
+          <li>「確認テスト」はヒントなし・1回勝負で、選んだ地方の全県を順に出題します（全国なら47問）。終わると正答率と「もう一度覚えたい県」の一覧が出るので、ノートに書かせたり次時のめあてにしたりできます。</li>
+          <li>低学年のクラスや、まず名前と位置を覚えたい段階では「県名クイズ」がおすすめです。地方ごとに絞れるので短時間でも取り組めます。「1回の問題数」で5問・10問・15問に調整できます。</li>
+          <li>各単元の振り返りには「社会科クイズ」（地形・気候・食料生産・工業・交通をまとめて出題）を使ってください。開拓図鑑と記録は端末ごとに保存されます。</li>
         </ul>
       </details>
     </div>
@@ -224,15 +324,18 @@
         <div class="hint-buttons">
           <button class="hint-btn" data-hint="region">🗺️ <span class="rb">地方名</span></button>
           <button class="hint-btn" data-hint="neighbor">🧭 <span class="rb">隣接する県</span></button>
-          <button class="hint-btn" data-hint="pos">📍 <span class="rb">方位・緯度経度</span></button>
+          <button class="hint-btn" data-hint="product">🍎 <span class="rb">名産品</span></button>
         </div>
         <div id="hint-text-area"></div>
       </div>
 
+      <div id="wrong-toast-area"></div>
+      <div id="reveal-panel"></div>
+      <div class="skip-hint-row"><button id="btn-give-up" class="hidden">😢 <span class="rb">わからない…答えを見る</span></button></div>
+
       <div class="map-box" id="quiz-map-box">
         <div id="quiz-map"></div>
       </div>
-      <div class="skip-hint-row"><button id="btn-give-up" class="hidden">😢 <span class="rb">わからない…次の問題へ</span></button></div>
     </div>
   </div>
 
@@ -258,7 +361,7 @@
   <div id="screen-atlas" class="hidden">
     <div class="card">
       <h2 class="section-title rb">📖 開拓図鑑</h2>
-      <p class="lead rb">正解して見つけた都道府県はここに色がつくよ。タップすると、その県のミニ知識をもう一度見られるよ。</p>
+      <p class="lead rb">確認テストで正解した都道府県はここに色がつくよ。タップすると、その県のミニ知識をもう一度見られるよ。</p>
       <div class="atlas-legend">
         <span><i class="legend-dot" style="background:#8ecae6"></i>北海道</span>
         <span><i class="legend-dot" style="background:#a8dadc"></i>東北</span>
@@ -269,10 +372,25 @@
         <span><i class="legend-dot" style="background:#ffc6ff"></i>四国</span>
         <span><i class="legend-dot" style="background:#fdffb6"></i>九州・沖縄</span>
       </div>
+      <div id="atlas-detail"></div>
       <div class="map-box" id="atlas-map-box">
         <div id="atlas-map"></div>
       </div>
       <button class="btn-secondary" id="btn-atlas-back" style="margin-top:14px;">ホームにもどる</button>
+    </div>
+  </div>
+
+  <!-- ===== STUDY (都道府県ずかん) ===== -->
+  <div id="screen-study" class="hidden">
+    <div class="card">
+      <h2 class="section-title rb">📚 都道府県ずかん</h2>
+      <p class="lead rb">調べたい都道府県をえらぼう。地図をタップしてもえらべるよ。</p>
+      <div id="study-detail"></div>
+      <div class="map-box" id="study-map-box">
+        <div id="study-map"></div>
+      </div>
+      <div id="study-list"></div>
+      <button class="btn-secondary" id="btn-study-back" style="margin-top:14px;">ホームにもどる</button>
     </div>
   </div>
 
@@ -341,7 +459,86 @@ var FURIGANA = {
 "洋食器":"ようしょっき","精密機械":"せいみつきかい","刃物":"はもの","四日市":"よっかいち","観光":"かんこう",
 "苦手":"にがて","復習":"ふくしゅう","市":"し","再挑戦":"さいちょうせん","記録":"きろく","有数":"ゆうすう",
 "中央":"ちゅうおう","高地":"こうち","両方":"りょうほう",
-"点":"てん","連続":"れんぞく","達成":"たっせい","全問":"ぜんもん","累計":"るいけい","称号":"しょうごう","最大":"さいだい"
+"点":"てん","連続":"れんぞく","達成":"たっせい","全問":"ぜんもん","累計":"るいけい","称号":"しょうごう","最大":"さいだい",
+/* 以下は会議で指摘された不足分。「次いで→つぎいで」「輸出→ゆで」のような
+   誤読は、1文字ルビが先に当たることで起きていたので、語として先に登録する。 */
+"次いで":"ついで","つき出し":"つきだし","輸出":"ゆしゅつ","大地":"だいち",
+"答":"こた","光":"ひか","世界":"せかい","工場":"こうじょう","会社":"かいしゃ","本社":"ほんしゃ",
+"金属製":"きんぞくせい","製品":"せいひん","製鉄所":"せいてつじょ","時計":"とけい","温暖":"おんだん",
+"比較的":"ひかくてき","一年":"いちねん","美":"うつく","海岸線":"かいがんせん","歴史":"れきし","町":"まち",
+"顔":"かお","持":"も","性":"せい","型":"かた","占":"し","飼育":"しいく","味覚":"みかく","漁":"りょう",
+"観光業":"かんこうぎょう","関連":"かんれん","内陸型":"ないりくがた","内陸性":"ないりくせい",
+"降":"ふ","使":"つか","作":"つく","生":"い","的":"てき","業":"ぎょう","名産品":"めいさんひん",
+"問":"もん","回":"かい","全国":"ぜんこく","地区":"ちく","中心":"ちゅうしん","斜面":"しゃめん",
+"太田市":"おおたし","八幡製鉄所":"やはたせいてつじょ","水島":"みずしま","明治時代":"めいじじだい",
+"南西":"なんせい","西":"にし","広大":"こうだい","村":"むら","牛":"ぎゅう","墨":"すみ","筆":"ふで",
+"細工":"ざいく","水晶":"すいしょう","友禅":"ゆうぜん","加賀":"かが","金":"きん","日本酒":"にほんしゅ",
+"打":"う","昆布":"こんぶ","加工":"かこう","黒豚":"くろぶた","紅型":"びんがた","人形":"にんぎょう",
+"博多":"はかた","八女茶":"やめちゃ","奈良漬":"ならづけ","夏":"なつ","萩焼":"はぎやき","石見焼":"いわみやき",
+"信楽焼":"しがらきやき","越前":"えちぜん","和紙":"わし","南部鉄器":"なんぶてっき","曲":"ま",
+"赤":"あか","深谷":"ふかや","草加":"そうか","江戸切子":"えどきりこ","中華街":"ちゅうかがい",
+"笹":"ささ","寿司":"ずし","温泉":"おんせん","地方名":"ちほうめい",
+"東側":"ひがしがわ","西洋なし":"せいようなし","つくだ煮":"つくだに","横浜中華街":"よこはまちゅうかがい",
+"飛騨牛":"ひだぎゅう","松阪牛":"まつさかうし","伊勢えび":"いせえび","近江牛":"おうみうし",
+"清水焼":"きよみずやき","宇治茶":"うじちゃ","神戸ビーフ":"こうべビーフ","松葉がに":"まつばがに",
+"出雲そば":"いずもそば","お好み焼き":"おこのみやき","明太子":"めんたいこ","い草":"いぐさ",
+"たこ焼き":"たこやき",
+/* 学習ページの食べ物 */
+"前沢牛":"まえさわぎゅう","比内地鶏":"ひないじどり","喜多方":"きたかた","焼きまんじゅう":"やきまんじゅう",
+"白えび":"しらえび","みそ煮込みうどん":"みそにこみうどん","湯葉":"ゆば","三輪そうめん":"みわそうめん",
+"阿波尾鶏":"あわおどり","和三盆":"わさんぼん","鯛":"たい","関さば":"せきさば","地鶏":"じどり",
+"佐賀牛":"さがぎゅう","米沢牛":"よねざわぎゅう","加賀野菜":"かがやさい",
+/* 学習ページの工芸品 */
+"二風谷":"にぶたに","文様":"もんよう","木彫り":"きぼり","津軽塗":"つがるぬり","岩谷堂箪笥":"いわやどうたんす",
+"鳴子漆器":"なるこしっき","曲げわっぱ":"まげわっぱ","樺細工":"かばざいく","天童将棋駒":"てんどうしょうぎごま",
+"鋳物":"いもの","会津塗":"あいづぬり","赤べこ":"あかべこ","笠間焼":"かさまやき","結城紬":"ゆうきつむぎ",
+"益子焼":"ましこやき","高崎":"たかさき","桐生織":"きりゅうおり","岩槻人形":"いわつきにんぎょう",
+"春日部桐箪笥":"かすかべきりたんす","房州うちわ":"ぼうしゅううちわ","江戸木目込人形":"えどきめこみにんぎょう",
+"箱根寄木細工":"はこねよせぎざいく","鎌倉彫":"かまくらぼり","小千谷縮":"おぢやちぢみ","燕":"つばめ",
+"高岡銅器":"たかおかどうき","井波彫刻":"いなみちょうこく","九谷焼":"くたにやき","漆器":"しっき",
+"甲州印伝":"こうしゅういんでん","甲州水晶貴石細工":"こうしゅうすいしょうきせきざいく","木曽漆器":"きそしっき",
+"信州紬":"しんしゅうつむぎ","美濃焼":"みのやき","飛騨春慶":"ひだしゅんけい","駿河竹千筋細工":"するがたけせんすじざいく",
+"瀬戸焼":"せとやき","常滑焼":"とこなめやき","有松絞り":"ありまつしぼり","伊賀焼":"いがやき",
+"四日市萬古焼":"よっかいちばんこやき","彦根仏壇":"ひこねぶつだん","京友禅":"きょうゆうぜん","京扇子":"きょうせんす",
+"堺打刃物":"さかいうちはもの","大阪欄間":"おおさからんま","丹波立杭焼":"たんばたちくいやき","播州そろばん":"ばんしゅうそろばん",
+"奈良墨":"ならずみ","奈良筆":"ならふで","赤膚焼":"あかはだやき","紀州漆器":"きしゅうしっき","紀州":"きしゅう",
+"因州和紙":"いんしゅうわし","出雲石燈ろう":"いずもいしどうろう","備前焼":"びぜんやき","熊野筆":"くまのふで",
+"宮島細工":"みやじまざいく","大内人形":"おおうちにんぎょう","阿波藍":"あわあい","大谷焼":"おおたにやき",
+"丸亀":"まるがめ","砥部焼":"とべやき","大洲和紙":"おおずわし","土佐和紙":"とさわし","土佐打刃物":"とさうちはもの",
+"博多人形":"はかたにんぎょう","博多織":"はかたおり","小石原焼":"こいしわらやき","唐津焼":"からつやき",
+"伊万里焼":"いまりやき","波佐見焼":"はさみやき","三川内焼":"みかわちやき","小代焼":"しょうだいやき",
+"山鹿灯籠":"やまがとうろう","肥後象がん":"ひごぞうがん","別府竹細工":"べっぷたけざいく","都城大弓":"みやこのじょうだいきゅう",
+"大島紬":"おおしまつむぎ","薩摩焼":"さつまやき","琉球漆器":"りゅうきゅうしっき","壺屋焼":"つぼややき",
+"細工":"ざいく","彫刻":"ちょうこく","将棋":"しょうぎ","仏壇":"ぶつだん","扇子":"せんす","灯籠":"とうろう",
+/* 学習ページの地場産業 */
+"酪農":"らくのう","鉄器":"てっき","水産加工":"すいさんかこう","木工":"もっこう","輸送機械":"ゆそうきかい",
+"印刷":"いんさつ","情報":"じょうほう","金属":"きんぞく","繊維":"せんい","陶磁器":"とうじき","航空機":"こうくうき",
+"電子部品":"でんしぶひん","機械":"きかい","医薬品":"いやくひん","造船":"ぞうせん","梅干し":"うめぼし",
+"学生服":"がくせいふく","藍染め":"あいぞめ","食品":"しょくひん","畜産":"ちくさん","紙":"かみ","弓":"ゆみ",
+/* 学習ページの小ネタ本文 */
+"鉄鋼":"てっこう","もんじゃ焼き":"もんじゃやき","堂々":"どうどう","約":"やく","倍":"ばい","道内":"どうない",
+"旅行":"りょこう","何日":"なんにち","割":"わり","県産":"けんさん","山車":"だし","練":"ね","歩":"ある",
+"空":"から","入れ物":"いれもの","入":"い","閉":"し","終":"お","日本三景":"にほんさんけい","浮":"う",
+"木":"き","箱":"はこ","駒":"こま","形":"かたち","病気":"びょうき","お守り":"おまもり","大切":"たいせつ",
+"朝":"あさ","届":"とど","年":"ねん","以上":"いじょう","原料":"げんりょう","人":"ひと","海外":"かいがい",
+"荷物":"にもつ","万人":"まんにん","伊豆諸島":"いずしょとう","小笠原諸島":"おがさわらしょとう","組":"く",
+"模様":"もよう","技術":"ぎじゅつ","背面":"はいめん","越中":"えっちゅう","薬":"くすり","売":"う","球根":"きゅうこん",
+"分":"ぶん","名物":"めいぶつ","国内":"こくない","昼":"ひる","夜":"よる","差":"さ","果物":"くだもの","送":"おく",
+"関市":"せきし","家":"いえ","落":"お","屋根":"やね","急":"きゅう","角度":"かくど","電気":"でんき","花":"はな",
+"時期":"じき","調整":"ちょうせい","初":"はじ","成功":"せいこう","伊勢神宮":"いせじんぐう","毎年":"まいとし",
+"参":"まい","飲":"の","遺産":"いさん","宇治":"うじ","食":"た","集":"あつ","橋":"はし","書道":"しょどう",
+"力":"ちから","東西":"とうざい","重":"おも","晴":"は","熊野町":"くまのちょう","化粧筆":"けしょうふで",
+"下関":"しものせき","取":"と","縁起物":"えんぎもの","青色":"あおいろ","消費量":"しょうひりょう","今治":"いまばり",
+"本":"ほん","森林":"しんりん","王様":"おうさま","鎖国":"さこく","唯一":"ゆいいつ","窓口":"まどぐち","表":"おもて",
+"阿蘇山":"あそさん","源泉":"げんせん","湯布院":"ゆふいん","干":"ほ","活発":"かっぱつ","灰":"はい","向":"む",
+"精":"せい","教":"おし","前":"まえ","仕事":"しごと","割合":"わりあい","合":"あ",
+"その日":"そのひ","1万分":"いちまんぶん","気温":"きおん","食べ物":"たべもの","奈良時代":"ならじだい",
+"神様":"かみさま","晴れの国":"はれのくに","量産":"りょうさん","つり上げ":"つりあげ","江戸時代":"えどじだい",
+"海外":"かいがい","別府温泉":"べっぷおんせん","出荷":"しゅっか","今":"いま","調":"しら","旅":"たび",
+"下":"した","工芸品":"こうげいひん","東シナ海":"ひがしシナかい",
+"外国":"がいこく","1年":"いちねん","学習":"がくしゅう",
+"手":"て","練習":"れんしゅう","確認テスト":"かくにんテスト","1回勝負":"いっかいしょうぶ","合格":"ごうかく",
+"覚":"おぼ","範囲":"はんい"
 };
 var FURIGANA_KEYS = Object.keys(FURIGANA).map(function(k){ return {key:k, len:Array.from(k).length, reading:FURIGANA[k]}; }).sort(function(a,b){return b.len-a.len;});
 
@@ -381,37 +578,37 @@ var PREFS = [
 {id:"hokkaido",name:"北海道",region:"北海道地方",capital:"札幌市",lat:43,lon:141,neighbors:[],icon:"❄️",fact:"面積が日本一広い道だよ。牛乳や乳製品の生産量、そして十勝平野の畑作でも日本一だよ！"},
 {id:"aomori",name:"青森県",region:"東北地方",capital:"青森市",lat:41,lon:141,neighbors:["岩手","秋田"],icon:"🍎",fact:"りんごの生産量が日本一！ねぶた祭りでも有名だよ。"},
 {id:"iwate",name:"岩手県",region:"東北地方",capital:"盛岡市",lat:40,lon:141,neighbors:["青森","秋田","宮城"],icon:"🌊",fact:"面積は北海道に次いで日本で2番目に広いよ。三陸海岸のリアス海岸や、わんこそばでも有名だよ。"},
-{id:"akita",name:"秋田県",region:"東北地方",capital:"秋田市",lat:39,lon:140,neighbors:["青森","岩手","山形"],icon:"🌾",fact:"あきたこまちなど、おいしいお米の産地として有名だよ。"},
+{id:"akita",name:"秋田県",region:"東北地方",capital:"秋田市",lat:39,lon:140,neighbors:["青森","岩手","宮城","山形"],icon:"🌾",fact:"あきたこまちなど、おいしいお米の産地として有名だよ。"},
 {id:"yamagata",name:"山形県",region:"東北地方",capital:"山形市",lat:38,lon:140,neighbors:["秋田","宮城","福島","新潟"],icon:"🍒",fact:"さくらんぼの生産量が日本一だよ！盆地の気候をいかした果樹栽培がさかんだよ。"},
 {id:"miyagi",name:"宮城県",region:"東北地方",capital:"仙台市",lat:38,lon:141,neighbors:["岩手","秋田","山形","福島"],icon:"🐟",fact:"気仙沼港はまぐろ・かつおの水あげで有名。仙台七夕まつりも人気だよ。"},
 {id:"fukushima",name:"福島県",region:"東北地方",capital:"福島市",lat:37,lon:140,neighbors:["山形","宮城","茨城","栃木","群馬","新潟"],icon:"🍑",fact:"ももの生産量が全国トップクラス。猪苗代湖もあるよ。"},
 {id:"ibaraki",name:"茨城県",region:"関東地方",capital:"水戸市",lat:36,lon:140,neighbors:["福島","栃木","埼玉","千葉"],icon:"🥬",fact:"白菜やメロンの生産量が日本一クラス。納豆でも有名だよ。"},
 {id:"tochigi",name:"栃木県",region:"関東地方",capital:"宇都宮市",lat:36,lon:139,neighbors:["福島","茨城","群馬","埼玉"],icon:"🍓",fact:"いちごの生産量が日本一だよ！"},
 {id:"gunma",name:"群馬県",region:"関東地方",capital:"前橋市",lat:36,lon:139,neighbors:["新潟","福島","栃木","埼玉","長野"],icon:"🥬",fact:"嬬恋村のキャベツなど、夏でも涼しい気候をいかした高原野菜づくりがさかんだよ。自動車部品(輸送用機械)工業もさかんだよ。"},
-{id:"saitama",name:"埼玉県",region:"関東地方",capital:"さいたま市",lat:35,lon:139,neighbors:["群馬","栃木","茨城","千葉","東京","山梨"],icon:"🏙️",fact:"東京のベッドタウンとして人口が多いよ。ひな人形づくりでも有名だよ。"},
+{id:"saitama",name:"埼玉県",region:"関東地方",capital:"さいたま市",lat:35,lon:139,neighbors:["群馬","栃木","茨城","千葉","東京","山梨","長野"],icon:"🏙️",fact:"東京のベッドタウンとして人口が多いよ。ひな人形づくりでも有名だよ。"},
 {id:"chiba",name:"千葉県",region:"関東地方",capital:"千葉市",lat:35,lon:140,neighbors:["茨城","埼玉","東京"],icon:"🌰",fact:"落花生の生産量が日本一！京葉工業地域や成田国際空港もあるよ。"},
-{id:"tokyo",name:"東京都",region:"関東地方",capital:"新宿区",lat:35,lon:139,neighbors:["埼玉","神奈川","山梨"],icon:"🗼",fact:"日本の首都で人口が日本一多いよ。京浜工業地帯の中心でもあるよ。"},
+{id:"tokyo",name:"東京都",region:"関東地方",capital:"東京",lat:35,lon:139,neighbors:["埼玉","千葉","神奈川","山梨"],icon:"🗼",fact:"日本の首都で人口が日本一多いよ。京浜工業地帯の中心でもあるよ。"},
 {id:"kanagawa",name:"神奈川県",region:"関東地方",capital:"横浜市",lat:35,lon:139,neighbors:["東京","山梨","静岡"],icon:"⚓",fact:"横浜港は日本を代表する貿易港のひとつだよ。"},
 {id:"niigata",name:"新潟県",region:"中部地方",capital:"新潟市",lat:37,lon:139,neighbors:["山形","福島","群馬","長野","富山"],icon:"🍚",fact:"米どころとして有名で、コシヒカリの生産量も日本トップクラス。日本一長い信濃川が流れているよ。"},
 {id:"toyama",name:"富山県",region:"中部地方",capital:"富山市",lat:36,lon:137,neighbors:["新潟","長野","岐阜","石川"],icon:"🏔️",fact:"立山連峰などの高い山々に囲まれているよ。チューリップの生産でも有名だよ。"},
 {id:"ishikawa",name:"石川県",region:"中部地方",capital:"金沢市",lat:36,lon:136,neighbors:["富山","岐阜","福井"],icon:"🎏",fact:"輪島塗や金沢の伝統工芸で有名だよ。"},
 {id:"fukui",name:"福井県",region:"中部地方",capital:"福井市",lat:36,lon:136,neighbors:["石川","岐阜","滋賀","京都"],icon:"🦖",fact:"恐竜の化石がたくさん見つかっていて「恐竜王国」ともよばれるよ。コシヒカリ発祥の地のひとつでもあるよ。"},
 {id:"yamanashi",name:"山梨県",region:"中部地方",capital:"甲府市",lat:35,lon:138,neighbors:["埼玉","東京","神奈川","静岡","長野"],icon:"🍇",fact:"ぶどうとももの生産量が日本一！富士山のふもとに広がる盆地だよ。"},
-{id:"nagano",name:"長野県",region:"中部地方",capital:"長野市",lat:36,lon:138,neighbors:["新潟","群馬","埼玉","山梨","静岡","岐阜","富山"],icon:"🥬",fact:"日本アルプスに囲まれ、夏でも涼しい気候をいかしたレタスなどの高原野菜づくりがさかんだよ。"},
-{id:"gifu",name:"岐阜県",region:"中部地方",capital:"岐阜市",lat:35,lon:136,neighbors:["富山","石川","福井","滋賀","愛知","長野"],icon:"🎋",fact:"白川郷の合掌造りで有名。美濃和紙の産地でもあるよ。"},
+{id:"nagano",name:"長野県",region:"中部地方",capital:"長野市",lat:36,lon:138,neighbors:["新潟","群馬","埼玉","山梨","静岡","愛知","岐阜","富山"],icon:"🥬",fact:"日本アルプスに囲まれ、夏でも涼しい気候をいかしたレタスなどの高原野菜づくりがさかんだよ。"},
+{id:"gifu",name:"岐阜県",region:"中部地方",capital:"岐阜市",lat:35,lon:136,neighbors:["富山","石川","福井","滋賀","三重","愛知","長野"],icon:"🎋",fact:"白川郷の合掌造りで有名。美濃和紙の産地でもあるよ。"},
 {id:"shizuoka",name:"静岡県",region:"中部地方",capital:"静岡市",lat:34,lon:138,neighbors:["神奈川","山梨","長野","愛知"],icon:"🍵",fact:"お茶の生産量が日本一！富士山と茶畑の景色が有名だよ。東海工業地域では楽器やオートバイの生産もさかんだよ。"},
-{id:"aichi",name:"愛知県",region:"中部地方",capital:"名古屋市",lat:35,lon:136,neighbors:["岐阜","静岡","三重"],icon:"🚗",fact:"自動車工業がとてもさかんで、中京工業地帯(日本一の工業生産額)の中心だよ。電照菊の生産でも有名だよ。"},
-{id:"mie",name:"三重県",region:"中部地方",capital:"津市",lat:34,lon:136,neighbors:["愛知","岐阜","滋賀","京都","奈良","和歌山"],icon:"🦐",fact:"真珠の養殖で有名な英虞湾があるよ。"},
+{id:"aichi",name:"愛知県",region:"中部地方",capital:"名古屋市",lat:35,lon:136,neighbors:["長野","岐阜","静岡","三重"],icon:"🚗",fact:"自動車工業がとてもさかんで、中京工業地帯(日本一の工業生産額)の中心だよ。電照菊の生産でも有名だよ。"},
+{id:"mie",name:"三重県",region:"近畿地方",capital:"津市",lat:34,lon:136,neighbors:["愛知","岐阜","滋賀","京都","奈良","和歌山"],icon:"🦐",fact:"真珠の養殖で有名な英虞湾があるよ。"},
 {id:"shiga",name:"滋賀県",region:"近畿地方",capital:"大津市",lat:35,lon:135,neighbors:["福井","岐阜","三重","京都"],icon:"💧",fact:"日本一大きい湖、琵琶湖があるよ。"},
 {id:"kyoto",name:"京都府",region:"近畿地方",capital:"京都市",lat:35,lon:135,neighbors:["福井","滋賀","三重","奈良","大阪","兵庫"],icon:"⛩️",fact:"昔の都で、お寺や神社などの歴史的な建物がたくさんあるよ。"},
 {id:"osaka",name:"大阪府",region:"近畿地方",capital:"大阪市",lat:34,lon:135,neighbors:["京都","奈良","和歌山","兵庫"],icon:"🏯",fact:"「天下の台所」とよばれ、昔から商業がさかん。阪神工業地帯の中心のひとつだよ。"},
 {id:"hyogo",name:"兵庫県",region:"近畿地方",capital:"神戸市",lat:34,lon:135,neighbors:["京都","大阪","岡山","鳥取"],icon:"🚢",fact:"神戸港での貿易がさかんで、明石海峡大橋もあるよ。阪神工業地帯の一部でもあるよ。"},
 {id:"nara",name:"奈良県",region:"近畿地方",capital:"奈良市",lat:34,lon:135,neighbors:["京都","大阪","和歌山","三重"],icon:"🦌",fact:"東大寺の大仏やたくさんの鹿で有名だよ。"},
 {id:"wakayama",name:"和歌山県",region:"近畿地方",capital:"和歌山市",lat:34,lon:135,neighbors:["大阪","奈良","三重"],icon:"🍊",fact:"みかんや梅の生産量が日本一クラスだよ。"},
-{id:"tottori",name:"鳥取県",region:"中国地方",capital:"鳥取市",lat:35,lon:134,neighbors:["兵庫","岡山","島根"],icon:"🏜️",fact:"日本最大級の砂丘、鳥取砂丘があるよ。都道府県の中で人口が一番少ないよ。"},
+{id:"tottori",name:"鳥取県",region:"中国地方",capital:"鳥取市",lat:35,lon:134,neighbors:["兵庫","岡山","広島","島根"],icon:"🏜️",fact:"日本最大級の砂丘、鳥取砂丘があるよ。都道府県の中で人口が一番少ないよ。"},
 {id:"shimane",name:"島根県",region:"中国地方",capital:"松江市",lat:35,lon:133,neighbors:["鳥取","広島","山口"],icon:"⛩️",fact:"出雲大社があり、しじみの漁獲量でも有名だよ。"},
 {id:"okayama",name:"岡山県",region:"中国地方",capital:"岡山市",lat:34,lon:133,neighbors:["兵庫","鳥取","広島","香川"],icon:"🍑",fact:"ももとぶどうの産地。瀬戸大橋で四国とつながっていて、瀬戸内工業地域も広がるよ。"},
-{id:"hiroshima",name:"広島県",region:"中国地方",capital:"広島市",lat:34,lon:132,neighbors:["岡山","島根","山口"],icon:"🚗",fact:"自動車工業がさかんで、かきの養殖生産量も日本一だよ。"},
+{id:"hiroshima",name:"広島県",region:"中国地方",capital:"広島市",lat:34,lon:132,neighbors:["岡山","鳥取","島根","山口"],icon:"🚗",fact:"自動車工業がさかんで、かきの養殖生産量も日本一だよ。"},
 {id:"yamaguchi",name:"山口県",region:"中国地方",capital:"山口市",lat:34,lon:131,neighbors:["島根","広島","福岡"],icon:"🐡",fact:"ふぐ料理で有名。本州の一番西にあるよ。"},
 {id:"tokushima",name:"徳島県",region:"四国地方",capital:"徳島市",lat:34,lon:134,neighbors:["香川","愛媛","高知"],icon:"🌊",fact:"阿波おどりで有名。鳴門のうずしおも見られるよ。"},
 {id:"kagawa",name:"香川県",region:"四国地方",capital:"高松市",lat:34,lon:134,neighbors:["岡山","徳島","愛媛"],icon:"🍜",fact:"面積が日本一小さい県。讃岐うどんで有名だよ。"},
@@ -420,20 +617,140 @@ var PREFS = [
 {id:"fukuoka",name:"福岡県",region:"九州・沖縄地方",capital:"福岡市",lat:33,lon:130,neighbors:["山口","佐賀","大分","熊本"],icon:"🏭",fact:"昔は北九州工業地帯として鉄鋼業がさかんだったよ。九州地方の玄関口だよ。"},
 {id:"saga",name:"佐賀県",region:"九州・沖縄地方",capital:"佐賀市",lat:33,lon:130,neighbors:["福岡","長崎"],icon:"🍶",fact:"有田焼などの焼き物で有名だよ。"},
 {id:"nagasaki",name:"長崎県",region:"九州・沖縄地方",capital:"長崎市",lat:32,lon:129,neighbors:["佐賀"],icon:"🚢",fact:"島の数が日本一多く、造船業もさかん。あじ・さばの水あげ量も多いよ。"},
-{id:"kumamoto",name:"熊本県",region:"九州・沖縄地方",capital:"熊本市",lat:32,lon:130,neighbors:["福岡","佐賀","大分","宮崎","鹿児島"],icon:"💻",fact:"集積回路の生産がさかんで「シリコンアイランド」ともよばれるよ。"},
+{id:"kumamoto",name:"熊本県",region:"九州・沖縄地方",capital:"熊本市",lat:32,lon:130,neighbors:["福岡","大分","宮崎","鹿児島"],icon:"💻",fact:"集積回路の生産がさかんだよ。九州は「シリコンアイランド」とよばれているよ。"},
 {id:"oita",name:"大分県",region:"九州・沖縄地方",capital:"大分市",lat:33,lon:131,neighbors:["福岡","熊本","宮崎"],icon:"♨️",fact:"温泉の数と量が日本一だよ。"},
 {id:"miyazaki",name:"宮崎県",region:"九州・沖縄地方",capital:"宮崎市",lat:31,lon:131,neighbors:["大分","熊本","鹿児島"],icon:"🥒",fact:"あたたかい気候をいかし、ビニールハウスを使ったきゅうりやピーマンの促成栽培がさかんだよ。"},
 {id:"kagoshima",name:"鹿児島県",region:"九州・沖縄地方",capital:"鹿児島市",lat:31,lon:130,neighbors:["熊本","宮崎"],icon:"🌋",fact:"桜島などの火山があり、シラス台地が広がるよ。さつまいもの産地でもあるよ。"},
-{id:"okinawa",name:"沖縄県",region:"九州・沖縄地方",capital:"那覇市",lat:26,lon:127,neighbors:[],icon:"🏝️",fact:"日本の一番南、あたたかい気候でさとうきびの生産量が日本一。サンゴ礁の海も広がるよ。"}
+{id:"okinawa",name:"沖縄県",region:"九州・沖縄地方",capital:"那覇市",lat:26,lon:127,neighbors:[],icon:"🏝️",fact:"日本のもっとも西にある県。あたたかい気候でさとうきびの生産量が日本一。サンゴ礁の海も広がるよ。"}
 ];
 var PREF_BY_ID = {};
 PREFS.forEach(function(p){ PREF_BY_ID[p.id]=p; });
+
+/* 学習ページ用のくわしい情報。
+   pop = 人口（万人／2020年の国勢調査をもとにしたおよその数）
+   area = 面積（km²／国土地理院のデータをもとにしたおよその数）
+   順位はこのデータから計算して出している。 */
+var PREF_INFO = {
+hokkaido:{pop:523,area:83424,food:"じゃがいも・牛乳・とうもろこし・ほたて",craft:"二風谷イタ（アイヌ文様の木彫り）",industry:"酪農・畑作・水産業",trivia:"広さは堂々の日本一！なんと四国4県を合わせた面積の約4.5倍もあるんだ。だから「道内を旅行する」だけで何日もかかっちゃうよ。"},
+aomori:{pop:124,area:9646,food:"りんご・にんにく・ほたて",craft:"津軽塗",industry:"りんご栽培・漁業",trivia:"りんごの生産量は日本一で、全国のおよそ6割がこの県産なんだ。夏の「ねぶた祭り」は大きな人形の山車が町を練り歩くよ。"},
+iwate:{pop:121,area:15275,food:"わんこそば・前沢牛・わかめ",craft:"南部鉄器・岩谷堂箪笥",industry:"漁業・鉄器づくり",trivia:"面積は北海道に次いで日本で2番目。わんこそばは、おわんが空になるとすぐ次を入れられるので、ふたを閉めるまで終わらないんだって！"},
+miyagi:{pop:230,area:7282,food:"ささかまぼこ・かき・ずんだもち",craft:"宮城伝統こけし・鳴子漆器",industry:"水産加工・米づくり",trivia:"気仙沼港はまぐろやかつおの水あげで有名。日本三景のひとつ「松島」には260ほどの島が浮かんでいるよ。"},
+akita:{pop:96,area:11638,food:"あきたこまち・比内地鶏・しょっつる",craft:"曲げわっぱ・樺細工",industry:"米づくり・木工",trivia:"お米の「あきたこまち」で有名。曲げわっぱは、すぎの木をうすくけずってぐるりと曲げて作る、おべんとう箱などの入れ物だよ。"},
+yamagata:{pop:106,area:9323,food:"さくらんぼ・西洋なし・米沢牛",craft:"天童将棋駒・山形鋳物",industry:"果樹栽培・鋳物づくり",trivia:"さくらんぼの生産量は日本一で、全国のおよそ7割！将棋の駒づくりも日本一で、プロが使う駒もここで作られているんだ。"},
+fukushima:{pop:183,area:13784,food:"もも・喜多方ラーメン",craft:"会津塗・赤べこ",industry:"果樹栽培・漆器づくり",trivia:"面積は日本で3番目に広いよ。「赤べこ」は赤い牛の形をした人形で、病気をふせぐお守りとして昔から大切にされてきたんだ。"},
+ibaraki:{pop:287,area:6097,food:"納豆・れんこん・メロン",craft:"笠間焼・結城紬",industry:"近郊農業・鉄鋼",trivia:"納豆といえばこの県！メロンやれんこん、白菜の生産量も日本一クラス。東京に近いので、朝とった野菜をその日のうちに届けられるんだ。"},
+tochigi:{pop:193,area:6408,food:"いちご・かんぴょう・ゆば",craft:"益子焼",industry:"いちご栽培・自動車部品",trivia:"いちごの生産量は50年以上ずっと日本一！「とちおとめ」が代表だよ。海に面していない内陸県のひとつなんだ。"},
+gunma:{pop:194,area:6362,food:"キャベツ・こんにゃく・焼きまんじゅう",craft:"高崎だるま・桐生織",industry:"高原野菜づくり・輸送機械",trivia:"嬬恋村のキャベツは、夏でも涼しい高原の気候をいかして作られるよ。こんにゃくの原料「こんにゃくいも」の生産量は日本一！"},
+saitama:{pop:734,area:3798,food:"深谷ねぎ・草加せんべい",craft:"岩槻人形・春日部桐箪笥",industry:"近郊農業・人形づくり",trivia:"ひな人形の生産量が日本一。東京のベッドタウンとして人口が多く、全国で5番目に人が多い県なんだ。"},
+chiba:{pop:628,area:5157,food:"落花生・日本なし・しょうゆ",craft:"房州うちわ",industry:"近郊農業・石油化学",trivia:"落花生の生産量は日本一で、全国のおよそ8割！成田国際空港は日本の空の玄関口で、海外からの荷物もたくさん届くよ。"},
+tokyo:{pop:1404,area:2194,food:"つくだ煮・もんじゃ焼き",craft:"江戸切子・江戸木目込人形",industry:"印刷・情報サービス",trivia:"人口は約1400万人で日本一。でも面積は全国で3番目に小さいんだ。じつは伊豆諸島や小笠原諸島もふくむので、南北にとても長いよ。"},
+kanagawa:{pop:924,area:2416,food:"シウマイ・かまぼこ",craft:"箱根寄木細工・鎌倉彫",industry:"自動車・貿易",trivia:"人口は東京に次いで日本で2番目。横浜港は日本を代表する貿易港だよ。箱根寄木細工は、色のちがう木を組み合わせて模様を作るんだ。"},
+niigata:{pop:220,area:12584,food:"コシヒカリ・笹だんご・へぎそば",craft:"小千谷縮・燕の洋食器",industry:"米づくり・金属洋食器",trivia:"お米の生産量は日本一クラス。日本一長い信濃川が流れているよ。燕市では金属をみがく技術がすぐれていて、世界的なスマホの背面もみがいたんだ。"},
+toyama:{pop:103,area:4248,food:"ます寿司・白えび・ほたるいか",craft:"高岡銅器・井波彫刻",industry:"くすりづくり・アルミ",trivia:"昔から「越中富山の薬売り」といわれ、くすりづくりがさかん。チューリップの球根の生産量も日本一クラスだよ。"},
+ishikawa:{pop:113,area:4186,food:"加賀野菜・ずわいがに",craft:"輪島塗・九谷焼・加賀友禅・金ぱく",industry:"伝統工芸・繊維",trivia:"金ぱくの生産量は日本のほぼ100％！金を1万分の1ミリまでうすくのばすんだ。金ぱくをのせたソフトクリームも名物だよ。"},
+fukui:{pop:77,area:4191,food:"越前がに・おろしそば",craft:"越前和紙・越前漆器",industry:"めがねフレームづくり・繊維",trivia:"めがねフレームの国内生産のおよそ9割がこの県！恐竜の化石がたくさん見つかっていて「恐竜王国」ともよばれているよ。"},
+yamanashi:{pop:81,area:4465,food:"ぶどう・もも・ほうとう",craft:"甲州印伝・甲州水晶貴石細工",industry:"果樹栽培・精密機械",trivia:"ぶどうとももの生産量はどちらも日本一！富士山のふもとに広がる盆地で、昼と夜の気温の差が大きいから果物があまくなるんだ。"},
+nagano:{pop:205,area:13562,food:"レタス・りんご・そば",craft:"木曽漆器・信州紬",industry:"高原野菜づくり・精密機械",trivia:"となり合う県が8つもあって全国で一番多いよ。レタスの生産量は日本一。涼しい気候をいかして、夏にレタスを作って全国に送るんだ。"},
+gifu:{pop:198,area:10621,food:"飛騨牛・あゆ",craft:"美濃和紙・美濃焼・飛騨春慶",industry:"刃物づくり・陶磁器",trivia:"関市の刃物づくりは700年以上の歴史があり、世界的にも有名。白川郷の合掌造りの家は、雪が落ちやすいように屋根が急な角度になっているんだ。"},
+shizuoka:{pop:364,area:7777,food:"お茶・みかん・うなぎ",craft:"駿河竹千筋細工",industry:"楽器・オートバイ・紙",trivia:"お茶の生産量は日本一クラス。ピアノの国内生産はほぼこの県で、プラモデルづくりも日本一。富士山とお茶畑の景色が有名だよ。"},
+aichi:{pop:754,area:5173,food:"みそ煮込みうどん・きしめん",craft:"瀬戸焼・常滑焼・有松絞り",industry:"自動車・航空機",trivia:"工業生産額は堂々の日本一！自動車づくりの中心で、中京工業地帯をつくっているよ。電照菊は夜に電気をつけて花の時期を調整するんだ。"},
+mie:{pop:177,area:5774,food:"松阪牛・伊勢えび・真珠",craft:"伊賀焼・四日市萬古焼",industry:"石油化学・真珠の養殖",trivia:"英虞湾では真珠の養殖がさかん。世界で初めて真珠の養殖に成功したのもこの県なんだ。伊勢神宮には毎年たくさんの人がお参りするよ。"},
+shiga:{pop:141,area:4017,food:"近江牛・ふなずし",craft:"信楽焼・彦根仏壇",industry:"電子部品・観光",trivia:"日本一大きい湖、琵琶湖があるよ。琵琶湖は県の面積のおよそ6分の1をしめていて、京都や大阪の人たちの飲み水にもなっているんだ。"},
+kyoto:{pop:258,area:4612,food:"京野菜・宇治茶・湯葉",craft:"清水焼・京友禅・京扇子",industry:"伝統工芸・観光",trivia:"1000年以上ずっと日本の都だった場所。お寺や神社がとても多く、世界遺産にもなっているよ。宇治は日本有数のお茶の産地なんだ。"},
+osaka:{pop:884,area:1905,food:"たこ焼き・お好み焼き・昆布",craft:"堺打刃物・大阪欄間",industry:"機械・医薬品・商業",trivia:"昔から「天下の台所」とよばれ、全国の食べ物が集まる商業の町。面積は全国で2番目に小さいのに、人口は3番目に多いんだ。"},
+hyogo:{pop:547,area:8401,food:"神戸ビーフ・日本酒・そうめん",craft:"丹波立杭焼・播州そろばん",industry:"鉄鋼・造船・貿易",trivia:"北は日本海、南は瀬戸内海に面していて、気候も景色もまったくちがうよ。明石海峡大橋は、つり橋としては世界でもトップクラスの長さなんだ。"},
+nara:{pop:132,area:3691,food:"柿・奈良漬・三輪そうめん",craft:"奈良墨・奈良筆・赤膚焼",industry:"墨や筆づくり・観光",trivia:"書道で使う墨と筆の生産量は日本一クラス。東大寺の大仏は高さ約15mで、奈良時代にのべ260万人もの人が力を合わせて作ったんだ。"},
+wakayama:{pop:92,area:4725,food:"みかん・梅・柿",craft:"紀州漆器・紀州たんす",industry:"みかん栽培・梅干しづくり",trivia:"みかん・梅・柿の生産量がぜんぶ日本一クラス！とくに梅は全国のおよそ6割がこの県産で、梅干しづくりがさかんだよ。"},
+tottori:{pop:55,area:3507,food:"二十世紀なし・らっきょう・松葉がに",craft:"因州和紙",industry:"果樹栽培・漁業",trivia:"人口は約55万人で、47都道府県の中でいちばん少ないよ。鳥取砂丘は南北約2km・東西約16kmもある日本最大級の砂丘なんだ。"},
+shimane:{pop:67,area:6708,food:"しじみ・出雲そば・のどぐろ",craft:"石見焼・出雲石燈ろう",industry:"漁業・鉄鋼",trivia:"宍道湖のしじみの漁獲量は日本一クラス。出雲大社は神様が集まる場所といわれ、しめなわの重さはなんと5トン以上もあるよ。"},
+okayama:{pop:189,area:7114,food:"もも・マスカット・ままかり",craft:"備前焼",industry:"石油化学・鉄鋼・学生服づくり",trivia:"学生服の生産量は日本一！水島地区には大きな石油化学コンビナートがあるよ。雨が少ないので「晴れの国」ともよばれるんだ。"},
+hiroshima:{pop:280,area:8479,food:"かき・レモン・お好み焼き",craft:"熊野筆・宮島細工",industry:"自動車・造船",trivia:"かきの養殖量とレモンの生産量はどちらも日本一。熊野町の筆は、化粧筆として世界のメイクアップアーティストにも使われているんだ。"},
+yamaguchi:{pop:134,area:6113,food:"ふぐ・夏みかん",craft:"萩焼・大内人形",industry:"石油化学・セメント",trivia:"本州のいちばん西にある県。下関はふぐの取りあつかい量が日本一で、ふぐは「ふく」と呼ばれて縁起物とされているよ。"},
+tokushima:{pop:72,area:4147,food:"すだち・わかめ・阿波尾鶏",craft:"阿波藍・大谷焼",industry:"LEDづくり・藍染め",trivia:"すだちの生産量は全国のほぼ100％！青色LEDを世界で初めて量産した会社があり、「LEDの町」としても知られているよ。"},
+kagawa:{pop:95,area:1877,food:"讃岐うどん・オリーブ・和三盆",craft:"丸亀うちわ・香川漆器",industry:"うどんづくり・うちわづくり",trivia:"面積は47都道府県でいちばん小さいよ。うどんの消費量は日本一。うちわの生産量も日本一で、全国のおよそ9割が丸亀市で作られるんだ。"},
+ehime:{pop:133,area:5676,food:"みかん・いよかん・鯛",craft:"砥部焼・大洲和紙",industry:"タオル・紙・造船",trivia:"今治タオルは日本一のタオル産地で、やわらかさとよく水をすうことで有名。みかんの生産量も全国トップクラスだよ。"},
+kochi:{pop:69,area:7103,food:"かつお・なす・ゆず",craft:"土佐和紙・土佐打刃物",industry:"かつお漁・野菜の促成栽培",trivia:"なすとゆずの生産量は日本一。かつおの一本釣りが有名で、1本のさおで次々につり上げるんだ。森林の割合が約84％で日本一だよ。"},
+fukuoka:{pop:512,area:4987,food:"あまおう（いちご）・明太子・八女茶",craft:"博多人形・博多織・小石原焼",industry:"鉄鋼・自動車・食品",trivia:"九州でいちばん人口が多い県。明治時代にできた八幡製鉄所をきっかけに、北九州工業地域として発展したよ。"},
+saga:{pop:81,area:2441,food:"のり・佐賀牛・いちご",craft:"有田焼・唐津焼・伊万里焼",industry:"焼き物づくり・のりの養殖",trivia:"有明海のりの生産量は日本一。有田焼は400年以上の歴史があり、江戸時代にはヨーロッパの王様たちにも大人気だったんだ。"},
+nagasaki:{pop:131,area:4131,food:"びわ・カステラ・ちゃんぽん",craft:"波佐見焼・三川内焼",industry:"造船・漁業",trivia:"島の数が日本一多くて、なんと1479島！びわの生産量も日本一。江戸時代の鎖国中、出島は外国とつながる唯一の窓口だったんだ。"},
+kumamoto:{pop:174,area:7409,food:"トマト・すいか・からしれんこん",craft:"小代焼・山鹿灯籠・肥後象がん",industry:"い草づくり・集積回路",trivia:"トマトとすいかの生産量は日本一。たたみの表に使う「い草」は全国のほぼ100％がこの県産だよ。阿蘇山には世界最大級のカルデラがあるんだ。"},
+oita:{pop:112,area:6341,food:"かぼす・しいたけ・関さば",craft:"別府竹細工",industry:"温泉観光・石油化学",trivia:"温泉のわき出る量と源泉の数がどちらも日本一！別府温泉や湯布院が有名だよ。かぼすと干ししいたけの生産量も日本一なんだ。"},
+miyazaki:{pop:107,area:7735,food:"きゅうり・ピーマン・マンゴー・地鶏",craft:"都城大弓",industry:"促成栽培・畜産",trivia:"あたたかい気候とビニールハウスをいかした促成栽培で、きゅうりの生産量は日本一。きゅうりやピーマンを冬に出荷できるんだ。"},
+kagoshima:{pop:159,area:9186,food:"さつまいも・黒豚・お茶",craft:"大島紬・薩摩焼",industry:"畜産・お茶・さつまいもづくり",trivia:"さつまいもと黒豚の生産量は日本一クラス。桜島は今も活発な火山で、灰が降ることもあるんだ。シラス台地は水を通しやすいので畑作に向くよ。"},
+okinawa:{pop:147,area:2282,food:"さとうきび・パイナップル・ゴーヤー",craft:"紅型・琉球漆器・壺屋焼",industry:"観光・さとうきび栽培",trivia:"さとうきびとパイナップルの生産量は日本一。日本のいちばん西にある県で、1年を通してあたたかく、冬でもセーターがいらないことが多いよ。"}
+};
+
+/* 学習ページ用：面している海。空の県は内陸県（8県）で、5年社会の定番の確認事項。 */
+var SEA_HINT = {
+hokkaido:["太平洋","日本海","オホーツク海"],
+aomori:["太平洋","日本海"], iwate:["太平洋"], miyagi:["太平洋"], akita:["日本海"], yamagata:["日本海"], fukushima:["太平洋"],
+ibaraki:["太平洋"], tochigi:[], gunma:[], saitama:[], chiba:["太平洋"], tokyo:["太平洋"], kanagawa:["太平洋"],
+niigata:["日本海"], toyama:["日本海"], ishikawa:["日本海"], fukui:["日本海"], yamanashi:[], nagano:[], gifu:[],
+shizuoka:["太平洋"], aichi:["太平洋"],
+mie:["太平洋"], shiga:[], kyoto:["日本海"], osaka:["瀬戸内海"], hyogo:["日本海","瀬戸内海"], nara:[], wakayama:["太平洋"],
+tottori:["日本海"], shimane:["日本海"], okayama:["瀬戸内海"], hiroshima:["瀬戸内海"], yamaguchi:["日本海","瀬戸内海"],
+tokushima:["太平洋","瀬戸内海"], kagawa:["瀬戸内海"], ehime:["瀬戸内海"], kochi:["太平洋"],
+fukuoka:["日本海","有明海"], saga:["日本海","有明海"], nagasaki:["東シナ海","有明海"], kumamoto:["東シナ海","有明海"],
+oita:["瀬戸内海","太平洋"], miyazaki:["太平洋"], kagoshima:["太平洋","東シナ海"], okinawa:["太平洋","東シナ海"]
+};
+
+/* ヒント3用の名産品。もとは緯度経度を出していたが、整数に丸めていたため
+   16〜19県で値が重なり、絞れないのに減点されるヒントになっていた。 */
+var PRODUCT_HINT = {
+hokkaido:"じゃがいも・牛乳・とうもろこし",
+aomori:"りんご・ねぶた祭り",
+iwate:"わんこそば・南部鉄器",
+miyagi:"かき・ささかまぼこ・仙台七夕まつり",
+akita:"あきたこまち（お米）・曲げわっぱ",
+yamagata:"さくらんぼ・西洋なし",
+fukushima:"もも・赤べこ",
+ibaraki:"納豆・白菜・メロン",
+tochigi:"いちご・かんぴょう",
+gunma:"キャベツ・こんにゃく・だるま",
+saitama:"ひな人形・深谷ねぎ・草加せんべい",
+chiba:"落花生・しょうゆ・日本なし",
+tokyo:"江戸切子・つくだ煮・東京スカイツリー",
+kanagawa:"かまぼこ・シウマイ・横浜中華街",
+niigata:"コシヒカリ（お米）・洋食器・笹だんご",
+toyama:"チューリップ・ます寿司・くすり",
+ishikawa:"輪島塗・金ぱく・加賀友禅",
+fukui:"めがねフレーム・越前がに・越前和紙",
+yamanashi:"ぶどう・もも・水晶細工",
+nagano:"レタス・りんご・そば",
+gifu:"美濃和紙・刃物・飛騨牛",
+shizuoka:"お茶・みかん・楽器・プラモデル",
+aichi:"自動車・電照菊・みそ",
+mie:"真珠・松阪牛・伊勢えび",
+shiga:"近江牛・しじみ・信楽焼",
+kyoto:"京野菜・清水焼・宇治茶",
+osaka:"たこ焼き・昆布加工・打ち刃物",
+hyogo:"神戸ビーフ・日本酒・そうめん",
+nara:"柿・奈良漬・奈良墨",
+wakayama:"みかん・梅・柿",
+tottori:"二十世紀なし・らっきょう・松葉がに",
+shimane:"しじみ・出雲そば・石見焼",
+okayama:"もも・ぶどう（マスカット）・いぐさ",
+hiroshima:"かき・レモン・お好み焼き・筆",
+yamaguchi:"ふぐ・夏みかん・萩焼",
+tokushima:"すだち・わかめ・阿波おどり",
+kagawa:"讃岐うどん・オリーブ・うちわ",
+ehime:"みかん・いよかん・タオル",
+kochi:"かつお・なす・ゆず",
+fukuoka:"いちご・明太子・八女茶・博多人形",
+saga:"有田焼・のり・佐賀牛",
+nagasaki:"びわ・かまぼこ・ちゃんぽん・カステラ",
+kumamoto:"トマト・すいか・い草・くまモン",
+oita:"かぼす・温泉・しいたけ",
+miyazaki:"きゅうり・ピーマン・マンゴー",
+kagoshima:"さつまいも・黒豚・お茶",
+okinawa:"さとうきび・パイナップル・ゴーヤー・紅型"
+};
 
 var QUESTIONS = {
 A:[
  {a:"shiga",q:"日本で一番大きい湖「琵琶湖」がある県はどこ？"},
  {a:"niigata",q:"冬に雪がたくさん降る日本海側の気候で、日本一長い信濃川が流れ、お米の生産量が全国トップクラスの県はどこ？"},
- {a:"okinawa",q:"南北に細長い日本列島の一番南、あたたかい気候でサンゴ礁の海が広がる県はどこ？"},
+ {a:"okinawa",q:"日本列島の南西のはしにあり、一年中あたたかい気候でサンゴ礁の海が広がる県はどこ？"},
  {a:"kagawa",q:"冬でも比較的あたたかい瀬戸内の気候で、雨が少なく、讃岐うどんで有名な県はどこ？"},
  {a:"nagano",q:"中央高地の気候で夏と冬の気温差が大きく、日本アルプスと呼ばれる高い山々に囲まれた県はどこ？"},
  {a:"hokkaido",q:"冷たい流氷が海岸に近づく、日本で一番北にある広い大地の道はどこ？"},
@@ -443,7 +760,7 @@ A:[
  {a:"yamanashi",q:"富士山のふもとに広がり、盆地の気候をいかしてぶどうやももの栽培がさかんな県はどこ？"},
  {a:"tokyo",q:"日本で一番大きい平野「関東平野」の中心にあり、日本の政治や経済の中心地はどこ？"},
  {a:"iwate",q:"冬の寒さが厳しい奥羽山脈の東側にあり、三陸海岸にはリアス海岸が広がる県はどこ？"},
- {a:"okayama",q:"中国山地と四国山地にはさまれ、雨が少なく水不足に悩まされることもある瀬戸内海に面した県はどこ？"},
+ {a:"okayama",q:"中国山地と四国山地にはさまれて雨が少ない瀬戸内の気候で、瀬戸大橋がかかり、ももとぶどうの産地でもある県はどこ？"},
  {a:"akita",q:"冬に雪が多い日本海側の気候で、あきたこまちなどおいしいお米づくりがさかんな県はどこ？"},
  {a:"miyagi",q:"松島など美しい海岸線があり、夏に雨の多い太平洋側の気候の東北地方の県はどこ？"},
  {a:"ibaraki",q:"関東平野の一部が広がる太平洋側の気候で、納豆でも有名な県はどこ？"},
@@ -455,7 +772,7 @@ A:[
  {a:"shizuoka",q:"太平洋側の気候で温暖、富士山と茶畑の景色でも有名な県はどこ？"},
  {a:"aichi",q:"太平洋側の気候で、自動車工業がとてもさかんな中部地方の県はどこ？"},
  {a:"mie",q:"太平洋側の気候で、真珠の養殖で有名な英虞湾がある県はどこ？"},
- {a:"hyogo",q:"瀬戸内海側と日本海側、両方の気候の顔を持つめずらしい県はどこ？"},
+ {a:"hyogo",q:"北は日本海、南は瀬戸内海に面し、神戸港や明石海峡大橋がある県はどこ？"},
  {a:"tottori",q:"日本海側の気候で、日本最大級の砂丘がある県はどこ？"},
  {a:"shimane",q:"日本海側の気候で、出雲大社がある県はどこ？"},
  {a:"hiroshima",q:"雨が少ない瀬戸内の気候で、かきの養殖がさかんな県はどこ？"},
@@ -468,7 +785,7 @@ B:[
  {a:"yamagata",q:"さくらんぼの生産量が日本一の、雪解け水が豊かな盆地が広がる県はどこ？"},
  {a:"wakayama",q:"みかんや梅の生産量が全国トップクラスで、あたたかい気候をいかした果樹栽培がさかんな県はどこ？"},
  {a:"aomori",q:"りんごの生産量が日本一の、涼しい気候をいかした果樹園が広がる県はどこ？"},
- {a:"hokkaido",q:"日本一広い十勝平野で、じゃがいもや小麦などの畑作がさかんな道はどこ？"},
+ {a:"hokkaido",q:"広大な十勝平野で、じゃがいもや小麦などの畑作がさかんな道はどこ？"},
  {a:"shizuoka",q:"お茶の生産量が日本一の、牧之原台地が広がる県はどこ？"},
  {a:"miyazaki",q:"あたたかい気候をいかし、ビニールハウスを使ったきゅうりやピーマンの促成栽培がさかんな県はどこ？"},
  {a:"niigata",q:"日本一の米どころとして知られ、「魚沼産コシヒカリ」で有名な県はどこ？"},
@@ -494,7 +811,7 @@ B:[
  {a:"hiroshima",q:"かきの養殖生産量が日本一で、瀬戸内海に面した県はどこ？"},
  {a:"tokushima",q:"すだちの生産量が日本一で、阿波おどりでも有名な県はどこ？"},
  {a:"kagawa",q:"小豆島のオリーブ生産量が日本一で、讃岐うどんでも有名な県はどこ？"},
- {a:"ehime",q:"みかんの生産量が全国トップクラスの県はどこ？"},
+ {a:"ehime",q:"瀬戸内海に面した斜面でみかんづくりがさかんで、いよかんでも知られる四国の県はどこ？"},
  {a:"kochi",q:"なすやゆずの生産がさかんで、黒潮の影響であたたかい県はどこ？"},
  {a:"saga",q:"有明海でのりの養殖がさかんで、有田焼などの焼き物でも知られる県はどこ？"},
  {a:"kumamoto",q:"トマトの生産量が全国トップクラスで、集積回路の生産でも知られる県はどこ？"},
@@ -506,17 +823,17 @@ C:[
  {a:"aichi",q:"世界に輸出する自動車をたくさんつくる大きな工場があり、日本一の生産額をほこる中京工業地帯が広がる県はどこ？"},
  {a:"chiba",q:"石油化学コンビナートが広がる京葉工業地域があり、東京湾に面した県はどこ？"},
  {a:"osaka",q:"阪神工業地帯の中心で、昔から「天下の台所」とよばれ商業がさかんな府はどこ？"},
- {a:"fukuoka",q:"昔は製鉄業から発展した北九州工業地帯（地域）があった、九州の玄関口となる県はどこ？"},
+ {a:"fukuoka",q:"明治時代にできた八幡製鉄所から発展した北九州工業地域があり、九州の玄関口となる県はどこ？"},
  {a:"tokyo",q:"京浜工業地帯の中心で、日本一人口が多いのはどこ？"},
  {a:"kumamoto",q:"集積回路の生産がさかんで、「シリコンアイランド」ともよばれる九州にある県はどこ？"},
- {a:"okayama",q:"造船業や自動車工業がさかんな瀬戸内工業地域が広がり、瀬戸大橋で四国とつながる県はどこ？"},
+ {a:"okayama",q:"水島地区に石油化学コンビナートや製鉄所があり、瀬戸内工業地域の中心となっている県はどこ？"},
  {a:"kanagawa",q:"日本を代表する貿易港のひとつ「横浜港」がある県はどこ？"},
  {a:"shizuoka",q:"楽器やオートバイの生産で知られ、東海工業地域が広がる県はどこ？"},
  {a:"hyogo",q:"阪神工業地帯の一部で、神戸港での貿易がさかんな県はどこ？"},
  {a:"hiroshima",q:"自動車工業がさかんで、工業地域が広がる中国地方の県はどこ？"},
- {a:"gunma",q:"輸送用機械（自動車部品など）の生産がさかんな、関東地方の内陸にある県はどこ？"},
+ {a:"gunma",q:"太田市を中心に自動車づくりがさかんで、嬬恋村のキャベツでも知られる関東地方の内陸の県はどこ？"},
  {a:"ibaraki",q:"鹿島臨海工業地域が広がり、鉄鋼業や石油化学工業がさかんな県はどこ？"},
- {a:"tochigi",q:"自動車関連の工業がさかんな、関東地方の内陸にある県はどこ？"},
+ {a:"tochigi",q:"自動車などの工業がさかんで、いちごの生産量が日本一の関東地方の内陸の県はどこ？"},
  {a:"saitama",q:"京浜工業地帯の一部として内陸型の工業が発展した、東京のベッドタウンでもある県はどこ？"},
  {a:"niigata",q:"金属製のスプーンやフォークなど、洋食器の生産がさかんな県はどこ？"},
  {a:"toyama",q:"アルミニウムを使った製品や、くすりづくりの工業がさかんな県はどこ？"},
@@ -530,7 +847,7 @@ C:[
  {a:"nagasaki",q:"造船業がさかんで、島の数が日本一多い県はどこ？"},
  {a:"saga",q:"有田焼などの焼き物の産地として知られる県はどこ？"},
  {a:"oita",q:"温泉の数と量が日本一で、石油化学工業もさかんな県はどこ？"},
- {a:"okinawa",q:"美しい海を生かした観光業がさかんで、日本の一番南にある県はどこ？"}
+ {a:"okinawa",q:"美しい海を生かした観光業がさかんで、日本のもっとも西にある県はどこ？"}
 ]
 };
 
@@ -548,14 +865,39 @@ function rankFor(count){
   return r;
 }
 
-var discovered = new Set(JSON.parse(localStorage.getItem("pref_discovered")||"[]"));
-var totalScore = parseInt(localStorage.getItem("pref_score")||"0",10);
-var weakPrefs = new Set(JSON.parse(localStorage.getItem("pref_weak")||"[]"));
+/* 記録の読み込みは必ず失敗に備える。1つ壊れただけで画面が無反応になるのを防ぐため */
+function loadPrefSet(key){
+  try{
+    var v = JSON.parse(localStorage.getItem(key)||"[]");
+    if(!Array.isArray(v)) return new Set();
+    return new Set(v.filter(function(id){ return !!PREF_BY_ID[id]; }));
+  }catch(e){ return new Set(); }
+}
+function loadNumber(key){
+  var n = parseInt(localStorage.getItem(key)||"0",10);
+  return (isFinite(n) && n>=0) ? n : 0;
+}
+var discovered = loadPrefSet("pref_discovered");
+var totalScore = loadNumber("pref_score");
+var weakPrefs = loadPrefSet("pref_weak");
+var questionCount = (function(){
+  var n = parseInt(localStorage.getItem("pref_qcount")||"10",10);
+  return [0,5,10,15].indexOf(n)>=0 ? n : 10;
+})();
 
 function saveProgress(){
-  localStorage.setItem("pref_discovered", JSON.stringify(Array.from(discovered)));
-  localStorage.setItem("pref_score", String(totalScore));
-  localStorage.setItem("pref_weak", JSON.stringify(Array.from(weakPrefs)));
+  try{
+    localStorage.setItem("pref_discovered", JSON.stringify(Array.from(discovered)));
+    localStorage.setItem("pref_score", String(totalScore));
+    localStorage.setItem("pref_weak", JSON.stringify(Array.from(weakPrefs)));
+  }catch(e){}
+}
+
+function showHomeNotice(msg){
+  var box = document.getElementById("home-notice");
+  if(!box) return;
+  box.innerHTML = "<div class='home-notice'>"+toRuby(msg)+"</div>";
+  setTimeout(function(){ if(box) box.innerHTML = ""; }, 6000);
 }
 
 function updateHeader(){
@@ -564,7 +906,21 @@ function updateHeader(){
   document.getElementById("hdr-progress").innerHTML = toRuby(discovered.size+"/47県");
   document.getElementById("hdr-total").innerHTML = "🌟 "+toRuby(totalScore+"点");
   updateReviewButton();
+  renderQCountButtons();
 }
+
+function renderQCountButtons(){
+  document.querySelectorAll("#qcount-btns button").forEach(function(b){
+    b.classList.toggle("on", parseInt(b.getAttribute("data-n"),10)===questionCount);
+  });
+}
+document.querySelectorAll("#qcount-btns button").forEach(function(b){
+  b.addEventListener("click", function(){
+    questionCount = parseInt(b.getAttribute("data-n"),10);
+    try{ localStorage.setItem("pref_qcount", String(questionCount)); }catch(e){}
+    renderQCountButtons();
+  });
+});
 
 function updateReviewButton(){
   var btn = document.getElementById("btn-review");
@@ -796,11 +1152,29 @@ function svgTextEl(attrs){
   return el;
 }
 
+/* アイコンは県全体の外接矩形の中心に置くと、離島を含む県（東京・長崎・島根など）で
+   海の上に出てしまう。面積が最大のサブシェイプの中心を使う。 */
+function iconCenter(g){
+  var shapes = g.querySelectorAll("polygon,path,rect,circle,ellipse");
+  var best = null, bestArea = -1;
+  for(var i=0;i<shapes.length;i++){
+    var b;
+    try{ b = shapes[i].getBBox(); }catch(e){ continue; }
+    var area = b.width*b.height;
+    if(area>bestArea){ bestArea = area; best = b; }
+  }
+  if(!best){
+    try{ best = g.getBBox(); }catch(e){ return null; }
+  }
+  return {x: best.x+best.width/2, y: best.y+best.height/2};
+}
+
 function buildMap(containerId, opts){
   opts = opts||{};
   var container = document.getElementById(containerId);
   container.innerHTML = MAP_SVG_MARKUP;
   var svg = container.querySelector("svg");
+  svg.querySelectorAll("title").forEach(function(t){ t.remove(); });
   var groups = {};
   var prefEls = svg.querySelectorAll(".prefecture");
   prefEls.forEach(function(g){
@@ -810,10 +1184,9 @@ function buildMap(containerId, opts){
     }
     if(!id) return;
     g.setAttribute("data-id", id);
-    var bbox = null;
-    try{ bbox = g.getBBox(); }catch(e){ bbox = null; }
+    var c = iconCenter(g);
     var icon = svgTextEl({class:"pref-icon","text-anchor":"middle","dominant-baseline":"middle"});
-    if(bbox){ icon.setAttribute("x", bbox.x+bbox.width/2); icon.setAttribute("y", bbox.y+bbox.height/2); }
+    if(c){ icon.setAttribute("x", c.x); icon.setAttribute("y", c.y); }
     icon.textContent = PREF_BY_ID[id].icon;
     g.appendChild(icon);
     groups[id] = {g:g, icon:icon};
@@ -827,20 +1200,26 @@ function buildMap(containerId, opts){
       opts.onClick(id, groups);
     });
   }
+  /* 列挙されないように定義する（Object.keys / Object.values で回している箇所があるため） */
+  Object.defineProperty(groups, "__quizMode", {value: !!opts.quizMode});
   refreshMapColors(groups);
   return groups;
 }
 
+/* クイズ中は「発見済み」の色づけとアイコンを出さない。
+   出すと、図鑑が埋まるほど答えが分かってしまう（🍒=山形 のように絵文字が答えと1対1になる）。 */
 function refreshMapColors(groups){
+  var hide = !!groups.__quizMode;
   Object.keys(groups).forEach(function(id){
     var el = groups[id];
-    el.g.classList.toggle("discovered", discovered.has(id));
-    el.icon.classList.toggle("show", discovered.has(id));
+    var show = !hide && discovered.has(id);
+    el.g.classList.toggle("discovered", show);
+    el.icon.classList.toggle("show", show);
   });
 }
 
 /* ---------------- screens ---------------- */
-var screens = ["home","quiz","result","atlas","region"];
+var screens = ["home","quiz","result","atlas","region","study"];
 function showScreen(name){
   screens.forEach(function(s){
     document.getElementById("screen-"+s).classList.toggle("hidden", s!==name);
@@ -852,7 +1231,7 @@ var selectedMode = "A";
 document.querySelectorAll(".mode-btn").forEach(function(btn){
   btn.addEventListener("click", function(){
     var m = btn.getAttribute("data-mode");
-    if(m==="D"||m==="E"){ openRegionPicker(m); return; }
+    if(m==="D"||m==="E"||m==="T"){ openRegionPicker(m); return; }
     document.querySelectorAll(".mode-btn").forEach(function(b){b.classList.remove("selected");});
     selectedMode = m;
     btn.classList.add("selected");
@@ -875,8 +1254,18 @@ document.getElementById("btn-review").addEventListener("click", function(){
 });
 
 function openRegionPicker(mode){
-  document.getElementById("region-title").innerHTML = mode==="E" ? toRuby("🏛️ 県庁所在地クイズ：地方をえらぼう") : toRuby("🔤 県名クイズ：地方をえらぼう");
-  document.getElementById("region-lead").innerHTML = mode==="E" ? toRuby("市の名前を見て、どの都道府県かを地図の中からタップしてこたえよう。") : toRuby("「〇〇県はどこかな？」を見て、地図の中からタップしてこたえよう。");
+  var titles = {
+    E:"🏛️ 県庁所在地クイズ：地方をえらぼう",
+    T:"✅ 確認テスト：ためす地方をえらぼう",
+    D:"🔤 県名クイズ：地方をえらぼう"
+  };
+  var leads = {
+    E:"市の名前を見て、どの都道府県かを地図の中からタップしてこたえよう。",
+    T:"ヒントはなし。1回だけタップしてこたえよう。正解した県が図鑑に記録されるよ。",
+    D:"「〇〇県はどこかな？」を見て、地図の中からタップしてこたえよう。"
+  };
+  document.getElementById("region-title").innerHTML = toRuby(titles[mode] || titles.D);
+  document.getElementById("region-lead").innerHTML = toRuby(leads[mode] || leads.D);
   var grid = document.getElementById("region-grid");
   grid.innerHTML = "";
   var allBtn = document.createElement("button");
@@ -899,20 +1288,158 @@ function openRegionPicker(mode){
 function openAtlas(){
   showScreen("atlas");
   buildMap("atlas-map", {onClick:function(id){
-    var box = document.getElementById("atlas-map-box");
-    var old = box.querySelector(".not-yet-toast"); if(old) old.remove();
+    var box = document.getElementById("atlas-detail");
     var p = PREF_BY_ID[id];
-    var toast = document.createElement("div");
-    toast.className = "not-yet-toast";
     if(discovered.has(id)){
-      toast.innerHTML = "<div>"+p.icon+"</div><div><b>"+toRuby(p.name)+"</b><br>"+toRuby(p.fact)+"</div><button class='close-x'>✕</button>";
+      box.innerHTML = "<div class='not-yet-toast'><div>"+p.icon+"</div><div><b>"+toRuby(p.name)+"</b><br>"+toRuby(p.fact)+"</div><button class='close-x'>✕</button></div>";
     } else {
-      toast.innerHTML = "<div>❓</div><div>"+toRuby("まだ見つけていない県だよ。クイズに挑戦して見つけよう！")+"</div><button class='close-x'>✕</button>";
+      box.innerHTML = "<div class='not-yet-toast'><div>❓</div><div>"+toRuby("まだ見つけていない県だよ。クイズに挑戦して見つけよう！")+"</div><button class='close-x'>✕</button></div>";
     }
-    box.appendChild(toast);
-    toast.querySelector(".close-x").addEventListener("click", function(){ toast.remove(); });
+    box.querySelector(".close-x").addEventListener("click", function(){ box.innerHTML=""; });
   }});
 }
+
+/* ---- 都道府県ずかん（学習ページ） ---- */
+/* 案内役のキャラクター「ちずまる」。地球儀に探検帽をかぶった地図の精。 */
+var CHIZUMARU_SVG =
+'<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
+ '<ellipse cx="60" cy="110" rx="30" ry="5" fill="#000" opacity="0.08"/>'+
+ '<circle cx="60" cy="66" r="38" fill="#7cc4e8"/>'+
+ '<path d="M30 52 q14 -7 26 2 q10 7 22 0 q8 -5 14 -1" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.5"/>'+
+ '<path d="M26 78 q16 6 30 -1 q12 -6 24 1" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.5"/>'+
+ '<path d="M38 44 q6 10 2 20 q-3 9 4 14 q5 4 3 12" fill="#8fd6a8" stroke="#6bbd8a" stroke-width="1.5"/>'+
+ '<path d="M66 50 q10 4 12 14 q2 9 -4 13 q-6 4 -3 11" fill="#8fd6a8" stroke="#6bbd8a" stroke-width="1.5"/>'+
+ '<path d="M80 62 q7 2 8 8 q0 5 -5 6" fill="#8fd6a8" stroke="#6bbd8a" stroke-width="1.5"/>'+
+ '<path d="M18 36 q42 -16 84 0 q-6 7 -42 7 q-36 0 -42 -7 Z" fill="#c9792f"/>'+
+ '<path d="M30 36 q30 -26 60 0 q-10 -6 -30 -6 q-20 0 -30 6 Z" fill="#e09243"/>'+
+ '<rect x="30" y="31" width="60" height="6" rx="3" fill="#8a4f1c"/>'+
+ '<circle cx="48" cy="64" r="7" fill="#ffffff"/>'+
+ '<circle cx="74" cy="64" r="7" fill="#ffffff"/>'+
+ '<circle cx="49" cy="65" r="3.6" fill="#33424a"/>'+
+ '<circle cx="75" cy="65" r="3.6" fill="#33424a"/>'+
+ '<circle cx="50.4" cy="63.4" r="1.2" fill="#ffffff"/>'+
+ '<circle cx="76.4" cy="63.4" r="1.2" fill="#ffffff"/>'+
+ '<path d="M55 78 q6 6 12 0" stroke="#33424a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'+
+ '<circle cx="36" cy="75" r="4" fill="#ff9a9a" opacity="0.6"/>'+
+ '<circle cx="86" cy="75" r="4" fill="#ff9a9a" opacity="0.6"/>'+
+ '</svg>';
+
+var studyGroups = null;
+var studyId = null;
+
+function openStudy(){
+  showScreen("study");
+  studyGroups = buildMap("study-map", {onClick:function(id){ showStudyDetail(id); }});
+  renderStudyList();
+  if(studyId){ showStudyDetail(studyId); } else { showStudyPlaceholder(); }
+}
+
+function showStudyPlaceholder(){
+  document.getElementById("study-detail").innerHTML =
+    "<div class='chizu-intro'>"+
+      "<div class='chizu-avatar'>"+CHIZUMARU_SVG+"</div>"+
+      "<div class='bubble bubble-intro'>"+
+        "<b>"+toRuby("やあ、ぼくは「ちずまる」！")+"</b><br>"+
+        toRuby("日本中を旅してきた地図の精だよ。知りたい都道府県をえらぶと、ぼくが くわしく教えてあげる！下のボタンか、地図をタップしてね。")+
+      "</div>"+
+    "</div>";
+}
+
+function rankOf(id, key){
+  var sorted = PREFS.slice().sort(function(a,b){
+    return (PREF_INFO[b.id][key]||0) - (PREF_INFO[a.id][key]||0);
+  });
+  return sorted.findIndex(function(p){ return p.id===id; }) + 1;
+}
+
+function renderStudyList(){
+  var box = document.getElementById("study-list");
+  box.innerHTML = REGION_ORDER.map(function(region){
+    var chips = PREFS.filter(function(p){ return p.region===region; }).map(function(p){
+      return "<button type='button' data-id='"+p.id+"'"+(p.id===studyId?" class='on'":"")+">"+toRuby(p.name)+"</button>";
+    }).join("");
+    return "<div class='study-region'><h3>"+toRuby(region)+"</h3><div class='study-chips'>"+chips+"</div></div>";
+  }).join("");
+  box.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){ showStudyDetail(b.getAttribute("data-id")); });
+  });
+}
+
+function showStudyDetail(id){
+  var p = PREF_BY_ID[id];
+  if(!p) return;
+  studyId = id;
+  var seas = SEA_HINT[id] || [];
+  var seaText = seas.length
+    ? seas.join("・")
+    : "海に面していない内陸県だよ";
+  var neighborText = p.neighbors.length
+    ? p.neighbors.join("、") + "（" + p.neighbors.length + "県）"
+    : "陸続きでとなり合う県はないよ";
+
+  var info = PREF_INFO[id] || {};
+  var popRank = rankOf(id, "pop");
+  var areaRank = rankOf(id, "area");
+
+  document.getElementById("study-detail").innerHTML =
+    "<div class='study-card'>"+
+      "<div class='study-head'>"+
+        "<span class='sh-icon'>"+p.icon+"</span>"+
+        "<span class='sh-name'>"+toRuby(p.name)+"</span>"+
+        "<span class='sh-region'>"+toRuby(p.region)+"</span>"+
+      "</div>"+
+      "<div class='chizu-talk'>"+
+        "<div class='chizu-avatar'>"+CHIZUMARU_SVG+"</div>"+
+        "<div class='chizu-name'>"+toRuby("ちずまる")+"</div>"+
+      "</div>"+
+      "<div class='bubbles'>"+
+        bubble("🗺️","ここは","「"+p.region+"」にある県だよ。県庁所在地は"+p.capital+"！")+
+        bubble("👥","人口","約"+info.pop+"万人。全国で"+popRank+"番目だよ。")+
+        bubble("📐","面積","約"+fmt(info.area)+"km²。全国で"+areaRank+"番目の広さだね。")+
+        bubble("🍙","おいしいもの",info.food+" が有名だよ。食べてみたいなあ！")+
+        bubble("🎨","伝統の工芸品",info.craft+"。職人さんが手作業で作るんだ。")+
+        bubble("🏭","さかんな仕事",info.industry+"。この土地の自然をいかしているんだよ。")+
+        bubble("🧭","となりの県",neighborText)+
+        bubble("🌊","面している海",seaText)+
+        bubble("💡","ここだけの小ネタ",info.trivia)+
+      "</div>"+
+      "<p class='study-src rb'>人口は2020年の国勢調査、面積は国土地理院のデータをもとにしたおよその数です。</p>"+
+      "<div class='study-nav'>"+
+        "<button type='button' id='study-prev'>← "+toRuby("前の県")+"</button>"+
+        "<button type='button' id='study-next'>"+toRuby("次の県")+" →</button>"+
+      "</div>"+
+    "</div>";
+
+  var idx = PREFS.findIndex(function(x){ return x.id===id; });
+  document.getElementById("study-prev").addEventListener("click", function(){
+    showStudyDetail(PREFS[(idx-1+PREFS.length)%PREFS.length].id);
+  });
+  document.getElementById("study-next").addEventListener("click", function(){
+    showStudyDetail(PREFS[(idx+1)%PREFS.length].id);
+  });
+
+  /* 地図側の選択表示とボタンの選択状態を合わせる */
+  if(studyGroups){
+    Object.keys(studyGroups).forEach(function(k){
+      studyGroups[k].g.classList.toggle("study-sel", k===id);
+    });
+  }
+  document.querySelectorAll("#study-list button").forEach(function(b){
+    b.classList.toggle("on", b.getAttribute("data-id")===id);
+  });
+}
+
+function bubble(emoji, label, text){
+  return "<div class='bubble'>"+
+    "<span class='bl'>"+emoji+" "+toRuby(label)+"</span>"+
+    "<span class='bt'>"+toRuby(String(text))+"</span></div>";
+}
+function fmt(n){
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+document.getElementById("btn-study").addEventListener("click", function(){ openStudy(); });
+document.getElementById("btn-study-back").addEventListener("click", function(){ showScreen("home"); updateHeader(); });
 
 /* ---- quiz state ---- */
 var quiz = null;
@@ -921,15 +1448,18 @@ function shuffle(arr){
   for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
   return a;
 }
-var MODE_LABEL = {A:"地形と気候の冒険",B:"食料生産・特産品ハンター",C:"工業生産とつながる交通網",D:"県名クイズ",E:"県庁所在地クイズ",R:"まぜまぜチャレンジ",W:"にがてな県の復習"};
+var MODE_LABEL = {A:"社会科クイズ",D:"県名クイズ",E:"県庁所在地クイズ",T:"確認テスト",W:"にがてな県の復習"};
+/* 確認テストだけが図鑑に記録される。ほかは練習なので、何回やっても記録は変わらない。 */
+function isTestMode(mode){ return mode==="T"; }
 
 function startQuiz(mode, regionFilter){
   var pool;
-  if(mode==="R"){
-    pool = shuffle(QUESTIONS.A.map(function(q){return Object.assign({mode:"A"},q);})
-      .concat(QUESTIONS.B.map(function(q){return Object.assign({mode:"B"},q);}))
-      .concat(QUESTIONS.C.map(function(q){return Object.assign({mode:"C"},q);}))).slice(0,15);
-  } else if(mode==="D"||mode==="E"){
+  if(mode==="A"){
+    /* 旧モードA・B・C（地形と気候／食料生産／工業と交通）を1つにまとめた社会科クイズ */
+    pool = shuffle(QUESTIONS.A.concat(QUESTIONS.B, QUESTIONS.C).map(function(q){
+      return Object.assign({mode:"A"},q);
+    }));
+  } else if(mode==="D"||mode==="E"||mode==="T"){
     var list = PREFS.filter(function(p){ return regionFilter==="ALL" || p.region===regionFilter; });
     pool = shuffle(list.map(function(p){
       var qText = mode==="E" ? (p.capital+"は　どこの都道府県の　県庁所在地かな？") : (p.name+"は　どこかな？");
@@ -943,10 +1473,20 @@ function startQuiz(mode, regionFilter){
   } else {
     pool = shuffle(QUESTIONS[mode].map(function(q){return Object.assign({mode:mode},q);}));
   }
+  /* 確認テストは「この範囲を全部たしかめる」ものなので、問題数の設定では削らない */
+  if(!isTestMode(mode) && questionCount>0 && pool.length>questionCount){ pool = pool.slice(0, questionCount); }
+  if(pool.length===0){
+    showScreen("home");
+    updateHeader();
+    showHomeNotice(mode==="W"
+      ? "にがてな県はもうないよ！ぜんぶ覚えられたね。すごい！"
+      : "出せる問題がありませんでした。");
+    return;
+  }
   quiz = {mode:mode, regionFilter:regionFilter, list:pool, idx:0, correctCount:0, score:0, wrongAttempts:0, hintUsed:false, groups:null,
-    streak:0, bestStreak:0, perfect:true, rankAtStart:rankFor(discovered.size).name, answered:false};
+    streak:0, bestStreak:0, perfect:true, rankAtStart:rankFor(discovered.size).name, answered:false, missed:[]};
   showScreen("quiz");
-  quiz.groups = buildMap("quiz-map", {onClick:onMapClickInQuiz});
+  quiz.groups = buildMap("quiz-map", {onClick:onMapClickInQuiz, quizMode:true});
   renderQuestion();
 }
 
@@ -965,7 +1505,7 @@ function updateComboBadge(){
 function resetMapMarks(){
   if(!quiz || !quiz.groups) return;
   Object.values(quiz.groups).forEach(function(el){
-    el.g.classList.remove("flash-wrong","flash-correct","nudge");
+    el.g.classList.remove("flash-wrong","flash-correct","answer-reveal");
   });
 }
 
@@ -976,10 +1516,16 @@ function renderQuestion(){
   document.querySelectorAll(".hint-btn").forEach(function(b){b.classList.remove("used");});
   document.getElementById("hint-text-area").innerHTML="";
   document.getElementById("btn-give-up").classList.add("hidden");
+  document.getElementById("reveal-panel").innerHTML="";
+  document.getElementById("wrong-toast-area").innerHTML="";
 
   var q = currentQ();
+  /* 確認テストはヒントなし・1回勝負 */
+  var isTest = isTestMode(q.mode);
+  document.querySelector(".hint-panel").classList.toggle("hidden", isTest);
+
   var tag = document.getElementById("quiz-mode-tag");
-  tag.innerHTML = toRuby("モード"+q.mode+"："+MODE_LABEL[q.mode]);
+  tag.innerHTML = toRuby(isTest ? MODE_LABEL[q.mode] : ("モード"+q.mode+"："+MODE_LABEL[q.mode]));
   tag.className = "mode-tag "+q.mode;
   document.getElementById("quiz-progress").textContent = (quiz.idx+1)+" / "+quiz.list.length;
   document.getElementById("quiz-question").innerHTML = toRuby(q.q);
@@ -995,7 +1541,7 @@ document.querySelectorAll(".hint-btn").forEach(function(btn){
     var txt = "";
     if(kind==="region") txt = "この県は「"+p.region+"」にあるよ。";
     else if(kind==="neighbor") txt = p.neighbors.length ? "隣接している県：" + p.neighbors.join("、") + " など。" : "陸続きの隣県がない、海に囲まれた場所だよ。";
-    else if(kind==="pos") txt = "県庁所在地はだいたい北緯"+p.lat+"度、東経"+p.lon+"度くらいの場所だよ。";
+    else if(kind==="product") txt = "名産品や有名なもの：" + (PRODUCT_HINT[p.id] || "―");
     document.getElementById("hint-text-area").innerHTML = "<div class='hint-text'>💡 "+toRuby(txt)+"</div>";
     btn.classList.add("used");
     quiz.hintUsed = true;
@@ -1009,8 +1555,39 @@ document.getElementById("btn-give-up").addEventListener("click", function(){
   quiz.perfect = false;
   updateComboBadge();
   resetMapMarks();
-  showAnswerModal(false, true);
+  revealAnswerOnMap();
+  showRevealPanel();
 });
+
+function revealAnswerOnMap(){
+  if(!quiz || !quiz.groups) return;
+  var el = quiz.groups[currentQ().a];
+  if(el) el.g.classList.add("answer-reveal");
+}
+
+function showRevealPanel(){
+  var q = currentQ();
+  var p = PREF_BY_ID[q.a];
+  var isLast = quiz.idx >= quiz.list.length-1;
+  var box = document.getElementById("reveal-panel");
+  box.innerHTML =
+    "<div class='reveal-card'>"+
+      "<div class='rv-head'>📚 "+p.icon+" "+toRuby(p.name)+toRuby("はここ！")+"</div>"+
+      "<div class='rv-note'>"+toRuby("地図の光っているところを見てね。")+"</div>"+
+      "<div class='rv-fact'>"+toRuby(p.fact)+"</div>"+
+      "<button class='btn-primary' id='reveal-next'>"+(isLast?"けっかを見る":toRuby("つぎの問題へ"))+"</button>"+
+    "</div>";
+  document.getElementById("btn-give-up").classList.add("hidden");
+  box.querySelector("#reveal-next").addEventListener("click", function(){
+    box.innerHTML = "";
+    if(isLast){
+      finishQuiz();
+    } else {
+      quiz.idx++;
+      renderQuestion();
+    }
+  });
+}
 
 function onMapClickInQuiz(id, groups){
   if(quiz.answered) return;
@@ -1018,7 +1595,9 @@ function onMapClickInQuiz(id, groups){
   var el = groups[id];
   if(id === q.a){
     quiz.answered = true;
-    discovered.add(id);
+    /* 図鑑に記録されるのは確認テストで一発正解したときだけ。
+       ほかのモードは練習なので、何回やっても図鑑は変わらない。 */
+    if(isTestMode(q.mode) && quiz.wrongAttempts===0){ discovered.add(id); }
     var base;
     if(quiz.wrongAttempts>0){
       base = 5;
@@ -1038,14 +1617,32 @@ function onMapClickInQuiz(id, groups){
     quiz.score += pts;
     totalScore += pts;
     quiz.correctCount++;
-    if(quiz.wrongAttempts===0 || q.mode==="W"){ weakPrefs.delete(id); }
+    if(quiz.wrongAttempts===0){ weakPrefs.delete(id); }
     refreshMapColors(groups);
     resetMapMarks();
     el.g.classList.add("flash-correct");
     updateComboBadge();
     saveProgress();
     updateHeader();
-    showAnswerModal(true, false, pts, base, comboBonus);
+    showAnswerModal(pts, base, comboBonus);
+  } else if(isTestMode(q.mode)){
+    /* 確認テストは1回勝負。まちがえたらそこで終わりにして、正しい場所を見せる。 */
+    quiz.answered = true;
+    quiz.streak = 0;
+    quiz.perfect = false;
+    quiz.wrongAttempts++;
+    quiz.missed.push(q.a);
+    weakPrefs.add(q.a);
+    discovered.delete(q.a);
+    saveProgress();
+    updateReviewButton();
+    updateComboBadge();
+    updateHeader();
+    el.g.classList.add("flash-wrong");
+    resetMapMarks();
+    el.g.classList.add("flash-wrong");
+    revealAnswerOnMap();
+    showTestWrongPanel(id);
   } else {
     quiz.wrongAttempts++;
     weakPrefs.add(q.a);
@@ -1055,43 +1652,66 @@ function onMapClickInQuiz(id, groups){
     setTimeout(function(){ el.g.classList.remove("flash-wrong"); }, 500);
     showWrongToast(id);
     if(quiz.wrongAttempts>=2){
-      var targetEl = groups[q.a];
-      targetEl.g.classList.add("nudge");
       document.getElementById("btn-give-up").classList.remove("hidden");
     }
   }
 }
 
-function showWrongToast(wrongId){
-  var box = document.getElementById("quiz-map-box");
-  var old = box.querySelector(".not-yet-toast"); if(old) old.remove();
-  var p = PREF_BY_ID[wrongId];
-  var toast = document.createElement("div");
-  toast.className = "not-yet-toast";
-  toast.innerHTML = "<div>"+p.icon+"</div><div>"+toRuby("そこは"+p.name+"だよ。"+p.fact)+"<br><b>"+toRuby("もう一度チャレンジしよう！")+"</b></div><button class='close-x'>✕</button>";
-  box.appendChild(toast);
-  toast.querySelector(".close-x").addEventListener("click", function(){ toast.remove(); });
-  setTimeout(function(){ if(toast.parentNode) toast.remove(); }, 4500);
+/* 確認テストで まちがえたときの表示。地図は隠さず、正しい場所を見せる。 */
+function showTestWrongPanel(wrongId){
+  var q = currentQ();
+  var p = PREF_BY_ID[q.a];
+  var w = PREF_BY_ID[wrongId];
+  var isLast = quiz.idx >= quiz.list.length-1;
+  var box = document.getElementById("reveal-panel");
+  box.innerHTML =
+    "<div class='reveal-card test-wrong'>"+
+      "<div class='rv-head'>❌ "+toRuby("ざんねん！")+p.icon+" "+toRuby(p.name)+toRuby("はここだよ。")+"</div>"+
+      "<div class='rv-note'>"+toRuby("タップしたのは「"+w.region+"」のあたりだったよ。地図の光っているところを見てね。")+"</div>"+
+      "<div class='rv-fact'>"+toRuby(p.fact)+"</div>"+
+      "<button class='btn-primary' id='reveal-next'>"+(isLast?"けっかを見る":toRuby("つぎの問題へ"))+"</button>"+
+    "</div>";
+  box.querySelector("#reveal-next").addEventListener("click", function(){
+    box.innerHTML = "";
+    if(isLast){ finishQuiz(); }
+    else { quiz.idx++; renderQuestion(); }
+  });
 }
 
-function showAnswerModal(correct, gaveUp, pts, base, comboBonus){
+/* 押した県の名前とミニ知識は出さない。出すと総当たりで県名が分かり、
+   県名クイズ・県庁所在地クイズ・復習モードが「連打して読むだけ」で解けてしまう。
+   地方名までは手がかりとして出す（ヒント1つ分に相当）。 */
+function showWrongToast(wrongId){
+  var box = document.getElementById("wrong-toast-area");
+  var p = PREF_BY_ID[wrongId];
+  /* 北海道と沖縄は地方名に県名そのものが入ってしまうので、地方名も出さない */
+  var selfRevealing = (p.id==="hokkaido" || p.id==="okinawa");
+  var msg = selfRevealing
+    ? "そこはちがうよ。"
+    : "そこはちがうよ。いま押したのは「"+p.region+"」の県だね。";
+  box.innerHTML = "<div class='not-yet-toast'><div>🤔</div><div>"+
+    toRuby(msg)+"<br><b>"+
+    toRuby("もう一度チャレンジしよう！")+"</b></div><button class='close-x'>✕</button></div>";
+  box.querySelector(".close-x").addEventListener("click", function(){ box.innerHTML=""; });
+  setTimeout(function(){ if(box) box.innerHTML=""; }, 4000);
+}
+
+function showAnswerModal(pts, base, comboBonus){
   var q = currentQ();
   var p = PREF_BY_ID[q.a];
   var backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop";
   var isLast = quiz.idx >= quiz.list.length-1;
   var ptsLine = "";
-  if(correct){
-    if(comboBonus>0){
-      ptsLine = "<div class='pts'>+"+base+toRuby("点")+" 🔥"+toRuby(quiz.streak+"連続ボーナス")+"+"+comboBonus+toRuby("点")+" ＝ +"+pts+toRuby("点！")+"</div>";
-    } else {
-      ptsLine = "<div class='pts'>+"+pts+toRuby("点獲得！")+"</div>";
-    }
+  if(comboBonus>0){
+    ptsLine = "<div class='pts'>+"+base+toRuby("点")+" 🔥"+toRuby(quiz.streak+"連続ボーナス")+"+"+comboBonus+toRuby("点")+" ＝ +"+pts+toRuby("点！")+"</div>";
+  } else {
+    ptsLine = "<div class='pts'>+"+pts+toRuby("点獲得！")+"</div>";
   }
   backdrop.innerHTML =
     "<div class='modal-card'>"+
-      "<div class='result-emoji'>"+(correct?(comboBonus>0?"🔥":"🎉"):"📚")+"</div>"+
-      "<h3>"+(correct?toRuby("正解！"):(toRuby(p.name)+" はここ！"))+"</h3>"+
+      "<div class='result-emoji'>"+(comboBonus>0?"🔥":"🎉")+"</div>"+
+      "<h3>"+toRuby("正解！")+"</h3>"+
       "<div class='fact-box'>"+p.icon+" <b>"+toRuby(p.name)+"</b><br>"+toRuby(p.fact)+"</div>"+
       ptsLine+
       "<button class='btn-primary' id='modal-next'>"+(isLast?"けっかを見る":toRuby("つぎの問題へ"))+"</button>"+
@@ -1123,9 +1743,26 @@ function finishQuiz(){
   } else if(quiz.bestStreak>=3){
     banners.push("<div class='celebrate-banner'>🔥 "+toRuby("最大")+quiz.bestStreak+toRuby("連続正解を達成したよ！")+"</div>");
   }
-  if(banners.length===0 && (quiz.mode==="R" || quiz.mode==="W")){
-    var cheerMsg = quiz.mode==="W" ? "苦手な県にチャレンジしてえらいね！またがんばろう！" : "まぜまぜチャレンジ、よくがんばったね！";
-    banners.push("<div class='celebrate-banner'>👏 "+toRuby(cheerMsg)+"</div>");
+  if(banners.length===0 && quiz.mode==="W"){
+    banners.push("<div class='celebrate-banner'>👏 "+toRuby("苦手な県にチャレンジしてえらいね！またがんばろう！")+"</div>");
+  }
+  /* 確認テストは点数より「どこを間違えたか」が大事なので、まちがえた県を一覧で出す */
+  if(isTestMode(quiz.mode)){
+    var n = quiz.list.length;
+    var ok = quiz.correctCount;
+    banners.unshift("<div class='celebrate-banner test-score'>✅ "+
+      toRuby("確認テストのけっか")+"<br>"+ok+" / "+n+toRuby("問 正解")+
+      "（"+Math.round(ok/n*100)+"%）</div>");
+    if(quiz.missed.length){
+      banners.push("<div class='missed-box'><b>"+toRuby("もう一度 覚えたい県")+"（"+quiz.missed.length+toRuby("県")+"）</b><div class='missed-list'>"+
+        quiz.missed.map(function(id){
+          var p = PREF_BY_ID[id];
+          return "<span>"+p.icon+" "+toRuby(p.name)+"</span>";
+        }).join("")+"</div><p class='missed-note'>"+
+        toRuby("この県は「にがてな県の復習」で もう一度ためせるよ。")+"</p></div>");
+    } else {
+      banners.push("<div class='celebrate-banner'>🏆 "+toRuby("全問正解！この範囲はばっちりだね！")+"</div>");
+    }
   }
   document.getElementById("res-banners").innerHTML = banners.join("");
   document.getElementById("res-emoji").textContent = r.emoji;
