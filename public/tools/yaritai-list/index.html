@@ -136,6 +136,12 @@
   /* ---- フィルタ ---- */
   .filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
   .filters select{width:auto;flex:1;min-width:110px;}
+  /* ---- リストの中の行き先（こよみ・ふり返り） ---- */
+  .subnav{
+    display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+    margin:-2px 0 14px;
+  }
+
   /* ---- 声で入力 ---- */
   .mic{
     flex:none;width:48px;min-height:44px;border:none;border-radius:12px;
@@ -433,8 +439,6 @@
 
   <div class="tabs" role="tablist">
     <button type="button" role="tab" data-view="list"  aria-selected="true">リスト</button>
-    <button type="button" role="tab" data-view="cal"   aria-selected="false">こよみ</button>
-    <button type="button" role="tab" data-view="back"  aria-selected="false">ふり返り</button>
     <button type="button" role="tab" data-view="memo"  aria-selected="false">今日</button>
     <button type="button" role="tab" data-view="note"  aria-selected="false">メモ</button>
   </div>
@@ -478,10 +482,18 @@
       </div>
       <div id="listBox"></div>
     </div>
+
+    <div class="subnav noprint">
+      <button class="btn ghost sm" type="button" data-goview="cal">📅 こよみで見る</button>
+      <button class="btn ghost sm" type="button" data-goview="back">📈 ふり返りを見る</button>
+    </div>
   </section>
 
   <!-- ============ こよみ ============ -->
   <section id="view-cal" hidden>
+    <div class="subnav noprint" style="justify-content:flex-start">
+      <button class="btn ghost sm" type="button" data-goview="list">← リストにもどる</button>
+    </div>
     <div class="card">
       <h2><span class="ico">3</span>いつやる？</h2>
       <p class="hint" style="margin:0 0 12px">月を決めたものが並びます。項目をタップするとリストに戻って開きます。</p>
@@ -492,6 +504,9 @@
 
   <!-- ============ ふりかえり ============ -->
   <section id="view-back" hidden>
+    <div class="subnav noprint" style="justify-content:flex-start">
+      <button class="btn ghost sm" type="button" data-goview="list">← リストにもどる</button>
+    </div>
     <div class="card">
       <h2><span class="ico">4</span>どこまで来た？</h2>
       <div class="ringwrap">
@@ -839,9 +854,11 @@ function setView(v){
   for (var i=0;i<names.length;i++){
     $("view-" + names[i]).hidden = (names[i] !== v);
   }
+  // こよみとふり返りはリストの中にある画面なので、タブは「リスト」を選んだ形のまま
+  var shown = (v === "cal" || v === "back") ? "list" : v;
   var tabs = document.querySelectorAll(".tabs button");
   for (var j=0;j<tabs.length;j++){
-    tabs[j].setAttribute("aria-selected", tabs[j].dataset.view === v ? "true" : "false");
+    tabs[j].setAttribute("aria-selected", tabs[j].dataset.view === shown ? "true" : "false");
   }
   render();
   window.scrollTo(0,0);
@@ -1302,8 +1319,10 @@ function bind(){
     if (f === "month"){ it.month = parseInt(e.target.value, 10) || 0; save(); renderList(); return; }
   });
 
-  // こよみからリストへ
+  // こよみからリストへ／リストの中の行き先
   document.addEventListener("click", function(e){
+    var v = e.target.closest("button[data-goview]");
+    if (v){ setView(v.dataset.goview); return; }
     var g = e.target.closest("[data-goto]");
     if (g){ gotoItem(g.dataset.goto); }
   });
