@@ -143,12 +143,22 @@
 <body>
 <div class="wrap">
   <h1>🪑 座席表・席替えツール</h1>
-  <p class="lead">入力した名簿はこの端末のブラウザ内だけで処理されます（外部サーバーへの送信はありません）。</p>
+  <p class="lead">
+    名簿は<b>この端末のブラウザの中だけ</b>で処理され、外部へ送信されません。<br>
+    続きから使えるよう、名前はこの端末に保存されます。<b>共用のパソコンでは、使い終わったら下の「この端末から消す」を押してください。</b>
+  </p>
 
   <div class="card">
-    <h2>① 教室の形</h2>
+    <h2>① 学級の人数と教室の形</h2>
     <div class="row">
-      <label for="rowsInput">たて（行）</label>
+      <label for="classSizeInput">学級の人数</label>
+      <input type="number" id="classSizeInput" min="1" max="120" placeholder="33">
+      <span style="font-size:13px;color:#555;">人</span>
+      <button class="btn-primary" id="buildFromCountBtn">この人数で席をつくる</button>
+    </div>
+    <p class="hint">人数を入れると、たて・よこの数を決めて並べます。あまった机は、いちばん後ろの列の端から「使わない席」にします。</p>
+    <div class="row" style="border-top:1px dashed var(--line);padding-top:12px;">
+      <label for="rowsInput">細かく直す：たて（行）</label>
       <input type="number" id="rowsInput" min="1" max="12" value="6">
       <label for="colsInput">よこ（列）</label>
       <input type="number" id="colsInput" min="1" max="10" value="6">
@@ -261,10 +271,22 @@
     <p class="hint">画像と印刷には配慮のマーク（前・後・通）は出ません。掲示してもその子の事情が他の人に分からないようにしています。</p>
   </div>
 
+  <div class="card">
+    <h2>⑦ 使い終わったら</h2>
+    <p class="hint" style="margin:0 0 10px;">
+      共用のパソコンや、次に使う人がいる端末では、名簿を残さないでください。
+      下のボタンで、保存した座席表・名簿・配慮をこの端末から削除します（元に戻せません）。
+      あとで使う分は、先に「バックアップ（.json）」を自分のフォルダへ書き出しておいてください。
+    </p>
+    <div class="row">
+      <button class="btn-danger" id="wipeBtn">🗑 この端末から名簿と座席表を全部消す</button>
+    </div>
+  </div>
+
   <details class="howto">
     <summary>はじめての方へ（使い方）</summary>
     <ol>
-      <li><b>教室の形を決める</b> … たて・よこの数を入れて「この形にする」。使わない机があれば「使わない席を決める」で消します。</li>
+      <li><b>学級の人数を入れる</b> … 人数を入れて「この人数で席をつくる」を押すと、たて・よこの数が決まり、あまった机は「使わない席」になります。教室に合わせて、たて・よこを直接直すこともできます。</li>
       <li><b>名簿を貼る</b> … Excelや名簿ソフトから名前の列をコピーして貼り付け、「名簿を取り込む」。</li>
       <li><b>配慮にチェック</b> … 黒板が見えにくい子に「前の方」、背の高い子に「後ろの方」など。はなしたい組み合わせもここで指定します。</li>
       <li><b>席替えを実行</b> … 「配慮を守って席替え」を押すと、条件を守ったまま残りをランダムに決めます。守れなかった条件があれば下に出ます。</li>
@@ -272,7 +294,8 @@
       <li><b>印刷・掲示</b> … 「掲示用」に切り替えると配慮のマークが消えます。印刷は教卓側とうしろ側の2枚が出ます。</li>
     </ol>
     <p><b>条件が多すぎて入りきらないときは？</b>　「前の方」を希望する人数が前2列の席数を超えると、入りきらなかった子が下に表示されます。優先したい子以外のチェックを外すか、教室の形を変えてもう一度実行してください。</p>
-    <p><b>データはどこに保存されますか？</b>　この端末のブラウザの中だけです。学校の共用パソコンで消えてしまう場合に備えて、「バックアップ（.json）」で書き出しておくと安心です。</p>
+    <p><b>名簿は外部に送られませんか？</b>　送られません。このツールは1つのHTMLファイルだけでできていて、外部へ通信する部品（計測タグ・外部の文字や画像の読み込みを含む）を一切持っていません。インターネットを切った状態でも最後まで使えます。</p>
+    <p><b>データはどこに保存されますか？</b>　この端末のブラウザの中（localStorage）だけです。そのため<b>同じ端末・同じブラウザを使う次の人には、名簿が見えてしまいます。</b>共用のパソコンでは、使い終わったら「⑦ 使い終わったら」の削除ボタンを押してください。学校のパソコンでデータが消される場合に備えて、「バックアップ（.json）」で書き出しておくと安心です（このファイルにも名前が入っているので、置き場所にご注意ください）。</p>
   </details>
 
   <div class="print-only" id="printArea"></div>
@@ -491,13 +514,14 @@
 
   /* ========== 状態 ========== */
   const $ = (id) => document.getElementById(id);
-  const rowsInput = $('rowsInput'), colsInput = $('colsInput');
+  const rowsInput = $('rowsInput'), colsInput = $('colsInput'), classSizeInput = $('classSizeInput');
   const rosterInput = $('rosterInput'), rosterHint = $('rosterHint');
   const needsBody = $('needsBody'), sepA = $('sepA'), sepB = $('sepB'), pairList = $('pairList');
   const seatGrid = $('seatGrid'), statusEl = $('status'), boardLabel = $('boardLabel');
   const presetSelect = $('presetSelect'), printArea = $('printArea'), reportArea = $('reportArea');
 
   let rows = 6, cols = 6;
+  let classSize = null;        // 学級の人数（入っていれば名簿の人数と照らす）
   let seats = [];              // seats[r][c] = 名前 | null
   let disabled = [];           // 使わない席
   let roles = {};              // { 名前: 掲示用の目印 }
@@ -540,7 +564,7 @@
   /* ========== プリセット ========== */
   function snapshotCurrent(){
     return {
-      rows, cols,
+      rows, cols, classSize,
       seats: JSON.parse(JSON.stringify(seats)),
       disabled: JSON.parse(JSON.stringify(disabled)),
       roles: JSON.parse(JSON.stringify(roles)),
@@ -562,8 +586,10 @@
     separate = d.separate || [];
     roster = d.roster || [];
     prevSeats = d.prevSeats || null;
+    classSize = d.classSize || null;
     rowsInput.value = rows;
     colsInput.value = cols;
+    classSizeInput.value = classSize || '';
     rosterInput.value = roster.join('\n');
     selected = null;
   }
@@ -876,6 +902,67 @@
   }
 
   /* ========== 操作 ========== */
+  /* 人数から、教室らしい たて×よこ を選ぶ。
+     日本の教室は横6列が基本なので、そこから離れるほど点を悪くする。
+     小さい学級（特別支援学級など）は正方形に近い形にする */
+  function layoutFor(n){
+    const target = n >= 25 ? 6 : n >= 17 ? 5 : n >= 9 ? 4 : Math.max(2, Math.round(Math.sqrt(n)));
+    let best = null;
+    for(let c = 1; c <= 10; c++){
+      const r = Math.ceil(n / c);
+      if(r > 12) continue;
+      const gap = Math.abs(c - target);
+      const cost = (r * c - n) * 2 + gap * 4;
+      if(!best || cost < best.cost
+         || (cost === best.cost && gap < best.gap)
+         || (cost === best.cost && gap === best.gap && r < best.rows)){
+        best = { rows: r, cols: c, cost, gap };
+      }
+    }
+    return best;
+  }
+
+  function buildFromClassSize(){
+    const n = parseInt(classSizeInput.value, 10);
+    if(!n || n < 1){ setStatus('学級の人数を入れてください。', true); return; }
+    if(n > 120){ setStatus('この表で用意できるのは120人までです。', true); return; }
+
+    const keep = people();                 // 名簿、なければ今座っている人
+    const lay = layoutFor(n);
+    rows = lay.rows; cols = lay.cols; classSize = n;
+    rowsInput.value = rows; colsInput.value = cols;
+    seats = makeEmptyGrid(rows, cols);
+    disabled = makeFalseGrid(rows, cols);
+
+    // あまりは必ず よこ の数より少ないので、いちばん後ろの列だけで足りる
+    let extra = rows * cols - n;
+    const extraCount = extra;
+    let left = 0, right = cols - 1, fromRight = true;
+    while(extra > 0 && left <= right){
+      if(fromRight) disabled[rows - 1][right--] = true;
+      else disabled[rows - 1][left++] = true;
+      fromRight = !fromRight;
+      extra--;
+    }
+
+    // 形が変わったので、席の座標で持っている固定の指定は捨てる
+    for(const nm in needs) needs[nm].fixed = null;
+
+    const cells = buildCells(rows, cols, disabled);
+    for(let i = 0; i < cells.length && i < keep.length; i++){
+      seats[cells[i].r][cells[i].c] = keep[i];
+    }
+    selected = null;
+    render();
+    saveCurrentToPresets();
+
+    let msg = n + '人なので ' + rows + '行 × ' + cols + '列 にしました。';
+    if(extraCount > 0) msg += 'あまった机' + extraCount + 'つは「使わない席」にしています。';
+    if(keep.length > n) msg += '　名簿は' + keep.length + '人なので、' + (keep.length - n) + '人が座れていません。';
+    setStatus(msg, keep.length > n);
+    rosterHint.textContent = msg;
+  }
+
   function resizeGrid(nr, nc){
     const ns = makeEmptyGrid(nr, nc), nd = makeFalseGrid(nr, nc);
     for(let r = 0; r < Math.min(nr, rows); r++){
@@ -906,6 +993,9 @@
     placeInOrder();
     const capacity = buildCells(rows, cols, disabled).length;
     let msg = `${Math.min(names.length, capacity)}人を取り込みました。`;
+    if(classSize && names.length !== classSize){
+      msg += '　学級の人数は' + classSize + '人と入っていますが、名簿は' + names.length + '人です。';
+    }
     if(names.length > capacity) msg += `席が${capacity}しかないため、${names.length - capacity}人は座れていません。`;
     if(dup.length) msg += `　同じ名前が複数あります（${[...new Set(dup)].join('、')}）。区別できるように直してください。`;
     rosterHint.textContent = msg;
@@ -1130,6 +1220,11 @@
   }
 
   /* ========== イベント ========== */
+  $('buildFromCountBtn').addEventListener('click', buildFromClassSize);
+  classSizeInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') buildFromClassSize();
+  });
+
   $('resizeBtn').addEventListener('click', () => {
     const r = Math.max(1, Math.min(12, parseInt(rowsInput.value, 10) || 6));
     const c = Math.max(1, Math.min(10, parseInt(colsInput.value, 10) || 6));
@@ -1251,6 +1346,25 @@
     realOrient = e.target.checked;
     safeStorage.set('seatingChartRealOrient', realOrient ? '1' : '0');
     render();
+  });
+
+  $('wipeBtn').addEventListener('click', () => {
+    if(!confirm('保存した座席表・名簿・配慮を、この端末から全部消します。元に戻せません。よろしいですか？')) return;
+    // このツールが書いたキーだけを消す（他のツールのデータには触らない）
+    ['seatingChartData_v3', 'seatingChartData_v2', 'seatingChartData_v1', 'seatingChartRealOrient']
+      .forEach((k) => { try{ localStorage.removeItem(k); }catch(e){} });
+    rows = 6; cols = 6; classSize = null;
+    seats = makeEmptyGrid(rows, cols);
+    disabled = makeFalseGrid(rows, cols);
+    roles = {}; needs = {}; separate = []; roster = []; prevSeats = null; selected = null;
+    presets = { [DEFAULT_PRESET_NAME]: snapshotCurrent() };
+    currentPresetName = DEFAULT_PRESET_NAME;
+    rowsInput.value = 6; colsInput.value = 6;
+    classSizeInput.value = ''; rosterInput.value = ''; rosterHint.textContent = '';
+    reportArea.innerHTML = '';
+    renderPresetSelect();
+    render();
+    setStatus('この端末から消しました。');
   });
 
   $('printBtn').addEventListener('click', () => { preparePrint(); window.print(); });
