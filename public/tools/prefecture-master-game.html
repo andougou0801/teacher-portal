@@ -61,6 +61,14 @@
   details.teacher-note{background:#fffaf0;border:2px dashed #f0c778;border-radius:14px;padding:10px 14px;font-size:12.5px;color:#8a6a2a;margin-top:6px;}
   details.teacher-note summary{cursor:pointer;font-weight:800;}
   details.teacher-note ul{margin:8px 0 2px;padding-left:18px;line-height:1.7;}
+  .reset-box{margin-top:12px;padding-top:12px;border-top:1px dashed #e0c08a;}
+  .btn-danger{
+    width:100%;padding:13px;border:2px solid #e07a7a;border-radius:14px;background:#fff;
+    color:#b23a3a;font-size:13.5px;font-weight:800;cursor:pointer;min-height:44px;
+    font-family:inherit;touch-action:manipulation;
+  }
+  .btn-danger:active{transform:scale(0.98);}
+  .reset-note{font-size:11.5px;color:#9a8878;line-height:1.8;margin:7px 0 0;}
 
   .qcount-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px;}
   .qcount-label{font-size:13px;font-weight:800;color:#6b7472;}
@@ -294,7 +302,12 @@
           <li>「確認テスト」はヒントなし・1回勝負で、選んだ地方の全県を順に出題します（全国なら47問）。終わると正答率と「もう一度覚えたい県」の一覧が出るので、ノートに書かせたり次時のめあてにしたりできます。</li>
           <li>低学年のクラスや、まず名前と位置を覚えたい段階では「県名クイズ」がおすすめです。地方ごとに絞れるので短時間でも取り組めます。「1回の問題数」で5問・10問・15問に調整できます。</li>
           <li>各単元の振り返りには「社会科クイズ」（地形・気候・食料生産・工業・交通をまとめて出題）を使ってください。開拓図鑑と記録は端末ごとに保存されます。</li>
+          <li><b>記録は端末ごと（ブラウザごと）に1つです。</b>1台を複数の児童で使う場合は記録が合算されるので、交代するときや学年のはじめに下のボタンでリセットしてください。</li>
         </ul>
+        <div class="reset-box">
+          <button type="button" id="btn-reset" class="btn-danger rb">🗑️ この端末の記録をぜんぶ消す</button>
+          <p class="reset-note rb">開拓図鑑・累計スコア・にがてな県がすべて消えます。消すと元にもどせません。</p>
+        </div>
       </details>
     </div>
   </div>
@@ -538,7 +551,7 @@ var FURIGANA = {
 "下":"した","工芸品":"こうげいひん","東シナ海":"ひがしシナかい",
 "外国":"がいこく","1年":"いちねん","学習":"がくしゅう",
 "手":"て","練習":"れんしゅう","確認テスト":"かくにんテスト","1回勝負":"いっかいしょうぶ","合格":"ごうかく",
-"覚":"おぼ","範囲":"はんい"
+"覚":"おぼ","範囲":"はんい","端末":"たんまつ","消":"け","元":"もと"
 };
 var FURIGANA_KEYS = Object.keys(FURIGANA).map(function(k){ return {key:k, len:Array.from(k).length, reading:FURIGANA[k]}; }).sort(function(a,b){return b.len-a.len;});
 
@@ -1251,6 +1264,34 @@ document.getElementById("btn-quiz-quit").addEventListener("click", function(){
 document.getElementById("btn-review").addEventListener("click", function(){
   if(weakPrefs.size===0) return;
   startQuiz("W");
+});
+
+/* 記録のリセット。元にもどせないので、2段階で確認する。 */
+document.getElementById("btn-reset").addEventListener("click", function(){
+  if(discovered.size===0 && totalScore===0 && weakPrefs.size===0){
+    showHomeNotice("消す記録がまだありません。");
+    return;
+  }
+  var msg = "この端末の記録をぜんぶ消しますか？\n\n"+
+    "・開拓図鑑：" + discovered.size + "県\n"+
+    "・累計スコア：" + totalScore + "点\n"+
+    "・にがてな県：" + weakPrefs.size + "県\n\n"+
+    "消すと元にもどせません。";
+  if(!confirm(msg)) return;
+  if(!confirm("ほんとうに消しますか？（最後の確認です）")) return;
+
+  discovered.clear();
+  weakPrefs.clear();
+  totalScore = 0;
+  try{
+    localStorage.removeItem("pref_discovered");
+    localStorage.removeItem("pref_score");
+    localStorage.removeItem("pref_weak");
+  }catch(e){}
+  studyId = null;
+  updateHeader();
+  showScreen("home");
+  showHomeNotice("記録をぜんぶ消しました。はじめから挑戦できます！");
 });
 
 function openRegionPicker(mode){
