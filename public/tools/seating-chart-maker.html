@@ -100,7 +100,6 @@
   .seat.selected{border-color:var(--accent);background:#eef3ff;box-shadow:0 0 0 3px rgba(45,108,223,0.18);}
   .seat.dragover{border-color:var(--good);background:#eefaf2;}
   .seat-inner{font-size:14px;font-weight:700;text-align:center;line-height:1.35;word-break:break-word;}
-  .seat-inner.rotated{transform:rotate(180deg);}
   .role-badge{
     display:block;font-size:10px;font-weight:700;color:#8a6d00;
     background:#fff7e0;border:1px solid #f2d98a;border-radius:7px;
@@ -131,11 +130,14 @@
     body{background:#fff;padding:0;}
     .card, .view-tabs, .status, h1, .lead, details.howto, .seat-area{display:none !important;}
     .print-only{display:block;}
-    .print-view{page-break-after:always;padding:10mm;}
+    /* 細かい寸法は印刷のたびに #printStyle へ流しこむ（用紙いっぱいに広げるため） */
+    .print-view{page-break-after:always;padding:0;display:flex;flex-direction:column;}
     .print-view:last-child{page-break-after:auto;}
-    .print-view h3{font-size:16px;text-align:center;margin:0 0 10px;}
-    .print-view .seat{min-height:56px;border:1.5px solid #666;}
-    .print-view .seat.off{background:#eee;border:none;}
+    .print-view h3{text-align:center;margin:0;}
+    .print-view .seat{min-height:0;border:1.2px solid #555;border-radius:2mm;padding:0.6mm;}
+    .print-view .seat.off{background:#eee;border:1.2px dashed #bbb;}
+    .print-view .seat.empty{background:#fff;border-style:dashed;}
+    .print-view .seat-inner{line-height:1.15;word-break:break-word;}
     .print-view .board{background:#444 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   }
 </style>
@@ -231,12 +233,6 @@
       <button id="backViewBtn">うしろから見る</button>
       <button id="posterBtn">掲示用（目印だけ）</button>
     </div>
-    <div class="row" style="justify-content:center;margin:-4px 0 12px;">
-      <label style="font-weight:400;display:flex;align-items:center;gap:6px;font-size:12px;color:#667;">
-        <input type="checkbox" id="realOrientCheck">
-        名前を実際の向きにする（教卓側から見ると机の名前は逆さまに見えます）
-      </label>
-    </div>
     <div class="board" id="boardLabel">⬛ 教卓・黒板</div>
     <div class="grid" id="seatGrid"></div>
     <div class="status" id="status"></div>
@@ -261,6 +257,20 @@
 
   <div class="card">
     <h2>⑥ 書き出す</h2>
+    <div class="row" style="margin-bottom:10px;">
+      <label for="paperSelect">用紙の向き</label>
+      <select id="paperSelect">
+        <option value="auto">自動（名前がいちばん大きくなる向き）</option>
+        <option value="landscape">よこ長</option>
+        <option value="portrait">たて長</option>
+      </select>
+      <label for="sheetSelect">印刷するもの</label>
+      <select id="sheetSelect">
+        <option value="both">2枚（教卓側・うしろ側）</option>
+        <option value="front">教卓側から見た1枚</option>
+        <option value="back">うしろから見た1枚</option>
+      </select>
+    </div>
     <div class="row">
       <button class="btn-primary" id="printBtn">🖨 印刷（教卓側・うしろ側の2枚）</button>
       <button class="btn" id="pngBtn">🖼 画像（PNG）で保存</button>
@@ -270,7 +280,7 @@
         <input type="file" id="importFile" accept="application/json" style="display:none;">
       </label>
     </div>
-    <p class="hint">画像と印刷には配慮のマーク（前・後・通）は出ません。掲示してもその子の事情が他の人に分からないようにしています。</p>
+    <p class="hint">印刷は机を用紙いっぱいに広げ、名前も入るかぎり大きくします（掲示したとき遠くから読めるように）。画像と印刷には配慮のマーク（前・後・通）は出ません。掲示してもその子の事情が他の人に分からないようにしています。</p>
   </div>
 
   <div class="card">
@@ -535,8 +545,6 @@
   let viewMode = 'front';      // front | back
   let posterMode = false;      // 掲示用（配慮マークを隠す）
   let offMode = false;         // 使わない席を決めるモード
-  // 名前を180度回すかどうか。既定は読める向き（36人分を画面で読むため）
-  let realOrient = safeStorage.get('seatingChartRealOrient') === '1';
   let presets = {}, currentPresetName = DEFAULT_PRESET_NAME;
 
   function makeEmptyGrid(r, c){
@@ -775,9 +783,9 @@
     return s;
   }
 
-  function buildSeatInner(name, rotated, showMarks){
+  function buildSeatInner(name, showMarks){
     const inner = document.createElement('div');
-    inner.className = 'seat-inner' + (rotated ? ' rotated' : '');
+    inner.className = 'seat-inner';
     if(name && roles[name]){
       const b = document.createElement('div');
       b.className = 'role-badge';
@@ -822,7 +830,7 @@
           inner.textContent = '使わない';
           div.appendChild(inner);
         }else{
-          div.appendChild(buildSeatInner(name, realOrient && viewMode === 'front', !posterMode));
+          div.appendChild(buildSeatInner(name, !posterMode));
           if(name){
             div.draggable = true;
             div.addEventListener('dragstart', (e) => {
@@ -1154,7 +1162,7 @@
           const name = seats[r][c];
           div.className = 'seat' + (name ? '' : ' empty');
           // 掲示・印刷には配慮のマークを出さない
-          div.appendChild(buildSeatInner(name, realOrient && !mirrored, false));
+          div.appendChild(buildSeatInner(name, false));
         }
         grid.appendChild(div);
       }
@@ -1163,10 +1171,74 @@
     return section;
   }
 
+  /* A4の紙に、たて・よこの机をめいっぱい広げたときの寸法を出す（単位はmm）。
+     名前の長さから字の大きさを決め、枠からはみ出さないようにする */
+  function printMetrics(landscape){
+    const margin = 8;
+    const contentW = (landscape ? 297 : 210) - margin * 2;
+    const contentH = (landscape ? 210 : 297) - margin * 2;
+    const titleH = 9, boardH = 9, spacing = 3;   // spacing は下の board の margin-bottom と同じ値にする
+    const gridH = contentH - titleH - boardH - spacing;
+    const gap = 1.6;
+    const cellW = (contentW - gap * (cols - 1)) / cols;
+    const cellH = (gridH - gap * (rows - 1)) / rows;
+
+    const names = [];
+    for(let r = 0; r < rows; r++){
+      for(let c = 0; c < cols; c++) if(seats[r][c]) names.push(seats[r][c]);
+    }
+    const longest = names.length ? Math.max(...names.map((n) => [...n].length)) : 3;
+    const perLine = Math.min(longest, 7);          // 7文字を超えたら折り返す
+    const lineCount = Math.max(1, Math.ceil(longest / perLine));
+    const hasRole = names.some((n) => roles[n]);
+    const byWidth = (cellW - 3.6) / (Math.max(1, perLine) * 1.03);
+    const byHeight = (cellH - 2.4) / (lineCount * 1.15 + (hasRole ? 1.2 : 0));
+    const font = Math.max(2.4, Math.min(byWidth, byHeight, 18));
+    return { margin, contentW, contentH, gridH, cellW, cellH, gap, font,
+             titleH, boardH, roleFont: Math.max(1.8, font * 0.4) };
+  }
+
+  function applyPrintStyle(landscape, m){
+    let el = document.getElementById('printStyle');
+    if(!el){
+      el = document.createElement('style');
+      el.id = 'printStyle';
+      document.head.appendChild(el);
+    }
+    el.textContent = [
+      '@page{size:A4 ' + (landscape ? 'landscape' : 'portrait') + ';margin:' + m.margin + 'mm;}',
+      '@media print{',
+      '.print-view{height:' + m.contentH + 'mm;}',
+      '.print-view h3{height:' + m.titleH + 'mm;line-height:' + m.titleH + 'mm;font-size:' + (m.titleH * 0.62).toFixed(2) + 'mm;}',
+      '.print-view .board{height:' + m.boardH + 'mm;line-height:' + (m.boardH - 2) + 'mm;padding:1mm 0;margin:0 0 3mm;font-size:' + (m.boardH * 0.45).toFixed(2) + 'mm;border-radius:1.5mm;}',
+      '.print-view .grid{gap:' + m.gap + 'mm;grid-template-rows:repeat(' + rows + ',' + m.cellH.toFixed(2) + 'mm);}',
+      '.print-view .seat{height:' + m.cellH.toFixed(2) + 'mm;}',
+      '.print-view .seat-inner{font-size:' + m.font.toFixed(2) + 'mm;}',
+      '.print-view .role-badge{font-size:' + m.roleFont.toFixed(2) + 'mm;padding:0.2mm 1mm;margin-bottom:0.6mm;border-radius:1mm;}',
+      '}'
+    ].join('');
+  }
+
   function preparePrint(){
+    const choice = $('paperSelect').value;
+    let landscape;
+    if(choice === 'landscape') landscape = true;
+    else if(choice === 'portrait') landscape = false;
+    else landscape = printMetrics(true).font >= printMetrics(false).font;  // 字が大きくなる向き
+    const m = printMetrics(landscape);
+    applyPrintStyle(landscape, m);
+
+    const which = $('sheetSelect').value;
     printArea.innerHTML = '';
-    printArea.appendChild(buildPrintView(`座席表（${currentPresetName}）　教卓側から見た向き`, false));
-    printArea.appendChild(buildPrintView(`座席表（${currentPresetName}）　うしろから見た向き`, true));
+    if(which !== 'back'){
+      printArea.appendChild(buildPrintView(`座席表（${currentPresetName}）　教卓側から見た向き`, false));
+    }
+    if(which !== 'front'){
+      printArea.appendChild(buildPrintView(`座席表（${currentPresetName}）　うしろから見た向き`, true));
+    }
+    const sheets = printArea.children.length;
+    setStatus(`A4${landscape ? 'よこ長' : 'たて長'}・${sheets}枚で印刷します。名前の大きさは約${m.font.toFixed(1)}mm（机1つ ${m.cellW.toFixed(0)}×${m.cellH.toFixed(0)}mm）。`);
+    return m;
   }
 
   // ライブラリを使わずに canvas へ直接描く（オフラインで動かすため）
@@ -1384,12 +1456,6 @@
     setStatus(posterMode ? '配慮のマークを隠しています。このまま見せても大丈夫です。' : '');
   });
 
-  $('realOrientCheck').addEventListener('change', (e) => {
-    realOrient = e.target.checked;
-    safeStorage.set('seatingChartRealOrient', realOrient ? '1' : '0');
-    render();
-  });
-
   $('wipeBtn').addEventListener('click', () => {
     if(!confirm('保存した座席表・名簿・配慮を、この端末から全部消します。元に戻せません。よろしいですか？')) return;
     // このツールが書いたキーだけを消す（他のツールのデータには触らない）
@@ -1449,7 +1515,6 @@
 
   /* ========== 起動 ========== */
   loadInitialData();
-  $('realOrientCheck').checked = realOrient;
   renderPresetSelect();
   render();
 </script>
