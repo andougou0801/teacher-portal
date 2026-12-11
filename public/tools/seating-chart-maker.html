@@ -108,6 +108,18 @@
   }
   .need-marks{position:absolute;top:3px;left:4px;font-size:10px;letter-spacing:1px;}
   .seat-note{display:block;font-size:10px;color:#8a93a3;font-weight:400;margin-top:2px;}
+  /* 班の番号と役割の記号は、席の角に重ねる */
+  .group-tag{position:absolute;top:2px;left:4px;font-size:10px;font-weight:700;color:#3a4152;}
+  .mark-tag{position:absolute;top:1px;right:4px;font-size:16px;line-height:1;color:#333;}
+  .swatches{display:flex;flex-wrap:wrap;gap:6px;}
+  .swatch{
+    display:inline-flex;align-items:center;gap:5px;border:2px solid var(--line);
+    border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700;color:#3a4152;
+    background:#fff;cursor:pointer;
+  }
+  .swatch .chip{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.18);}
+  .swatch.active{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,108,223,.18);}
+  table.needs select.mark{padding:4px 6px;font-size:13px;border-radius:8px;border:1px solid var(--line);}
   .status{margin-top:12px;font-size:13px;color:var(--accent-dark);text-align:center;min-height:20px;}
   .status.warn{color:var(--warn);}
 
@@ -135,9 +147,11 @@
     .print-view{page-break-after:always;padding:0;display:flex;flex-direction:column;}
     .print-view:last-child{page-break-after:auto;}
     .print-view h3{text-align:center;margin:0;}
-    .print-view .seat{min-height:0;border:1.2px solid #555;border-radius:2mm;padding:0.6mm;}
+    .print-view .seat{min-height:0;border:1.2px solid #555;border-radius:2mm;padding:0.6mm;position:relative;}
     .print-view .seat.off{background:#eee;border:1.2px dashed #bbb;}
     .print-view .seat.empty{background:#fff;border-style:dashed;}
+    /* 班の色は印刷でも出す。白黒印刷でも分かるよう番号も添える */
+    .print-view .seat{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
     .print-view .seat-inner{line-height:1.15;word-break:break-word;}
     .print-view .board{background:#444 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   }
@@ -199,6 +213,7 @@
             <th>後ろの方<br><span style="font-weight:400;">身長</span></th>
             <th>通路側<br><span style="font-weight:400;">支援・動線</span></th>
             <th>固定席</th>
+            <th>記号<br><span style="font-weight:400;">★班長 ☆学級委員</span></th>
             <th style="min-width:7em;">目印（掲示用）</th>
           </tr>
         </thead>
@@ -217,7 +232,21 @@
   </div>
 
   <div class="card">
-    <h2>④ 席替えをする</h2>
+    <h2>④ 班を色で分ける（任意）</h2>
+    <p class="hint" style="margin:0 0 10px;">
+      色を選んでから座席表の机をクリックすると、その席に色がつきます。班は<b>人ではなく席</b>につくので、席替えをしても班の形は崩れません。
+      白黒で印刷しても分かるよう、席の左上に班の番号も入ります。
+    </p>
+    <div class="swatches" id="swatches"></div>
+    <div class="row" style="margin-top:10px;">
+      <button class="btn" id="autoGroup2x2">4人ずつ（2×2）で自動</button>
+      <button class="btn" id="autoGroupCol">列ごとに自動</button>
+      <button class="btn-danger" id="clearGroups">色を全部消す</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 席替えをする</h2>
     <div class="run-row">
       <button class="btn-big" id="arrangeBtn">🎲 配慮を守って席替え</button>
       <label style="display:flex;align-items:center;gap:6px;font-weight:400;">
@@ -244,7 +273,7 @@
   </div>
 
   <div class="card">
-    <h2>⑤ 学期ごとに保存する</h2>
+    <h2>⑥ 学期ごとに保存する</h2>
     <div class="row">
       <label for="presetSelect">保存した座席表</label>
       <select id="presetSelect"></select>
@@ -257,7 +286,7 @@
   </div>
 
   <div class="card">
-    <h2>⑥ 書き出す</h2>
+    <h2>⑦ 書き出す</h2>
     <div class="row" style="margin-bottom:10px;">
       <label for="paperSelect">用紙の向き</label>
       <select id="paperSelect">
@@ -285,7 +314,7 @@
   </div>
 
   <div class="card">
-    <h2>⑦ 使い終わったら</h2>
+    <h2>⑧ 使い終わったら</h2>
     <p class="hint" style="margin:0 0 10px;">
       共用のパソコンや、次に使う人がいる端末では、名簿を残さないでください。
       下のボタンで、保存した座席表・名簿・配慮をこの端末から削除します（元に戻せません）。
@@ -304,11 +333,13 @@
       <li><b>配慮にチェック</b> … 黒板が見えにくい子に「前の方」、背の高い子に「後ろの方」など。はなしたい組み合わせもここで指定します。</li>
       <li><b>席替えを実行</b> … 「配慮を守って席替え」を押すと、条件を守ったまま残りをランダムに決めます。守れなかった条件があれば下に出ます。</li>
       <li><b>手で直す</b> … 机をドラッグするか、2つの机を続けてクリックすると入れ替わります。</li>
+      <li><b>班を色で分ける（任意）</b> … 色を選んで机をクリックすると色がつきます。「4人ずつ（2×2）で自動」で一度に割りふることもできます。班は<b>席</b>につくので、席替えしても班の形は変わりません。</li>
+      <li><b>班長・学級委員に記号をつける（任意）</b> … 配慮の表の「記号」から<b>★（班長）・☆（学級委員）</b>を選ぶと、席の右上に出て印刷にも載ります。文字の「目印」もこれまでどおり使えます。</li>
       <li><b>印刷・掲示</b> … 「掲示用」に切り替えると配慮のマークが消えます。印刷は2種類あります。<b>「うしろから見た向き」は黒板が紙の上</b>で、教室のうしろに貼るときや配るときの形。<b>「前（教卓）から見た向き」は黒板が紙の下</b>で、先生が教卓に立って手に持ったとき、見えている位置とそのまま重なります（紙を180度回した形なので、上下も左右も入れかわります）。</li>
     </ol>
     <p><b>条件が多すぎて入りきらないときは？</b>　「前の方」を希望する人数が前2列の席数を超えると、入りきらなかった子が下に表示されます。優先したい子以外のチェックを外すか、教室の形を変えてもう一度実行してください。</p>
     <p><b>名簿は外部に送られませんか？</b>　送られません。このツールは1つのHTMLファイルだけでできていて、外部へ通信する部品（計測タグ・外部の文字や画像の読み込みを含む）を一切持っていません。インターネットを切った状態でも最後まで使えます。</p>
-    <p><b>データはどこに保存されますか？</b>　この端末のブラウザの中（localStorage）だけです。そのため<b>同じ端末・同じブラウザを使う次の人には、名簿が見えてしまいます。</b>共用のパソコンでは、使い終わったら「⑦ 使い終わったら」の削除ボタンを押してください。学校のパソコンでデータが消される場合に備えて、「バックアップ（.json）」で書き出しておくと安心です（このファイルにも名前が入っているので、置き場所にご注意ください）。</p>
+    <p><b>データはどこに保存されますか？</b>　この端末のブラウザの中（localStorage）だけです。そのため<b>同じ端末・同じブラウザを使う次の人には、名簿が見えてしまいます。</b>共用のパソコンでは、使い終わったら「⑧ 使い終わったら」の削除ボタンを押してください。学校のパソコンでデータが消される場合に備えて、「バックアップ（.json）」で書き出しておくと安心です（このファイルにも名前が入っているので、置き場所にご注意ください）。</p>
   </details>
 
   <div class="print-only" id="printArea"></div>
@@ -538,6 +569,21 @@
   let seats = [];              // seats[r][c] = 名前 | null
   let disabled = [];           // 使わない席
   let roles = {};              // { 名前: 掲示用の目印 }
+  let marks = {};              // { 名前: ★ などの記号 }
+  let groups = [];             // groups[r][c] = 0(なし) | 1..8 の班番号
+  let paintGroup = null;       // 色ぬりモードで選んでいる班（null なら色ぬりしない）
+
+  // ★☆は印刷でいちばん見分けやすい。白黒でも形で分かるものを選んでいる
+  const MARK_CHOICES = [['', '（なし）'], ['★', '★ 班長'], ['☆', '☆ 学級委員'],
+                        ['◎', '◎ 日直'], ['▲', '▲ その他']];
+  // 黒文字がはっきり読める明るさにそろえた色。白黒印刷でも番号で区別できる
+  const GROUP_COLORS = ['', '#ffe0e0', '#ffeec2', '#fbf6b4', '#d9f2cf', '#cdeef5',
+                        '#dbe2ff', '#f0ddf7', '#e6e0d4', '#ffd6ea', '#e4e4e4'];
+  const MAX_GROUP = GROUP_COLORS.length - 1;
+  // 班の番号から色を引く。色が足りなくなったら先頭に戻るが、番号は重ならない
+  function groupColor(g){
+    return g > 0 ? GROUP_COLORS[((g - 1) % MAX_GROUP) + 1] : '';
+  }
   let needs = {};              // { 名前: {front,back,aisle,fixed:{r,c}} }
   let separate = [];           // [[名前A, 名前B], ...]
   let roster = [];             // 名簿の並び
@@ -562,6 +608,9 @@
   }
   function makeFalseGrid(r, c){
     return Array.from({length:r}, () => Array.from({length:c}, () => false));
+  }
+  function makeZeroGrid(r, c){
+    return Array.from({length:r}, () => Array.from({length:c}, () => 0));
   }
   function setStatus(msg, warn){
     statusEl.textContent = msg || '';
@@ -588,6 +637,8 @@
       seats: JSON.parse(JSON.stringify(seats)),
       disabled: JSON.parse(JSON.stringify(disabled)),
       roles: JSON.parse(JSON.stringify(roles)),
+      marks: JSON.parse(JSON.stringify(marks)),
+      groups: JSON.parse(JSON.stringify(groups)),
       needs: JSON.parse(JSON.stringify(needs)),
       separate: JSON.parse(JSON.stringify(separate)),
       roster: roster.slice(),
@@ -602,6 +653,10 @@
     // 古い保存データには disabled が無いので形を合わせる
     if(disabled.length !== rows || (disabled[0] || []).length !== cols) disabled = makeFalseGrid(rows, cols);
     roles = d.roles || {};
+    marks = d.marks || {};
+    // 古い保存データには groups が無いので、形を合わせて作り直す
+    groups = d.groups || makeZeroGrid(rows, cols);
+    if(groups.length !== rows || (groups[0] || []).length !== cols) groups = makeZeroGrid(rows, cols);
     needs = d.needs || {};
     separate = d.separate || [];
     roster = d.roster || [];
@@ -690,7 +745,7 @@
     if(list.length === 0){
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = 6;
+      td.colSpan = 7;
       td.style.color = '#8a93a3';
       td.style.fontSize = '12px';
       td.style.padding = '18px';
@@ -725,6 +780,24 @@
         tdFixed.textContent = fixedLabel(n);
         tr.appendChild(tdFixed);
 
+        const tdMark = document.createElement('td');
+        const sel = document.createElement('select');
+        sel.className = 'mark';
+        sel.setAttribute('aria-label', `${name}さんの記号`);
+        MARK_CHOICES.forEach(([val, label]) => {
+          const o = document.createElement('option');
+          o.value = val; o.textContent = label;
+          if((marks[name] || '') === val) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.addEventListener('change', () => {
+          if(sel.value) marks[name] = sel.value; else delete marks[name];
+          render();
+          saveCurrentToPresets();
+        });
+        tdMark.appendChild(sel);
+        tr.appendChild(tdMark);
+
         const tdRole = document.createElement('td');
         const inp = document.createElement('input');
         inp.type = 'text';
@@ -745,6 +818,40 @@
       });
     }
     renderPairControls();
+  }
+
+  function renderSwatches(){
+    const box = $('swatches');
+    box.innerHTML = '';
+    const items = [[null, '塗らない']];
+    for(let i = 1; i < GROUP_COLORS.length; i++) items.push([i, i + '班']);
+    items.push([0, '消しゴム']);
+    items.forEach(([val, label]) => {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (paintGroup === val ? ' active' : '');
+      if(val !== null){
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.style.background = val === 0 ? '#fff' : groupColor(val);
+        b.appendChild(chip);
+      }
+      b.appendChild(document.createTextNode(label));
+      b.addEventListener('click', () => {
+        paintGroup = (paintGroup === val) ? null : val;
+        if(paintGroup !== null) offMode = false, syncOffModeBtn();
+        renderSwatches();
+        setStatus(paintGroup === null ? ''
+          : (paintGroup === 0 ? '机をクリックすると色を消します。'
+                              : paintGroup + '班の色で机をぬります。もう一度ボタンを押すと終わります。'));
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function syncOffModeBtn(){
+    const b = $('toggleOffModeBtn');
+    b.textContent = offMode ? '✅ 使わない席の設定を終わる' : '🚫 使わない席を決める';
+    b.className = offMode ? 'btn-primary' : 'btn';
   }
 
   function renderPairControls(){
@@ -817,6 +924,24 @@
     return inner;
   }
 
+  // 班の色・班番号・役割の記号を席に載せる。画面でも印刷でも同じ扱いにする
+  function decorateSeat(div, r, c, name){
+    const g = (groups[r] && groups[r][c]) || 0;
+    if(g > 0){
+      div.style.background = groupColor(g);
+      const tag = document.createElement('span');
+      tag.className = 'group-tag';
+      tag.textContent = g + '班';
+      div.appendChild(tag);
+    }
+    if(name && marks[name]){
+      const mk = document.createElement('span');
+      mk.className = 'mark-tag';
+      mk.textContent = marks[name];
+      div.appendChild(mk);
+    }
+  }
+
   function render(){
     seatGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0,1fr))`;
     seatGrid.innerHTML = '';
@@ -846,6 +971,7 @@
           div.appendChild(inner);
         }else{
           div.appendChild(buildSeatInner(name, !posterMode));
+          decorateSeat(div, r, c, name);
           if(name){
             div.draggable = true;
             div.addEventListener('dragstart', (e) => {
@@ -892,6 +1018,13 @@
   }
 
   function onSeatClick(r, c){
+    if(paintGroup !== null){
+      if(!groups[r]) groups[r] = [];
+      groups[r][c] = paintGroup;
+      render();
+      saveCurrentToPresets();
+      return;
+    }
     if(offMode){
       if(seats[r][c]){
         setStatus('人が座っている席は「使わない席」にできません。先に席をあけてください。', true);
@@ -966,6 +1099,7 @@
     rowsInput.value = rows; colsInput.value = cols;
     seats = makeEmptyGrid(rows, cols);
     disabled = makeFalseGrid(rows, cols);
+    groups = makeZeroGrid(rows, cols);
 
     // あまりは必ず よこ の数より少ないので、いちばん後ろの列だけで足りる
     let extra = rows * cols - n;
@@ -999,14 +1133,15 @@
   }
 
   function resizeGrid(nr, nc){
-    const ns = makeEmptyGrid(nr, nc), nd = makeFalseGrid(nr, nc);
+    const ns = makeEmptyGrid(nr, nc), nd = makeFalseGrid(nr, nc), ng = makeZeroGrid(nr, nc);
     for(let r = 0; r < Math.min(nr, rows); r++){
       for(let c = 0; c < Math.min(nc, cols); c++){
         ns[r][c] = seats[r][c];
         nd[r][c] = disabled[r][c];
+        ng[r][c] = (groups[r] && groups[r][c]) || 0;
       }
     }
-    rows = nr; cols = nc; seats = ns; disabled = nd;
+    rows = nr; cols = nc; seats = ns; disabled = nd; groups = ng;
     // 教室の形が変われば固定席の座標は意味をなさなくなる
     for(const nm in needs){
       const f = needs[nm].fixed;
@@ -1030,6 +1165,7 @@
     roster = names;
     for(const nm in needs) if(!names.includes(nm)) delete needs[nm];
     for(const nm in roles) if(!names.includes(nm)) delete roles[nm];
+    for(const nm in marks) if(!names.includes(nm)) delete marks[nm];
     separate = separate.filter(p => names.includes(p[0]) && names.includes(p[1]));
   }
 
@@ -1076,6 +1212,48 @@
     selected = null;
     render();
     saveCurrentToPresets();
+  }
+
+  // 2列×2行のかたまりを1つの班にする（4人班。日本の教室でいちばん多い形）
+  function autoGroup2x2(){
+    groups = makeZeroGrid(rows, cols);
+    let g = 0;
+    for(let r = 0; r < rows; r += 2){
+      for(let c = 0; c < cols; c += 2){
+        let any = false;
+        for(let dr = 0; dr < 2; dr++){
+          for(let dc = 0; dc < 2; dc++){
+            if(r + dr < rows && c + dc < cols && !disabled[r + dr][c + dc]) any = true;
+          }
+        }
+        if(!any) continue;                       // 使わない席だけの固まりは飛ばす
+        g++;
+        for(let dr = 0; dr < 2; dr++){
+          for(let dc = 0; dc < 2; dc++){
+            if(r + dr < rows && c + dc < cols && !disabled[r + dr][c + dc]) groups[r + dr][c + dc] = g;
+          }
+        }
+      }
+    }
+    render();
+    saveCurrentToPresets();
+    setStatus(g + 'つの班に色をつけました。1つずつ直すこともできます。'
+      + (g > MAX_GROUP ? `　色は${MAX_GROUP}色しかないので一部は同じ色になりますが、席の番号は別々です。` : ''));
+  }
+
+  function autoGroupCol(){
+    groups = makeZeroGrid(rows, cols);
+    let g = 0;
+    for(let c = 0; c < cols; c++){
+      let any = false;
+      for(let r = 0; r < rows; r++) if(!disabled[r][c]) any = true;
+      if(!any) continue;
+      g++;
+      for(let r = 0; r < rows; r++) if(!disabled[r][c]) groups[r][c] = g;
+    }
+    render();
+    saveCurrentToPresets();
+    setStatus(g + '列を、それぞれ別の色にしました。');
   }
 
   function runArrange(){
@@ -1176,8 +1354,9 @@
         }else{
           const name = seats[r][c];
           div.className = 'seat' + (name ? '' : ' empty');
-          // 掲示・印刷には配慮のマークを出さない
+          // 掲示・印刷には配慮のマークを出さない（班の色と役割の記号は出す）
           div.appendChild(buildSeatInner(name, false));
+          decorateSeat(div, r, c, name);
         }
         grid.appendChild(div);
       }
@@ -1207,11 +1386,17 @@
     const perLine = Math.min(longest, 7);          // 7文字を超えたら折り返す
     const lineCount = Math.max(1, Math.ceil(longest / perLine));
     const hasRole = names.some((n) => roles[n]);
-    const byWidth = (cellW - 3.6) / (Math.max(1, perLine) * 1.03);
+    const anyTag = groups.some((row) => (row || []).some((g) => g > 0))
+                || Object.keys(marks).length > 0;
+    const byWidth = (cellW - (anyTag ? 7.0 : 3.6)) / (Math.max(1, perLine) * 1.03);
     const byHeight = (cellH - 2.4) / (lineCount * 1.15 + (hasRole ? 1.2 : 0));
     const font = Math.max(2.4, Math.min(byWidth, byHeight, 18));
     return { margin, contentW, contentH, gridH, cellW, cellH, gap, font,
-             titleH, boardH, roleFont: Math.max(1.8, font * 0.4) };
+             titleH, boardH,
+             roleFont: Math.max(1.8, font * 0.4),
+             tagFont: Math.max(1.8, Math.min(font * 0.45, cellH * 0.16)),
+             // ★☆は掲示で遠くから見分ける目印なので、名前より小さくしすぎない
+             markFont: Math.max(3.2, Math.min(font * 0.85, cellH * 0.3)) };
   }
 
   function applyPrintStyle(landscape, m){
@@ -1232,6 +1417,8 @@
       '.print-view .seat{height:' + m.cellH.toFixed(2) + 'mm;}',
       '.print-view .seat-inner{font-size:' + m.font.toFixed(2) + 'mm;}',
       '.print-view .role-badge{font-size:' + m.roleFont.toFixed(2) + 'mm;padding:0.2mm 1mm;margin-bottom:0.6mm;border-radius:1mm;}',
+      '.print-view .group-tag{font-size:' + m.tagFont.toFixed(2) + 'mm;top:0.6mm;left:1.2mm;}',
+      '.print-view .mark-tag{font-size:' + m.markFont.toFixed(2) + 'mm;top:0.4mm;right:1.2mm;}',
       '}'
     ].join('');
   }
@@ -1298,12 +1485,27 @@
           roundRect(ctx, x, y, cellW, cellH, 12); ctx.fill();
           continue;
         }
-        ctx.fillStyle = name ? '#ffffff' : '#f7f9fd';
+        const g = (groups[r] && groups[r][c]) || 0;
+        ctx.fillStyle = g > 0 ? groupColor(g) : (name ? '#ffffff' : '#f7f9fd');
         roundRect(ctx, x, y, cellW, cellH, 12); ctx.fill();
         ctx.strokeStyle = name ? '#d8dfea' : '#e3e8f0';
         ctx.lineWidth = 2;
         roundRect(ctx, x, y, cellW, cellH, 12); ctx.stroke();
 
+        if(g > 0){
+          ctx.fillStyle = '#3a4152';
+          ctx.font = 'bold 13px ' + FONT;
+          ctx.textAlign = 'left';
+          ctx.fillText(g + '班', x + 7, y + 12);
+          ctx.textAlign = 'center';
+        }
+        if(name && marks[name]){
+          ctx.fillStyle = '#333';
+          ctx.font = '19px ' + FONT;
+          ctx.textAlign = 'right';
+          ctx.fillText(marks[name], x + cellW - 6, y + 14);
+          ctx.textAlign = 'center';
+        }
         let cy = y + cellH / 2;
         if(name && roles[name]){
           ctx.fillStyle = '#8a6d00';
@@ -1362,13 +1564,24 @@
     setStatus(`${r}行 × ${c}列 にしました。`);
   });
 
-  $('toggleOffModeBtn').addEventListener('click', (e) => {
+  $('toggleOffModeBtn').addEventListener('click', () => {
     offMode = !offMode;
-    e.target.textContent = offMode ? '✅ 使わない席の設定を終わる' : '🚫 使わない席を決める';
-    e.target.className = offMode ? 'btn-primary' : 'btn';
+    if(offMode){ paintGroup = null; renderSwatches(); }   // 2つのモードが同時に効かないように
+    syncOffModeBtn();
     selected = null;
     render();
     setStatus(offMode ? '机をクリックすると「使わない席」になります。' : '');
+  });
+
+  $('autoGroup2x2').addEventListener('click', autoGroup2x2);
+  $('autoGroupCol').addEventListener('click', autoGroupCol);
+  $('clearGroups').addEventListener('click', () => {
+    groups = makeZeroGrid(rows, cols);
+    paintGroup = null;
+    renderSwatches();
+    render();
+    saveCurrentToPresets();
+    setStatus('班の色を消しました。');
   });
 
   $('loadRosterBtn').addEventListener('click', loadRoster);
@@ -1481,7 +1694,8 @@
     rows = 6; cols = 6; classSize = null;
     seats = makeEmptyGrid(rows, cols);
     disabled = makeFalseGrid(rows, cols);
-    roles = {}; needs = {}; separate = []; roster = []; prevSeats = null; selected = null;
+    roles = {}; marks = {}; needs = {}; separate = []; roster = []; prevSeats = null; selected = null;
+    groups = makeZeroGrid(rows, cols); paintGroup = null;
     presets = { [DEFAULT_PRESET_NAME]: snapshotCurrent() };
     currentPresetName = DEFAULT_PRESET_NAME;
     rowsInput.value = 6; colsInput.value = 6;
@@ -1533,6 +1747,7 @@
   /* ========== 起動 ========== */
   loadInitialData();
   renderPresetSelect();
+  renderSwatches();
   render();
 </script>
 </body>
