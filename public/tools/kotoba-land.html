@@ -1738,17 +1738,14 @@ function settle(ok,i){
   var gained=res.after>res.before;
   var msg= ok===null?'こたえ':(ok ? (gained?'せいかい！ ★が ふえたよ':'せいかい！') : (q.type==='order'?'おしい！ 正しい 順は こちら':'おしい！ 正解は こっち'));
   var face=ok===false?'smile':'laugh'; var av=mode==='vs'?r.players[turnOf(r)]:DATA.cur;
-  var fb='<div class="feedback"><span class="av">'+ART.avatar(av,face)+'</span><div><p class="w">'+esc(msg)+'</p><p><b>'+rubyHtml(w.ruby)+'</b>'+(q.type==='reading'?'（'+esc(w.reading)+'）':'')+'：'+rubyHtml(w.meaning)+'</p>'+(mode==='class'?'<p class="muted">つかい方：'+rubyHtml(w.example)+'</p>':'')+'</div></div>';
+  var fb='<div class="feedback"><span class="av">'+ART.avatar(av,face)+'</span><div><p class="w">'+esc(msg)+'</p><p><b>'+rubyHtml(w.ruby)+'</b>'+(q.type==='reading'?'（'+esc(w.reading)+'）':'')+'：'+rubyHtml(w.meaning)+'</p>'+(mode!=='time'?'<p class="muted">つかい方：'+rubyHtml(w.example)+'</p>':'')+'</div></div>';
   var last=(r.i+1>=r.qs.length)||(mode==='streak'&&ok===false);
   fb+='<div class="dock next"><button class="btn" data-act="next">'+(last?'けっかを 見る':'つぎへ')+'</button></div>';
   $('#fb').innerHTML=fb;
   clearTimeout(advanceTimer);
+  // タイムアタック以外は自動で進まない（解説を読んでから「つぎへ」を押す）
   var wait=null;
   if(mode==='time') wait=ok?600:1400;
-  else if(mode==='streak'&&ok) wait=900;
-  else if(mode==='vs'&&ok) wait=1200;
-  else if(mode==='class') wait=null;
-  else if(ok) wait=1500;
   if(wait!==null) advanceTimer=setTimeout(nextQ,wait);
   else { var b=$('#fb .btn'); if(b) b.scrollIntoView({block:'nearest'}); }
 }
