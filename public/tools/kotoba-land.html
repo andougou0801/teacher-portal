@@ -260,6 +260,22 @@ html.big .q .pic svg{max-height:42vh;max-width:none}
 .pse{font-size:16pt;line-height:1.7;margin:7mm 4mm 0;text-align:left;color:#222}
 .psm .lab,.pse .lab{display:inline-block;background:#000;color:#fff;border-radius:2mm;padding:0 3mm;font-size:11pt;margin-right:3mm;vertical-align:middle;line-height:1.8}
 .sheet.poster .foot{font-size:9pt}
+/* 一覧ポスター */
+.sheet.lsheet{min-height:0}
+.sheet .lhead{margin-bottom:3mm;padding-bottom:2mm}
+.sheet .lhead h2{font-size:18pt}
+.lgrid{display:grid;gap:2mm}
+.lgrid.c5{grid-template-columns:repeat(5,1fr)}
+.lgrid.c4{grid-template-columns:repeat(4,1fr)}
+.lc{border:1px solid #bbb;border-radius:2mm;padding:1.5mm 1.5mm 1mm;text-align:center;height:48mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;overflow:hidden;break-inside:avoid}
+.lc.empty{border-color:#eee}
+.lc .lpic{width:100%}
+.lgrid.c4 .lc .lpic{width:84%}
+.lc .lpic svg{width:100%;height:auto;display:block;border-radius:1.5mm}
+.lc .lw{font-size:12.5pt;font-weight:700;line-height:1.35;margin-top:1.5mm;letter-spacing:.04em}
+.lc .lw.k{font-size:9.5pt;letter-spacing:0;line-height:1.4}
+.lc .lw rt{font-size:.4em}
+.lc .lr{font-size:7pt;color:#444;margin-top:.3mm;line-height:1.2}
 .print-preview{background:#DDD5C7;padding:10px 0;border-radius:12px;overflow:auto}
 /* 画面上のプレビューだけ、紙の余白ぶん白をつける（印刷時は @page の余白が付く） */
 .print-preview .sheet{transform-origin:top left;padding:12mm;box-sizing:content-box;box-shadow:0 2px 10px rgba(0,0,0,.18)}
@@ -1869,10 +1885,11 @@ function renderTeacher(){
   h+='<label class="l">問題数</label><div class="seg">'+[5,10,15,20].map(function(n){return '<button class="'+(c.count===n?'on':'')+'" data-act="co" data-k="count" data-arg="'+n+'">'+n+'問</button>';}).join('')+'</div>';
   h+='<button class="btn" data-act="classstart">クラスでクイズを はじめる</button><p class="muted" style="margin:0">選択肢に ①〜④ が付きます。手を挙げさせてから「こたえを見る」を押してください。文字は自動で大きくなります。</p></div></div>';
   var o=state.printOpts||(state.printOpts={course:'yoji',fmt:'hole',level:'2',count:10,yomi:true,seed:1000+Math.floor(Math.random()*9000)});
-  var fmts=(o.course==='yoji'?[['hole','虫食い（漢字を書く）']]:[['join','前半と後半（つづきを書く）']]).concat([['match','意味と線でつなぐ'],['write','例文づくり'],['cards','ことばカード（表裏）'],['karuta','かるた（読み札・絵札）'],['poster','掲示ポスター（1語1枚）']]);
+  var fmts=(o.course==='yoji'?[['hole','虫食い（漢字を書く）']]:[['join','前半と後半（つづきを書く）']]).concat([['match','意味と線でつなぐ'],['write','例文づくり'],['cards','ことばカード（表裏）'],['karuta','かるた（読み札・絵札）'],['poster','掲示ポスター（1語1枚）'],['list','一覧ポスター（1枚に'+(o.course==='yoji'?'25':'20')+'語）']]);
   if(!fmts.some(function(f){return f[0]===o.fmt;})) o.fmt=fmts[0][0];
-  var counts=o.fmt==='cards'?[8,16,24]:o.fmt==='karuta'?[8,16,24]:o.fmt==='poster'?[1,2,4,8]:[6,8,10,12];
-  if(counts.indexOf(o.count)<0&&!o.ids) o.count=counts[Math.min(2,counts.length-1)];
+  var perList=o.course==='yoji'?25:20;
+  var counts=o.fmt==='cards'?[8,16,24]:o.fmt==='karuta'?[8,16,24]:o.fmt==='poster'?[1,2,4,8]:o.fmt==='list'?[perList,perList*2,80]:[6,8,10,12];
+  if(counts.indexOf(o.count)<0&&!o.ids) o.count=o.fmt==='list'?counts[0]:counts[Math.min(2,counts.length-1)];
   var isSheet=['hole','join','match','write'].indexOf(o.fmt)>=0;
   h+='<div class="card"><p class="lead"><b>印刷（A4たて）</b></p><div class="form">';
   h+='<label class="l">コース</label><div class="seg"><button class="'+(o.course==='yoji'?'on':'')+'" data-act="po" data-k="course" data-arg="yoji">四字熟語</button><button class="'+(o.course==='kotowaza'?'on':'')+'" data-act="po" data-k="course" data-arg="kotowaza">ことわざ</button></div>';
@@ -1886,6 +1903,7 @@ function renderTeacher(){
   h+='<label class="l">問題No.（同じ番号なら同じ内容になります。欠席者に同じものを渡せます）</label><div class="row"><input type="number" id="seed" value="'+o.seed+'" min="1" max="99999"><button class="btn sub small" data-act="reseed">新しい組み合わせにする</button></div>';
   if(o.fmt==='karuta') h+='<p class="muted" style="margin:0">かるたは絵のある語だけから選びます。'+(o.course==='yoji'?'読み札は「意味」、絵札は「絵＋四字熟語」です。意味を読み上げて、合う札を取ります。':'読み札は「ことわざ」、絵札は「絵＋最初の1文字」です。')+'</p>';
   if(o.fmt==='cards') h+='<p class="muted" style="margin:0">表（ことば）と裏（意味と絵）が別の用紙になります。両面印刷は「長辺とじ」を選ぶと、切ったときに表裏がそろいます。</p>';
+  if(o.fmt==='list') h+='<p class="muted" style="margin:0">1枚に'+perList+'語（絵・ことば・読み）を並べます。意味は入りません。選んだ難易度の語が足りないときは、あるだけ並べます。</p>';
   h+='<button class="btn" data-act="makeprint">作る</button></div></div>';
   h+='<div id="pv"></div>';
   app.innerHTML=h;
@@ -1929,6 +1947,19 @@ function buildPosters(o,words){
     return '<div class="sheet poster"><div class="pstag">'+COURSE[w.kind].name+'</div><div class="psw'+(w.kind==='kotowaza'?' k':'')+'">'+(o.yomi?rubyHtml(w.ruby):esc(w.text))+'</div><div class="psr">'+esc(w.reading)+'</div><div class="pspic">'+picSvg(w)+'</div><div class="psm"><span class="lab">意味</span>'+(o.yomi?rubyHtml(w.meaning):esc(plain(w.meaning)))+'</div><div class="pse"><span class="lab">つかい方</span>'+(o.yomi?rubyHtml(w.example):esc(plain(w.example)))+'</div></div>';
   }).join('');
 }
+// 一覧ポスター：四字熟語は5×5＝25語、ことわざは4×5＝20語を1枚に
+function buildList(o,words){
+  var pr=document.getElementById('print'); var isY=o.course==='yoji'; var per=isY?25:20; var sheets=[];
+  var levelName=(o.level==='1'?'やさしい':o.level==='2'?'ふつう':'むずかしい');
+  for(var s=0;s<words.length;s+=per){
+    var grp=words.slice(s,s+per); var cells='';
+    grp.forEach(function(w){ cells+='<div class="lc"><div class="lpic">'+picSvg(w)+'</div><div class="lw'+(w.kind==='kotowaza'?' k':'')+'">'+(o.yomi?rubyHtml(w.ruby):esc(w.text))+'</div>'+(o.yomi?'<div class="lr">'+esc(w.reading)+'</div>':'')+'</div>'; });
+    while(grp.length<per){ grp.push(null); cells+='<div class="lc empty"></div>'; }
+    var pageNo=(Math.floor(s/per)+1), pages=Math.ceil(words.length/per);
+    sheets.push('<div class="sheet lsheet"><div class="head lhead"><h2>'+(isY?'四字熟語':'ことわざ')+'　一覧'+(pages>1?'<small>'+pageNo+' / '+pages+'</small>':'')+'</h2><div class="no">'+levelName+'　No.'+o.seed+'</div></div><div class="lgrid'+(isY?' c5':' c4')+'">'+cells+'</div></div>');
+  }
+  pr.innerHTML=sheets.join('');
+}
 function buildPrint(){
   var o=state.printOpts; var pw=printWords(o); var words=pw.words; var rnd=pw.rnd;
   var pxmm=96/25.4, limit=273*pxmm; var pr=document.getElementById('print'); pr.style.display='block';
@@ -1943,6 +1974,7 @@ function buildPrint(){
   }
   if(o.fmt==='cards'||o.fmt==='karuta'){ buildCards(o,words); var n=pr.children.length; finishPreview(n,0,(o.fmt==='cards'?'表 ':'読み札 ')+(n/2)+'枚 ＋ '+(o.fmt==='cards'?'裏 ':'絵札 ')+(n/2)+'枚（'+words.length+'語）'); return; }
   if(o.fmt==='poster'){ buildPosters(o,words); finishPreview(pr.children.length,0,'ポスター '+pr.children.length+'枚'); return; }
+  if(o.fmt==='list'){ buildList(o,words); finishPreview(pr.children.length,0,'一覧ポスター '+pr.children.length+'枚（'+words.length+'語）'); return; }
   var title=(o.course==='yoji'?'四字熟語':'ことわざ')+'　'+{hole:'虫食いプリント',match:'意味とつなごう',write:'例文を作ろう',join:'つづきを書こう'}[o.fmt];
   var levelName=(o.level==='1'?'やさしい':o.level==='2'?'ふつう':'むずかしい');
   // 見出し：問題用紙は点数らんつき、解答用紙は「解答」と赤系の印
