@@ -145,7 +145,7 @@ html.big .q .pic svg{max-height:42vh;max-width:none}
 @keyframes blink{to{opacity:.4}}
 .streak{min-width:48px;text-align:center;font-weight:900;font-size:1.2rem;color:var(--koto)}
 .vsbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px}
-.vsp{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);border:3px solid transparent;position:relative}
+.vsp{display:flex;align-items:center;gap:6px;padding:6px 10px;white-space:nowrap;border-radius:999px;background:var(--card);box-shadow:var(--shadow);border:3px solid transparent;position:relative}
 .vsp.now{border-color:var(--course);background:var(--course-soft)}
 .vsp .sc{font-weight:900;font-size:1.3rem;min-width:1.2em;text-align:center}
 .vsp .crown{position:absolute;top:-14px;left:8px;font-size:1.2rem}
@@ -787,8 +787,6 @@ var PAIRS=[
 // 無我夢中／一心不乱：ほかに気を取られず集中する
 ['k009','y042','same'],
 // 馬の耳に念仏／馬耳東風：言っても聞き流されて効き目がない
-['k009','k006','same'],
-// 馬の耳に念仏／猫に小判：相手に値打ちが伝わらず、むだになる
 ['k053','k064','same'],
 // 後悔先に立たず／覆水盆に返らず：してしまったことは取り返せない
 ['k065','k050','same'],
@@ -797,16 +795,8 @@ var PAIRS=[
 // 五十歩百歩／大同小異：少しちがうが、だいたい同じ
 ['k050','y029','same'],
 // どんぐりの背比べ／大同小異：とびぬけたちがいがない
-['k057','k079','same'],
-// 棚からぼた餅／怪我の功名：思いがけずよい結果になる
-['k024','k007','same'],
-// 失敗は成功のもと／七転び八起き：失敗してもあきらめずに次へ進む
-['k024','y014','same'],
-// 失敗は成功のもと／七転八起：失敗を次の成功につなげる
 ['k007','y014','same'],
 // 七転び八起き／七転八起：同じことわざの漢字四字の形
-['y064','k024','same'],
-// 試行錯誤／失敗は成功のもと：失敗をくり返して、よい方法にたどりつく
 ['k005','k030','same'],
 // 急がば回れ／石橋をたたいて渡る：あせらず安全で確かな道を選ぶ
 ['k032','k067','same'],
@@ -821,8 +811,6 @@ var PAIRS=[
 // 果報は寝て待て／待てば海路の日和あり：あせらず待てばよい時が来る
 ['k010','k027','same'],
 // ちりも積もれば山となる／千里の道も一歩から：小さな積み重ねが大きな結果になる
-['k004','k027','same'],
-// 石の上にも三年／千里の道も一歩から：こつこつ続けることが大事
 ['k069','k029','same'],
 // 他山の石／人のふり見て我がふり直せ：人の行いを自分を直すのに役立てる
 ['k023','k073','same'],
@@ -846,12 +834,8 @@ var PAIRS=[
 // 善は急げ（すぐやれ）／急がば回れ（あせらず確かな道を）：急ぐかどうかで反対
 ['k012','k030','opp'],
 // 善は急げ（ためらわず動く）／石橋をたたいて渡る（用心を重ねる）
-['k060','k012','opp'],
-// 短気は損気（あわてて動くと損）／善は急げ（よいことはすぐ動け）
 ['y045','y068','opp'],
 // 有言実行（言ってからやる）／不言実行（言わずにやる）
-['k049','k051','opp'],
-// 果報は寝て待て（待てばよい結果が来る）／まかぬ種は生えぬ（動かなければ何も得られない）
 ['k078','k040','opp'],
 // 鳶が鷹を生む（親とちがうすぐれた子）／蛙の子は蛙（子は親に似る）
 ['k013','k014','opp'],
@@ -1604,8 +1588,8 @@ function makeQuestion(w,type,seed){
   }
   if(type==='order'){ // 4文字の並べ替え
     var tk2=rubyTokens(w.ruby).filter(function(t){return t.t!=='';}); var tiles=tk2.map(function(t,i){return {t:t.t,r:t.r,i:i};});
-    var sh=shuffle(tiles,rnd); var tries=0; while(sh.every(function(t,i){return t.i===i;})&&tries++<10) sh=shuffle(tiles,rnd);
-    if(sh.every(function(t,i){return t.i===i;})) sh=sh.slice().reverse();
+    var sh=shuffle(tiles,rnd); var tries=0; function same(a){ return a.map(function(t){return t.t;}).join('')===w.text; } while(same(sh)&&tries++<10) sh=shuffle(tiles,rnd);
+    if(same(sh)) sh=sh.slice().reverse();
     q.tiles=sh; q.choices=[{t:w.text,ok:true,id:w.id}]; return q;
   }
   if(type==='reading'){ // 読み方を選ぶ
@@ -1616,7 +1600,7 @@ function makeQuestion(w,type,seed){
   if(type==='same'||type==='opp'){ // 似た意味／反対の意味
     var ps=pairsOf(w,type); if(!ps.length) return makeQuestion(w,'meaning',seed);
     var tgt=byId[pick(ps,rnd).id]; var ban={}; ban[tgt.id]=1; (PAIR_OF[w.id]||[]).forEach(function(x){ban[x.id]=1;}); (PAIR_OF[tgt.id]||[]).forEach(function(x){ban[x.id]=1;});
-    var os=otherWords(w,3,rnd,function(x){ return !ban[x.id] && tgt.related.indexOf(x.id)<0 && x.related.indexOf(tgt.id)<0; });
+    var os=otherWords(tgt,3,rnd,function(x){ return x.id!==w.id && !ban[x.id] && w.related.indexOf(x.id)<0 && x.related.indexOf(w.id)<0; });
     q.choices=shuffle([{t:tgt.text,ok:true,id:tgt.id}].concat(os.map(function(x){return {t:x.text,ok:false,id:x.id};})),rnd); return q;
   }
   // meaning / example / picture → 選択肢は語
@@ -1749,7 +1733,7 @@ function settle(ok,i){
   var p=prof(); if(!r.mini&&p){ p.round=r; } if(learn) save();
   $$('.choice').forEach(function(b,j){ b.disabled=true; if(q.choices[j].ok) b.classList.add('correct'); else if(j===i) b.classList.add('wrong'); else b.classList.add('dim'); });
   $$('.tile').forEach(function(b){ b.disabled=true; }); var ub=$('[data-act=tileundo]'); if(ub) ub.disabled=true; var rb=$('[data-act=reveal]'); if(rb) rb.disabled=true;
-  if(q.type==='order'){ $$('.slot').forEach(function(s,k){ var want=q.tiles.filter(function(t){return t.i===k;})[0]; var got=pickOrder[k]!==undefined?q.tiles[pickOrder[k]]:null; s.classList.add(got&&got.i===k?'correct':'wrong'); }); }
+  if(q.type==='order'){ $$('.slot').forEach(function(s,k){ var want=q.tiles.filter(function(t){return t.i===k;})[0]; var got=pickOrder[k]!==undefined?q.tiles[pickOrder[k]]:null; s.classList.add(got&&got.t===w.text.charAt(k)?'correct':'wrong'); }); }
   if(ok!==null) showMark(ok);
   var gained=res.after>res.before;
   var msg= ok===null?'こたえ':(ok ? (gained?'せいかい！ ★が ふえたよ':'せいかい！') : (q.type==='order'?'おしい！ 正しい 順は こちら':'おしい！ 正解は こっち'));
@@ -1899,13 +1883,14 @@ function picSvg(w){ return ART.has(w.id)?ART.svg(w.id):ART.fallback(w); }
 function buildCards(o,words){
   var pr=document.getElementById('print'); var fmt=o.fmt; var sheets=[];
   function rb(w){ return o.yomi?rubyHtml(w.ruby):esc(w.text); }
+  function mt(s){ return o.yomi?rubyHtml(s):esc(plain(s)); }
   for(var s=0;s<words.length;s+=8){
     var grp=words.slice(s,s+8); var front='', back='';
     grp.forEach(function(w){
-      if(fmt==='cards'){ front+='<div class="pc"><div class="pcw'+(w.kind==='kotowaza'?' k':'')+'">'+rb(w)+'</div>'+(o.yomi?'<div class="pcr">'+esc(w.reading)+'</div>':'')+'<div class="pct">'+COURSE[w.kind].short+'</div></div>'; back+='<div class="pc back"><div class="pcpic">'+picSvg(w)+'</div><div class="pcm">'+esc(w.meaning)+'</div></div>'; }
+      if(fmt==='cards'){ front+='<div class="pc"><div class="pcw'+(w.kind==='kotowaza'?' k':'')+'">'+rb(w)+'</div>'+(o.yomi?'<div class="pcr">'+esc(w.reading)+'</div>':'')+'<div class="pct">'+COURSE[w.kind].short+'</div></div>'; back+='<div class="pc back"><div class="pcpic">'+picSvg(w)+'</div><div class="pcm">'+mt(w.meaning)+'</div></div>'; }
       else { // karuta
         if(w.kind==='kotowaza'){ front+='<div class="pc yomi"><span class="pck">'+esc(w.text.charAt(0))+'</span><div class="pcw k">'+rb(w)+'</div></div>'; back+='<div class="pc efuda"><span class="pck">'+esc(w.text.charAt(0))+'</span><div class="pcpic">'+picSvg(w)+'</div></div>'; }
-        else { front+='<div class="pc yomi"><div class="pcm" style="font-size:12pt">'+esc(w.meaning)+'</div><div class="pcr">こたえ：'+esc(w.text)+'</div></div>'; back+='<div class="pc efuda"><div class="pcpic">'+picSvg(w)+'</div><div class="pcw" style="font-size:18pt">'+rb(w)+'</div></div>'; }
+        else { front+='<div class="pc yomi"><div class="pcm" style="font-size:12pt">'+mt(w.meaning)+'</div><div class="pcr">こたえ：'+esc(w.text)+'</div></div>'; back+='<div class="pc efuda"><div class="pcpic">'+picSvg(w)+'</div><div class="pcw" style="font-size:18pt">'+rb(w)+'</div></div>'; }
       }
     });
     while(grp.length<8){ grp.push(null); front+='<div class="pc empty"></div>'; back+='<div class="pc empty"></div>'; }
@@ -1959,7 +1944,7 @@ function buildPrint(){
       grp.forEach(function(w,j){ var lab=ms.filter(function(m){return m.w===w;})[0].label; ans.push('<li><span class="num">'+(g+j+1)+'</span>'+esc(w.text)+' → '+lab+'</li>'); }); }
   } else {
     inst='意味を読んで、そのことばを使った文を書きましょう。';
-    words.forEach(function(w,i){ items.push('<li class="ex"><span class="num">'+(i+1)+'</span><span style="font-size:13pt;font-weight:700">'+rb(w)+'</span><div class="mean">意味：'+esc(w.meaning)+'</div><span class="line"></span><span class="line"></span></li>'); ans.push('<li><span class="num">'+(i+1)+'</span>'+esc(w.text)+'：'+esc(w.example)+'</li>'); });
+    words.forEach(function(w,i){ items.push('<li class="ex"><span class="num">'+(i+1)+'</span><span style="font-size:13pt;font-weight:700">'+rb(w)+'</span><div class="mean">意味：'+esc(plain(w.meaning))+'</div><span class="line"></span><span class="line"></span></li>'); ans.push('<li><span class="num">'+(i+1)+'</span>'+esc(w.text)+'：'+esc(plain(w.example))+'</li>'); });
   }
   var pr=document.getElementById('print'); pr.style.display='block'; pr.innerHTML='';
   var pxmm=96/25.4, limit=273*pxmm;
@@ -1991,7 +1976,7 @@ function doPrint(which){
 function renderReview(){
   var list=WORDS.filter(function(w){return w.confidence!=='high'||w.note;});
   var h=top('確認が必要なことば（運営者用）');
-  h+='<div class="card"><p class="muted">自信が high でない語と、注意書きのある語の一覧です。絵の数：'+ART.count()+' / '+WORDS.length+'</p><table style="width:100%;font-size:.85rem;border-collapse:collapse">'+list.map(function(w){return '<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px;white-space:nowrap"><b>'+esc(w.text)+'</b><br><span class="muted">'+esc(w.id)+' ★'+w.level+' '+esc(w.confidence)+'</span></td><td style="padding:6px 4px">'+esc(w.meaning)+'<br><span class="muted">'+esc(w.note)+'</span></td></tr>';}).join('')+'</table></div>';
+  h+='<div class="card"><p class="muted">自信が high でない語と、注意書きのある語の一覧です。絵の数：'+ART.count()+' / '+WORDS.length+'</p><table style="width:100%;font-size:.85rem;border-collapse:collapse">'+list.map(function(w){return '<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px;white-space:nowrap"><b>'+esc(w.text)+'</b><br><span class="muted">'+esc(w.id)+' ★'+w.level+' '+esc(w.confidence)+'</span></td><td style="padding:6px 4px">'+esc(plain(w.meaning))+'<br><span class="muted">'+esc(w.note)+'</span></td></tr>';}).join('')+'</table></div>';
   app.innerHTML=h;
 }
 
