@@ -82,8 +82,9 @@
   /* 座席表 */
   .board{
     background:#3a4152;color:#fff;text-align:center;font-size:13px;font-weight:700;
-    border-radius:10px;padding:9px;margin-bottom:12px;letter-spacing:0.1em;
+    border-radius:10px;padding:9px;margin:0 0 12px;letter-spacing:0.1em;
   }
+  .board.below{margin:12px 0 0;}
   .view-tabs{display:flex;gap:8px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;}
   .view-tabs button{background:#eef1f6;color:#5a6472;font-size:12px;padding:8px 14px;}
   .view-tabs button.active{background:var(--accent);color:#fff;}
@@ -229,8 +230,8 @@
 
   <div class="seat-area">
     <div class="view-tabs">
-      <button id="frontViewBtn" class="active">教卓側から見る</button>
-      <button id="backViewBtn">うしろから見る</button>
+      <button id="backViewBtn" class="active">うしろから見た向き（黒板が上）</button>
+      <button id="frontViewBtn">前（教卓）から見た向き（黒板が下）</button>
       <button id="posterBtn">掲示用（目印だけ）</button>
     </div>
     <div class="board" id="boardLabel">⬛ 教卓・黒板</div>
@@ -266,9 +267,9 @@
       </select>
       <label for="sheetSelect">印刷するもの</label>
       <select id="sheetSelect">
-        <option value="both">2枚（教卓側・うしろ側）</option>
-        <option value="front">教卓側から見た1枚</option>
-        <option value="back">うしろから見た1枚</option>
+        <option value="both">2枚（うしろから見た向き・前から見た向き）</option>
+        <option value="back">うしろから見た1枚（黒板が上）</option>
+        <option value="front">前（教卓）から見た1枚（黒板が下）</option>
       </select>
     </div>
     <div class="row">
@@ -303,7 +304,7 @@
       <li><b>配慮にチェック</b> … 黒板が見えにくい子に「前の方」、背の高い子に「後ろの方」など。はなしたい組み合わせもここで指定します。</li>
       <li><b>席替えを実行</b> … 「配慮を守って席替え」を押すと、条件を守ったまま残りをランダムに決めます。守れなかった条件があれば下に出ます。</li>
       <li><b>手で直す</b> … 机をドラッグするか、2つの机を続けてクリックすると入れ替わります。</li>
-      <li><b>印刷・掲示</b> … 「掲示用」に切り替えると配慮のマークが消えます。印刷は教卓側とうしろ側の2枚が出ます。</li>
+      <li><b>印刷・掲示</b> … 「掲示用」に切り替えると配慮のマークが消えます。印刷は2種類あります。<b>「うしろから見た向き」は黒板が紙の上</b>で、教室のうしろに貼るときや配るときの形。<b>「前（教卓）から見た向き」は黒板が紙の下</b>で、先生が教卓に立って手に持ったとき、見えている位置とそのまま重なります（紙を180度回した形なので、上下も左右も入れかわります）。</li>
     </ol>
     <p><b>条件が多すぎて入りきらないときは？</b>　「前の方」を希望する人数が前2列の席数を超えると、入りきらなかった子が下に表示されます。優先したい子以外のチェックを外すか、教室の形を変えてもう一度実行してください。</p>
     <p><b>名簿は外部に送られませんか？</b>　送られません。このツールは1つのHTMLファイルだけでできていて、外部へ通信する部品（計測タグ・外部の文字や画像の読み込みを含む）を一切持っていません。インターネットを切った状態でも最後まで使えます。</p>
@@ -542,7 +543,16 @@
   let roster = [];             // 名簿の並び
   let prevSeats = null;        // 前回の配置
   let selected = null;         // {r,c}
-  let viewMode = 'front';      // front | back
+  let viewMode = 'back';       // back=うしろから見た向き（黒板が上）/ front=前から見た向き（黒板が下）
+
+  /* 前に立って教室を見ると、紙ごと180度回したのと同じ向きになる。
+     いちばん手前が1行目、黒板は背中側、左右も入れかわる。
+     行だけ・列だけ裏返すのは誤りで、両方を裏返す */
+  function mapSeat(dr, dc, teacherView){
+    return teacherView
+      ? { r: rows - 1 - dr, c: cols - 1 - dc }
+      : { r: dr, c: dc };
+  }
   let posterMode = false;      // 掲示用（配慮マークを隠す）
   let offMode = false;         // 使わない席を決めるモード
   let presets = {}, currentPresetName = DEFAULT_PRESET_NAME;
@@ -810,13 +820,18 @@
   function render(){
     seatGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0,1fr))`;
     seatGrid.innerHTML = '';
-    boardLabel.textContent = viewMode === 'front'
-      ? '⬛ 教卓・黒板（この向きで先生から見えます）'
-      : '⬛ 教卓・黒板（児童から見た向き）';
+    const teacherView = viewMode === 'front';
+    boardLabel.textContent = teacherView
+      ? '⬛ 教卓・黒板（先生の背中側）'
+      : '⬛ 教卓・黒板';
+    // 前から見た向きでは、黒板は紙の下（先生の背中側）に来る
+    boardLabel.classList.toggle('below', teacherView);
+    if(teacherView) seatGrid.parentNode.insertBefore(boardLabel, seatGrid.nextSibling);
+    else seatGrid.parentNode.insertBefore(boardLabel, seatGrid);
 
-    for(let r = 0; r < rows; r++){
+    for(let dr = 0; dr < rows; dr++){
       for(let dc = 0; dc < cols; dc++){
-        const c = viewMode === 'back' ? (cols - 1 - dc) : dc;
+        const { r, c } = mapSeat(dr, dc, teacherView);
         const name = seats[r][c];
         const off = disabled[r][c];
         const div = document.createElement('div');
@@ -1137,7 +1152,7 @@
   }
 
   /* ========== 書き出し ========== */
-  function buildPrintView(title, mirrored){
+  function buildPrintView(title, teacherView){
     const section = document.createElement('div');
     section.className = 'print-view';
     const h3 = document.createElement('h3');
@@ -1145,16 +1160,16 @@
     section.appendChild(h3);
 
     const b = document.createElement('div');
-    b.className = 'board';
-    b.textContent = '⬛ 教卓・黒板側';
-    section.appendChild(b);
+    b.className = 'board' + (teacherView ? ' below' : '');
+    b.textContent = teacherView ? '⬛ 教卓・黒板（先生の背中側）' : '⬛ 教卓・黒板';
+    if(!teacherView) section.appendChild(b);   // 黒板は上
 
     const grid = document.createElement('div');
     grid.className = 'grid';
     grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0,1fr))`;
-    for(let r = 0; r < rows; r++){
+    for(let dr = 0; dr < rows; dr++){
       for(let dc = 0; dc < cols; dc++){
-        const c = mirrored ? (cols - 1 - dc) : dc;
+        const { r, c } = mapSeat(dr, dc, teacherView);
         const div = document.createElement('div');
         if(disabled[r][c]){
           div.className = 'seat off';
@@ -1168,6 +1183,7 @@
       }
     }
     section.appendChild(grid);
+    if(teacherView) section.appendChild(b);    // 黒板は下
     return section;
   }
 
@@ -1211,6 +1227,7 @@
       '.print-view{height:' + m.contentH + 'mm;}',
       '.print-view h3{height:' + m.titleH + 'mm;line-height:' + m.titleH + 'mm;font-size:' + (m.titleH * 0.62).toFixed(2) + 'mm;}',
       '.print-view .board{height:' + m.boardH + 'mm;line-height:' + (m.boardH - 2) + 'mm;padding:1mm 0;margin:0 0 3mm;font-size:' + (m.boardH * 0.45).toFixed(2) + 'mm;border-radius:1.5mm;}',
+      '.print-view .board.below{margin:3mm 0 0;}',
       '.print-view .grid{gap:' + m.gap + 'mm;grid-template-rows:repeat(' + rows + ',' + m.cellH.toFixed(2) + 'mm);}',
       '.print-view .seat{height:' + m.cellH.toFixed(2) + 'mm;}',
       '.print-view .seat-inner{font-size:' + m.font.toFixed(2) + 'mm;}',
@@ -1230,11 +1247,11 @@
 
     const which = $('sheetSelect').value;
     printArea.innerHTML = '';
-    if(which !== 'back'){
-      printArea.appendChild(buildPrintView(`座席表（${currentPresetName}）　教卓側から見た向き`, false));
-    }
     if(which !== 'front'){
-      printArea.appendChild(buildPrintView(`座席表（${currentPresetName}）　うしろから見た向き`, true));
+      printArea.appendChild(buildPrintView(`座席表（${currentPresetName}）　うしろから見た向き（黒板が上）`, false));
+    }
+    if(which !== 'back'){
+      printArea.appendChild(buildPrintView(`座席表（${currentPresetName}）　前（教卓）から見た向き（黒板が下）`, true));
     }
     const sheets = printArea.children.length;
     setStatus(`A4${landscape ? 'よこ長' : 'たて長'}・${sheets}枚で印刷します。名前の大きさは約${m.font.toFixed(1)}mm（机1つ ${m.cellW.toFixed(0)}×${m.cellH.toFixed(0)}mm）。`);
