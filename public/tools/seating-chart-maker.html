@@ -301,6 +301,13 @@
         <option value="front">前（教卓）から見た1枚（黒板が下）</option>
       </select>
     </div>
+    <div class="row" style="margin-bottom:10px;">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="printGroupTagChk" checked>
+        班の番号（「1班」など）を印刷・画像にのせる
+      </label>
+      <span class="hint" id="printGroupTagHint" style="margin:0;"></span>
+    </div>
     <div class="row">
       <button class="btn-primary" id="printBtn">🖨 印刷（教卓側・うしろ側の2枚）</button>
       <button class="btn" id="pngBtn">🖼 画像（PNG）で保存</button>
@@ -333,7 +340,7 @@
       <li><b>配慮にチェック</b> … 黒板が見えにくい子に「前の方」、背の高い子に「後ろの方」など。はなしたい組み合わせもここで指定します。</li>
       <li><b>席替えを実行</b> … 「配慮を守って席替え」を押すと、条件を守ったまま残りをランダムに決めます。守れなかった条件があれば下に出ます。</li>
       <li><b>手で直す</b> … 机をドラッグするか、2つの机を続けてクリックすると入れ替わります。</li>
-      <li><b>班を色で分ける（任意）</b> … 色を選んで机をクリックすると色がつきます。「4人ずつ（2×2）で自動」で一度に割りふることもできます。班は<b>席</b>につくので、席替えしても班の形は変わりません。</li>
+      <li><b>班を色で分ける（任意）</b> … 色を選んで机をクリックすると色がつきます。「4人ずつ（2×2）で自動」で一度に割りふることもできます。班は<b>席</b>につくので、席替えしても班の形は変わりません。「1班」などの番号を印刷にのせるかどうかは、書き出しのところで選べます。</li>
       <li><b>班長・学級委員に記号をつける（任意）</b> … 配慮の表の「記号」から<b>★（班長）・☆（学級委員）</b>を選ぶと、席の右上に出て印刷にも載ります。文字の「目印」もこれまでどおり使えます。</li>
       <li><b>印刷・掲示</b> … 「掲示用」に切り替えると配慮のマークが消えます。印刷は2種類あります。<b>「うしろから見た向き」は黒板が紙の上</b>で、教室のうしろに貼るときや配るときの形。<b>「前（教卓）から見た向き」は黒板が紙の下</b>で、先生が教卓に立って手に持ったとき、見えている位置とそのまま重なります（紙を180度回した形なので、上下も左右も入れかわります）。</li>
     </ol>
@@ -572,6 +579,7 @@
   let marks = {};              // { 名前: ★ などの記号 }
   let groups = [];             // groups[r][c] = 0(なし) | 1..8 の班番号
   let paintGroup = null;       // 色ぬりモードで選んでいる班（null なら色ぬりしない）
+  let printGroupTag = true;    // 印刷・画像に「1班」などの番号をのせるか（画面にはいつも出す）
 
   // ★☆は印刷でいちばん見分けやすい。白黒でも形で分かるものを選んでいる
   const MARK_CHOICES = [['', '（なし）'], ['★', '★ 班長'], ['☆', '☆ 学級委員'],
@@ -669,7 +677,7 @@
     selected = null;
   }
   function persistPresets(){
-    const ok = safeStorage.set(STORAGE_KEY, JSON.stringify({ presets, currentPresetName }));
+    const ok = safeStorage.set(STORAGE_KEY, JSON.stringify({ presets, currentPresetName, printGroupTag }));
     if(!ok) setStatus('このブラウザでは保存できませんでした（バックアップの書き出しをお使いください）', true);
     return ok;
   }
@@ -684,6 +692,7 @@
         const data = JSON.parse(raw);
         if(data && data.presets && Object.keys(data.presets).length > 0){
           presets = data.presets;
+          printGroupTag = data.printGroupTag !== false;
           currentPresetName = data.currentPresetName && presets[data.currentPresetName]
             ? data.currentPresetName : Object.keys(presets)[0];
           applySnapshot(presets[currentPresetName]);
@@ -925,14 +934,16 @@
   }
 
   // 班の色・班番号・役割の記号を席に載せる。画面でも印刷でも同じ扱いにする
-  function decorateSeat(div, r, c, name){
+  function decorateSeat(div, r, c, name, showTag = true){
     const g = (groups[r] && groups[r][c]) || 0;
     if(g > 0){
       div.style.background = groupColor(g);
-      const tag = document.createElement('span');
-      tag.className = 'group-tag';
-      tag.textContent = g + '班';
-      div.appendChild(tag);
+      if(showTag){
+        const tag = document.createElement('span');
+        tag.className = 'group-tag';
+        tag.textContent = g + '班';
+        div.appendChild(tag);
+      }
     }
     if(name && marks[name]){
       const mk = document.createElement('span');
@@ -1356,7 +1367,7 @@
           div.className = 'seat' + (name ? '' : ' empty');
           // 掲示・印刷には配慮のマークを出さない（班の色と役割の記号は出す）
           div.appendChild(buildSeatInner(name, false));
-          decorateSeat(div, r, c, name);
+          decorateSeat(div, r, c, name, printGroupTag);
         }
         grid.appendChild(div);
       }
@@ -1386,7 +1397,7 @@
     const perLine = Math.min(longest, 7);          // 7文字を超えたら折り返す
     const lineCount = Math.max(1, Math.ceil(longest / perLine));
     const hasRole = names.some((n) => roles[n]);
-    const anyTag = groups.some((row) => (row || []).some((g) => g > 0))
+    const anyTag = (printGroupTag && groups.some((row) => (row || []).some((g) => g > 0)))
                 || Object.keys(marks).length > 0;
     const byWidth = (cellW - (anyTag ? 7.0 : 3.6)) / (Math.max(1, perLine) * 1.03);
     const byHeight = (cellH - 2.4) / (lineCount * 1.15 + (hasRole ? 1.2 : 0));
@@ -1492,7 +1503,7 @@
         ctx.lineWidth = 2;
         roundRect(ctx, x, y, cellW, cellH, 12); ctx.stroke();
 
-        if(g > 0){
+        if(g > 0 && printGroupTag){
           ctx.fillStyle = '#3a4152';
           ctx.font = 'bold 13px ' + FONT;
           ctx.textAlign = 'left';
@@ -1571,6 +1582,18 @@
     selected = null;
     render();
     setStatus(offMode ? '机をクリックすると「使わない席」になります。' : '');
+  });
+
+  function syncPrintGroupTag(){
+    $('printGroupTagChk').checked = printGroupTag;
+    // 番号を消すと、白黒印刷では班を見分ける手がかりが無くなる。消したときだけ知らせる
+    $('printGroupTagHint').textContent = printGroupTag ? ''
+      : '番号なしで刷ります。白黒印刷では色の差がほとんど出ないので、カラー印刷向きです。';
+  }
+  $('printGroupTagChk').addEventListener('change', (e) => {
+    printGroupTag = e.target.checked;
+    syncPrintGroupTag();
+    persistPresets();
   });
 
   $('autoGroup2x2').addEventListener('click', autoGroup2x2);
@@ -1696,6 +1719,7 @@
     disabled = makeFalseGrid(rows, cols);
     roles = {}; marks = {}; needs = {}; separate = []; roster = []; prevSeats = null; selected = null;
     groups = makeZeroGrid(rows, cols); paintGroup = null;
+    printGroupTag = true; syncPrintGroupTag();
     presets = { [DEFAULT_PRESET_NAME]: snapshotCurrent() };
     currentPresetName = DEFAULT_PRESET_NAME;
     rowsInput.value = 6; colsInput.value = 6;
@@ -1748,6 +1772,7 @@
   loadInitialData();
   renderPresetSelect();
   renderSwatches();
+  syncPrintGroupTag();
   render();
 </script>
 </body>
