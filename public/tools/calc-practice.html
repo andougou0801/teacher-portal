@@ -220,6 +220,7 @@
       align-items: baseline;
       font-size: 20px;
       margin-bottom: 14px;
+      white-space: nowrap;
     }
     .page-footer-inline {
       display: flex;
@@ -228,6 +229,28 @@
       font-size: 20px;
       margin-top: auto;
       padding-top: 14px;
+      white-space: nowrap;
+    }
+    /* 1ページに2問ならべるときは1問ぶんの場所が半分になるので、
+       名前らん・タイトル・点数らんを小さくして、そのぶんマスを大きくする。
+       （横向きのときは名前らんが2行に折り返すのも防げる） */
+    .sheet-pair .page-header,
+    .sheet-pair .page-footer-inline {
+      font-size: 16px;
+    }
+    .sheet-pair .page-header {
+      margin-bottom: 8px;
+    }
+    .sheet-pair .page-footer-inline {
+      padding-top: 8px;
+    }
+    .sheet-pair .title-hyouji {
+      font-size: 17px;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .sheet-pair .grid-area {
+      margin: 6px 0;
     }
     .kaku-sen {
       display: inline-block;
@@ -250,6 +273,13 @@
     .grid-area {
       text-align: center;
       margin: 10px 0;
+      /* タイトルと点数らんの間の「あまっている高さ」をこの枠が受け持つ。
+         この枠の大きさを測って、マスを入るかぎり大きくする（pageNiAwaseru）。 */
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .masu-grid {
       border-collapse: collapse;
@@ -382,7 +412,7 @@
 
     <div class="inline-row">
       <label>用紙の向き：
-        <select id="page-orientation" onchange="hyouji()">
+        <select id="page-orientation" onchange="mukiKirikae()">
           <option value="portrait" selected>縦（たて）</option>
           <option value="landscape">横（よこ）</option>
         </select>
@@ -397,7 +427,10 @@
     </div>
     <div class="setsumei">※ ページ数を2以上にすると、ページごとに違う問題が作られます（両面印刷で裏表を別問題にしたいときなどにどうぞ）。印刷時はブラウザの印刷設定で「両面印刷」を選んでください。印刷時は用紙の向きに合わせて、ブラウザの印刷設定でも「縦」「横」を選んでください。</div>
 
-    <label>文字の大きさ：<input type="range" id="fontsize" min="8" max="40" value="20" oninput="fontSizeUpdate()"> <span id="fontsize-hyouji">20</span>px</label>
+    <label>マス・文字の大きさ：<input type="range" id="fontsize" min="8" max="60" value="20" oninput="fontSizeUpdate()"> <span id="fontsize-hyouji">20</span>px
+      <button type="button" onclick="pageNiAwaseru()" style="margin-left:10px;padding:4px 12px;font-size:12px;">ページいっぱいに大きくする</button>
+    </label>
+    <div class="setsumei">※ 「問題を作る」を押したときは、1ページに入るいちばん大きいサイズに自動で合わせます。小さくしたいときはスライダーで調整できます。</div>
 
     <button onclick="tsukuru()">問題を作る</button>
     <button onclick="window.print()">印刷する</button>
@@ -410,7 +443,7 @@
   <div id="pages-container"></div>
 
   <div class="fontsize-bar">
-    <label>文字の大きさ：<input type="range" id="fontsize2" min="8" max="40" value="20" oninput="fontSizeUpdate2()"> <span id="fontsize2-hyouji">20</span>px</label>
+    <label>マス・文字の大きさ：<input type="range" id="fontsize2" min="8" max="60" value="20" oninput="fontSizeUpdate2()"> <span id="fontsize2-hyouji">20</span>px</label>
   </div>
 
   <script>
@@ -456,9 +489,8 @@
     }
 
     function layoutKirikae() {
-      let layout = Number(document.getElementById("page-layout").value);
-      document.getElementById("fontsize").value = layout === 2 ? 13 : 20;
-      fontSizeUpdate();
+      // 1ページの問題数が変わると必要な枚数も変わるので、作り直してから大きさを合わせる
+      tsukuru();
     }
 
     function checkSaretaSuuji() {
@@ -516,6 +548,7 @@
 
       genzaiNoPeeji = peeji;
       hyouji();
+      pageNiAwaseru();
     }
 
     function masuGridHTML(mondai, showAnswer) {
@@ -607,6 +640,51 @@
       });
     }
 
+    function pageNiAwaseru() {
+      // 1ページに入るかぎりマスを大きくする。
+      // タイトルと点数らんの間にあまっている枠（.grid-area）の大きさを測り、
+      // たて・よこ どちらもはみ出さない最大のマスの大きさを求める。
+      let sheets = document.querySelectorAll(".masu-sheet");
+      if (!sheets.length) {
+        return;
+      }
+      let slider = document.getElementById("fontsize");
+      let saishouSize = Number(slider.min);
+      let saidaiSize = Number(slider.max);
+      let bestSize = saidaiSize;
+
+      sheets.forEach(function (sheet) {
+        let area = sheet.querySelector(".grid-area");
+        let grid = sheet.querySelector(".masu-grid");
+        if (!area || !grid || !grid.rows[0]) {
+          return;
+        }
+        let cols = grid.rows[0].cells.length;
+        let rows = grid.rows.length;
+        let wakusen = 4; // 枠線のぶんの余裕
+        let masuHaba = (area.clientWidth - wakusen) / cols;
+        let masuTakasa = (area.clientHeight - wakusen) / rows;
+        let size = Math.floor(Math.min(masuHaba, masuTakasa) / 2.4);
+        if (size < bestSize) {
+          bestSize = size;
+        }
+      });
+
+      if (bestSize < saishouSize) {
+        bestSize = saishouSize;
+      }
+      if (bestSize > saidaiSize) {
+        bestSize = saidaiSize;
+      }
+      slider.value = bestSize;
+      fontSizeUpdate();
+    }
+
+    function mukiKirikae() {
+      hyouji();
+      pageNiAwaseru();
+    }
+
     function fontSizeUpdate() {
       let size = document.getElementById("fontsize").value;
       masuSeikeiSuuji(size);
@@ -661,7 +739,9 @@
       let leftArr = mondai.leftArr;
       let topArr = mondai.topArr;
 
-      let cellStyle = "border:1.5px solid #000; width:32px; height:32px; text-align:center; font-size:" + fontSize + "px;";
+      // マスの大きさは画面と同じ比率（文字の大きさ×2.4）にそろえる
+      let cellPx = Math.round(Number(fontSize) * 2.4);
+      let cellStyle = "border:1.5px solid #000; width:" + cellPx + "px; height:" + cellPx + "px; text-align:center; font-size:" + fontSize + "px;";
       let headStyle = cellStyle + " background-color:#eef3fb; color:#2d6cdf; font-weight:bold;";
       let cornerStyle = cellStyle + " background-color:#2d6cdf; color:#ffffff; font-weight:bold;";
 
