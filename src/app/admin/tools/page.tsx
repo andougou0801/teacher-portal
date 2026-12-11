@@ -159,7 +159,11 @@ export default function AdminToolsPage() {
                   <div className="min-w-0">
                     <div className="text-sm font-bold">{tool.name}</div>
                     <div className="text-[13px] text-muted">
-                      {tool.audience === "student" ? "子ども向け" : "先生向け"}
+                      {tool.audience === "student"
+                        ? "子ども向け"
+                        : tool.audience === "both"
+                          ? "子ども・先生向け"
+                          : "先生向け"}
                       {edited && "・説明を書き換え済み"}
                     </div>
                   </div>

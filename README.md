@@ -120,6 +120,7 @@ npm run dev
 | `通知表所見文例集.html` | `teacher-portal/public/tools/report-comment-maker.html` | 先生 |
 | `角度マスター.html` | `teacher-portal/public/tools/angle-master.html` | 子ども |
 | `さわってわかる算数.html` | `teacher-portal/public/tools/touch-math.html` | 子ども |
+| `ことわざ・四字熟語ランド.html` | `teacher-portal/public/tools/kotoba-land.html` | 子ども・先生 |
 
 > 旧`抽選ルーレット.html`・`あみだくじ.html`は`抽選・あみだくじツール.html`に統合され、
 > 2026-09-16に元の2ファイルを削除しました（タブ切替で同じ機能を利用できます）。まだ一般公開前のため、

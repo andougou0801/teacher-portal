@@ -6,7 +6,8 @@ export type Tool = {
   details?: string;
   icon: string;
   tags: string[];
-  audience: "teacher" | "student";
+  /** both = 子ども向け・先生向けの両方の一覧に出す */
+  audience: "teacher" | "student" | "both";
   status: "live" | "planned";
   file?: string;
   /**
@@ -57,6 +58,19 @@ export const tools: Tool[] = [
     audience: "student",
     status: "live",
     file: "/tools/touch-math.html",
+  },
+  {
+    slug: "kotoba-land",
+    name: "ことわざ・四字熟語ランド",
+    description:
+      "四字熟語80語・ことわざ80語を、1回5問のクイズと絵つきの図鑑でくり返し覚えられます。間違えた語はあとで自動で出直し、覚えた語には星がたまります。先生向けには、虫食い・線でつなぐ・例文づくりの練習プリント（解答つき）をA4で印刷できます。",
+    details:
+      "小学3〜6年生を中心に、四字熟語80語とことわざ80語を収録。1語ごとに読み方・子ども向けの意味・使い方の例文・場面の絵（動物キャラのオリジナルイラスト）を載せています。クイズは1回5問で1〜2分。四字熟語は「虫食い」「意味から選ぶ」「例文に合う語」、ことわざは「前半と後半をつなぐ」「絵を見て選ぶ」「意味から選ぶ」の形式が毎回入れかわります。正解した語は図鑑に色つきの絵で集まり、別の日にもう一度正解すると星が増えます（連打では増えません）。間違えた語は翌日・3日後・7日後に復習として再登場します。集めた語数で「見習い→10級〜1級→名人→達人」と称号が上がります。名前は入力せず、動物5匹から自分の印を選ぶだけ。記録は端末の中だけに保存し、サーバーには送りません。先生向けの「先生のへや」では、コース・形式・難易度・問題数を選んで練習プリントを作れます。解答は別ページで、問題No.を控えておけば同じ問題を再現できます（欠席者に同じものを渡せます）。電子黒板用に文字を大きくする設定もあります。",
+    icon: "🏯",
+    tags: ["国語", "無料"],
+    audience: "both",
+    status: "live",
+    file: "/tools/kotoba-land.html",
   },
   {
     slug: "prefecture-master-game",
@@ -473,6 +487,16 @@ export function getToolBySlug(slug: string): Tool | undefined {
  * 「ホーム画面に追加」して使うツールだけは、ファイルのURLを直接開く。
  * 枠の中（iframe）に入れると、端末が「入れられるアプリ」と見てくれないため。
  */
+/** 子ども向けの一覧（/kids）に出すか */
+export function isForKids(tool: Tool): boolean {
+  return tool.audience === "student" || tool.audience === "both";
+}
+
+/** 先生向けの一覧（/tools・トップ）に出すか */
+export function isForTeachers(tool: Tool): boolean {
+  return tool.audience === "teacher" || tool.audience === "both";
+}
+
 export function toolOpenPath(tool: Tool): string {
   if (tool.openDirect && tool.file) return tool.file;
   return `/embed/tools/${tool.slug}`;

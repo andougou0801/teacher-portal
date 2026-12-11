@@ -6,6 +6,7 @@ import {
   getPublishedArticles,
   getVisibleTools,
 } from "@/lib/content";
+import { isForTeachers } from "@/lib/tools";
 
 export const metadata: Metadata = {
   title: "全国教員支援ポータル｜先生の仕事が軽くなる無料ツールと記事",
@@ -23,9 +24,7 @@ export default async function Home() {
   ]);
   const [featuredArticle] = articles;
   const liveTools = tools.filter((tool) => tool.status === "live");
-  const featuredTools = liveTools
-    .filter((tool) => tool.audience === "teacher")
-    .slice(0, 3);
+  const featuredTools = liveTools.filter(isForTeachers).slice(0, 3);
 
   return (
     <>

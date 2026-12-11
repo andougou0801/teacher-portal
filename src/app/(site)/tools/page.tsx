@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getVisibleTools } from "@/lib/content";
-import { toolOpenPath } from "@/lib/tools";
+import { isForTeachers, toolOpenPath } from "@/lib/tools";
 import { getCategoryBorderColor } from "@/lib/categoryColor";
 import FavoriteButton from "@/components/FavoriteButton";
 
@@ -14,7 +14,7 @@ export const revalidate = 60;
 
 export default async function ToolsPage() {
   const tools = await getVisibleTools();
-  const teacherTools = tools.filter((tool) => tool.audience === "teacher");
+  const teacherTools = tools.filter(isForTeachers);
   const liveTools = teacherTools.filter((tool) => tool.status === "live");
   const plannedTools = teacherTools.filter((tool) => tool.status === "planned");
 

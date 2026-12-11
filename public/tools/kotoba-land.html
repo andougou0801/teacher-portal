@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ことわざ・四字熟語ランド</title>
+<meta name="description" content="小学生が四字熟語とことわざを、クイズと図鑑で楽しく覚えられる学習ツール。先生向けの練習プリント印刷つき。記録は端末の中だけに保存します。">
+<style>
+:root{
+  --bg:#FFF8EC; --card:#FFFFFF; --ink:#3A3A3A; --muted:#7A7068; --line:#E6DCCB;
+  --yoji:#3C6E9E; --yoji-soft:#E4EEF7; --koto:#D9772F; --koto-soft:#FBEADB;
+  --good:#5E9A3A; --good-soft:#E6F2DC; --bad:#B9B2A8; --star:#F0B429; --red:#D95B5B;
+  --course:var(--yoji); --course-soft:var(--yoji-soft);
+  --shadow:0 2px 0 rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:17px;-webkit-text-size-adjust:100%}
+html.big{font-size:24px}
+@media(min-width:900px){ html.big{font-size:28px} }
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;line-height:1.6;touch-action:manipulation;overflow-x:hidden}
+body[data-course="kotowaza"]{--course:var(--koto);--course-soft:var(--koto-soft)}
+button{font:inherit;color:inherit;cursor:pointer;user-select:none;-webkit-user-select:none}
+button:disabled{cursor:default}
+.wrap{max-width:560px;margin:0 auto;padding:10px 12px 28px}
+html.big .wrap{max-width:1100px}
+.hide{display:none!important}
+.sr{position:absolute;left:-9999px}
+
+/* 上のバー */
+.top{display:flex;align-items:center;gap:8px;min-height:52px;margin-bottom:6px}
+.top h1{flex:1;margin:0;font-size:1.1rem;text-align:center;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{min-width:48px;min-height:48px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow);font-size:1.3rem;display:flex;align-items:center;justify-content:center;padding:0 10px}
+.iconbtn.ghost{background:transparent;box-shadow:none}
+.pill{border:0;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;background:var(--card);box-shadow:var(--shadow)}
+.pill.on{background:var(--course);color:#fff}
+
+/* カード・ボタン */
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:16px;background:var(--course);color:#fff;font-size:1.1rem;font-weight:800;padding:10px 14px;box-shadow:0 3px 0 rgba(0,0,0,.15);transition:transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.btn.sub{background:var(--card);color:var(--ink);box-shadow:var(--shadow);border:2px solid var(--line)}
+.btn.good{background:var(--good)}
+.btn.small{min-height:44px;font-size:.95rem;width:auto;padding:6px 16px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.lead{font-size:1rem;margin:0 0 8px}
+.muted{color:var(--muted);font-size:.9rem}
+.center{text-align:center}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;background:var(--course-soft);color:var(--course)}
+.tag.k{background:var(--koto-soft);color:var(--koto)}
+.tag.y{background:var(--yoji-soft);color:var(--yoji)}
+
+/* ホーム */
+.home-course{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.course-btn{border:3px solid transparent;border-radius:18px;background:var(--card);box-shadow:var(--shadow);padding:12px 8px;text-align:center;font-weight:800;font-size:1.05rem;min-height:72px}
+.course-btn.y{color:var(--yoji)} .course-btn.k{color:var(--koto)}
+.course-btn.on.y{border-color:var(--yoji);background:var(--yoji-soft)}
+.course-btn.on.k{border-color:var(--koto);background:var(--koto-soft)}
+.progress{height:14px;border-radius:999px;background:var(--course-soft);overflow:hidden;margin:6px 0}
+.progress>i{display:block;height:100%;background:var(--course);border-radius:999px;transition:width .4s}
+.bigbtn{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--shadow);padding:10px 16px;text-align:left;margin-bottom:10px;border-left:8px solid var(--course)}
+.bigbtn .ic{font-size:2rem;width:48px;text-align:center}
+.bigbtn b{display:block;font-size:1.15rem}
+.bigbtn span.d{display:block;color:var(--muted);font-size:.85rem}
+.player{display:flex;align-items:center;gap:8px}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--course-soft);display:inline-flex;align-items:center;justify-content:center;overflow:hidden}
+.avatar svg{width:100%;height:100%}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;background:#FFF2CC;color:#8A5A00;font-weight:800;font-size:.9rem}
+.teacher-link{display:block;text-align:center;color:var(--muted);font-size:.85rem;padding:14px;background:none;border:0;width:100%;text-decoration:underline}
+
+/* プレイヤー選択 */
+.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pbtn{border:3px solid transparent;border-radius:16px;background:var(--card);box-shadow:var(--shadow);padding:6px 2px;font-weight:800;font-size:.85rem}
+.pbtn.on{border-color:var(--course);background:var(--course-soft)}
+.pbtn svg{width:100%;height:auto;display:block}
+
+/* ふりがな */
+ruby{ruby-position:over}
+rt{font-size:.45em;line-height:1;font-weight:400}
+.noruby rt{visibility:hidden}
+.word{font-size:1.7rem;font-weight:800;line-height:1.9;letter-spacing:.04em}
+.word.k{font-size:1.35rem}
+.reading{color:var(--muted);font-size:.9rem}
+
+/* 図鑑 */
+.zlist{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:600px){ .zlist{grid-template-columns:1fr 1fr 1fr} }
+.zcard{border:0;border-radius:16px;background:var(--card);box-shadow:var(--shadow);padding:8px;text-align:center;font-weight:800;font-size:1rem;line-height:1.3}
+.zcard .pic{border-radius:10px;overflow:hidden;margin-bottom:6px;background:#F3EDE2}
+.zcard .pic svg{display:block;width:100%;height:auto}
+.zcard .stars{font-size:.85rem;color:var(--star);letter-spacing:.1em;height:1.3em}
+.zcard .t{font-size:.95rem;word-break:keep-all}
+.locked .fg{filter:brightness(0) opacity(.22)}
+.detail .pic{border-radius:14px;overflow:hidden;background:#F3EDE2;margin-bottom:10px}
+.detail .pic svg{display:block;width:100%;height:auto;max-height:46vh;margin:0 auto}
+.detail dl{margin:8px 0 0}
+.detail dt{font-size:.8rem;color:var(--muted);font-weight:700;margin-top:10px}
+.detail dd{margin:2px 0 0;font-size:1.05rem}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+
+/* クイズ */
+.dots{display:flex;gap:8px;justify-content:center;margin:4px 0 10px}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--line);display:block}
+.dots i.now{background:var(--course);transform:scale(1.25)}
+.dots i.ok{background:var(--good)} .dots i.ng{background:var(--bad)}
+.q{min-height:90px}
+.q .prompt{font-size:1.25rem;font-weight:700;line-height:1.8}
+.q .prompt .hole{display:inline-block;min-width:1.3em;border:2px solid var(--course);border-radius:6px;text-align:center;color:var(--course);background:var(--course-soft);line-height:1.5;margin:0 2px}
+.q .prompt .blank{display:inline-block;min-width:4em;border-bottom:3px solid var(--course);text-align:center}
+.q .pic svg{display:block;width:100%;max-width:360px;height:auto;margin:0 auto 6px;border-radius:12px;background:#F3EDE2}
+html.big .q .pic svg{max-height:42vh;max-width:none}
+.choices{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.choice{min-height:58px;border:3px solid var(--line);border-radius:16px;background:var(--card);font-size:1.15rem;font-weight:700;padding:8px 14px;text-align:center;line-height:1.5;transition:background .15s,border-color .15s,opacity .2s,transform .2s}
+.choice.k{font-size:1.05rem}
+.choice.correct{background:var(--good-soft);border-color:var(--good);color:#2E5E16}
+.choice.wrong{background:#EEE9E0;border-color:#EEE9E0;color:#9A928A;opacity:.8;animation:shake .3s}
+.choice.dim{opacity:.45}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mark{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.5);font-size:7rem;font-weight:900;pointer-events:none;opacity:0;line-height:1;z-index:30}
+.mark.show{animation:pop .45s forwards}
+.mark.ok{color:var(--good)} .mark.ng{color:#A89F93}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.feedback{margin-top:12px;border-radius:14px;padding:10px 14px;background:var(--course-soft);display:flex;gap:10px;align-items:flex-start}
+.feedback .av{width:44px;flex:none}
+.feedback .av svg{width:44px;height:44px}
+.feedback p{margin:0;font-size:1rem}
+.feedback .w{font-weight:800}
+.next{margin-top:10px}
+.dock{position:sticky;bottom:0;background:var(--bg);padding-top:6px;padding-bottom:6px}
+
+/* 結果 */
+.res-stars{font-size:2.2rem;text-align:center;color:var(--star);letter-spacing:.1em}
+.res-list{list-style:none;margin:0;padding:0}
+.res-list li{border-top:1px solid var(--line);padding:8px 0}
+.res-list li:first-child{border-top:0}
+.res-list button{width:100%;border:0;background:none;text-align:left;display:flex;gap:10px;align-items:center;font-weight:700;font-size:1rem;padding:4px 0}
+.res-list .m{flex:none;width:1.6em;font-size:1.3rem;text-align:center}
+.res-list .m.ok{color:var(--good)} .res-list .m.ng{color:#A89F93}
+.res-list .exp{display:none;color:var(--muted);font-size:.9rem;padding:4px 0 0 2em}
+.res-list li.open .exp{display:block}
+.newpics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.newpics svg{width:100%;height:auto;border-radius:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3A3A3A;color:#fff;padding:10px 16px;border-radius:12px;font-size:.95rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:40;max-width:90vw}
+.toast.show{opacity:1}
+
+/* 先生のへや */
+.form{display:grid;gap:10px}
+.form label.l{font-size:.85rem;color:var(--muted);font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1;min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;font-size:.95rem;padding:4px 8px}
+.seg button.on{border-color:var(--course);background:var(--course-soft);color:var(--course)}
+.form input[type=number],.form input[type=text]{font:inherit;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:4px 10px;width:100%}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
+.check input{width:24px;height:24px}
+.warn{background:#FFF2CC;color:#7A5200;border-radius:12px;padding:8px 12px;font-size:.9rem}
+
+/* 印刷用の用紙 */
+#print{display:none}
+.sheet{width:186mm;min-height:273mm;background:#fff;color:#000;margin:0 auto 12px;padding:0;position:relative;font-family:"Hiragino Mincho ProN","Yu Mincho","MS Mincho",serif;font-size:11pt;line-height:1.5;box-shadow:0 0 0 1px #ddd}
+.sheet .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:3mm;margin-bottom:4mm}
+.sheet .head h2{margin:0;font-size:15pt;font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif}
+.sheet .head .no{font-size:9pt}
+.sheet .nameline{font-size:11pt;margin-bottom:4mm;display:flex;gap:6mm;align-items:flex-end}
+.sheet .nameline .box{border-bottom:1px solid #000;min-width:40mm;display:inline-block}
+.sheet .inst{font-size:10.5pt;margin:0 0 3mm}
+.sheet ol{margin:0;padding-left:0;list-style:none}
+.sheet li{margin-bottom:5mm;break-inside:avoid}
+.sheet .num{display:inline-block;width:7mm;font-weight:700}
+.sheet .boxes{display:inline-flex;gap:0;vertical-align:middle;margin:0 2mm}
+.sheet .boxes b{width:13mm;height:13mm;border:1px solid #000;margin-left:-1px;display:inline-flex;align-items:center;justify-content:center;font-size:20pt;font-weight:400}
+.sheet .boxes b.blank{background:#fff}
+.sheet .boxes b.blank::after{content:'';width:6mm;height:6mm;border:1px dashed #999}
+.sheet .yomi{font-size:9pt;color:#444;margin-left:2mm}
+.sheet .line{display:block;border-bottom:1px solid #000;height:11mm}
+.sheet .match{display:grid;grid-template-columns:1fr 14mm 1fr;align-items:center;row-gap:3mm;margin:2mm 0 5mm}
+.sheet .match .w{text-align:right;padding-right:2mm;font-weight:700;font-size:12pt}
+.sheet .match .dot{text-align:center;font-size:12pt}
+.sheet .match .mn{font-size:10.5pt;padding-left:2mm}
+.sheet .match .mn::before{content:'';display:none}
+.sheet .ex .mean{font-size:10pt;color:#333;margin:1mm 0}
+.sheet .ans li{margin-bottom:2mm}
+.sheet .bank{border:1px solid #000;padding:2mm 3mm;margin:0 0 4mm;font-size:10.5pt;display:flex;flex-wrap:wrap;gap:2mm 6mm}
+.sheet .foot{position:absolute;bottom:0;left:0;right:0;font-size:8pt;color:#666;text-align:right}
+.sheet .answers{font-size:10.5pt}
+.sheet .answers li{margin-bottom:1.5mm;display:flex;gap:3mm}
+.print-preview{background:#DDD5C7;padding:10px 0;border-radius:12px;overflow:auto}
+.print-preview .sheet{transform-origin:top left}
+
+@media(max-width:540px){
+  .wrap{padding:8px 10px 24px}
+  .pgrid{grid-template-columns:repeat(5,1fr);gap:5px}
+  .pbtn{font-size:.75rem}
+}
+@media(prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  html,body{background:#fff}
+  #app,.toast,.mark{display:none!important}
+  #print{display:block}
+  .sheet{box-shadow:none;margin:0;width:auto;min-height:0;break-after:page;page-break-after:always;transform:none!important}
+  .sheet:last-child{break-after:auto;page-break-after:auto}
+  .print-preview{background:none;padding:0}
+}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"></div>
+<div id="print"></div>
+<div id="mark" class="mark"></div>
+<div id="toast" class="toast"></div>
+
+<script id="kotoba-data">
+// ことばのデータ（意味・例文はこのツールのために自分の言葉で書いたもの）
+// id は変えない。y=四字熟語 k=ことわざ。level ★1=3年〜 ★2=4〜5年 ★3=6年〜
+// ruby: 漢字のあとに [よみ]。split: ことわざの後半が始まる文字位置（0=区切れない）
+var WORDS=[
+// ===== 四字熟語 ★1 =====
+{id:'y001',kind:'yoji',text:'一石二鳥',ruby:'一[いっ]石[せき]二[に]鳥[ちょう]',reading:'いっせきにちょう',level:1,
+ meaning:'1つのことをして、2つのよいことを手に入れること。',
+ example:'そうじをしたら部屋がきれいになって、なくしたカードも見つかった。一石二鳥だ。',related:[],note:'',confidence:'high'},
+{id:'y002',kind:'yoji',text:'十人十色',ruby:'十[じゅう]人[にん]十[と]色[いろ]',reading:'じゅうにんといろ',level:1,
+ meaning:'人によって、考え方や好みはそれぞれちがうということ。',
+ example:'好きな給食を聞いたら、みんなばらばらだった。十人十色だね。',related:['y019'],note:'読みは「といろ」',confidence:'high'},
+{id:'y003',kind:'yoji',text:'三日坊主',ruby:'三[みっ]日[か]坊[ぼう]主[ず]',reading:'みっかぼうず',level:1,
+ meaning:'あきっぽくて、始めたことが長続きしないこと。',
+ example:'日記を書くと決めたのに三日坊主になりそうなので、カレンダーに印をつけることにした。',related:[],note:'',confidence:'high'},
+{id:'y004',kind:'yoji',text:'一生懸命',ruby:'一[いっ]生[しょう]懸[けん]命[めい]',reading:'いっしょうけんめい',level:1,
+ meaning:'力のかぎり、本気で物事に取り組むこと。',
+ example:'うさぎは、運動会のリレーで一生懸命走った。',related:['y012','y023'],note:'「一所懸命」とも書く',confidence:'high'},
+{id:'y005',kind:'yoji',text:'一心同体',ruby:'一[いっ]心[しん]同[どう]体[たい]',reading:'いっしんどうたい',level:1,
+ meaning:'何人かの人が、心を1つにして、まるで1人のように行動すること。',
+ example:'ぼくたちのチームは一心同体だ。だれかが転んでも、みんなで助ける。',related:['y020'],note:'',confidence:'high'},
+{id:'y006',kind:'yoji',text:'自由自在',ruby:'自[じ]由[ゆう]自[じ]在[ざい]',reading:'じゆうじざい',level:1,
+ meaning:'自分の思いどおりに、何でもできること。',
+ example:'さるは一輪車を自由自在に乗りこなす。',related:[],note:'',confidence:'high'},
+{id:'y007',kind:'yoji',text:'以心伝心',ruby:'以[い]心[しん]伝[でん]心[しん]',reading:'いしんでんしん',level:1,
+ meaning:'ことばにしなくても、気持ちが相手に伝わること。',
+ example:'ねこといぬは以心伝心で、目を合わせただけで同じことを思いついた。',related:[],note:'',confidence:'high'},
+{id:'y008',kind:'yoji',text:'大器晩成',ruby:'大[たい]器[き]晩[ばん]成[せい]',reading:'たいきばんせい',level:1,
+ meaning:'本当にすぐれた人は、時間をかけてゆっくり成長するということ。',
+ example:'くま先生は「あせらなくていい。きみは大器晩成だよ」と言ってくれた。',related:[],note:'',confidence:'high'},
+{id:'y009',kind:'yoji',text:'心機一転',ruby:'心[しん]機[き]一[いっ]転[てん]',reading:'しんきいってん',level:1,
+ meaning:'あることをきっかけに、気持ちをすっかり切りかえること。',
+ example:'新学期になったので、心機一転、机の中を整理した。',related:[],note:'',confidence:'high'},
+{id:'y010',kind:'yoji',text:'油断大敵',ruby:'油[ゆ]断[だん]大[たい]敵[てき]',reading:'ゆだんたいてき',level:1,
+ meaning:'気をゆるめると失敗のもとになるから、注意しなさいということ。',
+ example:'テストはかんたんだと思っていたら、名前を書きわすれた。油断大敵だ。',related:[],note:'',confidence:'high'},
+{id:'y011',kind:'yoji',text:'一進一退',ruby:'一[いっ]進[しん]一[いっ]退[たい]',reading:'いっしんいったい',level:1,
+ meaning:'進んだりもどったりして、なかなか先へ進まないこと。',
+ example:'なわとびの二重とびは、できたりできなかったりの一進一退だ。',related:[],note:'',confidence:'high'},
+{id:'y012',kind:'yoji',text:'百発百中',ruby:'百[ひゃっ]発[ぱつ]百[ひゃく]中[ちゅう]',reading:'ひゃっぱつひゃくちゅう',level:1,
+ meaning:'ねらったものに全部当たること。予想が全部当たること。',
+ example:'いぬは玉入れが百発百中で、投げた玉がぜんぶかごに入った。',related:[],note:'',confidence:'high'},
+{id:'y013',kind:'yoji',text:'無我夢中',ruby:'無[む]我[が]夢[む]中[ちゅう]',reading:'むがむちゅう',level:1,
+ meaning:'ほかのことをわすれるくらい、1つのことに熱中すること。',
+ example:'おもしろい本を無我夢中で読んでいたら、外が暗くなっていた。',related:['y023'],note:'',confidence:'high'},
+{id:'y014',kind:'yoji',text:'七転八起',ruby:'七[しち]転[てん]八[はっ]起[き]',reading:'しちてんはっき',level:1,
+ meaning:'何度失敗しても、そのたびに立ち上がってがんばること。',
+ example:'さか上がりは七転八起。何回落ちても、またやってみる。',related:['k007'],note:'「七転び八起き」と同じ意味',confidence:'high'},
+{id:'y015',kind:'yoji',text:'一長一短',ruby:'一[いっ]長[ちょう]一[いっ]短[たん]',reading:'いっちょういったん',level:1,
+ meaning:'よいところもあれば、悪いところもあるということ。',
+ example:'シャープペンとえんぴつは一長一短で、どちらにもよさがある。',related:[],note:'',confidence:'high'},
+{id:'y016',kind:'yoji',text:'半信半疑',ruby:'半[はん]信[しん]半[はん]疑[ぎ]',reading:'はんしんはんぎ',level:1,
+ meaning:'本当かどうか分からず、半分信じて半分うたがうこと。',
+ example:'「明日は雪がふる」と聞いて半信半疑だったが、朝起きたら本当につもっていた。',related:[],note:'',confidence:'high'},
+{id:'y017',kind:'yoji',text:'電光石火',ruby:'電[でん]光[こう]石[せっ]火[か]',reading:'でんこうせっか',level:1,
+ meaning:'動きが、いなずまのようにとても速いこと。',
+ example:'ねこは電光石火の速さで、落ちてくる消しゴムをつかまえた。',related:[],note:'',confidence:'high'},
+{id:'y018',kind:'yoji',text:'一部始終',ruby:'一[いち]部[ぶ]始[し]終[じゅう]',reading:'いちぶしじゅう',level:1,
+ meaning:'物事の始めから終わりまで、すべてのこと。',
+ example:'うさぎは、昨日あったことの一部始終を家族に話した。',related:[],note:'',confidence:'high'},
+{id:'y019',kind:'yoji',text:'千差万別',ruby:'千[せん]差[さ]万[ばん]別[べつ]',reading:'せんさばんべつ',level:1,
+ meaning:'たくさんのものが、それぞれみんなちがっていること。',
+ example:'図工で作った貯金箱は千差万別で、同じものは1つもなかった。',related:['y002'],note:'',confidence:'high'},
+{id:'y020',kind:'yoji',text:'二人三脚',ruby:'二[に]人[にん]三[さん]脚[きゃく]',reading:'ににんさんきゃく',level:1,
+ meaning:'2人が力を合わせて、1つのことに取り組むこと。',
+ example:'ねことさるは二人三脚で、学級新聞を仕上げた。',related:['y005'],note:'運動会の競技の名前でもある',confidence:'high'},
+{id:'y021',kind:'yoji',text:'日進月歩',ruby:'日[にっ]進[しん]月[げっ]歩[ぽ]',reading:'にっしんげっぽ',level:1,
+ meaning:'日ごと月ごとに、たえず進歩していくこと。',
+ example:'ロボットの技術は日進月歩で、去年できなかったことが今年はできる。',related:[],note:'',confidence:'high'},
+{id:'y022',kind:'yoji',text:'四苦八苦',ruby:'四[し]苦[く]八[はっ]苦[く]',reading:'しくはっく',level:1,
+ meaning:'とても苦労すること。',
+ example:'くまは、大きな荷物をロッカーに入れるのに四苦八苦した。',related:[],note:'',confidence:'high'},
+{id:'y023',kind:'yoji',text:'一心不乱',ruby:'一[いっ]心[しん]不[ふ]乱[らん]',reading:'いっしんふらん',level:1,
+ meaning:'心を1つのことに集中して、ほかに気を取られないこと。',
+ example:'いぬは一心不乱に、工作の船を作り続けた。',related:['y013'],note:'',confidence:'high'},
+{id:'y024',kind:'yoji',text:'異口同音',ruby:'異[い]口[く]同[どう]音[おん]',reading:'いくどうおん',level:1,
+ meaning:'たくさんの人が、口をそろえて同じことを言うこと。',
+ example:'遠足の行き先を聞かれて、みんなが異口同音に「動物園！」と答えた。',related:[],note:'読みは「いく」。「いこう」ではない',confidence:'high'},
+{id:'y025',kind:'yoji',text:'起死回生',ruby:'起[き]死[し]回[かい]生[せい]',reading:'きしかいせい',level:1,
+ meaning:'もうだめだという状態から、いっきに立て直すこと。',
+ example:'負けていた試合で、うさぎの起死回生のシュートが決まった。',related:[],note:'',confidence:'high'},
+{id:'y026',kind:'yoji',text:'右往左往',ruby:'右[う]往[おう]左[さ]往[おう]',reading:'うおうさおう',level:1,
+ meaning:'どうしてよいか分からず、あわててあちこち動き回ること。',
+ example:'集合場所をまちがえて、さるは右往左往してしまった。',related:[],note:'',confidence:'high'},
+{id:'y027',kind:'yoji',text:'一朝一夕',ruby:'一[いっ]朝[ちょう]一[いっ]夕[せき]',reading:'いっちょういっせき',level:1,
+ meaning:'わずかな時間。「一朝一夕にはできない」のように使う。',
+ example:'リコーダーは、一朝一夕にはうまくならない。毎日少しずつ練習しよう。',related:[],note:'ほとんど打ち消しの形で使う',confidence:'high'},
+// ===== 四字熟語 ★2 =====
+{id:'y028',kind:'yoji',text:'一日千秋',ruby:'一[いち]日[じつ]千[せん]秋[しゅう]',reading:'いちじつせんしゅう',level:2,
+ meaning:'1日が千年にも思えるほど、待ち遠しいこと。',
+ example:'遠足の日を一日千秋の思いで待っている。',related:[],note:'「いちにちせんしゅう」とも読む',confidence:'high'},
+{id:'y029',kind:'yoji',text:'大同小異',ruby:'大[だい]同[どう]小[しょう]異[い]',reading:'だいどうしょうい',level:2,
+ meaning:'細かいちがいはあっても、だいたい同じであること。',
+ example:'2つの案は大同小異だったので、合わせて1つにした。',related:['k050','k064'],note:'',confidence:'high'},
+{id:'y030',kind:'yoji',text:'公明正大',ruby:'公[こう]明[めい]正[せい]大[だい]',reading:'こうめいせいだい',level:2,
+ meaning:'かくしごとをせず、正しく堂々としていること。',
+ example:'学級会の司会は、どの意見もえこひいきせず、公明正大に進めよう。',related:[],note:'',confidence:'high'},
+{id:'y031',kind:'yoji',text:'一期一会',ruby:'一[いち]期[ご]一[いち]会[え]',reading:'いちごいちえ',level:2,
+ meaning:'出会いは一生に一度きりだと思って、大切にすること。',
+ example:'転校する友だちと「一期一会だね」と言って、写真をとった。',related:[],note:'茶道のことばが由来。読みは「いちご」',confidence:'high'},
+{id:'y032',kind:'yoji',text:'温故知新',ruby:'温[おん]故[こ]知[ち]新[しん]',reading:'おんこちしん',level:2,
+ meaning:'昔のことをよく学んで、そこから新しい考えを見つけること。',
+ example:'昔の道具を調べたら、今の生活に役立つくふうが見つかった。温故知新だ。',related:[],note:'',confidence:'high'},
+{id:'y033',kind:'yoji',text:'我田引水',ruby:'我[が]田[でん]引[いん]水[すい]',reading:'がでんいんすい',level:2,
+ meaning:'自分に都合のよいように、物事を進めたり言ったりすること。',
+ example:'自分の係だけ楽になるルールを提案するのは、我田引水だと思う。',related:[],note:'',confidence:'high'},
+{id:'y034',kind:'yoji',text:'危機一髪',ruby:'危[き]機[き]一[いっ]髪[ぱつ]',reading:'ききいっぱつ',level:2,
+ meaning:'かみの毛1本ほどのちがいで、あぶないことになりそうな、ぎりぎりの状態。',
+ example:'ボールが窓に当たりそうになったが、危機一髪でいぬがキャッチした。',related:['y052'],note:'「一発」と書くのはまちがい',confidence:'high'},
+{id:'y035',kind:'yoji',text:'空前絶後',ruby:'空[くう]前[ぜん]絶[ぜつ]後[ご]',reading:'くうぜんぜつご',level:2,
+ meaning:'これまでになく、これからもないだろうと思えるほど、めずらしいこと。',
+ example:'全校で1人も休まなかった日は、空前絶後のできごとだった。',related:['y079'],note:'',confidence:'high'},
+{id:'y036',kind:'yoji',text:'言語道断',ruby:'言[ごん]語[ご]道[どう]断[だん]',reading:'ごんごどうだん',level:2,
+ meaning:'ことばにならないほど、ひどいこと。とんでもないこと。',
+ example:'借りた本に落書きをするなんて、言語道断だ。',related:[],note:'読みは「ごんご」。人を責めるときに使いやすいので、例文は物事に向ける',confidence:'high'},
+{id:'y037',kind:'yoji',text:'自業自得',ruby:'自[じ]業[ごう]自[じ]得[とく]',reading:'じごうじとく',level:2,
+ meaning:'自分のしたことのむくいを、自分が受けること。',
+ example:'夜ふかしをして朝ねぼうしたのは、自業自得だ。',related:['k059'],note:'人を責めず、自分のことに使う例文にした',confidence:'high'},
+{id:'y038',kind:'yoji',text:'弱肉強食',ruby:'弱[じゃく]肉[にく]強[きょう]食[しょく]',reading:'じゃくにくきょうしょく',level:2,
+ meaning:'弱いものが強いものに負けて、食べられてしまうこと。',
+ example:'自然の中では、弱肉強食の関係で生き物がつながっている。',related:[],note:'',confidence:'high'},
+{id:'y039',kind:'yoji',text:'順風満帆',ruby:'順[じゅん]風[ぷう]満[まん]帆[ぱん]',reading:'じゅんぷうまんぱん',level:2,
+ meaning:'追い風を受けた船のように、物事がすべて順調に進むこと。',
+ example:'新しいクラブは、順風満帆のスタートを切った。',related:[],note:'読みは「まんぱん」。「まんぽ」ではない',confidence:'high'},
+{id:'y040',kind:'yoji',text:'単刀直入',ruby:'単[たん]刀[とう]直[ちょく]入[にゅう]',reading:'たんとうちょくにゅう',level:2,
+ meaning:'前置きをせず、いきなり話の中心に入ること。',
+ example:'ねこは単刀直入に「いっしょに委員をやらない？」と聞いた。',related:[],note:'「短刀」と書くのはまちがい',confidence:'high'},
+{id:'y041',kind:'yoji',text:'適材適所',ruby:'適[てき]材[ざい]適[てき]所[しょ]',reading:'てきざいてきしょ',level:2,
+ meaning:'その人の力に合った役目や場所をあたえること。',
+ example:'絵が得意なさるがポスター係になった。適材適所だ。',related:[],note:'',confidence:'high'},
+{id:'y042',kind:'yoji',text:'馬耳東風',ruby:'馬[ば]耳[じ]東[とう]風[ふう]',reading:'ばじとうふう',level:2,
+ meaning:'人の意見や注意を聞き流して、まったく気にしないこと。',
+ example:'せっかくの助言を馬耳東風にしてしまい、あとで後悔した。',related:['k009','k010'],note:'',confidence:'high'},
+{id:'y043',kind:'yoji',text:'付和雷同',ruby:'付[ふ]和[わ]雷[らい]同[どう]',reading:'ふわらいどう',level:2,
+ meaning:'自分の考えを持たず、人の意見にすぐ合わせること。',
+ example:'付和雷同せずに、自分の意見をきちんと言いたい。',related:[],note:'',confidence:'high'},
+{id:'y044',kind:'yoji',text:'本末転倒',ruby:'本[ほん]末[まつ]転[てん]倒[とう]',reading:'ほんまつてんとう',level:2,
+ meaning:'大事なことと、そうでないことを取りちがえること。',
+ example:'ノートをきれいに飾るのに夢中で勉強が進まないのは、本末転倒だ。',related:[],note:'',confidence:'high'},
+{id:'y045',kind:'yoji',text:'有言実行',ruby:'有[ゆう]言[げん]実[じっ]行[こう]',reading:'ゆうげんじっこう',level:2,
+ meaning:'言ったことを、きちんとやりとげること。',
+ example:'「毎日走る」と宣言したうさぎは、有言実行で1か月続けた。',related:['y068'],note:'',confidence:'high'},
+{id:'y046',kind:'yoji',text:'用意周到',ruby:'用[よう]意[い]周[しゅう]到[とう]',reading:'よういしゅうとう',level:2,
+ meaning:'準備がすみずみまで行き届いていること。',
+ example:'くまは遠足の前の日に、雨の場合の持ち物まで用意周到にそろえた。',related:['k030','k031'],note:'',confidence:'high'},
+{id:'y047',kind:'yoji',text:'臨機応変',ruby:'臨[りん]機[き]応[おう]変[へん]',reading:'りんきおうへん',level:2,
+ meaning:'その場のようすに合わせて、やり方を変えること。',
+ example:'雨がふってきたので、臨機応変に体育館で練習した。',related:[],note:'',confidence:'high'},
+{id:'y048',kind:'yoji',text:'一網打尽',ruby:'一[いち]網[もう]打[だ]尽[じん]',reading:'いちもうだじん',level:2,
+ meaning:'一度にまとめて、残らずつかまえること。',
+ example:'ねこは水そうのメダカをあみで一網打尽にしようとして、しかられた。',related:[],note:'',confidence:'high'},
+{id:'y049',kind:'yoji',text:'針小棒大',ruby:'針[しん]小[しょう]棒[ぼう]大[だい]',reading:'しんしょうぼうだい',level:2,
+ meaning:'小さなことを、大げさに言うこと。',
+ example:'小さな虫を「大きなハチがいた！」と言うのは針小棒大だ。',related:[],note:'',confidence:'high'},
+{id:'y050',kind:'yoji',text:'絶体絶命',ruby:'絶[ぜっ]体[たい]絶[ぜつ]命[めい]',reading:'ぜったいぜつめい',level:2,
+ meaning:'どうにもにげられない、追いつめられた状態。',
+ example:'ゲームで味方が全員やられて、絶体絶命のピンチだ。',related:['y034'],note:'「絶対」と書くのはまちがい',confidence:'high'},
+{id:'y051',kind:'yoji',text:'花鳥風月',ruby:'花[か]鳥[ちょう]風[ふう]月[げつ]',reading:'かちょうふうげつ',level:2,
+ meaning:'自然の美しい景色。',
+ example:'おじいさんは花鳥風月を楽しみながら、散歩するのが好きだ。',related:[],note:'',confidence:'high'},
+{id:'y052',kind:'yoji',text:'誠心誠意',ruby:'誠[せい]心[しん]誠[せい]意[い]',reading:'せいしんせいい',level:2,
+ meaning:'うそやかざりのない、まごころをこめて。',
+ example:'こわしてしまった本を、誠心誠意あやまって、テープで直した。',related:[],note:'',confidence:'high'},
+{id:'y053',kind:'yoji',text:'興味津々',ruby:'興[きょう]味[み]津[しん]々[しん]',reading:'きょうみしんしん',level:2,
+ meaning:'興味がどんどんわいてきて、知りたくてたまらないようす。',
+ example:'理科の実験が始まると、みんな興味津々で前に集まった。',related:[],note:'「津々」の「々」は同じ字のくり返しの印',confidence:'high'},
+{id:'y054',kind:'yoji',text:'千変万化',ruby:'千[せん]変[ぺん]万[ばん]化[か]',reading:'せんぺんばんか',level:2,
+ meaning:'ようすが次々と、さまざまに変わること。',
+ example:'夕焼けの空は千変万化で、見ているうちに色が変わっていった。',related:[],note:'',confidence:'high'},
+// ===== 四字熟語 ★3 =====
+{id:'y055',kind:'yoji',text:'疑心暗鬼',ruby:'疑[ぎ]心[しん]暗[あん]鬼[き]',reading:'ぎしんあんき',level:3,
+ meaning:'うたがう心があると、なんでもないことまで怪しく見えてしまうこと。',
+ example:'一度うそをつかれると、疑心暗鬼になって本当の話も信じられなくなる。',related:[],note:'',confidence:'high'},
+{id:'y056',kind:'yoji',text:'画竜点睛',ruby:'画[が]竜[りょう]点[てん]睛[せい]',reading:'がりょうてんせい',level:3,
+ meaning:'物事を仕上げる最後の大切なひと手間。「画竜点睛を欠く」で「仕上げが足りない」。',
+ example:'ポスターはよくできたが、題名を書き忘れて画竜点睛を欠いてしまった。',related:[],note:'読みは「がりょう」。「睛」は「晴」ではない',confidence:'high'},
+{id:'y057',kind:'yoji',text:'五里霧中',ruby:'五[ご]里[り]霧[む]中[ちゅう]',reading:'ごりむちゅう',level:3,
+ meaning:'深いきりの中にいるように、どうしてよいか見当がつかないこと。',
+ example:'ぬいぐるみをどこに置いたか思い出せず、五里霧中のまま家じゅうをさがした。',related:[],note:'「夢中」と書くのはまちがい',confidence:'high'},
+{id:'y058',kind:'yoji',text:'傍若無人',ruby:'傍[ぼう]若[じゃく]無[ぶ]人[じん]',reading:'ぼうじゃくぶじん',level:3,
+ meaning:'まわりの人のことを考えず、勝手にふるまうこと。',
+ example:'図書館で大声で話すのは、傍若無人なふるまいだ。',related:[],note:'人を責めやすい語。例文は行いに向ける',confidence:'high'},
+{id:'y059',kind:'yoji',text:'竜頭蛇尾',ruby:'竜[りゅう]頭[とう]蛇[だ]尾[び]',reading:'りゅうとうだび',level:3,
+ meaning:'始めは勢いがよいのに、終わりはふるわないこと。',
+ example:'はりきって始めた自由研究が、最後は竜頭蛇尾になってしまった。',related:[],note:'',confidence:'high'},
+{id:'y060',kind:'yoji',text:'栄枯盛衰',ruby:'栄[えい]枯[こ]盛[せい]衰[すい]',reading:'えいこせいすい',level:3,
+ meaning:'さかえたりおとろえたりを、くり返すこと。',
+ example:'歴史の授業で、お城の栄枯盛衰について学んだ。',related:[],note:'',confidence:'high'},
+{id:'y061',kind:'yoji',text:'起承転結',ruby:'起[き]承[しょう]転[てん]結[けつ]',reading:'きしょうてんけつ',level:3,
+ meaning:'文章や話の組み立て。始まり、続き、変化、まとめの4つ。',
+ example:'作文は起承転結を考えて書くと、読みやすくなる。',related:[],note:'',confidence:'high'},
+{id:'y062',kind:'yoji',text:'奇想天外',ruby:'奇[き]想[そう]天[てん]外[がい]',reading:'きそうてんがい',level:3,
+ meaning:'ふつうでは思いつかないような、変わった考え。',
+ example:'さるの奇想天外なアイデアで、学級劇はとても盛り上がった。',related:[],note:'',confidence:'high'},
+{id:'y063',kind:'yoji',text:'急転直下',ruby:'急[きゅう]転[てん]直[ちょっ]下[か]',reading:'きゅうてんちょっか',level:3,
+ meaning:'物事のようすが急に変わって、いっきに決着がつくこと。',
+ example:'もめていた話し合いは、くまのひと言で急転直下、まとまった。',related:[],note:'',confidence:'high'},
+{id:'y064',kind:'yoji',text:'試行錯誤',ruby:'試[し]行[こう]錯[さく]誤[ご]',reading:'しこうさくご',level:3,
+ meaning:'失敗をくり返しながら、少しずつよい方法を見つけること。',
+ example:'紙飛行機がよく飛ぶように、試行錯誤して折り方を変えた。',related:[],note:'',confidence:'high'},
+{id:'y065',kind:'yoji',text:'取捨選択',ruby:'取[しゅ]捨[しゃ]選[せん]択[たく]',reading:'しゅしゃせんたく',level:3,
+ meaning:'必要なものを選び、いらないものを捨てること。',
+ example:'調べたことが多すぎたので、取捨選択して新聞にまとめた。',related:[],note:'',confidence:'high'},
+{id:'y066',kind:'yoji',text:'千載一遇',ruby:'千[せん]載[ざい]一[いち]遇[ぐう]',reading:'せんざいいちぐう',level:3,
+ meaning:'千年に一度しかないような、めったにないチャンス。',
+ example:'あこがれの選手に会える千載一遇のチャンスがやってきた。',related:[],note:'',confidence:'high'},
+{id:'y067',kind:'yoji',text:'大義名分',ruby:'大[たい]義[ぎ]名[めい]分[ぶん]',reading:'たいぎめいぶん',level:3,
+ meaning:'行動のもとになる、はっきりした理由や正しい目的。',
+ example:'「みんなが使いやすくするため」という大義名分で、ロッカーを整理した。',related:[],note:'',confidence:'high'},
+{id:'y068',kind:'yoji',text:'不言実行',ruby:'不[ふ]言[げん]実[じっ]行[こう]',reading:'ふげんじっこう',level:3,
+ meaning:'あれこれ言わずに、だまってやるべきことをすること。',
+ example:'いぬは不言実行で、毎朝だれより早く来て花に水をやっている。',related:['y045'],note:'',confidence:'high'},
+{id:'y069',kind:'yoji',text:'泰然自若',ruby:'泰[たい]然[ぜん]自[じ]若[じゃく]',reading:'たいぜんじじゃく',level:3,
+ meaning:'落ち着いていて、何があってもあわてないこと。',
+ example:'停電になってもくま先生は泰然自若としていて、みんな安心した。',related:['y070'],note:'',confidence:'high'},
+{id:'y070',kind:'yoji',text:'明鏡止水',ruby:'明[めい]鏡[きょう]止[し]水[すい]',reading:'めいきょうしすい',level:3,
+ meaning:'くもりのない鏡や静かな水面のように、心が静かにすみきっていること。',
+ example:'発表の前に深呼吸をして、明鏡止水の気持ちで舞台に立った。',related:['y069'],note:'',confidence:'high'},
+{id:'y071',kind:'yoji',text:'博学多才',ruby:'博[はく]学[がく]多[た]才[さい]',reading:'はくがくたさい',level:3,
+ meaning:'いろいろなことをよく知っていて、多くの才能があること。',
+ example:'図書委員のうさぎは博学多才で、どんな質問にも答えてくれる。',related:[],note:'',confidence:'high'},
+{id:'y072',kind:'yoji',text:'森羅万象',ruby:'森[しん]羅[ら]万[ばん]象[しょう]',reading:'しんらばんしょう',level:3,
+ meaning:'この世にあるすべてのもの。',
+ example:'理科は、森羅万象のふしぎを調べる勉強だ。',related:[],note:'',confidence:'high'},
+{id:'y073',kind:'yoji',text:'四面楚歌',ruby:'四[し]面[めん]楚[そ]歌[か]',reading:'しめんそか',level:3,
+ meaning:'まわりが敵ばかりで、味方がだれもいないこと。',
+ example:'ぼくの案に全員が反対して、四面楚歌になってしまった。',related:[],note:'昔の中国で、敵に囲まれた武将が、四方から敵の国の歌を聞いたという話から',confidence:'high'},
+{id:'y074',kind:'yoji',text:'一刀両断',ruby:'一[いっ]刀[とう]両[りょう]断[だん]',reading:'いっとうりょうだん',level:3,
+ meaning:'ためらわずに、思い切って物事を決めること。',
+ example:'長引いていた話し合いを、学級委員が一刀両断で決着させた。',related:[],note:'',confidence:'high'},
+{id:'y075',kind:'yoji',text:'因果応報',ruby:'因[いん]果[が]応[おう]報[ほう]',reading:'いんがおうほう',level:3,
+ meaning:'よい行いにはよい結果が、悪い行いには悪い結果が返ってくること。',
+ example:'手ぬきをした分だけあとで困るのは、因果応報というものだ。',related:['y037'],note:'',confidence:'high'},
+{id:'y076',kind:'yoji',text:'天衣無縫',ruby:'天[てん]衣[い]無[む]縫[ほう]',reading:'てんいむほう',level:3,
+ meaning:'わざとらしさがなく、自然でのびのびしていること。',
+ example:'うさぎの天衣無縫な歌声に、みんなが聞きほれた。',related:[],note:'「無邪気」の意味で使うこともあるが、ここでは「自然で美しい」にしぼった',confidence:'mid'},
+{id:'y077',kind:'yoji',text:'前代未聞',ruby:'前[ぜん]代[だい]未[み]聞[もん]',reading:'ぜんだいみもん',level:3,
+ meaning:'今まで一度も聞いたことがないような、めずらしいこと。',
+ example:'給食にケーキが出るなんて、前代未聞だ。',related:['y035'],note:'',confidence:'high'},
+{id:'y078',kind:'yoji',text:'玉石混交',ruby:'玉[ぎょく]石[せき]混[こん]交[こう]',reading:'ぎょくせきこんこう',level:3,
+ meaning:'すぐれたものと、つまらないものが、入りまじっていること。',
+ example:'ネットの情報は玉石混交なので、本でも確かめることにした。',related:[],note:'「玉石混淆」とも書く',confidence:'high'},
+{id:'y079',kind:'yoji',text:'美辞麗句',ruby:'美[び]辞[じ]麗[れい]句[く]',reading:'びじれいく',level:3,
+ meaning:'中身はないのに、うわべだけ美しくかざったことば。',
+ example:'美辞麗句をならべるより、短くても本当の気持ちを書きたい。',related:[],note:'',confidence:'high'},
+{id:'y080',kind:'yoji',text:'千客万来',ruby:'千[せん]客[きゃく]万[ばん]来[らい]',reading:'せんきゃくばんらい',level:3,
+ meaning:'たくさんのお客さんが、次から次へとやってくること。',
+ example:'学習発表会のお店は千客万来で、用意した品が全部なくなった。',related:[],note:'「せんかくばんらい」とも読む',confidence:'high'},
+
+// ===== ことわざ ★1 =====
+{id:'k001',kind:'kotowaza',text:'犬も歩けば棒に当たる',ruby:'犬[いぬ]も歩[ある]けば棒[ぼう]に当[あ]たる',reading:'いぬもあるけばぼうにあたる',level:1,split:5,
+ meaning:'何かをしようと動けば、思いがけないことに出会う。災難にも、幸運にも使う。',
+ example:'散歩に出たら、犬も歩けば棒に当たるで、ずっとさがしていた本を古本屋で見つけた。',related:[],note:'災難・幸運の両方の意味がある。両方を書いた',confidence:'high'},
+{id:'k002',kind:'kotowaza',text:'猿も木から落ちる',ruby:'猿[さる]も木[き]から落[お]ちる',reading:'さるもきからおちる',level:1,split:5,
+ meaning:'どんな名人でも、ときには失敗することがある。',
+ example:'計算がとくいなさるが、たし算をまちがえた。猿も木から落ちるだね。',related:['k037','k038'],note:'',confidence:'high'},
+{id:'k003',kind:'kotowaza',text:'花より団子',ruby:'花[はな]より団[だん]子[ご]',reading:'はなよりだんご',level:1,split:3,
+ meaning:'見た目の美しさより、実際に役に立つもののほうがよいということ。',
+ example:'お花見に行ったのに、ねこはずっとお弁当を食べていた。花より団子だ。',related:[],note:'',confidence:'high'},
+{id:'k004',kind:'kotowaza',text:'石の上にも三年',ruby:'石[いし]の上[うえ]にも三[さん]年[ねん]',reading:'いしのうえにもさんねん',level:1,split:5,
+ meaning:'つらくてもがまんして続ければ、いつかよい結果が出る。',
+ example:'石の上にも三年。ピアノを続けていたら、むずかしい曲がひけるようになった。',related:['k027'],note:'',confidence:'high'},
+{id:'k005',kind:'kotowaza',text:'急がば回れ',ruby:'急[いそ]がば回[まわ]れ',reading:'いそがばまわれ',level:1,split:3,
+ meaning:'急ぐときほど、あぶない近道より、安全で確かな道を選んだほうが早い。',
+ example:'近道の草むらを通ろうとしたら転びそうになった。急がば回れだ。',related:['k011'],note:'',confidence:'high'},
+{id:'k006',kind:'kotowaza',text:'猫に小判',ruby:'猫[ねこ]に小[こ]判[ばん]',reading:'ねこにこばん',level:1,split:0,
+ meaning:'値打ちの分からない人には、どんなによいものをあげてもむだだということ。',
+ example:'赤ちゃんに図鑑をあげても、まだ読めない。猫に小判だ。',related:['k009','y042'],note:'',confidence:'high'},
+{id:'k009',kind:'kotowaza',text:'馬の耳に念仏',ruby:'馬[うま]の耳[みみ]に念[ねん]仏[ぶつ]',reading:'うまのみみにねんぶつ',level:1,split:4,
+ meaning:'いくら言い聞かせても、少しも効き目がないこと。',
+ example:'「早くねなさい」と何度言われても馬の耳に念仏で、つい夜ふかしをしてしまう。',related:['k006','y042'],note:'',confidence:'high'},
+{id:'k010',kind:'kotowaza',text:'ちりも積もれば山となる',ruby:'ちりも積[つ]もれば山[やま]となる',reading:'ちりもつもればやまとなる',level:1,split:7,
+ meaning:'小さなものでも、積み重なれば大きなものになる。',
+ example:'毎日10円ずつ貯金したら、1年で3000円をこえた。ちりも積もれば山となるだ。',related:['k027'],note:'',confidence:'high'},
+{id:'k011',kind:'kotowaza',text:'早起きは三文の徳',ruby:'早[はや]起[お]きは三[さん]文[もん]の徳[とく]',reading:'はやおきはさんもんのとく',level:1,split:4,
+ meaning:'早起きをすると、何かしらよいことがある。',
+ example:'早起きは三文の徳で、朝早く起きたら、きれいな虹が見えた。',related:[],note:'「得」と書くこともある',confidence:'high'},
+{id:'k007',kind:'kotowaza',text:'七転び八起き',ruby:'七[なな]転[ころ]び八[や]起[お]き',reading:'ななころびやおき',level:1,split:3,
+ meaning:'何度失敗しても、そのたびに立ち上がってがんばること。',
+ example:'七転び八起きの気持ちで、一輪車の練習を続けた。',related:['y014'],note:'',confidence:'high'},
+{id:'k012',kind:'kotowaza',text:'善は急げ',ruby:'善[ぜん]は急[いそ]げ',reading:'ぜんはいそげ',level:1,split:2,
+ meaning:'よいと思ったことは、ためらわずにすぐやったほうがよい。',
+ example:'落とし物を見つけたので、善は急げで、すぐに先生にとどけた。',related:['k005'],note:'',confidence:'high'},
+{id:'k013',kind:'kotowaza',text:'二度あることは三度ある',ruby:'二[に]度[ど]あることは三[さん]度[ど]ある',reading:'にどあることはさんどある',level:1,split:7,
+ meaning:'2回続いたことは、もう1回起こりやすいから気をつけよう。',
+ example:'今週2回も宿題をわすれた。二度あることは三度あるというから、今日は先にやろう。',related:['k014'],note:'',confidence:'high'},
+{id:'k014',kind:'kotowaza',text:'三度目の正直',ruby:'三[さん]度[ど]目[め]の正[しょう]直[じき]',reading:'さんどめのしょうじき',level:1,split:4,
+ meaning:'2回うまくいかなくても、3回目はうまくいくものだ。',
+ example:'ボール投げは2回失敗したが、三度目の正直で、まとに当たった。',related:['k013'],note:'',confidence:'high'},
+{id:'k015',kind:'kotowaza',text:'泣きっ面に蜂',ruby:'泣[な]きっ面[つら]に蜂[はち]',reading:'なきっつらにはち',level:1,split:5,
+ meaning:'困っているときに、さらに悪いことが重なること。',
+ example:'転んでひざをすりむいたうえに、雨までふってきた。泣きっ面に蜂だ。',related:[],note:'',confidence:'high'},
+{id:'k016',kind:'kotowaza',text:'良薬は口に苦し',ruby:'良[りょう]薬[やく]は口[くち]に苦[にが]し',reading:'りょうやくはくちににがし',level:1,split:3,
+ meaning:'よく効く薬がにがいように、ためになる注意は聞くのがつらいものだ。',
+ example:'先生の注意はきびしかったが、良薬は口に苦し。おかげで発表がうまくいった。',related:[],note:'',confidence:'high'},
+{id:'k017',kind:'kotowaza',text:'鬼に金棒',ruby:'鬼[おに]に金[かな]棒[ぼう]',reading:'おににかなぼう',level:1,split:0,
+ meaning:'もともと強いものに、さらに強さが加わること。',
+ example:'足の速いいぬがバトンパスの練習もしたら、鬼に金棒だ。',related:[],note:'',confidence:'high'},
+{id:'k018',kind:'kotowaza',text:'一寸の虫にも五分の魂',ruby:'一[いっ]寸[すん]の虫[むし]にも五[ご]分[ぶ]の魂[たましい]',reading:'いっすんのむしにもごぶのたましい',level:1,split:6,
+ meaning:'どんなに小さく弱いものにも、意地やほこりがあるから、ばかにしてはいけない。',
+ example:'小さなアリでも一生けんめい生きている。一寸の虫にも五分の魂だ。',related:[],note:'一寸は約3cm、五分はその半分',confidence:'high'},
+{id:'k019',kind:'kotowaza',text:'頭隠して尻隠さず',ruby:'頭[あたま]隠[かく]して尻[しり]隠[かく]さず',reading:'あたまかくしてしりかくさず',level:1,split:4,
+ meaning:'悪いことや欠点の一部だけをかくして、全部かくしたつもりでいること。',
+ example:'カーテンのかげにかくれたが、しっぽが出ていた。頭隠して尻隠さずだ。',related:[],note:'',confidence:'high'},
+{id:'k020',kind:'kotowaza',text:'笑う門には福来る',ruby:'笑[わら]う門[かど]には福[ふく]来[きた]る',reading:'わらうかどにはふくきたる',level:1,split:5,
+ meaning:'いつも笑っている家には、自然と幸せがやってくる。',
+ example:'笑う門には福来る。家族でよく笑っていたら、楽しいことが続いた。',related:[],note:'読みは「かど」「きたる」',confidence:'high'},
+{id:'k021',kind:'kotowaza',text:'聞くは一時の恥聞かぬは一生の恥',ruby:'聞[き]くは一[いっ]時[とき]の恥[はじ]聞[き]かぬは一[いっ]生[しょう]の恥[はじ]',reading:'きくはいっときのはじきかぬはいっしょうのはじ',level:1,split:7,
+ meaning:'知らないことを聞くのは少しはずかしいが、聞かないままだと一生困ることになる。',
+ example:'聞くは一時の恥聞かぬは一生の恥。分からない漢字は、その場で聞くことにした。',related:[],note:'',confidence:'high'},
+{id:'k022',kind:'kotowaza',text:'三人寄れば文殊の知恵',ruby:'三[さん]人[にん]寄[よ]れば文[もん]殊[じゅ]の知[ち]恵[え]',reading:'さんにんよればもんじゅのちえ',level:1,split:5,
+ meaning:'ふつうの人でも、3人集まって考えれば、よい知恵が出るものだ。',
+ example:'1人では解けなかった問題が、班で考えたら解けた。三人寄れば文殊の知恵だ。',related:['k058'],note:'文殊は知恵の仏さま',confidence:'high'},
+{id:'k023',kind:'kotowaza',text:'百聞は一見にしかず',ruby:'百[ひゃく]聞[ぶん]は一[いっ]見[けん]にしかず',reading:'ひゃくぶんはいっけんにしかず',level:1,split:3,
+ meaning:'何度も人から聞くより、一度自分の目で見るほうがよく分かる。',
+ example:'百聞は一見にしかず。写真で見るより、本物の富士山はずっと大きかった。',related:['k074'],note:'',confidence:'high'},
+{id:'k024',kind:'kotowaza',text:'失敗は成功のもと',ruby:'失[しっ]敗[ぱい]は成[せい]功[こう]のもと',reading:'しっぱいはせいこうのもと',level:1,split:3,
+ meaning:'失敗しても、原因を考えて直せば、成功につながる。',
+ example:'失敗は成功のもと。前に落とした理由を考えて、今度は紙飛行機をうまく飛ばせた。',related:['y064'],note:'「失敗は成功の母」とも言う',confidence:'high'},
+{id:'k025',kind:'kotowaza',text:'時は金なり',ruby:'時[とき]は金[かね]なり',reading:'ときはかねなり',level:1,split:2,
+ meaning:'時間はお金と同じくらい大切だから、むだにしてはいけない。',
+ example:'時は金なり。休み時間のうちに宿題を半分終わらせた。',related:[],note:'',confidence:'high'},
+{id:'k026',kind:'kotowaza',text:'井の中の蛙大海を知らず',ruby:'井[い]の中[なか]の蛙[かわず]大[たい]海[かい]を知[し]らず',reading:'いのなかのかわずたいかいをしらず',level:1,split:5,
+ meaning:'せまい世界しか知らず、もっと広い世界があることに気づかないこと。',
+ example:'クラスで一番速いと思っていたら、市の大会ではまん中だった。井の中の蛙大海を知らずだった。',related:[],note:'読みは「かわず」',confidence:'high'},
+{id:'k027',kind:'kotowaza',text:'千里の道も一歩から',ruby:'千[せん]里[り]の道[みち]も一[いっ]歩[ぽ]から',reading:'せんりのみちもいっぽから',level:1,split:5,
+ meaning:'どんなに大きなことも、小さな一歩の積み重ねから始まる。',
+ example:'千里の道も一歩から。まずは漢字を1日3つずつ覚えることにした。',related:['k010','k004'],note:'',confidence:'high'},
+{id:'k028',kind:'kotowaza',text:'猫の手も借りたい',ruby:'猫[ねこ]の手[て]も借[か]りたい',reading:'ねこのてもかりたい',level:1,split:4,
+ meaning:'とてもいそがしくて、どんな手伝いでもほしいこと。',
+ example:'学習発表会の前の日は、猫の手も借りたいほどいそがしかった。',related:[],note:'',confidence:'high'},
+{id:'k029',kind:'kotowaza',text:'人のふり見て我がふり直せ',ruby:'人[ひと]のふり見[み]て我[わ]がふり直[なお]せ',reading:'ひとのふりみてわがふりなおせ',level:1,split:6,
+ meaning:'ほかの人の行いを見て、自分の行いを見直しなさい。',
+ example:'ろうかを走る人を見てあぶないと思った。人のふり見て我がふり直せで、自分も気をつけよう。',related:['k071'],note:'',confidence:'high'},
+// ===== ことわざ ★2 =====
+{id:'k030',kind:'kotowaza',text:'石橋をたたいて渡る',ruby:'石[いし]橋[ばし]をたたいて渡[わた]る',reading:'いしばしをたたいてわたる',level:2,split:3,
+ meaning:'じょうぶな石の橋でもたたいて確かめるように、用心のうえにも用心を重ねること。',
+ example:'くまは石橋をたたいて渡る性格で、持ち物を3回確かめてから家を出る。',related:['k031','y046'],note:'',confidence:'high'},
+{id:'k031',kind:'kotowaza',text:'転ばぬ先の杖',ruby:'転[ころ]ばぬ先[さき]の杖[つえ]',reading:'ころばぬさきのつえ',level:2,split:5,
+ meaning:'失敗しないように、前もって用意しておくこと。',
+ example:'転ばぬ先の杖で、晴れていてもかさを持っていった。',related:['k030','y046'],note:'',confidence:'high'},
+{id:'k032',kind:'kotowaza',text:'二兎を追う者は一兎をも得ず',ruby:'二[に]兎[と]を追[お]う者[もの]は一[いっ]兎[と]をも得[え]ず',reading:'にとをおうものはいっとをもえず',level:2,split:7,
+ meaning:'一度に2つのことをねらうと、どちらも手に入らない。',
+ example:'テレビを見ながら宿題をしたら、どちらも中途半端になった。二兎を追う者は一兎をも得ずだ。',related:['k072','y001'],note:'',confidence:'high'},
+{id:'k033',kind:'kotowaza',text:'住めば都',ruby:'住[す]めば都[みやこ]',reading:'すめばみやこ',level:2,split:0,
+ meaning:'どんな所でも、住み慣れればよい所に思えてくる。',
+ example:'引っこしたときは不安だったけれど、住めば都で、今はこの町が大好きだ。',related:[],note:'',confidence:'high'},
+{id:'k034',kind:'kotowaza',text:'捕らぬ狸の皮算用',ruby:'捕[と]らぬ狸[たぬき]の皮[かわ]算[ざん]用[よう]',reading:'とらぬたぬきのかわざんよう',level:2,split:5,
+ meaning:'まだ手に入るか分からないものを当てにして、計画を立てること。',
+ example:'お年玉で何を買うか決めていたが、金額はまだ分からない。捕らぬ狸の皮算用だった。',related:[],note:'',confidence:'high'},
+{id:'k035',kind:'kotowaza',text:'灯台下暗し',ruby:'灯[とう]台[だい]下[もと]暗[くら]し',reading:'とうだいもとくらし',level:2,split:0,
+ meaning:'身近なことは、かえって気づきにくいということ。',
+ example:'家じゅうさがしたメガネが、頭の上にあった。灯台下暗しだ。',related:[],note:'灯台は昔の部屋の明かりのこと',confidence:'high'},
+{id:'k036',kind:'kotowaza',text:'河童の川流れ',ruby:'河[かっ]童[ぱ]の川[かわ]流[なが]れ',reading:'かっぱのかわながれ',level:2,split:3,
+ meaning:'泳ぎのうまい河童でもおぼれるように、得意なことでも失敗することがある。',
+ example:'水泳が得意なのに、今日は息つぎを失敗した。河童の川流れだ。',related:['k002','k037'],note:'',confidence:'high'},
+{id:'k037',kind:'kotowaza',text:'弘法にも筆の誤り',ruby:'弘[こう]法[ぼう]にも筆[ふで]の誤[あやま]り',reading:'こうぼうにもふでのあやまり',level:2,split:4,
+ meaning:'字の名人の弘法大師でもまちがえるように、名人でも失敗することがある。',
+ example:'習字の先生がお手本をまちがえた。弘法にも筆の誤りだ。',related:['k002','k036','k038'],note:'',confidence:'high'},
+{id:'k038',kind:'kotowaza',text:'弘法筆を選ばず',ruby:'弘[こう]法[ぼう]筆[ふで]を選[えら]ばず',reading:'こうぼうふでをえらばず',level:2,split:2,
+ meaning:'本当に上手な人は、道具のよしあしに関係なくうまくできる。',
+ example:'ねこはどんなえんぴつでもきれいな字を書く。弘法筆を選ばずだ。',related:['k037'],note:'「弘法にも筆の誤り」と意味がちがうので注意',confidence:'high'},
+{id:'k039',kind:'kotowaza',text:'餅は餅屋',ruby:'餅[もち]は餅[もち]屋[や]',reading:'もちはもちや',level:2,split:0,
+ meaning:'物事はそれぞれの専門家にまかせるのがいちばんよい。',
+ example:'自転車のパンクは直せなかったので、餅は餅屋で、お店にたのんだ。',related:['y041'],note:'',confidence:'high'},
+{id:'k040',kind:'kotowaza',text:'蛙の子は蛙',ruby:'蛙[かえる]の子[こ]は蛙[かえる]',reading:'かえるのこはかえる',level:2,split:0,
+ meaning:'子どもは親に似るものだ。',
+ example:'さるのお父さんも木登りが得意だったそうだ。蛙の子は蛙だね。',related:['k079'],note:'「平凡な親の子は平凡」という意味をふくむので、ほめことばには使わない。例文は本人の得意なことに向けた',confidence:'mid'},
+{id:'k041',kind:'kotowaza',text:'月とすっぽん',ruby:'月[つき]とすっぽん',reading:'つきとすっぽん',level:2,split:0,
+ meaning:'同じ丸い形でも、比べものにならないほど大きくちがうこと。',
+ example:'去年の絵と今年の絵を見比べたら、月とすっぽんで、上手になっていた。',related:[],note:'人と人を比べる文にしない',confidence:'high'},
+{id:'k042',kind:'kotowaza',text:'雨降って地固まる',ruby:'雨[あめ]降[ふ]って地[じ]固[かた]まる',reading:'あめふってじかたまる',level:2,split:4,
+ meaning:'もめごとのあとは、かえって前よりうまくいくようになる。',
+ example:'けんかをしたあと、ちゃんと話し合ったら前より仲よくなった。雨降って地固まるだ。',related:[],note:'',confidence:'high'},
+{id:'k043',kind:'kotowaza',text:'郷に入っては郷に従え',ruby:'郷[ごう]に入[い]っては郷[ごう]に従[したが]え',reading:'ごうにいってはごうにしたがえ',level:2,split:6,
+ meaning:'新しい土地や場所に行ったら、そこのやり方に従うのがよい。',
+ example:'転校先では、郷に入っては郷に従えで、まずそのクラスのやり方を覚えた。',related:[],note:'読みは「いっては」',confidence:'high'},
+{id:'k044',kind:'kotowaza',text:'類は友を呼ぶ',ruby:'類[るい]は友[とも]を呼[よ]ぶ',reading:'るいはともをよぶ',level:2,split:2,
+ meaning:'似た者同士は、自然と集まるものだ。',
+ example:'虫好きの子たちがいつの間にか仲よくなっていた。類は友を呼ぶだね。',related:[],note:'',confidence:'high'},
+{id:'k045',kind:'kotowaza',text:'腹が減っては戦ができぬ',ruby:'腹[はら]が減[へ]っては戦[いくさ]ができぬ',reading:'はらがへってはいくさができぬ',level:2,split:6,
+ meaning:'おなかがすいていては、力が出ないということ。',
+ example:'腹が減っては戦ができぬ。試合の前に、おにぎりをしっかり食べた。',related:[],note:'',confidence:'high'},
+{id:'k046',kind:'kotowaza',text:'口は災いの元',ruby:'口[くち]は災[わざわ]いの元[もと]',reading:'くちはわざわいのもと',level:2,split:2,
+ meaning:'うっかり言ったことが、思わぬ災難をまねくことがある。',
+ example:'口は災いの元。ひみつをうっかり話してしまい、友だちをおこらせた。',related:[],note:'',confidence:'high'},
+{id:'k047',kind:'kotowaza',text:'焼け石に水',ruby:'焼[や]け石[いし]に水[みず]',reading:'やけいしにみず',level:2,split:4,
+ meaning:'少しの助けでは、ほとんど効き目がないこと。',
+ example:'テストの前の晩に10分だけ勉強しても、焼け石に水だった。',related:['k075'],note:'',confidence:'high'},
+{id:'k048',kind:'kotowaza',text:'おぼれる者はわらをもつかむ',ruby:'おぼれる者[もの]はわらをもつかむ',reading:'おぼれるものはわらをもつかむ',level:2,split:6,
+ meaning:'ひどく困っている人は、たよりにならないものにまですがろうとする。',
+ example:'宿題がどうしても終わらず、おぼれる者はわらをもつかむ思いで、弟にまで聞いた。',related:[],note:'',confidence:'high'},
+{id:'k049',kind:'kotowaza',text:'果報は寝て待て',ruby:'果[か]報[ほう]は寝[ね]て待[ま]て',reading:'かほうはねてまて',level:2,split:3,
+ meaning:'やるべきことをしたら、あとはあせらずに、よい知らせを待つのがよい。',
+ example:'作品を出したあとは、果報は寝て待てで、結果の日までふつうに過ごした。',related:['k051','k075'],note:'「なまけていてよい」という意味ではない',confidence:'high'},
+{id:'k050',kind:'kotowaza',text:'どんぐりの背比べ',ruby:'どんぐりの背[せい]比[くら]べ',reading:'どんぐりのせいくらべ',level:2,split:0,
+ meaning:'どれも似たりよったりで、とびぬけたものがないこと。',
+ example:'ぼくたちの紙飛行機は、どれもどんぐりの背比べで、同じくらいしか飛ばなかった。',related:['k064','y029'],note:'人を見下す文にしない',confidence:'high'},
+{id:'k051',kind:'kotowaza',text:'まかぬ種は生えぬ',ruby:'まかぬ種[たね]は生[は]えぬ',reading:'まかぬたねははえぬ',level:2,split:5,
+ meaning:'何もしなければ、よい結果は得られない。',
+ example:'まかぬ種は生えぬ。合唱コンクールで勝ちたいなら、まず練習を始めよう。',related:['k049'],note:'',confidence:'high'},
+{id:'k052',kind:'kotowaza',text:'鉄は熱いうちに打て',ruby:'鉄[てつ]は熱[あつ]いうちに打[う]て',reading:'てつはあついうちにうて',level:2,split:7,
+ meaning:'物事は、気持ちが高まっているうちに進めるとよい。人は若いうちにきたえるとよい。',
+ example:'鉄は熱いうちに打て。本を読んで感動したその日に、感想文を書いた。',related:['k012'],note:'',confidence:'high'},
+{id:'k053',kind:'kotowaza',text:'後悔先に立たず',ruby:'後[こう]悔[かい]先[さき]に立[た]たず',reading:'こうかいさきにたたず',level:2,split:2,
+ meaning:'してしまったあとでくやんでも、取り返しがつかない。',
+ example:'後悔先に立たず。寝る前に確かめておけば、体操服をわすれなかったのに。',related:['k066'],note:'',confidence:'high'},
+{id:'k054',kind:'kotowaza',text:'船頭多くして船山に上る',ruby:'船[せん]頭[どう]多[おお]くして船[ふね]山[やま]に上[のぼ]る',reading:'せんどうおおくしてふねやまにのぼる',level:2,split:6,
+ meaning:'指図する人が多すぎると、物事がとんでもない方向に進んでしまう。',
+ example:'全員が指示を出し始めて、ゲームがめちゃくちゃになった。船頭多くして船山に上るだ。',related:['k022'],note:'',confidence:'high'},
+{id:'k055',kind:'kotowaza',text:'木を見て森を見ず',ruby:'木[き]を見[み]て森[もり]を見[み]ず',reading:'きをみてもりをみず',level:2,split:4,
+ meaning:'小さなことに気を取られて、全体を見られないこと。',
+ example:'1文字の漢字ばかり直していて、文全体の意味がおかしいことに気づかなかった。木を見て森を見ずだ。',related:[],note:'',confidence:'high'},
+{id:'k056',kind:'kotowaza',text:'身から出た錆',ruby:'身[み]から出[で]た錆[さび]',reading:'みからでたさび',level:2,split:0,
+ meaning:'自分のしたことが原因で、自分が苦しむこと。',
+ example:'片づけをさぼって、必要なプリントが見つからない。身から出た錆だ。',related:['y037'],note:'',confidence:'high'},
+{id:'k057',kind:'kotowaza',text:'棚からぼた餅',ruby:'棚[たな]からぼた餅[もち]',reading:'たなからぼたもち',level:2,split:3,
+ meaning:'思いがけない幸運が、苦労もせずにやってくること。',
+ example:'くじに当たってケーキをもらった。棚からぼた餅だ。',related:[],note:'',confidence:'high'},
+{id:'k058',kind:'kotowaza',text:'寝耳に水',ruby:'寝[ね]耳[みみ]に水[みず]',reading:'ねみみにみず',level:2,split:0,
+ meaning:'思いもよらないできごとに、びっくりすること。',
+ example:'席がえが今日あると聞いて、寝耳に水だった。',related:[],note:'',confidence:'high'},
+{id:'k059',kind:'kotowaza',text:'鬼の目にも涙',ruby:'鬼[おに]の目[め]にも涙[なみだ]',reading:'おにのめにもなみだ',level:2,split:5,
+ meaning:'冷たく見える人でも、ときには心を動かされて涙を流すことがある。',
+ example:'きびしいコーチが、最後の試合で泣いていた。鬼の目にも涙だ。',related:[],note:'',confidence:'high'},
+{id:'k060',kind:'kotowaza',text:'短気は損気',ruby:'短[たん]気[き]は損[そん]気[き]',reading:'たんきはそんき',level:2,split:0,
+ meaning:'すぐにおこると、結局は自分が損をするということ。',
+ example:'短気は損気。おこってゲームをやめたら、自分だけつまらなくなった。',related:[],note:'',confidence:'high'},
+{id:'k061',kind:'kotowaza',text:'かわいい子には旅をさせよ',ruby:'かわいい子[こ]には旅[たび]をさせよ',reading:'かわいいこにはたびをさせよ',level:2,split:7,
+ meaning:'子どもがかわいいなら、甘やかさず、つらい経験もさせたほうがよい。',
+ example:'かわいい子には旅をさせよと、親は1人で買い物に行かせてくれた。',related:[],note:'',confidence:'high'},
+{id:'k062',kind:'kotowaza',text:'立つ鳥跡を濁さず',ruby:'立[た]つ鳥[とり]跡[あと]を濁[にご]さず',reading:'たつとりあとをにごさず',level:2,split:3,
+ meaning:'立ち去るときは、あとをきれいにしておくべきだ。',
+ example:'立つ鳥跡を濁さず。キャンプ場を出る前に、ごみを全部拾った。',related:[],note:'',confidence:'high'},
+// ===== ことわざ ★3 =====
+{id:'k083',kind:'kotowaza',text:'備えあれば憂いなし',ruby:'備[そな]えあれば憂[うれ]いなし',reading:'そなえあればうれいなし',level:2,split:5,
+ meaning:'ふだんから準備をしておけば、いざというときに心配がない。',
+ example:'備えあれば憂いなし。家族で防災リュックの中身を確かめた。',related:['k030','k031','y046'],note:'',confidence:'high'},
+// ===== ことわざ ★3 =====
+{id:'k063',kind:'kotowaza',text:'情けは人のためならず',ruby:'情[なさ]けは人[ひと]のためならず',reading:'なさけはひとのためならず',level:3,split:3,
+ meaning:'人に親切にすると、めぐりめぐって自分によいことが返ってくる。',
+ example:'情けは人のためならず。道を教えてあげたら、後日その人に落とし物を拾ってもらった。',related:['y075'],note:'「親切は相手のためにならない」は誤り。チェック時に必ず確認',confidence:'high'},
+{id:'k064',kind:'kotowaza',text:'覆水盆に返らず',ruby:'覆[ふく]水[すい]盆[ぼん]に返[かえ]らず',reading:'ふくすいぼんにかえらず',level:3,split:4,
+ meaning:'一度してしまったことは、もとにはもどせない。',
+ example:'覆水盆に返らず。言ってしまったことばは取り消せないので、よく考えてから話そう。',related:['k053'],note:'',confidence:'high'},
+{id:'k065',kind:'kotowaza',text:'五十歩百歩',ruby:'五[ご]十[じっ]歩[ぽ]百[ひゃっ]歩[ぽ]',reading:'ごじっぽひゃっぽ',level:3,split:0,
+ meaning:'少しのちがいはあっても、たいして変わらないこと。',
+ example:'5点と7点では五十歩百歩で、どちらも練習が必要だ。',related:['k050','y029'],note:'「ごじゅっぽ」とも読む',confidence:'high'},
+{id:'k066',kind:'kotowaza',text:'能ある鷹は爪を隠す',ruby:'能[のう]ある鷹[たか]は爪[つめ]を隠[かく]す',reading:'のうあるたかはつめをかくす',level:3,split:5,
+ meaning:'本当に力のある人は、それをむやみに見せびらかさない。',
+ example:'能ある鷹は爪を隠すで、うさぎはピアノが上手なことをだれにも言わなかった。',related:[],note:'',confidence:'high'},
+{id:'k067',kind:'kotowaza',text:'虻蜂取らず',ruby:'虻[あぶ]蜂[はち]取[と]らず',reading:'あぶはちとらず',level:3,split:0,
+ meaning:'両方ほしがって、結局どちらも手に入らないこと。',
+ example:'2つのクラブをかけもちしたら、どちらも中途半端になった。虻蜂取らずだ。',related:['k032'],note:'',confidence:'high'},
+{id:'k069',kind:'kotowaza',text:'他山の石',ruby:'他[た]山[ざん]の石[いし]',reading:'たざんのいし',level:3,split:0,
+ meaning:'ほかの人のよくない言動も、自分を直すための役に立つということ。',
+ example:'他山の石として、先に失敗した人のやり方から学ぶことにした。',related:['k029'],note:'「お手本」の意味で使うのは誤り。チェック時に必ず確認',confidence:'high'},
+{id:'k070',kind:'kotowaza',text:'人間万事塞翁が馬',ruby:'人[にん]間[げん]万[ばん]事[じ]塞[さい]翁[おう]が馬[うま]',reading:'にんげんばんじさいおうがうま',level:3,split:4,
+ meaning:'人生の幸せと不幸せは予想できないから、一喜一憂しなくてよいということ。',
+ example:'人間万事塞翁が馬。けがで試合に出られなかったが、そのおかげで作戦を考える力がついた。',related:[],note:'「じんかんばんじ」とも読む。昔の中国の、おじいさんの馬をめぐる話から',confidence:'mid'},
+{id:'k071',kind:'kotowaza',text:'背に腹は代えられぬ',ruby:'背[せ]に腹[はら]は代[か]えられぬ',reading:'せにはらはかえられぬ',level:3,split:2,
+ meaning:'大事なことのためには、ほかのことをぎせいにするのも仕方がない。',
+ example:'背に腹は代えられぬ。遊ぶ約束を断って、明日の発表の準備をした。',related:[],note:'',confidence:'high'},
+{id:'k072',kind:'kotowaza',text:'出る杭は打たれる',ruby:'出[で]る杭[くい]は打[う]たれる',reading:'でるくいはうたれる',level:3,split:4,
+ meaning:'目立つ人は、ねたまれたり、じゃまされたりしやすい。',
+ example:'出る杭は打たれるというが、よいと思ったことは堂々とやりたい。',related:[],note:'「出る釘」は誤り',confidence:'high'},
+{id:'k073',kind:'kotowaza',text:'論より証拠',ruby:'論[ろん]より証[しょう]拠[こ]',reading:'ろんよりしょうこ',level:3,split:3,
+ meaning:'あれこれ言い合うより、証拠を見せたほうがはっきりする。',
+ example:'論より証拠。ぼくが速いか言い合うより、走ってみればいい。',related:['k023'],note:'',confidence:'high'},
+{id:'k074',kind:'kotowaza',text:'渡る世間に鬼はない',ruby:'渡[わた]る世[せ]間[けん]に鬼[おに]はない',reading:'わたるせけんにおにはない',level:3,split:5,
+ meaning:'世の中には冷たい人ばかりでなく、助けてくれるやさしい人もいる。',
+ example:'道にまよったとき、知らない人が送ってくれた。渡る世間に鬼はないと思った。',related:[],note:'「鬼はなし」とも言う',confidence:'high'},
+{id:'k075',kind:'kotowaza',text:'待てば海路の日和あり',ruby:'待[ま]てば海[かい]路[ろ]の日[ひ]和[より]あり',reading:'まてばかいろのひよりあり',level:3,split:3,
+ meaning:'あせらずに待っていれば、いつかよい機会がやってくる。',
+ example:'待てば海路の日和あり。雨がやむのを待っていたら、午後は晴れて遊べた。',related:['k049'],note:'',confidence:'high'},
+{id:'k076',kind:'kotowaza',text:'柔よく剛を制す',ruby:'柔[じゅう]よく剛[ごう]を制[せい]す',reading:'じゅうよくごうをせいす',level:3,split:3,
+ meaning:'しなやかなものが、かえって固くて強いものに勝つこと。',
+ example:'柔よく剛を制す。体の小さなさるが、力ではなく技で相手を投げた。',related:[],note:'',confidence:'high'},
+{id:'k077',kind:'kotowaza',text:'二階から目薬',ruby:'二[に]階[かい]から目[め]薬[ぐすり]',reading:'にかいからめぐすり',level:3,split:4,
+ meaning:'思うようにとどかず、もどかしいこと。効き目がないこと。',
+ example:'遠くから小声で呼んでも聞こえない。二階から目薬だ。',related:['k047'],note:'',confidence:'high'},
+{id:'k078',kind:'kotowaza',text:'鳶が鷹を生む',ruby:'鳶[とび]が鷹[たか]を生[う]む',reading:'とびがたかをうむ',level:3,split:4,
+ meaning:'ふつうの親から、すぐれた子が生まれること。',
+ example:'「うちの子は鳶が鷹を生むだ」と、おばあちゃんがうれしそうに言った。',related:['k040'],note:'親を低く言う含みがあるので、本人の家族が言う形の例文にした',confidence:'mid'},
+{id:'k079',kind:'kotowaza',text:'怪我の功名',ruby:'怪[け]我[が]の功[こう]名[みょう]',reading:'けがのこうみょう',level:3,split:0,
+ meaning:'失敗や何気なくしたことが、思いがけずよい結果になること。',
+ example:'絵の具をこぼしたら、それがきれいな空の色になった。怪我の功名だ。',related:[],note:'読みは「こうみょう」',confidence:'high'},
+{id:'k080',kind:'kotowaza',text:'安物買いの銭失い',ruby:'安[やす]物[もの]買[が]いの銭[ぜに]失[うしな]い',reading:'やすものがいのぜにうしない',level:3,split:5,
+ meaning:'安いものを買うと、すぐこわれたりして、かえって損をする。',
+ example:'安いかさを買ったら1日でこわれた。安物買いの銭失いだ。',related:[],note:'',confidence:'high'},
+{id:'k081',kind:'kotowaza',text:'三つ子の魂百まで',ruby:'三[み]つ子[ご]の魂[たましい]百[ひゃく]まで',reading:'みつごのたましいひゃくまで',level:3,split:5,
+ meaning:'小さいころの性格は、年をとっても変わらないということ。',
+ example:'三つ子の魂百までで、ねこは小さいころから今も、虫を見つけるのが大好きだ。',related:[],note:'三つ子は3才の子のこと',confidence:'mid'}
+];
+
+// 学年別漢字配当表（平成29年告示 小学校学習指導要領 国語 別表、1026字）
+// 出典ページ（国立教育政策研究所の掲載本文）から取得。4年の「崎」が2回出ていた箇所の2つ目は「埼」として記録
+var KANJI_GRADE={
+1:'一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六',
+2:'引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話',
+3:'悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和',
+4:'愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季旗器機議求泣給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最崎材埼昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録',
+5:'圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪殺雑酸賛士支史志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴',
+6:'胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除承将傷障蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探誕段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘俵腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優預幼欲翌乱卵覧裏律臨朗論'
+};
+
+</script>
+<script>
+// ===== 絵（すべてこのツールのために描いたオリジナル。部品の組み合わせで描く） =====
+// viewBox 0 0 200 150。地平線は y=105。線は #4A3B32 幅3。
+var ART=(function(){
+var P={line:'#4A3B32',cat:'#F4B860',dog:'#D9B38C',dogEar:'#B88A5E',monkey:'#A9744F',monkeyFace:'#F6D9B8',rabbit:'#F6F1E8',rabbitEar:'#F4B8C4',bear:'#8B6A4F',bearMuzzle:'#C4A484',
+ frog:'#8CC271',horse:'#B5835A',horseMuzzle:'#E0C3A0',tanuki:'#9C7A5B',tanukiMask:'#5A4636',kappa:'#7FB069',oni:'#E07A5F',turtle:'#6FA66F',shell:'#8B6A4F',
+ sky:'#E3F0F8',night:'#2E3A5C',grass:'#BFD98F',ground:'#EAD9BC',water:'#A7D1E8',wood:'#B07A4B',leaf:'#7FA653',stone:'#A8A49B',red:'#E06B6B',yellow:'#F6D55C',gold:'#E8B931',white:'#FFFFFF',blue:'#6FA8DC',purple:'#B08BD0',pink:'#F4B8C4',wall:'#FBF1DC',gray:'#C9C3B8',orange:'#F0944D'};
+var S='stroke="'+P.line+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+var S2='stroke="'+P.line+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+
+function bg(t){
+  if(t==='field') return '<rect width="200" height="150" fill="'+P.sky+'"/><rect y="105" width="200" height="45" fill="'+P.grass+'"/><path d="M0 105 Q100 98 200 105" fill="'+P.grass+'"/>';
+  if(t==='sky') return '<rect width="200" height="150" fill="'+P.sky+'"/><rect y="120" width="200" height="30" fill="'+P.grass+'"/><ellipse cx="40" cy="30" rx="18" ry="9" fill="#fff"/><ellipse cx="160" cy="22" rx="14" ry="7" fill="#fff"/>';
+  if(t==='room') return '<rect width="200" height="150" fill="'+P.wall+'"/><rect y="105" width="200" height="45" fill="'+P.ground+'"/><line x1="0" y1="105" x2="200" y2="105" stroke="#D8C3A0" stroke-width="2"/>';
+  if(t==='river') return '<rect width="200" height="150" fill="'+P.sky+'"/><rect y="105" width="200" height="45" fill="'+P.grass+'"/><path d="M0 118 Q50 108 100 120 T200 116 L200 150 L0 150 Z" fill="'+P.water+'"/>';
+  if(t==='night') return '<rect width="200" height="150" fill="'+P.night+'"/><rect y="105" width="200" height="45" fill="#4C5A3F"/>'+star(30,30,.6,P.yellow)+star(80,18,.5,P.yellow)+star(140,40,.5,P.yellow);
+  if(t==='water') return '<rect width="200" height="150" fill="'+P.sky+'"/><rect y="80" width="200" height="70" fill="'+P.water+'"/><path d="M0 84 Q25 78 50 84 T100 84 T150 84 T200 84" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>';
+  return '<rect width="200" height="150" fill="'+P.wall+'"/>';
+}
+function face(k,f){
+  var s='';
+  if(f==='surprise'){ s+='<circle cx="-7" cy="-53" r="3" fill="'+P.line+'"/><circle cx="7" cy="-53" r="3" fill="'+P.line+'"/><ellipse cx="0" cy="-43" rx="3.5" ry="4.5" fill="'+P.line+'"/>'; }
+  else if(f==='cry'){ s+='<path d="M-10 -52 Q-7 -56 -4 -52 M4 -52 Q7 -56 10 -52" fill="none" '+S+'/><path d="M-5 -42 Q0 -46 5 -42" fill="none" '+S+'/><path d="M11 -50 q4 7 0 9 q-4 -2 0 -9" fill="'+P.blue+'"/><path d="M-11 -50 q-4 7 0 9 q4 -2 0 -9" fill="'+P.blue+'"/>'; }
+  else if(f==='laugh'){ s+='<path d="M-10 -52 Q-7 -57 -4 -52 M4 -52 Q7 -57 10 -52" fill="none" '+S+'/><path d="M-6 -45 Q0 -37 6 -45 Z" fill="'+P.line+'"/>'; }
+  else if(f==='angry'){ s+='<circle cx="-7" cy="-52" r="2.2" fill="'+P.line+'"/><circle cx="7" cy="-52" r="2.2" fill="'+P.line+'"/><path d="M-11 -59 L-4 -56 M11 -59 L4 -56" '+S+'/><path d="M-5 -42 Q0 -46 5 -42" fill="none" '+S+'/>'; }
+  else if(f==='sleep'){ s+='<path d="M-10 -52 Q-7 -49 -4 -52 M4 -52 Q7 -49 10 -52" fill="none" '+S+'/><path d="M-3 -44 Q0 -42 3 -44" fill="none" '+S+'/>'; }
+  else if(f==='worry'){ s+='<circle cx="-7" cy="-53" r="2.2" fill="'+P.line+'"/><circle cx="7" cy="-53" r="2.2" fill="'+P.line+'"/><path d="M-11 -58 L-4 -60 M11 -58 L4 -60" '+S+'/><path d="M-5 -43 Q0 -46 5 -43" fill="none" '+S+'/>'; }
+  else if(f==='proud'){ s+='<path d="M-10 -53 L-4 -53 M4 -53 L10 -53" '+S+'/><path d="M-5 -45 Q0 -40 5 -45" fill="none" '+S+'/>'; }
+  else { s+='<circle cx="-7" cy="-53" r="2.2" fill="'+P.line+'"/><circle cx="7" cy="-53" r="2.2" fill="'+P.line+'"/><path d="M-5 -45 Q0 -40 5 -45" fill="none" '+S+'/>'; }
+  if(k!=='frog') s+='<circle cx="-13" cy="-46" r="2.5" fill="'+P.pink+'" opacity=".8"/><circle cx="13" cy="-46" r="2.5" fill="'+P.pink+'" opacity=".8"/>';
+  if(k==='cat') s+='<path d="M-2 -48 L2 -48 L0 -46 Z" fill="'+P.line+'"/><path d="M-22 -48 L-14 -47 M-22 -43 L-14 -45 M22 -48 L14 -47 M22 -43 L14 -45" '+S2+'/>';
+  if(k==='dog'||k==='tanuki') s+='<ellipse cx="0" cy="-47.5" rx="3" ry="2.2" fill="'+P.line+'"/>';
+  if(k==='bear'||k==='horse') s+='<ellipse cx="0" cy="-46" rx="2.8" ry="2" fill="'+P.line+'"/>';
+  if(k==='kappa') s+='<path d="M-4 -48 L4 -48 L0 -44 Z" fill="'+P.yellow+'" '+S2+'/>';
+  if(k==='oni') s+='<path d="M-6 -44 l0 4 M6 -44 l0 4" '+S2+' stroke="#fff"/>';
+  return s;
+}
+// o: x,y(足もとの位置) s(大きさ) face pose(stand|sit|jump|lie) arms(down|up|right|front|wave) cloth flip rot item
+function animal(k,o){
+  o=o||{}; var s=o.s||1, x=o.x||0, y=o.y||0, rot=o.rot||0, pose=o.pose||'stand', c=P[k]||P.cat, p='';
+  var flip=o.flip?-1:1;
+  if(k==='turtle') p+='<ellipse cx="0" cy="-22" rx="24" ry="19" fill="'+P.shell+'" '+S+'/><path d="M-12 -30 L12 -30 M-16 -18 L16 -18 M-6 -38 L6 -38 M-6 -8 L6 -8" '+S2+'/>';
+  if(k==='cat') p+='<path d="M-17 -60 L-14 -78 L-3 -66 Z M17 -60 L14 -78 L3 -66 Z" fill="'+c+'" '+S+'/>';
+  if(k==='dog') p+='<ellipse cx="-19" cy="-52" rx="6" ry="12" transform="rotate(12 -19 -52)" fill="'+P.dogEar+'" '+S+'/><ellipse cx="19" cy="-52" rx="6" ry="12" transform="rotate(-12 19 -52)" fill="'+P.dogEar+'" '+S+'/>';
+  if(k==='monkey'||k==='tanuki') p+='<circle cx="-21" cy="-50" r="6.5" fill="'+c+'" '+S+'/><circle cx="21" cy="-50" r="6.5" fill="'+c+'" '+S+'/>';
+  if(k==='rabbit') p+='<ellipse cx="-9" cy="-80" rx="5.5" ry="15" fill="'+c+'" '+S+'/><ellipse cx="9" cy="-80" rx="5.5" ry="15" fill="'+c+'" '+S+'/><ellipse cx="-9" cy="-80" rx="2.5" ry="10" fill="'+P.rabbitEar+'"/><ellipse cx="9" cy="-80" rx="2.5" ry="10" fill="'+P.rabbitEar+'"/>';
+  if(k==='bear') p+='<circle cx="-15" cy="-66" r="6.5" fill="'+c+'" '+S+'/><circle cx="15" cy="-66" r="6.5" fill="'+c+'" '+S+'/>';
+  if(k==='horse') p+='<ellipse cx="-12" cy="-72" rx="4.5" ry="10" fill="'+c+'" '+S+'/><ellipse cx="12" cy="-72" rx="4.5" ry="10" fill="'+c+'" '+S+'/>';
+  if(k==='oni') p+='<path d="M-14 -62 L-10 -80 L-4 -66 Z M14 -62 L10 -80 L4 -66 Z" fill="'+P.yellow+'" '+S+'/>';
+  if(k==='frog') p+='<circle cx="-10" cy="-66" r="7" fill="'+c+'" '+S+'/><circle cx="10" cy="-66" r="7" fill="'+c+'" '+S+'/>';
+  // 足
+  if(pose==='sit') p+='<ellipse cx="-10" cy="-3" rx="8" ry="5" fill="'+c+'" '+S+'/><ellipse cx="10" cy="-3" rx="8" ry="5" fill="'+c+'" '+S+'/>';
+  else if(pose==='jump') p+='<ellipse cx="-11" cy="-4" rx="6" ry="5" fill="'+c+'" '+S+'/><ellipse cx="11" cy="-4" rx="6" ry="5" fill="'+c+'" '+S+'/>';
+  else if(pose==='walk') p+='<ellipse cx="-9" cy="-3" rx="6" ry="5" fill="'+c+'" '+S+'/><ellipse cx="8" cy="-6" rx="6" ry="5" fill="'+c+'" '+S+'/>';
+  else p+='<ellipse cx="-7" cy="-3" rx="6" ry="5" fill="'+c+'" '+S+'/><ellipse cx="7" cy="-3" rx="6" ry="5" fill="'+c+'" '+S+'/>';
+  // 体
+  if(pose==='sit') p+='<ellipse cx="0" cy="-18" rx="17" ry="16" fill="'+c+'" '+S+'/>';
+  else p+='<ellipse cx="0" cy="-20" rx="15" ry="19" fill="'+c+'" '+S+'/>';
+  if(k==='oni') p+='<path d="M-13 -14 Q0 -8 13 -14 L14 -4 Q0 2 -14 -4 Z" fill="'+P.yellow+'" '+S+'/><path d="M-8 -12 l0 8 M0 -10 l0 8 M8 -12 l0 8" '+S2+'/>';
+  // 手
+  var a=o.arms||'down';
+  if(a==='up') p+='<circle cx="-19" cy="-37" r="5" fill="'+c+'" '+S+'/><circle cx="19" cy="-37" r="5" fill="'+c+'" '+S+'/>';
+  else if(a==='right') p+='<circle cx="-17" cy="-20" r="5" fill="'+c+'" '+S+'/><circle cx="19" cy="-37" r="5" fill="'+c+'" '+S+'/>';
+  else if(a==='left') p+='<circle cx="-19" cy="-37" r="5" fill="'+c+'" '+S+'/><circle cx="17" cy="-20" r="5" fill="'+c+'" '+S+'/>';
+  else if(a==='front') p+='<circle cx="-6" cy="-20" r="5" fill="'+c+'" '+S+'/><circle cx="6" cy="-20" r="5" fill="'+c+'" '+S+'/>';
+  else if(a==='hold') p+='<circle cx="-8" cy="-26" r="5" fill="'+c+'" '+S+'/><circle cx="8" cy="-26" r="5" fill="'+c+'" '+S+'/>';
+  else if(a==='side') p+='<circle cx="-21" cy="-24" r="5" fill="'+c+'" '+S+'/><circle cx="21" cy="-24" r="5" fill="'+c+'" '+S+'/>';
+  else p+='<circle cx="-17" cy="-20" r="5" fill="'+c+'" '+S+'/><circle cx="17" cy="-20" r="5" fill="'+c+'" '+S+'/>';
+  // 頭
+  p+='<circle cx="0" cy="-50" r="20" fill="'+c+'" '+S+'/>';
+  if(k==='monkey') p+='<ellipse cx="0" cy="-47" rx="13" ry="11" fill="'+P.monkeyFace+'"/>';
+  if(k==='bear') p+='<ellipse cx="0" cy="-44" rx="8" ry="5.5" fill="'+P.bearMuzzle+'"/>';
+  if(k==='horse') p+='<ellipse cx="0" cy="-43" rx="10" ry="7" fill="'+P.horseMuzzle+'"/><path d="M-8 -68 Q0 -74 8 -68 Q4 -62 0 -64 Q-4 -62 -8 -68Z" fill="'+P.line+'"/>';
+  if(k==='tanuki') p+='<ellipse cx="-7" cy="-53" rx="6" ry="4" fill="'+P.tanukiMask+'"/><ellipse cx="7" cy="-53" rx="6" ry="4" fill="'+P.tanukiMask+'"/><ellipse cx="0" cy="-43" rx="8" ry="5" fill="'+P.monkeyFace+'"/>';
+  if(k==='kappa') p+='<ellipse cx="0" cy="-68" rx="9" ry="3.5" fill="'+P.yellow+'" '+S2+'/><path d="M-16 -62 Q-18 -70 -12 -66 M16 -62 Q18 -70 12 -66" fill="none" '+S2+'/>';
+  if(k==='frog') p+='<circle cx="-10" cy="-66" r="4" fill="#fff" '+S2+'/><circle cx="10" cy="-66" r="4" fill="#fff" '+S2+'/><circle cx="-9" cy="-66" r="1.8" fill="'+P.line+'"/><circle cx="11" cy="-66" r="1.8" fill="'+P.line+'"/>';
+  if(k==='frog') p+='<path d="M-7 -45 Q0 -39 7 -45" fill="none" '+S+'/>'; else p+=face(k,o.face||'smile');
+  if(o.cloth) p+='<path d="M-16 -31 Q0 -24 16 -31 Q0 -14 -16 -31 Z" fill="'+o.cloth+'" '+S+'/>';
+  if(o.item) p+=o.item;
+  return '<g transform="translate('+x+' '+y+') rotate('+rot+') scale('+(s*flip)+' '+s+')">'+p+'</g>';
+}
+// ---- 小物 ----
+function tree(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><rect x="-6" y="-60" width="12" height="60" rx="3" fill="'+P.wood+'" '+S+'/><path d="M4 -40 L26 -52" '+S+' stroke-width="5"/><circle cx="-14" cy="-66" r="16" fill="'+P.leaf+'" '+S+'/><circle cx="14" cy="-70" r="18" fill="'+P.leaf+'" '+S+'/><circle cx="0" cy="-84" r="16" fill="'+P.leaf+'" '+S+'/></g>'; }
+function pole(x,y,h){ return '<rect x="'+(x-4)+'" y="'+(y-h)+'" width="8" height="'+h+'" rx="3" fill="'+P.wood+'" '+S+'/>'; }
+function stone(x,y,s,col){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-10 4 Q-12 -6 -2 -8 Q10 -10 11 0 Q10 7 0 7 Z" fill="'+(col||P.stone)+'" '+S+'/></g>'; }
+function bigstone(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-30 0 Q-28 -22 -5 -24 Q24 -26 30 -6 Q32 2 20 2 L-26 2 Z" fill="'+P.stone+'" '+S+'/></g>'; }
+function bird(x,y,s,col,f,hawk){ s=s||1; col=col||P.yellow; var eye=f==='surprise'?'<circle cx="4" cy="-3" r="2.2" fill="'+P.line+'"/>':'<circle cx="4" cy="-3" r="1.5" fill="'+P.line+'"/>';
+  var beak=hawk?'<path d="M8 -3 Q15 -2 11 4 Z" fill="'+P.yellow+'" '+S2+'/>':(f==='surprise'?'<path d="M9 -2 L15 -1 L9 2 Z" fill="'+P.red+'" '+S2+'/>':'<path d="M9 -2 L14 0 L9 2 Z" fill="'+P.red+'" '+S2+'/>');
+  var brow=hawk?'<path d="M1 -7 L7 -5" '+S2+'/>':'';
+  return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-14 -2 L-22 -8 L-20 2 Z" fill="'+col+'" '+S+'/><circle cx="0" cy="0" r="9" fill="'+col+'" '+S+'/><path d="M-6 1 Q-2 -8 6 -3" fill="none" '+S2+'/>'+eye+brow+beak+'<path d="M-3 9 L-5 14 M3 9 L5 14" '+S2+'/></g>'; }
+function bang(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')" '+S+' stroke-width="2.5"><path d="M-8 -8 L-4 -4 M8 -8 L4 -4 M-10 2 L-5 2 M10 2 L5 2 M0 -11 L0 -6"/></g>'; }
+function lines(x,y,dir){ var d=dir||1; return '<g '+S+' stroke-width="2.5" opacity=".7"><path d="M'+x+' '+y+' l'+(-12*d)+' -6 M'+x+' '+(y+8)+' l'+(-14*d)+' 0 M'+x+' '+(y+16)+' l'+(-12*d)+' 6"/></g>'; }
+function star(x,y,s,col){ s=s||1; col=col||P.yellow; return '<path transform="translate('+x+' '+y+') scale('+s+')" d="M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.5 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3 Z" fill="'+col+'" '+S+'/>'; }
+function thought(x,y,w,h,tx,ty){ return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="#fff" '+S+'/><circle cx="'+tx+'" cy="'+ty+'" r="3" fill="#fff" '+S+'/><circle cx="'+((tx+x)/2+(tx>x?2:-2))+'" cy="'+((ty+y)/2+h*0.2)+'" r="4.5" fill="#fff" '+S+'/>'; }
+function bubble(x,y,w,h,tx,ty){ return '<path d="M'+(x-w)+' '+y+' a'+w+' '+h+' 0 1 1 '+(2*w)+' 0 a'+w+' '+h+' 0 1 1 '+(-2*w)+' 0 Z" fill="#fff" '+S+'/><path d="M'+(x-6)+' '+(y+h-2)+' L'+tx+' '+ty+' L'+(x+6)+' '+(y+h-2)+' Z" fill="#fff" stroke="'+P.line+'" stroke-width="3" stroke-linejoin="round"/><path d="M'+(x-6)+' '+(y+h-3)+' L'+(x+6)+' '+(y+h-3)+'" stroke="#fff" stroke-width="4"/>'; }
+function ex(x,y){ return '<text x="'+x+'" y="'+y+'" font-size="22" font-weight="700" fill="'+P.red+'" text-anchor="middle" font-family="sans-serif">！</text>'; }
+function qmark(x,y,s){ return '<text x="'+x+'" y="'+y+'" font-size="'+(22*(s||1))+'" font-weight="700" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">？</text>'; }
+function heart(x,y,s){ s=s||1; return '<path transform="translate('+x+' '+y+') scale('+s+')" d="M0 6 C-10 -2 -8 -10 -2 -8 C0 -7 0 -5 0 -5 C0 -5 0 -7 2 -8 C8 -10 10 -2 0 6Z" fill="'+P.red+'" '+S2+'/>'; }
+function coin(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><ellipse cx="0" cy="0" rx="9" ry="13" fill="'+P.gold+'" '+S+'/><ellipse cx="0" cy="-7" rx="4" ry="2" fill="none" '+S2+'/><path d="M-4 2 L4 2 M-4 6 L4 6" '+S2+'/></g>'; }
+function dango(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M0 0 L0 28" '+S+' stroke-width="3"/><circle cx="0" cy="-20" r="6" fill="'+P.pink+'" '+S+'/><circle cx="0" cy="-8" r="6" fill="#fff" '+S+'/><circle cx="0" cy="4" r="6" fill="'+P.leaf+'" '+S+'/></g>'; }
+function flower(x,y,s,col){ s=s||1; col=col||P.pink; var pet=''; for(var i=0;i<5;i++){ pet+='<ellipse cx="0" cy="-7" rx="3.5" ry="6" fill="'+col+'" '+S2+' transform="rotate('+(i*72)+')"/>'; } return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M0 2 L0 22" '+S2+' stroke="'+P.leaf+'" stroke-width="3"/>'+pet+'<circle cx="0" cy="0" r="3.5" fill="'+P.yellow+'" '+S2+'/></g>'; }
+function sun(x,y,s){ s=s||1; var r=''; for(var i=0;i<8;i++){ r+='<path d="M0 -15 L0 -20" '+S+' stroke="'+P.orange+'" transform="rotate('+(i*45)+')"/>'; } return '<g transform="translate('+x+' '+y+') scale('+s+')">'+r+'<circle cx="0" cy="0" r="11" fill="'+P.yellow+'" '+S+'/></g>'; }
+function moon(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><circle cx="0" cy="0" r="14" fill="'+P.yellow+'" '+S+'/></g>'; }
+function cloud(x,y,s,col){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-18 6 Q-24 6 -22 -2 Q-20 -10 -10 -8 Q-6 -18 4 -14 Q14 -16 14 -6 Q22 -6 20 2 Q20 8 12 8 Z" fill="'+(col||'#fff')+'" '+S+'/></g>'; }
+function rain(x,y,w,n){ var s=''; n=n||5; for(var i=0;i<n;i++){ var xx=x+i*(w/(n-1)); s+='<path d="M'+xx+' '+y+' l-3 10" '+S2+' stroke="'+P.blue+'"/>'; } return s; }
+function mountain(x,y,s,col){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-40 0 L0 -50 L40 0 Z" fill="'+(col||P.leaf)+'" '+S+'/><path d="M-8 -40 L0 -50 L8 -40 L4 -36 L0 -40 L-4 -36 Z" fill="#fff" '+S2+'/></g>'; }
+function mound(x,y,s,col){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-20 0 Q-14 -14 0 -16 Q14 -14 20 0 Z" fill="'+(col||P.ground)+'" '+S+'/><circle cx="-6" cy="-6" r="1.5" fill="'+P.line+'"/><circle cx="4" cy="-9" r="1.5" fill="'+P.line+'"/><circle cx="8" cy="-3" r="1.5" fill="'+P.line+'"/></g>'; }
+function bee(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><ellipse cx="-4" cy="-7" rx="5" ry="3" fill="#fff" '+S2+' opacity=".9"/><ellipse cx="4" cy="-7" rx="5" ry="3" fill="#fff" '+S2+' opacity=".9"/><ellipse cx="0" cy="0" rx="9" ry="6" fill="'+P.yellow+'" '+S+'/><path d="M-3 -6 L-3 6 M3 -6 L3 6" '+S+'/><circle cx="7" cy="-2" r="1.3" fill="'+P.line+'"/><path d="M9 0 L14 1" '+S2+'/></g>'; }
+function bug(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><ellipse cx="0" cy="0" rx="6" ry="4" fill="'+P.red+'" '+S2+'/><path d="M0 -4 L0 4" '+S2+'/><circle cx="-2" cy="-1" r="1" fill="'+P.line+'"/><circle cx="2" cy="1" r="1" fill="'+P.line+'"/><circle cx="-6" cy="0" r="2.5" fill="'+P.line+'"/></g>'; }
+function mochi(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><ellipse cx="0" cy="0" rx="12" ry="7" fill="#fff" '+S+'/><ellipse cx="0" cy="-8" rx="9" ry="5" fill="#fff" '+S+'/></g>'; }
+function botamochi(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><ellipse cx="0" cy="0" rx="11" ry="7" fill="#6B4A3A" '+S+'/><ellipse cx="0" cy="-2" rx="7" ry="3" fill="#8A6650"/></g>'; }
+function shelf(x,y,w){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="5" fill="'+P.wood+'" '+S+'/><path d="M'+(x+4)+' '+(y+5)+' l6 10 M'+(x+w-4)+' '+(y+5)+' l-6 10" '+S+'/>'; }
+function futon(x,y,w){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="22" rx="8" fill="'+P.blue+'" '+S+'/><rect x="'+(x+w-26)+'" y="'+(y-6)+'" width="22" height="10" rx="4" fill="#fff" '+S+'/>'; }
+function lamp(x,y){ return '<g transform="translate('+x+' '+y+')"><rect x="-10" y="-70" width="20" height="40" rx="3" fill="#FFF2CC" '+S+'/><rect x="-12" y="-74" width="24" height="6" fill="'+P.wood+'" '+S+'/><path d="M0 -30 L0 0 M-12 0 L12 0" '+S+' stroke-width="4"/><path d="M0 -60 Q4 -52 0 -46 Q-4 -52 0 -60Z" fill="'+P.orange+'"/></g>'; }
+function book(x,y,s,col){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><rect x="-12" y="-9" width="24" height="18" rx="2" fill="'+(col||P.red)+'" '+S+'/><path d="M-6 -4 L6 -4 M-6 0 L6 0 M-6 4 L2 4" '+S2+' stroke="#fff"/></g>'; }
+function clock(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><circle cx="0" cy="0" r="14" fill="#fff" '+S+'/><path d="M0 -8 L0 0 L6 3" '+S+'/><path d="M0 -12 l0 2 M12 0 l-2 0 M0 12 l0 -2 M-12 0 l2 0" '+S2+'/></g>'; }
+function bridge(x,y,w){ return '<path d="M'+(x-w/2)+' '+y+' Q'+x+' '+(y-26)+' '+(x+w/2)+' '+y+'" fill="none" '+S+' stroke-width="8" stroke="'+P.stone+'"/><path d="M'+(x-w/2)+' '+y+' Q'+x+' '+(y-26)+' '+(x+w/2)+' '+y+'" fill="none" '+S+'/><path d="M'+(x-w/2+8)+' '+(y+1)+' Q'+x+' '+(y-19)+' '+(x+w/2-8)+' '+(y+1)+'" fill="none" '+S+'/>'; }
+function cane(x,y,h){ return '<path d="M'+x+' '+y+' L'+x+' '+(y-h)+' q0 -8 8 -8" fill="none" '+S+' stroke-width="5" stroke="'+P.wood+'"/><path d="M'+x+' '+y+' L'+x+' '+(y-h)+' q0 -8 8 -8" fill="none" '+S+'/>'; }
+function well(x,y){ return '<g transform="translate('+x+' '+y+')"><ellipse cx="0" cy="0" rx="34" ry="12" fill="'+P.stone+'" '+S+'/><ellipse cx="0" cy="0" rx="22" ry="7" fill="'+P.water+'" '+S+'/></g>'; }
+function steam(x,y){ return '<path d="M'+x+' '+y+' q-4 -8 0 -16 q4 -8 0 -16 M'+(x+12)+' '+(y-4)+' q-4 -8 0 -16 q4 -8 0 -16 M'+(x-12)+' '+(y-4)+' q-4 -8 0 -16 q4 -8 0 -16" fill="none" '+S2+' stroke="#999"/>'; }
+function drop(x,y,s,col){ s=s||1; return '<path transform="translate('+x+' '+y+') scale('+s+')" d="M0 -10 q6 9 0 12 q-6 -3 0 -12Z" fill="'+(col||P.blue)+'" '+S2+'/>'; }
+function acorn(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><ellipse cx="0" cy="2" rx="7" ry="9" fill="'+P.wood+'" '+S+'/><path d="M-8 -3 Q0 -10 8 -3 Q0 -1 -8 -3Z" fill="'+P.bear+'" '+S+'/><path d="M0 -8 l0 -4" '+S2+'/></g>'; }
+function hammer(x,y,rot){ return '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+')"><rect x="-2" y="-4" width="4" height="30" rx="2" fill="'+P.wood+'" '+S2+'/><rect x="-10" y="-14" width="20" height="12" rx="2" fill="'+P.stone+'" '+S+'/></g>'; }
+function anvil(x,y){ return '<g transform="translate('+x+' '+y+')"><path d="M-22 -14 L22 -14 L18 -4 L10 -4 L10 0 L-10 0 L-10 -4 L-18 -4 Z" fill="#6B6B6B" '+S+'/><rect x="-6" y="-20" width="12" height="6" fill="'+P.orange+'" '+S2+'/></g>'; }
+function target(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><circle cx="0" cy="0" r="22" fill="#fff" '+S+'/><circle cx="0" cy="0" r="14" fill="'+P.red+'" '+S2+'/><circle cx="0" cy="0" r="6" fill="#fff" '+S2+'/><path d="M-14 -20 L0 0" '+S+' stroke="'+P.wood+'" stroke-width="3"/><path d="M-18 -26 L-12 -20 M-20 -22 L-16 -16" '+S2+'/></g>'; }
+function windowFrame(x,y,w,h){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+P.sky+'" '+S+'/><path d="M'+(x+w/2)+' '+y+' l0 '+h+' M'+x+' '+(y+h/2)+' l'+w+' 0" '+S2+'/>'; }
+function eyedrop(x,y){ return '<g transform="translate('+x+' '+y+')"><rect x="-5" y="-10" width="10" height="22" rx="4" fill="#fff" '+S+'/><rect x="-3" y="-16" width="6" height="7" rx="2" fill="'+P.blue+'" '+S2+'/></g>'; }
+function kanabo(x,y,rot){ return '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+')"><rect x="-4" y="-50" width="8" height="54" rx="3" fill="#6B6B6B" '+S+'/><path d="M-4 -44 l-4 0 M4 -44 l4 0 M-4 -34 l-4 0 M4 -34 l4 0 M-4 -24 l-4 0 M4 -24 l4 0 M-4 -14 l-4 0 M4 -14 l4 0" '+S+'/></g>'; }
+function basket(x,y){ return '<g transform="translate('+x+' '+y+')"><path d="M-16 -14 L16 -14 L12 6 L-12 6 Z" fill="'+P.wood+'" '+S+'/><path d="M-12 -14 Q0 -30 12 -14" fill="none" '+S+'/></g>'; }
+function ball(x,y,s,col){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><circle cx="0" cy="0" r="7" fill="'+(col||P.red)+'" '+S+'/><path d="M-5 -4 Q0 0 -5 4" fill="none" '+S2+' stroke="#fff"/></g>'; }
+function lightning(x,y,s){ s=s||1; return '<path transform="translate('+x+' '+y+') scale('+s+')" d="M4 -22 L-6 2 L0 2 L-4 20 L8 -4 L2 -4 Z" fill="'+P.yellow+'" '+S+'/>'; }
+function band(x1,y1,x2,y2){ return '<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" '+S+' stroke="'+P.red+'" stroke-width="6"/>'; }
+function cup(x,y){ return '<g transform="translate('+x+' '+y+')"><path d="M-8 -10 L8 -10 L6 6 L-6 6 Z" fill="#fff" '+S+'/><path d="M8 -6 q6 0 6 5 q0 5 -6 5" fill="none" '+S2+'/></g>'; }
+function riceball(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-12 8 L0 -12 L12 8 Z" fill="#fff" '+S+' stroke-linejoin="round"/><rect x="-5" y="0" width="10" height="8" fill="'+P.line+'"/></g>'; }
+function pencil(x,y,rot){ return '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+')"><rect x="-3" y="-16" width="6" height="26" fill="'+P.yellow+'" '+S2+'/><path d="M-3 10 L0 16 L3 10 Z" fill="'+P.monkeyFace+'" '+S2+'/><rect x="-3" y="-18" width="6" height="4" fill="'+P.pink+'" '+S2+'/></g>'; }
+function fire(x,y,s){ s=s||1; return '<path transform="translate('+x+' '+y+') scale('+s+')" d="M0 -22 Q10 -10 6 2 Q4 8 0 8 Q-6 8 -7 0 Q-9 -8 -4 -12 Q-2 -6 0 -6 Q-2 -14 0 -22Z" fill="'+P.orange+'" '+S+'/>'; }
+function leaf(x,y,rot){ return '<path transform="translate('+x+' '+y+') rotate('+(rot||0)+')" d="M0 -8 Q8 0 0 8 Q-8 0 0 -8Z" fill="'+P.leaf+'" '+S2+'/>'; }
+function bulb(x,y,s){ s=s||1; return '<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M-14 -22 l-5 -5 M14 -22 l5 -5 M0 -30 l0 -7 M-20 -8 l-7 0 M20 -8 l7 0" '+S2+' stroke="'+P.orange+'"/><circle cx="0" cy="-8" r="13" fill="'+P.yellow+'" '+S+'/><rect x="-6" y="4" width="12" height="8" rx="2" fill="'+P.stone+'" '+S2+'/></g>'; }
+
+// ---- 各語の絵。関数は [背景の種類, 前景] を返す。絵を足すときはここに1行加える ----
+var SCENES={
+  // ことわざ
+  k001:function(){ return ['field', pole(140,106,66)+bang(126,46)+animal('dog',{x:98,y:106,face:'surprise',arms:'up',pose:'walk'})+ex(160,36)]; },
+  k002:function(){ return ['field', tree(48,106,1.05)+'<path d="M68 70 Q90 76 100 60" fill="none" '+S2+' stroke-dasharray="4 4"/>'+animal('monkey',{x:126,y:84,rot:150,face:'surprise',arms:'up',s:.85})+lines(150,60,-1)+ex(100,42)]; },
+  k003:function(){ return ['field', tree(40,106,1)+flower(30,40,1.2,P.pink)+flower(55,30,1,P.pink)+flower(20,60,.9,P.pink)+animal('cat',{x:130,y:108,face:'laugh',arms:'hold',pose:'sit',item:dango(0,-30,.9)})+heart(160,50,1.2)]; },
+  k004:function(){ return ['field', bigstone(100,106,1.1)+animal('bear',{x:100,y:84,pose:'sit',face:'smile',s:.9})+'<text x="160" y="40" font-size="14" font-weight="700" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">3年</text>'+clock(160,62,.8)]; },
+  k005:function(){ return ['field', '<path d="M30 110 Q60 60 100 70 Q150 80 175 110" fill="none" stroke="'+P.ground+'" stroke-width="12"/><path d="M30 110 Q60 60 100 70 Q150 80 175 110" fill="none" '+S2+' stroke-dasharray="5 5"/>'+bigstone(100,106,.8)+'<path d="M60 100 L140 100" fill="none" '+S2+' stroke="'+P.red+'" stroke-dasharray="3 3"/>'+animal('rabbit',{x:40,y:112,face:'worry',pose:'walk',s:.85})+ex(100,70)]; },
+  k006:function(){ return ['room', coin(80,96,1.1)+coin(100,100,1.1)+coin(120,96,1.1)+animal('cat',{x:100,y:70,pose:'sit',face:'sleep',s:.9})+qmark(140,40,1.1)]; },
+  k009:function(){ return ['room', animal('horse',{x:70,y:110,face:'sleep',s:.95})+animal('bear',{x:150,y:112,face:'angry',arms:'left',s:.8,flip:true})+bubble(150,40,26,14,140,70)+'<text x="150" y="45" font-size="12" font-weight="700" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">……</text>'+'<path d="M100 60 q6 -6 12 0 M98 70 q6 -6 12 0" fill="none" '+S2+' stroke="'+P.gray+'"/>']; },
+  k010:function(){ return ['field', mound(50,106,.6)+mound(110,106,1.1)+mountain(165,106,.9,P.ground)+animal('monkey',{x:30,y:108,face:'laugh',arms:'right',s:.8})+'<text x="80" y="60" font-size="18" font-weight="700" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">→</text>']; },
+  k011:function(){ return ['field', sun(30,30,.9)+animal('rabbit',{x:70,y:108,face:'laugh',arms:'up'})+coin(140,70,.8)+coin(160,78,.8)+coin(150,92,.8)+star(120,40,.8)]; },
+  k007:function(){ return ['field', animal('dog',{x:40,y:112,rot:-80,face:'cry',s:.6})+animal('dog',{x:85,y:110,face:'worry',pose:'sit',s:.75})+animal('dog',{x:130,y:108,face:'smile',s:.9,pose:'walk'})+animal('dog',{x:175,y:104,face:'laugh',arms:'up',s:1,pose:'jump'})]; },
+  k013:function(){ return ['room', '<text x="100" y="40" font-size="26" font-weight="700" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">1 2 3</text>'+drop(60,70,1.3)+drop(100,70,1.3)+qmark(140,78,1.2)+animal('cat',{x:100,y:118,face:'worry',s:.8})]; },
+  k015:function(){ return ['field', rain(20,20,160,7)+cloud(100,20,1.1,'#D7DCE0')+animal('bear',{x:90,y:110,face:'cry',arms:'up'})+bee(140,50,1)+bee(155,70,.8)+ex(60,45)]; },
+  k017:function(){ return ['field', animal('oni',{x:100,y:110,face:'proud',arms:'right',item:kanabo(22,-36,20)})+star(40,40,1)+star(160,30,.8)]; },
+  k019:function(){ return ['room', '<rect x="30" y="20" width="60" height="90" fill="'+P.orange+'" '+S+' rx="4"/><path d="M40 30 l0 70 M55 30 l0 70 M70 30 l0 70" '+S2+' stroke="#fff" opacity=".5"/>'+animal('cat',{x:112,y:110,face:'smile',s:.95,flip:true,rot:0})+'<path d="M118 90 q20 -10 28 6" fill="none" '+S+' stroke="'+P.cat+'" stroke-width="7"/><path d="M118 90 q20 -10 28 6" fill="none" '+S+'/><rect x="30" y="20" width="62" height="90" fill="'+P.orange+'" rx="4" opacity=".92"/>'+animal('dog',{x:165,y:112,face:'laugh',s:.75,flip:true})]; },
+  k020:function(){ return ['room', '<rect x="60" y="30" width="80" height="80" fill="#fff" '+S+'/><path d="M50 32 L100 8 L150 32 Z" fill="'+P.red+'" '+S+'/>'+animal('bear',{x:85,y:108,face:'laugh',s:.8})+animal('rabbit',{x:118,y:110,face:'laugh',s:.7})+star(40,50,1)+star(160,40,1.2)+star(170,80,.8)]; },
+  k022:function(){ return ['room', thought(100,32,34,18,100,62)+bulb(100,38,.8)+animal('cat',{x:60,y:112,face:'smile',s:.8})+animal('dog',{x:100,y:114,face:'laugh',s:.8})+animal('monkey',{x:140,y:112,face:'smile',s:.8,flip:true})]; },
+  k025:function(){ return ['room', clock(60,60,1.6)+coin(130,60,1.4)+coin(150,70,1.2)+'<text x="100" y="66" font-size="20" font-weight="700" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">＝</text>'+animal('rabbit',{x:100,y:120,face:'smile',s:.7})]; },
+  k026:function(){ return ['sky', well(100,110)+animal('frog',{x:100,y:104,pose:'sit',face:'smile',s:.75})+'<path d="M0 120 L200 120" stroke="'+P.water+'" stroke-width="0"/>'+cloud(40,40,.9)+bird(160,40,.8,P.blue)]; },
+  k028:function(){ return ['room', animal('bear',{x:60,y:112,face:'cry',arms:'up',s:.9})+book(100,96,1,P.red)+book(118,90,1,P.blue)+pencil(135,92,20)+cup(155,98)+animal('cat',{x:170,y:112,face:'surprise',arms:'up',s:.65})+ex(30,40)]; },
+  k030:function(){ return ['river', bridge(100,106,120)+animal('dog',{x:60,y:94,pose:'sit',face:'worry',arms:'hold',s:.8,item:hammer(10,-34,-30)})+bang(80,84,.8)]; },
+  k031:function(){ return ['field', cane(130,108,50)+animal('bear',{x:100,y:108,face:'smile',arms:'right',pose:'walk'})+stone(50,104,.8)+stone(70,106,.6)]; },
+  k032:function(){ return ['field', animal('rabbit',{x:30,y:108,face:'surprise',s:.7,pose:'jump'})+animal('rabbit',{x:170,y:108,face:'surprise',s:.7,pose:'jump',flip:true})+animal('dog',{x:100,y:110,face:'cry',arms:'side'})+lines(55,70,1)+lines(160,70,-1)]; },
+  k034:function(){ return ['room', thought(130,34,40,20,116,70)+coin(118,34,.9)+coin(136,36,.9)+star(150,30,.7)+animal('tanuki',{x:90,y:112,face:'laugh',arms:'hold',s:.95})]; },
+  k036:function(){ return ['water', animal('kappa',{x:100,y:118,rot:20,face:'surprise',arms:'up',s:.9})+'<path d="M40 110 q10 -6 20 0 M140 112 q10 -6 20 0" fill="none" '+S2+' stroke="#fff"/>'+drop(60,90,1,'#fff')+drop(150,94,.8,'#fff')]; },
+  k039:function(){ return ['room', shelf(40,40,120)+mochi(70,36,1)+mochi(100,36,1)+mochi(130,36,1)+animal('bear',{x:100,y:112,face:'proud',arms:'hold',s:.95,item:mochi(0,-36,.8)})]; },
+  k040:function(){ return ['river', animal('frog',{x:80,y:108,pose:'sit',face:'smile',s:1})+animal('frog',{x:130,y:110,pose:'sit',face:'smile',s:.6})+leaf(40,100,20)+leaf(170,98,-30)]; },
+  k041:function(){ return ['night', moon(60,40,1.3)+animal('turtle',{x:140,y:112,face:'smile',s:.9})+'<text x="100" y="80" font-size="22" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">⇔</text>']; },
+  k045:function(){ return ['room', animal('monkey',{x:70,y:112,face:'worry',arms:'hold',s:.9})+bubble(130,40,30,16,110,70)+riceball(130,42,1.1)+'<path d="M60 68 q6 -4 12 0" fill="none" '+S2+' stroke="'+P.gray+'"/>']; },
+  k047:function(){ return ['field', bigstone(100,106,1)+steam(100,78)+fire(76,104,.6)+fire(124,104,.6)+animal('rabbit',{x:40,y:108,face:'worry',arms:'right',s:.8})+drop(70,60,1)+drop(80,70,.8)]; },
+  k050:function(){ return ['field', acorn(50,100,1.1)+acorn(80,100,1.15)+acorn(110,100,1.05)+acorn(140,100,1.1)+animal('monkey',{x:170,y:110,face:'smile',s:.7,flip:true})]; },
+  k052:function(){ return ['room', anvil(100,106)+animal('bear',{x:60,y:112,face:'proud',arms:'right',s:.9,item:hammer(22,-50,-60)})+bang(100,76,.8)+star(130,60,.7)]; },
+  k055:function(){ return ['field', tree(40,106,.7)+tree(70,106,.8)+tree(170,106,.75)+tree(140,106,.85)+tree(105,106,.9)+animal('cat',{x:105,y:112,face:'smile',s:.65,arms:'front'})+'<circle cx="105" cy="60" r="22" fill="none" '+S+' stroke="'+P.red+'" stroke-dasharray="4 3"/>']; },
+  k057:function(){ return ['room', shelf(60,30,80)+botamochi(100,60,1)+lines(100,70,0)+animal('dog',{x:100,y:118,face:'surprise',arms:'up',s:.85})+ex(140,50)]; },
+  k058:function(){ return ['room', futon(50,98,100)+animal('cat',{x:70,y:112,rot:-90,face:'surprise',s:.75})+drop(100,60,1.3)+drop(108,74,1)+cup(140,50)+ex(160,40)]; },
+  k059:function(){ return ['room', animal('oni',{x:100,y:112,face:'cry',arms:'down',s:1})+heart(150,50,1)]; },
+  k062:function(){ return ['sky', bird(130,40,1.3,P.blue)+'<path d="M50 112 L150 112" fill="none" '+S2+' stroke="'+P.leaf+'"/>'+star(60,100,.6)+star(90,96,.6)+star(120,100,.6)+animal('rabbit',{x:40,y:120,face:'smile',s:.6})]; },
+  k066:function(){ return ['sky', bird(100,60,1.8,'#9A7B5A','smile',true)+animal('cat',{x:40,y:122,face:'smile',s:.6})+'<path d="M112 80 q-6 6 -12 2" fill="none" '+S2+'/>']; },
+  k077:function(){ return ['room', windowFrame(40,20,50,40)+eyedrop(66,54)+drop(70,74,.9)+drop(66,90,.9)+animal('bear',{x:130,y:112,face:'worry',arms:'up',s:.9,rot:0})+'<path d="M0 105 L200 105" stroke="none"/>']; },
+  k078:function(){ return ['sky', bird(60,50,1.2,'#8B6A4F')+bird(140,40,1.6,'#9A7B5A','smile',true)+star(110,24,.8)+heart(60,24,.9)]; },
+  k083:function(){ return ['room', animal('bear',{x:70,y:112,face:'smile',arms:'right',s:.9})+basket(120,100)+drop(112,86,.8)+book(130,88,.7,P.blue)+star(160,40,.9)]; },
+  k035:function(){ return ['room', lamp(60,106)+animal('cat',{x:130,y:112,face:'worry',arms:'up',s:.9})+qmark(170,50,1.1)+'<ellipse cx="60" cy="104" rx="26" ry="6" fill="'+P.line+'" opacity=".2"/>'+'<rect x="48" y="96" width="10" height="7" fill="'+P.red+'" '+S2+'/>']; },
+
+  // 四字熟語
+  y001:function(){ return ['sky', animal('cat',{x:42,y:121,face:'laugh',arms:'right'})+stone(96,56,.9)+lines(86,50,1)+bird(150,40,1,P.yellow,'surprise')+bird(176,66,.9,P.blue,'surprise')+ex(136,24)+ex(168,98)]; },
+  y002:function(){ var k=['cat','dog','monkey','rabbit','bear'],cl=[P.red,P.blue,P.yellow,P.leaf,P.purple],f=['laugh','smile','surprise','sleep','angry'],s=''; for(var i=0;i<5;i++) s+=animal(k[i],{x:26+i*37,y:118,s:.72,cloth:cl[i],face:f[i],arms:i===2?'up':'down'}); return ['room',s]; },
+  y003:function(){ return ['room', '<rect x="30" y="20" width="56" height="40" fill="#fff" '+S+'/><text x="58" y="36" font-size="9" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">1 2 3</text><path d="M38 44 l6 6 M44 44 l-6 6 M52 44 l6 6 M58 44 l-6 6 M66 44 l6 6 M72 44 l-6 6" '+S2+' stroke="'+P.red+'"/>'+animal('monkey',{x:130,y:112,face:'sleep',pose:'sit',s:.95})+book(170,100,.9,P.blue)]; },
+  y004:function(){ return ['field', animal('rabbit',{x:100,y:108,face:'angry',arms:'up',pose:'walk',s:1})+lines(70,70,1)+drop(126,60,.8)+'<path d="M20 112 L180 112" fill="none" '+S2+' stroke="#fff" stroke-dasharray="8 6"/>']; },
+  y005:function(){ return ['field', animal('cat',{x:82,y:110,face:'smile',arms:'left',s:.9,cloth:P.red})+animal('dog',{x:118,y:110,face:'smile',arms:'right',s:.9,cloth:P.red,flip:true})+heart(100,40,1.3)]; },
+  y007:function(){ return ['room', thought(52,38,30,18,74,68)+thought(148,38,30,18,126,68)+star(52,40,1.2)+star(148,40,1.2)+animal('cat',{x:66,y:112,face:'laugh',s:.9})+animal('dog',{x:134,y:112,face:'laugh',s:.9,flip:true})]; },
+  y010:function(){ return ['field', animal('cat',{x:70,y:110,face:'sleep',pose:'sit',s:.95})+'<text x="70" y="40" font-size="12" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">zzz</text>'+animal('monkey',{x:150,y:112,face:'laugh',s:.7,arms:'right',flip:true})+ex(120,50)]; },
+  y012:function(){ return ['field', target(140,60,1)+animal('dog',{x:50,y:110,face:'proud',arms:'right'})+'<path d="M70 70 L118 60" fill="none" '+S2+' stroke-dasharray="4 4"/>'+star(170,30,.8)]; },
+  y016:function(){ return ['room', animal('bear',{x:100,y:112,face:'worry',arms:'front'})+qmark(60,40,1.4)+ex(140,40)]; },
+  y017:function(){ return ['sky', lightning(60,40,1.3)+animal('cat',{x:120,y:110,face:'angry',pose:'jump',arms:'right',s:.95})+lines(90,80,1)+lines(100,90,1)]; },
+  y020:function(){ return ['field', animal('cat',{x:84,y:108,face:'laugh',arms:'left',s:.9,pose:'walk'})+animal('monkey',{x:116,y:108,face:'laugh',arms:'right',s:.9,pose:'walk'})+band(90,104,110,104)+'<path d="M20 112 L180 112" fill="none" '+S2+' stroke="#fff" stroke-dasharray="8 6"/>']; },
+  y022:function(){ return ['room', '<rect x="100" y="60" width="70" height="50" rx="4" fill="'+P.wood+'" '+S+'/>'+animal('bear',{x:60,y:112,face:'cry',arms:'front',s:.95})+drop(84,60,.8)+drop(40,70,.7)+lines(100,70,-1)]; },
+  y026:function(){ return ['room', animal('monkey',{x:60,y:112,face:'surprise',arms:'up',pose:'walk',s:.85})+animal('monkey',{x:140,y:112,face:'surprise',arms:'up',pose:'walk',s:.85,flip:true})+'<text x="100" y="50" font-size="22" font-weight="700" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">⇄</text>'+qmark(30,40,1)+qmark(170,40,1)]; },
+  y038:function(){ return ['field', bird(60,40,1.6,'#9A7B5A','smile',true)+bug(60,96,1.4)+'<path d="M60 56 L60 84" fill="none" '+S2+' stroke-dasharray="3 3"/>'+animal('frog',{x:140,y:110,pose:'sit',s:.9})+'<path d="M126 70 q-10 -10 -20 -4" fill="none" '+S2+'/>']; },
+  y042:function(){ return ['field', animal('horse',{x:70,y:110,face:'smile',s:1})+'<path d="M110 50 q10 -8 20 0 q10 8 20 0" fill="none" '+S+' stroke="'+P.blue+'"/><path d="M114 64 q10 -8 20 0 q10 8 20 0" fill="none" '+S+' stroke="'+P.blue+'"/>'+leaf(150,40,30)+leaf(170,70,-20)]; },
+  y049:function(){ return ['room', bug(60,96,1)+pole(140,106,70)+'<text x="100" y="60" font-size="22" font-weight="700" fill="'+P.line+'" text-anchor="middle" font-family="sans-serif">→</text>'+animal('monkey',{x:40,y:112,face:'surprise',arms:'up',s:.6})]; },
+  y051:function(){ return ['sky', moon(170,30,.9)+flower(40,96,1.3,P.pink)+flower(60,100,1,P.red)+bird(110,40,1,P.blue)+'<path d="M130 70 q10 -8 20 0 q10 8 20 0" fill="none" '+S+' stroke="'+P.blue+'"/>'+animal('bear',{x:150,y:120,face:'smile',s:.6})]; },
+  y053:function(){ return ['room', '<rect x="80" y="50" width="60" height="50" rx="4" fill="#fff" '+S+'/>'+drop(110,64,1.1)+star(110,86,.8)+animal('cat',{x:50,y:112,face:'surprise',arms:'front',s:.8})+animal('rabbit',{x:160,y:112,face:'surprise',arms:'front',s:.8,flip:true})+ex(110,36)]; }
+};
+
+function sceneSvg(id,cls){
+  var fn=SCENES[id]; if(!fn) return '';
+  var r=fn();
+  return '<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="'+(cls||'')+'"><g class="bg">'+bg(r[0])+'</g><g class="fg">'+r[1]+'</g></svg>';
+}
+function fallbackSvg(w){
+  var col=w.kind==='yoji'?'#3C6E9E':'#D9772F';
+  return '<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true"><g class="bg"><rect width="200" height="150" fill="'+P.wall+'"/></g><g class="fg"><text x="70" y="98" font-size="64" font-weight="700" fill="'+col+'" text-anchor="middle" font-family="serif">'+w.text.charAt(0)+'</text>'+animal('cat',{x:150,y:120,face:'surprise',s:.8})+qmark(176,50,1.2)+'</g></svg>';
+}
+// プレイヤーの顔（名前のかわりに使う動物）
+function avatar(kind,face){
+  return '<svg viewBox="-30 -82 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+animal(kind,{x:0,y:0,face:face||'smile'})+'</svg>';
+}
+return {has:function(id){return !!SCENES[id];},svg:sceneSvg,fallback:fallbackSvg,avatar:avatar,count:function(){return Object.keys(SCENES).length;},P:P};
+})();
+
+// ===== 本体 =====
+(function(){
+'use strict';
+var KEY='kotoba_land_v1';            // 保存キー。以後変えない
+var PLAYERS=[{id:'cat',name:'ねこ'},{id:'dog',name:'いぬ'},{id:'monkey',name:'さる'},{id:'rabbit',name:'うさぎ'},{id:'bear',name:'くま'}];
+var COURSE={yoji:{name:'四字熟語',short:'四字熟語'},kotowaza:{name:'ことわざ',short:'ことわざ'}};
+var ROUND_LEN=5;
+var app=document.getElementById('app');
+
+// ---- 小さな道具 ----
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function $(sel,root){ return (root||document).querySelector(sel); }
+function $$(sel,root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+function mulberry(seed){ var a=seed>>>0; return function(){ a=(a+0x6D2B79F5)>>>0; var t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+function shuffle(arr,rnd){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function pick(arr,rnd){ return arr[Math.floor(rnd()*arr.length)]; }
+function dayNum(d){ d=d||new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
+function dayToDate(n){ return new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100); }
+function dayDiff(a,b){ return Math.round((dayToDate(b)-dayToDate(a))/86400000); }
+function addDays(n,k){ var d=dayToDate(n); d.setDate(d.getDate()+k); return dayNum(d); }
+var toastTimer=null;
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('show');},2200); }
+
+// ---- ふりがな ----
+var KJ='\\u4e00-\\u9fff\\u3400-\\u4dbf\\u3005';
+var RUBY_RE=new RegExp('(['+KJ+']+)\\[([^\\]]+)\\]|([^\\[\\]'+KJ+']+|['+KJ+']+)','g');
+function rubyTokens(str){ var out=[],m; RUBY_RE.lastIndex=0; while((m=RUBY_RE.exec(str))){ if(m[1]) out.push({t:m[1],r:m[2]}); else out.push({t:m[3],r:null}); } return out; }
+function rubyHtml(str,holeIdx){
+  return rubyTokens(str).map(function(tk,i){
+    if(i===holeIdx) return '<span class="hole">　</span>';
+    if(tk.r!==null) return '<ruby>'+esc(tk.t)+'<rt>'+esc(tk.r)+'</rt></ruby>';
+    return esc(tk.t);
+  }).join('');
+}
+function plain(str){ return rubyTokens(str).map(function(t){return t.t;}).join(''); }
+
+// ---- データの準備 ----
+var byId={}; var KG={};
+Object.keys(KANJI_GRADE).forEach(function(g){ var s=KANJI_GRADE[g]; for(var i=0;i<s.length;i++) KG[s.charAt(i)]=+g; });
+function kanjiGrade(c){ return KG[c]||7; }
+function isKanji(c){ return /[一-鿿㐀-䶿]/.test(c); }
+WORDS.forEach(function(w){ byId[w.id]=w; var g=0; for(var i=0;i<w.text.length;i++){ var c=w.text.charAt(i); if(isKanji(c)) g=Math.max(g,kanjiGrade(c)); } w.grade=g; w.related=w.related||[]; });
+function wordsOf(kind){ return WORDS.filter(function(w){return w.kind===kind&&w.confidence!=='low';}); }
+
+// ---- 保存 ----
+function defaults(){ return {v:1,cur:null,furigana:true,big:false,profiles:{}}; }
+function freshProfile(){ return {words:{},review:{},round:null}; }
+function cleanProfile(p){
+  var out=Object.assign({},(p&&typeof p==='object'&&!Array.isArray(p))?p:{});
+  var words={}; var src=(out.words&&typeof out.words==='object'&&!Array.isArray(out.words))?out.words:{};
+  Object.keys(src).forEach(function(id){ var r=src[id]; if(!byId[id]||!r||typeof r!=='object') return;
+    var s=Number.isInteger(r.s)&&r.s>=0&&r.s<=3?r.s:0, c=Number.isInteger(r.c)&&r.c>=0?r.c:0, d=Number.isInteger(r.d)&&r.d>0?r.d:0;
+    words[id]={s:s,c:c,d:d}; });
+  var review={}; var rs=(out.review&&typeof out.review==='object'&&!Array.isArray(out.review))?out.review:{};
+  Object.keys(rs).forEach(function(id){ var r=rs[id]; if(!byId[id]||!r||typeof r!=='object') return; if(!Number.isInteger(r.due)) return; review[id]={due:r.due,n:Number.isInteger(r.n)&&r.n>=0?r.n:0}; });
+  out.words=words; out.review=review;
+  var rd=out.round; if(!(rd&&typeof rd==='object'&&!Array.isArray(rd)&&Array.isArray(rd.qs)&&Number.isInteger(rd.i)&&Array.isArray(rd.results)&&COURSE[rd.course])) out.round=null;
+  return out;
+}
+var storeBroken=false;
+function load(){
+  var fresh=defaults(); var raw=null;
+  try{ raw=window.localStorage.getItem(KEY); }catch(e){ storeBroken=true; return fresh; }
+  if(raw===null||raw===undefined) return fresh;
+  try{
+    var o=JSON.parse(raw);
+    if(!o||typeof o!=='object'||Array.isArray(o)) return fresh;
+    var out=Object.assign({},o);                       // 知らない項目（将来の版）はそのまま残す
+    out.v=(Number.isInteger(o.v)&&o.v>1)?o.v:1;
+    out.furigana=o.furigana!==false;
+    out.big=o.big===true;
+    out.cur=PLAYERS.some(function(p){return p.id===o.cur;})?o.cur:null;
+    var profs={}; var ps=(o.profiles&&typeof o.profiles==='object'&&!Array.isArray(o.profiles))?o.profiles:{};
+    Object.keys(ps).forEach(function(k){ profs[k]=cleanProfile(ps[k]); });
+    out.profiles=profs;
+    return out;
+  }catch(e){ return fresh; }
+}
+var DATA=load();
+var saveWarned=false;
+function save(){
+  try{ window.localStorage.setItem(KEY,JSON.stringify(DATA)); }
+  catch(e){ if(!saveWarned){ saveWarned=true; toast('この端末では記録を保存できません（遊ぶことはできます）'); } }
+}
+function prof(){ if(!DATA.cur) return null; if(!DATA.profiles[DATA.cur]) DATA.profiles[DATA.cur]=freshProfile(); return DATA.profiles[DATA.cur]; }
+function rec(id){ var p=prof(); return (p&&p.words[id])||{s:0,c:0,d:0}; }
+
+// ---- 星・称号 ----
+function applyAnswer(w,ok){
+  var p=prof(); if(!p) return {before:0,after:0};
+  var today=dayNum(); var r=p.words[w.id]||(p.words[w.id]={s:0,c:0,d:0}); var before=r.s;
+  if(ok){
+    r.c++;
+    if(r.s===0){ r.s=1; r.d=today; }
+    else if(r.s===1&&r.d<today){ r.s=2; r.d=today; }
+    else if(r.s===2&&r.d<today&&dayDiff(r.d,today)>=3){ r.s=3; r.d=today; }
+    var rv=p.review[w.id];
+    if(rv){ rv.n++; if(rv.n>=3) delete p.review[w.id]; else rv.due=addDays(today,rv.n===1?3:7); }
+  }else{
+    if(r.s===3) r.s=2;
+    p.review[w.id]={due:addDays(today,1),n:0};
+  }
+  return {before:before,after:r.s};
+}
+function counts(kind){ var p=prof(); var n=0,s2=0,s3=0,all=0; WORDS.forEach(function(w){ if(kind&&w.kind!==kind) return; all++; var r=p&&p.words[w.id]; if(r&&r.s>=1) n++; if(r&&r.s>=2) s2++; if(r&&r.s>=3) s3++; }); return {n:n,s2:s2,s3:s3,all:all}; }
+function titleInfo(){
+  var c=counts(); var all=c.all;
+  var steps=[]; for(var i=1;i<=10;i++) steps.push({n:i*10,name:(11-i)+'級'});
+  steps.push({n:120,name:'名人'}); steps.push({n:all,name:'達人'});
+  var cur={name:'見習い',n:0}, next=null;
+  for(var j=0;j<steps.length;j++){ if(c.n>=steps[j].n) cur=steps[j]; else { next=steps[j]; break; } }
+  if(c.n>=all){ if(c.s3>=all) cur={name:'殿堂入り'}; else if(c.s2>=all) cur={name:'師範'}; else cur={name:'達人'};
+    next= c.s2<all?{label:'全部の ことばを ☆2に すると「師範」'}:(c.s3<all?{label:'全部の ことばを ☆3に すると「殿堂入り」'}:null); }
+  return {name:cur.name,next:next,counts:c};
+}
+function stars(n){ var s=''; for(var i=0;i<3;i++) s+=i<n?'★':'☆'; return s; }
+
+// ---- 画面の切りかえ ----
+var state={screen:'home',course:'yoji',detail:null,filter:'all',quiz:null,result:null,printOpts:null};
+function go(screen,extra,replace){
+  state.screen=screen; if(extra) Object.keys(extra).forEach(function(k){state[k]=extra[k];});
+  var st={screen:screen,course:state.course,detail:state.detail,filter:state.filter};
+  try{ if(replace) history.replaceState(st,''); else history.pushState(st,''); }catch(e){}
+  window.scrollTo(0,0); render();
+}
+window.addEventListener('popstate',function(e){
+  var st=e.state; if(!st||!st.screen){ state.screen='home'; }
+  else { if(st.screen==='quiz'&&!state.quiz){ state.screen='home'; } else { state.screen=st.screen; state.course=st.course||state.course; state.detail=st.detail; state.filter=st.filter||'all'; } }
+  render();
+});
+function setCourse(c){ state.course=c; document.body.setAttribute('data-course',c); }
+function applyPrefs(){ document.documentElement.classList.toggle('big',DATA.big); app.classList.toggle('noruby',!DATA.furigana); }
+
+// ---- 画面の部品 ----
+function top(title,opts){
+  opts=opts||{};
+  var left=opts.back===false?'<span style="min-width:48px"></span>':'<button class="iconbtn" data-act="back" aria-label="もどる">←</button>';
+  var right=opts.right||'<span style="min-width:48px"></span>';
+  return '<div class="top">'+left+'<h1>'+title+'</h1>'+right+'</div>';
+}
+function furiBtn(){ return '<button class="pill'+(DATA.furigana?' on':'')+'" data-act="furi">ふりがな</button>'; }
+function playerName(){ var p=PLAYERS.filter(function(x){return x.id===DATA.cur;})[0]; return p?p.name:''; }
+function picHtml(w,locked){ var inner=ART.has(w.id)?ART.svg(w.id):ART.fallback(w); return '<div class="pic'+(locked?' locked':'')+'">'+inner+'</div>'; }
+
+// ---- 画面：プレイヤー ----
+function renderPlayers(){
+  var first=!DATA.cur;
+  var h=top(first?'だれが あそぶ？':'プレイヤーを かえる',{back:!first});
+  h+='<div class="card"><p class="lead">自分の 動物を えらんでね。名前は いらないよ。'+(first?'':'<br><span class="muted">記録は 動物ごとに 分けて、この端末の中だけに 残ります。</span>')+'</p><div class="pgrid">';
+  PLAYERS.forEach(function(p){ var pr=DATA.profiles[p.id]; var n=0; if(pr) Object.keys(pr.words).forEach(function(id){ if(pr.words[id].s>=1) n++; });
+    h+='<button class="pbtn'+(DATA.cur===p.id?' on':'')+'" data-act="player" data-arg="'+p.id+'">'+ART.avatar(p.id)+p.name+'<br><span class="muted" style="font-size:.75rem">'+(n?n+'語':'　')+'</span></button>'; });
+  h+='</div></div>';
+  if(first) h+='<p class="muted center">記録（星・級）は、この端末の中だけに 保存されます。どこにも 送りません。</p>';
+  app.innerHTML=h;
+}
+
+// ---- 画面：ホーム ----
+function renderHome(){
+  var p=prof(); var t=titleInfo(); var c=counts(state.course);
+  var h='<div class="top"><button class="iconbtn player" data-act="players" aria-label="プレイヤーをかえる"><span class="avatar">'+ART.avatar(DATA.cur)+'</span></button><h1>ことわざ・四字熟語ランド</h1><button class="iconbtn ghost" data-act="teacher" aria-label="先生のへや">⚙</button></div>';
+  h+='<div class="center" style="margin-bottom:10px"><span class="badge">🏅 '+esc(t.name)+'</span> <span class="muted">'+esc(playerName())+'</span></div>';
+  h+='<div class="home-course"><button class="course-btn y'+(state.course==='yoji'?' on':'')+'" data-act="course" data-arg="yoji">四字熟語<br><span class="muted" style="font-size:.8rem">コース</span></button><button class="course-btn k'+(state.course==='kotowaza'?' on':'')+'" data-act="course" data-arg="kotowaza">ことわざ<br><span class="muted" style="font-size:.8rem">コース</span></button></div>';
+  h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>あつめた '+COURSE[state.course].name+'</b><b style="font-size:1.3rem">'+c.n+' <span class="muted" style="font-size:.9rem">/ '+c.all+'</span></b></div><div class="progress"><i style="width:'+(c.all?Math.round(c.n/c.all*100):0)+'%"></i></div>';
+  if(t.next){ h+='<div class="muted">'+(t.next.label?esc(t.next.label):'あと <b>'+(t.next.n-t.counts.n)+'語</b> で「'+esc(t.next.name)+'」')+'</div>'; }
+  h+='</div>';
+  var due=0; var today=dayNum(); if(p) Object.keys(p.review).forEach(function(id){ if(byId[id]&&byId[id].kind===state.course&&p.review[id].due<=today) due++; });
+  var cont=p&&p.round&&p.round.course===state.course&&p.round.i<p.round.qs.length;
+  h+='<button class="bigbtn" data-act="quiz"><span class="ic">🎯</span><span><b>'+(cont?'クイズの つづき':'クイズ（5問）')+'</b><span class="d">'+(cont?'とちゅうから はじめるよ':(due?'ふくしゅうの ことばが '+due+'つ あるよ':'1〜2分で おわるよ'))+'</span></span></button>';
+  h+='<button class="bigbtn" data-act="zukan"><span class="ic">📖</span><span><b>ことば図鑑</b><span class="d">意味・つかい方・絵を 見る</span></span></button>';
+  h+='<button class="bigbtn" data-act="today"><span class="ic">📅</span><span><b>今日のことば</b><span class="d">毎日 1つ しょうかい</span></span></button>';
+  h+='<button class="teacher-link" data-act="teacher">先生のへや（プリント印刷・設定）</button>';
+  app.innerHTML=h;
+}
+
+// ---- 画面：図鑑 ----
+function renderZukan(){
+  var list=wordsOf(state.course); var f=state.filter;
+  if(f==='1'||f==='2'||f==='3') list=list.filter(function(w){return w.level===+f;});
+  if(f==='got') list=list.filter(function(w){return rec(w.id).s>=1;});
+  if(f==='not') list=list.filter(function(w){return rec(w.id).s<1;});
+  var h=top(COURSE[state.course].name+'の図鑑',{right:furiBtn()});
+  var chips=[['all','すべて'],['1','★1'],['2','★2'],['3','★3'],['got','あつめた'],['not','まだ']];
+  h+='<div class="filters">'+chips.map(function(c){return '<button class="pill'+(f===c[0]?' on':'')+'" data-act="filter" data-arg="'+c[0]+'">'+c[1]+'</button>';}).join('')+'</div>';
+  h+='<div class="zlist">'+list.map(function(w){ var r=rec(w.id); return '<button class="zcard" data-act="detail" data-arg="'+w.id+'">'+picHtml(w,r.s<1)+'<div class="t">'+rubyHtml(w.ruby)+'</div><div class="stars">'+(r.s?stars(r.s):'　')+'</div></button>'; }).join('')+'</div>';
+  if(!list.length) h+='<p class="muted center">まだ ないよ。クイズで あつめよう！</p>';
+  app.innerHTML=h;
+}
+function detailCard(w,opts){
+  opts=opts||{}; var r=rec(w.id);
+  var h='<div class="card detail">'+picHtml(w,r.s<1&&!opts.unlock);
+  h+='<div class="word'+(w.kind==='kotowaza'?' k':'')+'">'+rubyHtml(w.ruby)+'</div><div class="reading">'+esc(w.reading)+'</div>';
+  h+='<div style="margin-top:4px"><span class="tag '+(w.kind==='yoji'?'y':'k')+'">'+COURSE[w.kind].short+' ★'+w.level+'</span> <span class="muted" style="font-size:.85rem">'+(r.s?stars(r.s):'まだ あつめていない')+'</span></div>';
+  h+='<dl><dt>意味</dt><dd>'+rubyHtml(w.meaning)+'</dd><dt>つかい方</dt><dd>'+rubyHtml(w.example)+'</dd>';
+  if(w.note&&!/チェック時|例文は/.test(w.note)) h+='<dt>メモ</dt><dd class="muted" style="font-size:.9rem">'+esc(w.note)+'</dd>';
+  h+='</dl></div>';
+  return h;
+}
+function renderDetail(){
+  var w=byId[state.detail]; if(!w){ go('zukan',null,true); return; }
+  var list=wordsOf(w.kind); var idx=list.indexOf(w);
+  var h=top('ことば図鑑',{right:furiBtn()})+detailCard(w);
+  h+='<div class="row"><button class="btn sub" data-act="detail" data-arg="'+(idx>0?list[idx-1].id:list[list.length-1].id)+'">← まえ</button><button class="btn" data-act="one" data-arg="'+w.id+'">この ことばで 1問</button><button class="btn sub" data-act="detail" data-arg="'+(idx<list.length-1?list[idx+1].id:list[0].id)+'">つぎ →</button></div>';
+  app.innerHTML=h;
+}
+
+// ---- 画面：今日のことば ----
+function todayWord(){ var n=dayNum(); var x=(n*2654435761)>>>0; var all=WORDS.filter(function(w){return w.confidence!=='low';}); return all[x%all.length]; }
+function renderToday(){
+  var w=todayWord(); var d=new Date();
+  var h=top('今日のことば',{right:furiBtn()});
+  h+='<p class="center muted">'+(d.getMonth()+1)+'月'+d.getDate()+'日の ことば</p>'+detailCard(w,{unlock:true});
+  h+='<button class="btn" data-act="one" data-arg="'+w.id+'">この ことばで 1問 やってみる</button>';
+  app.innerHTML=h;
+}
+
+// ---- クイズ：問題を作る ----
+function otherWords(w,n,rnd,filter){
+  var pool=wordsOf(w.kind).filter(function(x){ return x.id!==w.id && w.related.indexOf(x.id)<0 && x.related.indexOf(w.id)<0 && x.text!==w.text && (!filter||filter(x)); });
+  pool=shuffle(pool,rnd).sort(function(a,b){ return Math.abs(a.level-w.level)-Math.abs(b.level-w.level); });
+  return pool.slice(0,n);
+}
+function kanjiPool(kind){ var set={}; wordsOf(kind).forEach(function(w){ for(var i=0;i<w.text.length;i++){ var c=w.text.charAt(i); if(isKanji(c)) set[c]=1; } }); return Object.keys(set); }
+function makeQuestion(w,type,seed){
+  var rnd=mulberry(seed); var q={type:type,id:w.id,seed:seed};
+  if(type==='hole'){
+    var toks=rubyTokens(w.ruby); var idxs=[]; toks.forEach(function(t,i){ if(isKanji(t.t)) idxs.push(i); });
+    var minG=Math.min.apply(null,idxs.map(function(i){return kanjiGrade(toks[i].t);}));
+    var cand=idxs.filter(function(i){return kanjiGrade(toks[i].t)===minG;});
+    var hi=pick(cand,rnd); var ans=toks[hi].t;
+    var pool=kanjiPool(w.kind).filter(function(c){ return w.text.indexOf(c)<0; });
+    pool=shuffle(pool,rnd).sort(function(a,b){ return Math.abs(kanjiGrade(a)-minG)-Math.abs(kanjiGrade(b)-minG); }).slice(0,3);
+    q.hole=hi; q.choices=shuffle([{t:ans,ok:true}].concat(pool.map(function(c){return {t:c,ok:false};})),rnd);
+    return q;
+  }
+  if(type==='holek'){
+    var tk=rubyTokens(w.ruby); var ki=[]; tk.forEach(function(t,i){ if(t.r!==null) ki.push(i); });
+    var hk=ki[0]; var answer=tk[hk].t;
+    var opts=[]; wordsOf(w.kind).forEach(function(x){ if(x.id===w.id) return; rubyTokens(x.ruby).forEach(function(t){ if(t.r!==null&&t.t.length===answer.length&&t.t!==answer&&opts.indexOf(t.t)<0) opts.push(t.t); }); });
+    if(opts.length<3){ wordsOf(w.kind).forEach(function(x){ rubyTokens(x.ruby).forEach(function(t){ if(t.r!==null&&t.t!==answer&&opts.indexOf(t.t)<0) opts.push(t.t); }); }); }
+    q.hole=hk; q.choices=shuffle([{t:answer,ok:true}].concat(shuffle(opts,rnd).slice(0,3).map(function(c){return {t:c,ok:false};})),rnd);
+    return q;
+  }
+  if(type==='join'){
+    if(!(w.split>0)) return makeQuestion(w,'holek',seed);
+    var second=w.text.slice(w.split);
+    var others=otherWords(w,12,rnd,function(x){return x.split>0&&x.text.slice(x.split)!==second;});
+    var seen={}; seen[second]=1; var ch=[{t:second,ok:true}];
+    others.forEach(function(x){ var s=x.text.slice(x.split); if(ch.length<4&&!seen[s]){ seen[s]=1; ch.push({t:s,ok:false,id:x.id}); } });
+    q.first=w.text.slice(0,w.split); q.choices=shuffle(ch,rnd); return q;
+  }
+  // meaning / example / picture → 選択肢は語
+  var ws=otherWords(w,3,rnd,type==='picture'?null:null);
+  q.choices=shuffle([{t:w.text,ok:true,id:w.id}].concat(ws.map(function(x){return {t:x.text,ok:false,id:x.id};})),rnd);
+  return q;
+}
+function typesFor(w){ if(w.kind==='yoji') return ['hole','meaning','example']; var t=['join','meaning']; if(ART.has(w.id)) t.push('picture'); return t; }
+function buildRound(course,len,only){
+  var p=prof(); var rnd=mulberry((Date.now()^Math.floor(Math.random()*1e9))>>>0); var today=dayNum();
+  var pool=wordsOf(course); var used={}; var qs=[];
+  function st(w){ return (p.words[w.id]||{s:0}).s; }
+  var learned=shuffle(pool.filter(function(w){return st(w)>=1;}),rnd);
+  var fresh=shuffle(pool.filter(function(w){return st(w)<1;}),rnd).sort(function(a,b){return a.level-b.level;});
+  var due=shuffle(pool.filter(function(w){ var r=p.review[w.id]; return r&&r.due<=today; }),rnd);
+  var up=shuffle(pool.filter(function(w){ var r=p.words[w.id]; return r&&r.s>=1&&r.s<3&&r.d<today; }),rnd);
+  function take(list){ while(list.length){ var w=list.shift(); if(!used[w.id]){ used[w.id]=1; return w; } } return null; }
+  function first(){ for(var i=0;i<arguments.length;i++){ var w=take(arguments[i]); if(w) return w; } return null; }
+  var plan;
+  if(only){ plan=only.map(function(id){return byId[id];}); }
+  else {
+    plan=[ first(learned,fresh), first(due,fresh,learned), first(fresh,learned), first(due,learned,fresh), first(up,fresh,learned) ].filter(Boolean);
+    while(plan.length<len){ var any=first(fresh,learned,shuffle(pool,rnd)); if(!any) break; plan.push(any); }
+    plan=plan.slice(0,len);
+  }
+  var lastType=null;
+  plan.forEach(function(w){
+    var ts=typesFor(w).filter(function(t){return t!==lastType;}); if(!ts.length) ts=typesFor(w);
+    var t=pick(ts,rnd); lastType=t;
+    qs.push(makeQuestion(w,t,Math.floor(rnd()*4294967295)));
+  });
+  return {course:course,qs:qs,i:0,results:[],mini:!!only};
+}
+
+// ---- クイズ：画面 ----
+var lockTimer=null, locked=false, advanceTimer=null;
+function startQuiz(only){
+  var p=prof(); if(!p) return;
+  var r=(!only&&p.round&&p.round.course===state.course&&p.round.i<p.round.qs.length)?p.round:buildRound(state.course,ROUND_LEN,only);
+  if(!only){ p.round=r; save(); }
+  state.quiz=r; go('quiz');
+}
+function renderQuiz(){
+  var r=state.quiz; if(!r){ go('home',null,true); return; }
+  // 答えたあと「つぎへ」を押さずに抜けた回を再開したとき、同じ問題をもう一度出さない
+  if(r.results.length>r.i){ r.i=r.results.length; var pp=prof(); if(!r.mini&&pp){ pp.round=r; save(); } }
+  if(r.i>=r.qs.length){ finishRound(); return; }
+  var q=r.qs[r.i]; var w=byId[q.id];
+  var h='<div class="top"><button class="iconbtn" data-act="quit" aria-label="やめる">←</button><h1>'+COURSE[w.kind].name+'クイズ</h1>'+furiBtn()+'</div>';
+  if(!r.mini){ h+='<div class="dots">'+r.qs.map(function(x,i){ var cl=i===r.i?'now':(i<r.i?(r.results[i]&&r.results[i].ok?'ok':'ng'):''); return '<i class="'+cl+'"></i>'; }).join('')+'</div>'; }
+  var lead, prompt='', isWordChoice=false;
+  if(q.type==='hole'){ lead='□に 入る 漢字は どれ？'; prompt='<div class="prompt word">'+rubyHtml(w.ruby,q.hole)+'</div>'; }
+  else if(q.type==='holek'){ lead='□に 入る ことばは どれ？'; prompt='<div class="prompt">'+rubyHtml(w.ruby,q.hole)+'</div>'; }
+  else if(q.type==='join'){ lead='つづきは どれ？'; prompt='<div class="prompt">'+esc(q.first)+'<span class="blank">　</span></div>'; }
+  else if(q.type==='meaning'){ lead='この 意味の '+COURSE[w.kind].name+'は どれ？'; prompt='<div class="prompt">'+rubyHtml(w.meaning)+'</div>'; isWordChoice=true; }
+  else if(q.type==='example'){ lead='空いている ところに 入る '+COURSE[w.kind].name+'は どれ？'; prompt='<div class="prompt">'+rubyHtml(w.example).split(esc(w.text)).join('<span class="blank">　</span>')+'</div>'; isWordChoice=true; }
+  else if(q.type==='picture'){ lead='この 絵に 合う ことわざは どれ？'; prompt='<div class="pic">'+ART.svg(w.id)+'</div>'; isWordChoice=true; }
+  h+='<div class="card q"><p class="lead muted">'+lead+'</p>'+prompt+'</div>';
+  h+='<div class="choices">'+q.choices.map(function(c,i){ var label=isWordChoice?rubyHtml(byId[c.id].ruby):esc(c.t); return '<button class="choice'+(isWordChoice&&w.kind==='kotowaza'?' k':'')+'" data-act="answer" data-arg="'+i+'" disabled>'+label+'</button>'; }).join('')+'</div>';
+  h+='<div id="fb"></div>';
+  app.innerHTML=h;
+  locked=true; clearTimeout(lockTimer); lockTimer=setTimeout(function(){ locked=false; $$('.choice').forEach(function(b){b.disabled=false;}); },600);
+}
+function showMark(ok){ var m=document.getElementById('mark'); m.className='mark '+(ok?'ok':'ng'); m.textContent=ok?'○':'×'; void m.offsetWidth; m.classList.add('show'); setTimeout(function(){m.classList.remove('show');},500); }
+function answer(i){
+  if(locked) return; locked=true;
+  var r=state.quiz; var q=r.qs[r.i]; var w=byId[q.id]; var c=q.choices[i]; var ok=!!c.ok;
+  var res=applyAnswer(w,ok); r.results.push({id:w.id,ok:ok,before:res.before,after:res.after});
+  var p=prof(); if(!r.mini&&p){ p.round=r; } save();
+  $$('.choice').forEach(function(b,j){ b.disabled=true; if(q.choices[j].ok) b.classList.add('correct'); else if(j===i) b.classList.add('wrong'); else b.classList.add('dim'); });
+  showMark(ok);
+  var gained=res.after>res.before;
+  var msg= ok ? (gained?'せいかい！ ★が ふえたよ':'せいかい！') : 'おしい！ 正解は こっち';
+  var fb='<div class="feedback"><span class="av">'+ART.avatar(DATA.cur,ok?'laugh':'smile')+'</span><div><p class="w">'+esc(msg)+'</p><p><b>'+rubyHtml(w.ruby)+'</b>：'+rubyHtml(w.meaning)+'</p></div></div>';
+  fb+='<div class="dock next"><button class="btn" data-act="next">'+(r.i+1<r.qs.length?'つぎへ':'けっかを 見る')+'</button></div>';
+  $('#fb').innerHTML=fb;
+  clearTimeout(advanceTimer);
+  if(ok) advanceTimer=setTimeout(nextQ,1500);
+  else { var b=$('#fb .btn'); if(b) b.scrollIntoView({block:'nearest'}); }
+}
+function nextQ(){ clearTimeout(advanceTimer); var r=state.quiz; if(!r) return; r.i++; var p=prof(); if(!r.mini&&p){ p.round=r; save(); } if(r.i>=r.qs.length) finishRound(); else { window.scrollTo(0,0); renderQuiz(); } }
+function finishRound(){ var r=state.quiz; var p=prof(); if(!r.mini&&p){ p.round=null; save(); } state.result=r; state.quiz=null; go('result',null,true); }
+function quitQuiz(){ clearTimeout(advanceTimer); var r=state.quiz; if(r&&!r.mini&&r.results.length<r.qs.length){ toast('つづきは ホームの「クイズ」から できるよ'); } state.quiz=null; go('home',null,true); }
+
+// ---- 画面：結果 ----
+function renderResult(){
+  var r=state.result; if(!r){ go('home',null,true); return; }
+  var okN=r.results.filter(function(x){return x.ok;}).length; var gained=0; var newPics=[];
+  r.results.forEach(function(x){ if(x.after>x.before) gained+=x.after-x.before; if(x.before===0&&x.after>=1) newPics.push(byId[x.id]); });
+  var t=titleInfo(); var c=counts(state.course);
+  var h=top(r.mini?'けっか':'おつかれさま！',{back:false});
+  h+='<div class="card center"><div style="font-size:1.1rem">'+okN+' / '+r.results.length+' 問 せいかい</div>';
+  if(gained) h+='<div class="res-stars">'+'★'.repeat(Math.min(gained,10))+'</div><div class="muted">★が '+gained+'こ ふえたよ</div>';
+  else h+='<div class="muted" style="margin-top:6px">★は 別の日に せいかいすると ふえるよ</div>';
+  if(newPics.length){ var withPic=newPics.filter(function(w){return ART.has(w.id);}), noPic=newPics.filter(function(w){return !ART.has(w.id);});
+    h+='<div style="margin-top:8px"><b>図鑑に 入った ことば</b>'+(withPic.length?'<div class="newpics">'+withPic.map(function(w){return '<div>'+ART.svg(w.id)+'</div>';}).join('')+'</div>':'')+(noPic.length?'<div style="margin-top:6px">'+noPic.map(function(w){return '<span class="tag '+(w.kind==='yoji'?'y':'k')+'" style="margin:2px">'+esc(w.text)+'</span>';}).join('')+'</div>':'')+'</div>'; }
+  h+='<div class="muted" style="margin-top:8px">'+COURSE[state.course].name+' '+c.n+' / '+c.all+'　'+(t.next&&!t.next.label?'あと '+(t.next.n-t.counts.n)+'語で「'+esc(t.next.name)+'」':'🏅 '+esc(t.name))+'</div></div>';
+  h+='<div class="card"><ul class="res-list">'+r.results.map(function(x,i){ var w=byId[x.id]; return '<li><button data-act="toggle"><span class="m '+(x.ok?'ok':'ng')+'">'+(x.ok?'○':'×')+'</span><span>'+rubyHtml(w.ruby)+'</span><span class="muted" style="margin-left:auto">'+stars(x.after)+'</span></button><div class="exp">'+rubyHtml(w.meaning)+'</div></li>'; }).join('')+'</ul></div>';
+  h+='<div class="row"><button class="btn sub" data-act="home">おわる</button><button class="btn" data-act="again">もう1回</button></div>';
+  var p=prof(); var plays=(p&&p._plays)||0;
+  if(plays>=3&&!r.mini) h+='<p class="center muted" style="margin-top:10px">今日は よく がんばったね。つづきは また あとでも いいよ。</p>';
+  app.innerHTML=h;
+}
+
+// ---- 画面：先生のへや ----
+function renderTeacher(){
+  var h=top('先生のへや');
+  h+='<div class="card"><p class="lead"><b>設定</b></p><label class="check"><input type="checkbox" data-act="big" '+(DATA.big?'checked':'')+'> 大きく表示（電子黒板・投影用）</label><label class="check"><input type="checkbox" data-act="furiset" '+(DATA.furigana?'checked':'')+'> ふりがなを表示する</label>';
+  h+='<p class="muted" style="margin:8px 0 0">記録（星・級・復習）は、この端末のブラウザの中だけに保存され、サーバーには送られません。名前は保存しません。</p><button class="btn sub small" data-act="wipe" style="margin-top:8px">この端末の記録をすべて消す</button></div>';
+  var o=state.printOpts||(state.printOpts={course:'yoji',fmt:'hole',level:'2',count:10,yomi:true,seed:1000+Math.floor(Math.random()*9000)});
+  var fmts=o.course==='yoji'?[['hole','虫食い（漢字を書く）'],['match','意味と線でつなぐ'],['write','例文づくり']]:[['join','前半と後半（つづきを書く）'],['match','意味と線でつなぐ'],['write','例文づくり']];
+  if(!fmts.some(function(f){return f[0]===o.fmt;})) o.fmt=fmts[0][0];
+  h+='<div class="card"><p class="lead"><b>練習プリント（A4たて・解答つき）</b></p><div class="form">';
+  h+='<label class="l">コース</label><div class="seg"><button class="'+(o.course==='yoji'?'on':'')+'" data-act="po" data-k="course" data-arg="yoji">四字熟語</button><button class="'+(o.course==='kotowaza'?'on':'')+'" data-act="po" data-k="course" data-arg="kotowaza">ことわざ</button></div>';
+  h+='<label class="l">形式</label><div class="seg">'+fmts.map(function(f){return '<button class="'+(o.fmt===f[0]?'on':'')+'" data-act="po" data-k="fmt" data-arg="'+f[0]+'">'+f[1]+'</button>';}).join('')+'</div>';
+  h+='<label class="l">難易度</label><div class="seg">'+[['1','やさしい（★1）'],['2','ふつう（★1〜2）'],['3','むずかしい（★2〜3）']].map(function(f){return '<button class="'+(o.level===f[0]?'on':'')+'" data-act="po" data-k="level" data-arg="'+f[0]+'">'+f[1]+'</button>';}).join('')+'</div>';
+  h+='<label class="l">問題数</label><div class="seg">'+[6,8,10,12].map(function(n){return '<button class="'+(o.count===n?'on':'')+'" data-act="po" data-k="count" data-arg="'+n+'">'+n+'問</button>';}).join('')+'</div>';
+  h+='<label class="check"><input type="checkbox" data-act="po" data-k="yomi" '+(o.yomi?'checked':'')+'> 読みがなをつける</label>';
+  h+='<label class="l">問題No.（同じ番号なら同じ問題になります。欠席者に同じものを渡せます）</label><div class="row"><input type="number" id="seed" value="'+o.seed+'" min="1" max="99999"><button class="btn sub small" data-act="reseed">新しい問題にする</button></div>';
+  h+='<button class="btn" data-act="makeprint">プリントを作る</button></div></div>';
+  h+='<div id="pv"></div>';
+  app.innerHTML=h;
+  if(state.printReady) buildPrint();
+}
+function printWords(o){
+  var rnd=mulberry(o.seed>>>0); var lv=o.level==='1'?[1]:(o.level==='2'?[1,2]:[2,3]);
+  var pool=wordsOf(o.course).filter(function(w){return lv.indexOf(w.level)>=0;});
+  if(o.fmt==='join') pool=pool.filter(function(w){return w.split>0;});
+  return {rnd:rnd,words:shuffle(pool,rnd).slice(0,o.count)};
+}
+var KANA='アイウエオカキクケコサシスセソタチツテトナニヌネノ';
+function buildPrint(){
+  var o=state.printOpts; var pw=printWords(o); var words=pw.words; var rnd=pw.rnd;
+  var title=(o.course==='yoji'?'四字熟語':'ことわざ')+'　'+{hole:'虫食いプリント',match:'意味とつなごう',write:'例文を作ろう',join:'つづきを書こう'}[o.fmt];
+  var head='<div class="head"><h2>'+title+'</h2><div class="no">問題No.'+o.seed+'　'+(o.level==='1'?'やさしい':o.level==='2'?'ふつう':'むずかしい')+'</div></div><div class="nameline"><span>　　年　　組　　番</span><span>名前 <span class="box"></span></span><span>　月　日</span></div>';
+  var items=[], ans=[], inst='';
+  function rb(w){ return o.yomi?rubyHtml(w.ruby):esc(w.text); }
+  if(o.fmt==='hole'){
+    inst='□に入る漢字を書きましょう。';
+    words.forEach(function(w,i){ var toks=rubyTokens(w.ruby); var idxs=[]; toks.forEach(function(t,j){if(isKanji(t.t))idxs.push(j);}); var mg=Math.min.apply(null,idxs.map(function(j){return kanjiGrade(toks[j].t);})); var cand=idxs.filter(function(j){return kanjiGrade(toks[j].t)===mg;}); var hi=pick(cand,rnd);
+      items.push('<li><span class="num">'+(i+1)+'</span><span class="boxes">'+toks.map(function(t,j){return '<b class="'+(j===hi?'blank':'')+'">'+(j===hi?'':esc(t.t))+'</b>';}).join('')+'</span>'+(o.yomi?'<span class="yomi">（'+esc(w.reading)+'）</span>':'')+'</li>');
+      ans.push('<li><span class="num">'+(i+1)+'</span>'+esc(toks[hi].t)+'　（'+esc(w.text)+'）</li>'); });
+  } else if(o.fmt==='join'){
+    inst='ことわざのつづきを、下のわくから選んで書きましょう。';
+    var halves=shuffle(words.map(function(w){return w.text.slice(w.split);}),rnd);
+    items.push('<div class="bank">'+halves.map(function(s){return '<span>'+esc(s)+'</span>';}).join('')+'</div>');
+    words.forEach(function(w,i){ items.push('<li><span class="num">'+(i+1)+'</span><span style="font-size:12pt;font-weight:700">'+(o.yomi?rubyHtml(w.ruby.slice(0,rubyCut(w)))+'':esc(w.text.slice(0,w.split)))+'</span><span class="line"></span></li>'); ans.push('<li><span class="num">'+(i+1)+'</span>'+esc(w.text)+'</li>'); });
+  } else if(o.fmt==='match'){
+    inst='ことばと意味を線でつなぎましょう。';
+    for(var g=0;g<words.length;g+=5){ var grp=words.slice(g,g+5); var ms=shuffle(grp.map(function(w,j){return {w:w,j:j};}),rnd);
+      var rows=''; grp.forEach(function(w,j){ var m=ms[j]; rows+='<div class="w">'+(g+j+1)+'　'+rb(w)+'</div><div class="dot">・　　・</div><div class="mn">'+KANA.charAt(j)+'　'+esc(m.w.meaning)+'</div>'; ms[j].label=KANA.charAt(j); });
+      items.push('<div class="match">'+rows+'</div>');
+      grp.forEach(function(w,j){ var lab=ms.filter(function(m){return m.w===w;})[0].label; ans.push('<li><span class="num">'+(g+j+1)+'</span>'+esc(w.text)+' → '+lab+'</li>'); }); }
+  } else {
+    inst='意味を読んで、そのことばを使った文を書きましょう。';
+    words.forEach(function(w,i){ items.push('<li class="ex"><span class="num">'+(i+1)+'</span><span style="font-size:13pt;font-weight:700">'+rb(w)+'</span><div class="mean">意味：'+esc(w.meaning)+'</div><span class="line"></span><span class="line"></span></li>'); ans.push('<li><span class="num">'+(i+1)+'</span>'+esc(w.text)+'：'+esc(w.example)+'</li>'); });
+  }
+  var pr=document.getElementById('print'); pr.style.display='block'; pr.innerHTML='';
+  var pxmm=96/25.4, limit=273*pxmm;
+  function newSheet(extra){ var s=document.createElement('div'); s.className='sheet'; s.innerHTML=head+(extra||''); pr.appendChild(s); return s; }
+  var sheet=newSheet('<p class="inst">'+inst+'</p>'); var ol=document.createElement('ol'); sheet.appendChild(ol);
+  function used(sh){ var t=0; Array.prototype.forEach.call(sh.children,function(e){ t+=e.offsetHeight; }); return t; }
+  items.forEach(function(html){ var tmp=document.createElement('div'); tmp.innerHTML=html; var node=tmp.firstChild; ol.appendChild(node); if(used(sheet)>limit){ ol.removeChild(node); sheet=newSheet('<p class="inst">'+inst+'（つづき）</p>'); ol=document.createElement('ol'); sheet.appendChild(ol); ol.appendChild(node); } });
+  var as=newSheet('<p class="inst"><b>解答</b></p>'); var aol=document.createElement('ol'); aol.className='answers'; as.appendChild(aol); as.classList.add('answer-sheet');
+  ans.forEach(function(html){ var tmp=document.createElement('div'); tmp.innerHTML=html; var node=tmp.firstChild; aol.appendChild(node); if(used(as)>limit){ aol.removeChild(node); as=newSheet('<p class="inst"><b>解答（つづき）</b></p>'); aol=document.createElement('ol'); aol.className='answers'; as.appendChild(aol); aol.appendChild(node); as.classList.add('answer-sheet'); } });
+  var pages=pr.children.length, apages=$$('.answer-sheet',pr).length;
+  state.lastPrint={pages:pages,apages:apages,used:Array.prototype.map.call(pr.children,function(s){return Math.round(used(s)/pxmm);})};
+  var pv=$('#pv'); if(!pv){ pr.style.display=''; return; }
+  pv.innerHTML='<div class="card"><p class="lead"><b>できました：</b>問題 '+(pages-apages)+'枚 ＋ 解答 '+apages+'枚'+(pages-apages>1?'<span class="warn" style="display:block;margin-top:6px">問題が2枚以上になります。1枚にしたいときは問題数を減らしてください。</span>':'')+'</p><div class="row"><button class="btn" data-act="print" data-arg="all">印刷する</button><button class="btn sub" data-act="print" data-arg="ans">解答だけ印刷</button></div><p class="muted" style="margin:8px 0 0">印刷画面で「背景のグラフィック」をオンにすると、絵や線がきれいに出ます。</p></div><div class="print-preview" id="pvbox"></div>';
+  var box=$('#pvbox'); var scale=Math.min(1,(box.clientWidth-20)/(186*pxmm));
+  Array.prototype.forEach.call(pr.children,function(s){ var c=s.cloneNode(true); c.style.zoom=scale; box.appendChild(c); });
+  pr.style.display='';
+}
+function rubyCut(w){ // ruby文字列の中で、前半（split文字）までの位置
+  var n=0, toks=rubyTokens(w.ruby), pos=0; for(var i=0;i<toks.length;i++){ var raw=toks[i].r!==null?toks[i].t+'['+toks[i].r+']':toks[i].t; if(n+toks[i].t.length>w.split){ // トークンの途中で切れる（かな部分）
+      if(toks[i].r===null){ return pos+(w.split-n); } return pos; } n+=toks[i].t.length; pos+=raw.length; if(n===w.split) return pos; } return pos; }
+function doPrint(which){
+  var pr=document.getElementById('print'); if(!pr.children.length) return;
+  Array.prototype.forEach.call(pr.children,function(s){ s.style.display=(which==='ans'&&!s.classList.contains('answer-sheet'))?'none':''; });
+  window.print();
+  Array.prototype.forEach.call(pr.children,function(s){ s.style.display=''; });
+}
+
+// ---- 画面：運営者の確認用（#review） ----
+function renderReview(){
+  var list=WORDS.filter(function(w){return w.confidence!=='high'||w.note;});
+  var h=top('確認が必要なことば（運営者用）');
+  h+='<div class="card"><p class="muted">自信が high でない語と、注意書きのある語の一覧です。絵の数：'+ART.count()+' / '+WORDS.length+'</p><table style="width:100%;font-size:.85rem;border-collapse:collapse">'+list.map(function(w){return '<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px;white-space:nowrap"><b>'+esc(w.text)+'</b><br><span class="muted">'+esc(w.id)+' ★'+w.level+' '+esc(w.confidence)+'</span></td><td style="padding:6px 4px">'+esc(w.meaning)+'<br><span class="muted">'+esc(w.note)+'</span></td></tr>';}).join('')+'</table></div>';
+  app.innerHTML=h;
+}
+
+// ---- 描画の振り分け ----
+function render(){
+  applyPrefs(); document.body.setAttribute('data-course',state.course);
+  if(!DATA.cur&&state.screen!=='review'){ renderPlayers(); return; }
+  switch(state.screen){
+    case 'players': renderPlayers(); break;
+    case 'zukan': renderZukan(); break;
+    case 'detail': renderDetail(); break;
+    case 'today': renderToday(); break;
+    case 'quiz': renderQuiz(); break;
+    case 'result': renderResult(); break;
+    case 'teacher': renderTeacher(); break;
+    case 'review': renderReview(); break;
+    default: state.screen='home'; renderHome();
+  }
+}
+
+// ---- 操作 ----
+app.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]'); if(!b||b.disabled) return; var act=b.getAttribute('data-act'), arg=b.getAttribute('data-arg');
+  switch(act){
+    case 'back': if(history.state&&history.state.screen&&history.length>1){ history.back(); } else go('home',null,true); break;
+    case 'home': go('home'); break;
+    case 'players': go('players'); break;
+    case 'player': DATA.cur=arg; prof(); save(); state.quiz=null; go('home',null,true); break;
+    case 'course': setCourse(arg); render(); break;
+    case 'furi': DATA.furigana=!DATA.furigana; save(); applyPrefs(); $$('[data-act=furi]').forEach(function(x){x.classList.toggle('on',DATA.furigana);}); break;
+    case 'zukan': go('zukan',{filter:'all'}); break;
+    case 'filter': state.filter=arg; renderZukan(); break;
+    case 'detail': go('detail',{detail:arg}); break;
+    case 'today': go('today'); break;
+    case 'quiz': startQuiz(null); break;
+    case 'one': setCourse(byId[arg].kind); startQuiz([arg]); break;
+    case 'answer': answer(+arg); break;
+    case 'next': nextQ(); break;
+    case 'quit': quitQuiz(); break;
+    case 'again': { var p=prof(); if(p){ p._plays=(p._plays||0)+1; } startQuiz(null); } break;
+    case 'toggle': b.parentNode.classList.toggle('open'); break;
+    case 'teacher': go('teacher'); break;
+    case 'po': { var o=state.printOpts; var k=b.getAttribute('data-k'); if(k==='yomi') o.yomi=b.checked; else if(k==='count') o.count=+arg; else o[k]=arg; var se=$('#seed'); if(se) o.seed=+se.value||o.seed; state.printReady=false; renderTeacher(); } break;
+    case 'reseed': { state.printOpts.seed=1000+Math.floor(Math.random()*9000); state.printReady=false; renderTeacher(); } break;
+    case 'makeprint': { var se2=$('#seed'); if(se2) state.printOpts.seed=Math.max(1,+se2.value||1); state.printReady=true; renderTeacher(); var pv=$('#pv'); if(pv) pv.scrollIntoView({behavior:'smooth'}); } break;
+    case 'print': doPrint(arg); break;
+    case 'big': DATA.big=b.checked; save(); applyPrefs(); break;
+    case 'furiset': DATA.furigana=b.checked; save(); applyPrefs(); break;
+    case 'wipe': if(window.confirm('この端末に保存された記録（全員分の星・級・復習）を消します。元にもどせません。よろしいですか？')){ DATA=defaults(); try{ window.localStorage.removeItem(KEY); }catch(e){} state.quiz=null; toast('記録を消しました'); go('players',null,true); } break;
+  }
+});
+window.addEventListener('keydown',function(e){ if(state.screen!=='quiz') return; var n=parseInt(e.key,10); if(n>=1&&n<=4){ var bs=$$('.choice'); if(bs[n-1]&&!bs[n-1].disabled) bs[n-1].click(); } if(e.key==='Enter'||e.key===' '){ var nb=$('[data-act=next]'); if(nb){ e.preventDefault(); nb.click(); } } });
+window.addEventListener('beforeprint',function(){ var pr=document.getElementById('print'); if(!pr.children.length) return; });
+
+// 検査用（画面には出ない）：window.__kotoba から状態を読める
+window.__kotoba={state:state,buildPrint:function(o){ state.printOpts=Object.assign(state.printOpts||{seed:1234,yomi:true},o); buildPrint(); return state.lastPrint; },makeQuestion:makeQuestion,wordsOf:wordsOf,data:function(){return DATA;}};
+// ---- 起動 ----
+document.body.setAttribute('data-course',state.course);
+if(location.hash==='#review'){ state.screen='review'; }
+try{ history.replaceState({screen:state.screen,course:state.course},''); }catch(e){}
+if(storeBroken) toast('この端末では記録を保存できません（遊ぶことはできます）');
+render();
+})();
+
+</script>
+</body>
+</html>

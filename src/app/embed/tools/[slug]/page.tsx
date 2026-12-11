@@ -50,7 +50,7 @@ export default async function EmbedToolPage(
         <span className="truncate text-xs font-bold">
           {tool.icon} {tool.name}
         </span>
-        {tool.audience === "teacher" && (
+        {tool.audience !== "student" && (
           <Link
             href={`/tools/${tool.slug}`}
             className="shrink-0 text-xs opacity-80 hover:opacity-100 hover:underline"
