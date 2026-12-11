@@ -699,6 +699,20 @@ function renderTeacher(body) {
   body.appendChild(debugCard());
 
   // なぞり書きの しさく（国語を 入れる前の ためし）
+  // ⑧ 先生向けの「はじめての使い方」1枚（印刷用）。同じ フォルダの sensei.html。
+  //   ★外部リンクでは ない（同じ オリジン）。子どもの 画面には 出さず、ここだけ。
+  const guide = el("div", "card");
+  guide.appendChild(el("div", "s-name", "はじめての使い方（先生用・印刷できます）"));
+  const guideLink = el("a", "btn", "使い方を ひらく");
+  guideLink.href = "sensei.html";
+  guideLink.target = "_blank";
+  guideLink.rel = "noopener";
+  guide.appendChild(guideLink);
+  guide.appendChild(
+    el("p", "note", "初回の 設定・子どもの 登録・毎日の 流れ・こまった ときを 1枚に まとめて あります。職員室に はって おけます。"),
+  );
+  body.appendChild(guide);
+
   const trace = el("div", "card");
   trace.appendChild(el("div", "s-name", "なぞり書きの ためし（国語の しさく）"));
   trace.appendChild(
