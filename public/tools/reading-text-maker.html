@@ -11,7 +11,7 @@
     --paper:#fffdf7;
     --line:#d8dfea;
     --ink:#2a2a2a;
-    --muted:#8a93a3;
+    --muted:#667085;      /* 白地で 4.5:1 以上（説明文が読めるこさ） */
     --orange:#e07b39;
     --green:#2e8b57;
   }
@@ -27,7 +27,7 @@
   .wrap{max-width:1080px;width:100%;margin:0 auto;}
   h1{text-align:center;font-size:21px;color:var(--accent-dark);margin:6px 0 4px;}
   .privacy-note{text-align:center;font-size:11px;color:var(--muted);margin:0 0 6px;}
-  .lead{text-align:center;font-size:12px;color:#6b7480;margin:0 0 18px;line-height:1.7;}
+  .lead{text-align:center;font-size:12px;color:#5d6673;margin:0 0 18px;line-height:1.7;}
   .card{
     background:#fff;border-radius:20px;padding:20px 18px;
     box-shadow:0 4px 16px rgba(30,50,90,0.08);margin-bottom:16px;
@@ -88,20 +88,74 @@
     background:#fdf1d8;color:#8a6a16;
   }
   .sec .tag.ok{background:#e4edff;color:#28509c;}
+  .sec .tag.pick{background:#e6f4ea;color:#1f6b41;}
+  .sec > summary .no{color:#1f54b8;}
   .sec-body{padding:2px 12px 10px;}
   .sec-body .row{margin-bottom:12px;}
   .sec-body .row:last-child{margin-bottom:2px;}
   .sec-body .opt-group{margin-bottom:0;}
   .sec-body select{margin-bottom:0;}
   .sec-body .hint{margin:6px 0 0;}
-  #panel .opt{font-size:11.5px;padding:5px 9px;}
+  #panel .opt{font-size:12px;padding:5px 9px;}
   #panel .opt-group{gap:5px;}
   /* いま効かない設定は、うすく出して理由を書く */
-  .opt-group.off{opacity:.38;}
-  .opt-group.off .opt{pointer-events:none;}
-  .why{font-size:10.5px;color:#9a6a2a;margin:5px 0 0;line-height:1.5;}
+  .opt-group.off .opt{opacity:.5;cursor:default;}
+  .opt.zero{color:#98a1ae;}
+  .opt.zero.on{color:#fff;}
+  .why{font-size:11.5px;color:#8a5a1c;margin:5px 0 0;line-height:1.5;}
   body.nohint .hint-x{display:none;}
-  .hint{font-size:11px;color:var(--muted);margin:-10px 0 14px;line-height:1.6;}
+  .hint{font-size:11.5px;color:var(--muted);margin:-10px 0 14px;line-height:1.6;}
+  /* キーボードで動かしたとき、いまどこにいるかが見えるように */
+  :focus-visible{outline:3px solid #1f54b8;outline-offset:2px;}
+  .btn:focus-visible,.opt.on:focus-visible,.tab.active:focus-visible{outline-color:#f5b83d;}
+  #output:focus{outline:none;}
+  /* 印刷のボタン */
+  .printbar{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 0;
+    padding:12px 14px;border-radius:14px;background:#fff6e8;border:1px solid #f0d9b0;
+  }
+  .btn.print{width:auto;background:#d9831f;box-shadow:0 3px 10px rgba(217,131,31,.3);padding:12px 26px;}
+  .btn.print:hover{background:#bd6f14;}
+  .printopts{display:flex;flex-direction:column;gap:5px;}
+  .printopts label{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:#4a4335;}
+  /* 紙の見た目 */
+  #paperBox{margin:10px 0 0;border:1px solid #dfe6f1;border-radius:12px;background:#f3f6fb;padding:10px 12px;}
+  #paperBox:empty{display:none;}
+  .pv-msg{font-size:12.5px;color:#333;line-height:1.75;margin:0;}
+  .pv-msg b{color:var(--accent-dark);}
+  .pv-warn{color:#9a4a12;margin-top:4px;}
+  .pv-toggle{
+    margin-left:10px;border:1px solid #b9c6dc;background:#fff;color:#28509c;border-radius:999px;
+    font-size:11.5px;font-weight:700;padding:3px 11px;cursor:pointer;font-family:inherit;
+  }
+  .pv-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;align-items:flex-start;}
+  .pv-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.22);overflow:hidden;}
+  .pv-page > .a4page{position:absolute;left:0;top:0;transform-origin:0 0;}
+  .pv-cap{font-size:11px;color:#5d6673;text-align:center;margin-top:4px;}
+  /* 画面の下に出すお知らせ */
+  #notice{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);
+    max-width:min(640px,calc(100vw - 24px));z-index:50;
+    background:#26324a;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.6;
+    box-shadow:0 6px 20px rgba(0,0,0,.28);display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;
+  }
+  #notice.show{opacity:1;pointer-events:auto;transform:translateX(-50%);}
+  #notice button{
+    border:1px solid #fff;background:#fff;color:#26324a;border-radius:999px;font-family:inherit;
+    font-size:12.5px;font-weight:700;padding:4px 14px;cursor:pointer;
+  }
+  #notice button.x{background:transparent;color:#fff;border-color:#8b97b1;font-weight:400;}
+  @media (prefers-reduced-motion: reduce){ #notice{transition:none;} }
+  /* 一覧の題名（キーボードでも開ける） */
+  button.ttl{
+    border:none;background:none;padding:0;font:inherit;color:#1f54b8;text-align:left;cursor:pointer;
+    text-decoration:underline;text-decoration-color:#b9c9ea;text-underline-offset:3px;
+  }
+  /* ファイルえらびは見えなくするが、キーボードでは届くようにする */
+  .filebtn{position:relative;cursor:pointer;}
+  .filebtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+  .filebtn:focus-within{outline:3px solid #1f54b8;outline-offset:2px;}
   /* 原稿表示 */
   .paper-head{
     display:flex;justify-content:space-between;align-items:flex-start;
@@ -156,8 +210,11 @@
     border-right:1.5px solid #c8b89a;border-bottom:1.5px solid #c8b89a;
   }
   .gcell{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;}
+  /* フリガナの行は、マスの大きさに合わせて伸び縮みさせる。
+     （px で固定すると、紙に収めるためにマスを小さくしたとき、文字の入る場所が無くなる） */
   .gcell .grt{
-    font-size:9px;color:#666;text-align:center;height:12px;line-height:12px;
+    font-size:calc(var(--cw) * 0.3);color:#555;text-align:center;
+    height:calc(var(--ch) * 0.3);line-height:calc(var(--ch) * 0.3);
     white-space:nowrap;overflow:visible;
   }
   .gcell .gchars{display:grid;position:relative;}
@@ -167,9 +224,14 @@
   }
   .gcell .gchars i{
     font-style:normal;display:flex;align-items:center;justify-content:center;
-    height:calc(var(--ch) - 14px);font-size:calc(var(--cw) * 0.72);
+    height:calc(var(--ch) * 0.7);font-size:calc(var(--cw) * 0.72);
   }
-  .genko-note{font-size:11px;color:var(--muted);margin:10px 0 0;}
+  /* 行頭に来られない記号が2つ続いたとき（。」など）は、小さくして同じ場所にならべる */
+  .gcell .gchars i.hang.two{font-size:calc(var(--cw) * 0.36);letter-spacing:-0.1em;white-space:nowrap;}
+  /* フリガナを「つけない」ときは、フリガナの行をあけない */
+  .genko.noruby .gcell .grt{display:none;}
+  .genko.noruby .gcell .gchars i:not(.hang){height:var(--ch);}
+  .genko-note{font-size:11.5px;color:var(--muted);margin:10px 0 0;}
   /* 原稿用紙（たて書き） */
   .genko.v{
     grid-template-columns:none;grid-template-rows:repeat(20,var(--ch));
@@ -181,7 +243,8 @@
   }
   .genko.v .gcell{flex-direction:row-reverse;justify-content:flex-start;direction:ltr;}
   .genko.v .gcell .grt{
-    writing-mode:vertical-rl;height:100%;width:11px;line-height:11px;text-align:start;
+    writing-mode:vertical-rl;height:100%;text-align:start;
+    width:calc(var(--cw) * 0.36);line-height:calc(var(--cw) * 0.36);
   }
   .genko.v .gcell .gchars{grid-template-columns:none !important;flex:1;}
   .genko.v .gcell .gchars i{
@@ -192,6 +255,8 @@
     position:absolute;left:0;right:auto;bottom:1px;width:100%;
     font-size:calc(var(--cw) * 0.42);
   }
+  .genko.v .gcell .gchars i.hang.two{font-size:calc(var(--cw) * 0.32);letter-spacing:-0.15em;}
+  .genko.v.noruby .gcell .gchars i:not(.hang){height:auto;}
   /* データ表 */
   .metrics{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;}
   .metrics span{
@@ -204,7 +269,7 @@
     background:#fff;border:1px solid #e3e9f2;border-radius:6px;
     padding:2px 8px;font-size:12px;
   }
-  .wordlist span i{font-style:normal;color:#8a93a3;font-size:10.5px;}
+  .wordlist span i{font-style:normal;color:#667085;font-size:11px;}
   /* まとめて印刷 */
   #printBatch{display:none;}
   #printBatch .bitem{page-break-after:always;}
@@ -317,6 +382,7 @@
     .teacher{background:#fff;}
     .layout{display:block;}
     /* 用紙の向きは #pageRule で切りかえる（下の <style id="pageRule"> を参照） */
+    #notice{display:none !important;}
     body.print-a4 > .wrap{display:none !important;}
     body.print-a4 #a4sheet{position:static !important;left:auto !important;z-index:auto;}
     #a4sheet .a4page{page-break-after:always;}
@@ -332,14 +398,14 @@
   <p class="privacy-note">データは送信されません（すべてこのファイルの中で動きます・オフラインOK）</p>
   <p class="lead">原稿用紙1まい分くらいの、みじかい読み物をつくります。<br>学年・説明文／物語文・フリガナをえらべます。オリジナルか、著作権フリーの名作の再話かも表示します。</p>
 
-  <div class="tabs noprint">
-    <button class="tab active" data-tab="make">文章をつくる</button>
-    <button class="tab" data-tab="list">作品一覧（教員用）</button>
-    <button class="tab" data-tab="howto">つかい方</button>
+  <div class="tabs noprint" role="tablist" aria-label="画面の切りかえ">
+    <button class="tab active" data-tab="make" role="tab" aria-selected="true" aria-controls="tab-make">文章をつくる</button>
+    <button class="tab" data-tab="list" role="tab" aria-selected="false" aria-controls="tab-list">作品一覧（教員用）</button>
+    <button class="tab" data-tab="howto" role="tab" aria-selected="false" aria-controls="tab-howto">つかい方</button>
   </div>
 
   <!-- ========== つくる ========== -->
-  <div id="tab-make">
+  <div id="tab-make" role="tabpanel">
 
   <div class="layout">
     <!-- 条件パネル -->
@@ -348,10 +414,10 @@
 
       <!-- ① どの文章を出すか -->
       <details class="sec" id="sec1" open>
-        <summary>どの文章を出すか</summary>
+        <summary><span class="no">①</span>どの文章を出すか<span class="tag pick">次の文章</span></summary>
         <div class="sec-body">
           <div class="row">
-            <label>学年</label>
+            <label for="grade">学年</label>
             <select id="grade">
               <option value="1">小学1年</option>
               <option value="2">小学2年</option>
@@ -372,12 +438,12 @@
           </div>
 
           <div class="row">
-            <label>テーマ</label>
+            <label for="theme">テーマ</label>
             <select id="theme"><option value="any">おまかせ（すべて）</option></select>
           </div>
 
           <div class="row">
-            <label>出典</label>
+            <label>オリジナル／名作の再話</label>
             <div class="opt-group" id="originOpts">
               <button class="opt on" data-v="any">おまかせ</button>
               <button class="opt" data-v="オリジナル">オリジナルのみ</button>
@@ -403,12 +469,13 @@
         <input type="checkbox" id="unusedFirst" checked> まだ配っていない文章を先に出す
       </label>
       <button class="btn" id="makeBtn">この条件で文章をつくる</button>
+      <button class="btn sub" id="seasonBtn" style="width:100%;margin-top:8px;"></button>
       <button class="btn sub" id="resumeBtn" style="display:none;width:100%;margin-top:8px;"></button>
-      <p class="hint" id="stockInfo" style="margin:10px 0 14px;"></p>
+      <p class="hint" id="stockInfo" style="margin:10px 0 14px;" aria-live="polite"></p>
 
       <!-- ② 読みやすさ（画面にも紙にも効く） -->
       <details class="sec" id="sec2" open>
-        <summary>読みやすさ<span class="tag ok">画面と紙</span></summary>
+        <summary><span class="no">②</span>読みやすさ<span class="tag ok">画面と紙</span></summary>
         <div class="sec-body">
           <div class="row">
             <label>フリガナ</label>
@@ -421,7 +488,7 @@
           </div>
 
           <div class="row">
-            <label>表示のしかた</label>
+            <label>書き方</label>
             <div class="opt-group" id="viewOpts">
               <button class="opt on" data-v="yoko">よこ書き</button>
               <button class="opt" data-v="tate">たて書き</button>
@@ -442,7 +509,7 @@
 
           <div class="row">
             <div class="slider-row">
-              <label style="margin:0;white-space:nowrap;">文字の大きさ</label>
+              <label for="fsize" style="margin:0;white-space:nowrap;">文字の大きさ<span id="fsizeVal" style="font-weight:400;"></span></label>
               <input type="range" id="fsize" min="14" max="30" value="17">
             </div>
           </div>
@@ -471,17 +538,17 @@
 
       <!-- ③ 紙に印刷するときだけ効く -->
       <details class="sec" id="sec3">
-        <summary>紙に印刷するとき<span class="tag">紙だけ</span></summary>
+        <summary><span class="no">③</span>紙に印刷するとき<span class="tag">紙だけ</span></summary>
         <div class="sec-body">
-          <p class="hint" style="margin:0 0 10px;">ここの3つは<b>印刷した紙だけ</b>が変わります。画面の見え方は変わりません。</p>
+          <p class="hint" style="margin:0 0 10px;">ここの3つは<b>印刷した紙だけ</b>が変わります。変えた結果は、文章の下の「紙にすると」で確かめられます。</p>
 
           <div class="row">
-            <label>印刷のしかた</label>
+            <label>1枚に収まらないとき</label>
             <div class="opt-group" id="fitOpts">
-              <button class="opt on" data-v="page">1枚に収める</button>
-              <button class="opt" data-v="size">文字の大きさを優先</button>
+              <button class="opt on" data-v="page">文字を小さくして収める</button>
+              <button class="opt" data-v="size">小さくせず2枚目へ</button>
             </div>
-            <p class="hint hint-x">「文字の大きさを優先」にすると、文字を小さくせずに、収まらない分を2枚目へ送ります。読むのが苦手な子に配るときに使ってください。</p>
+            <p class="hint hint-x">「小さくせず2枚目へ」にすると、文字はえらんだ大きさのままで、収まらない分を2枚目へ送ります。読むのが苦手な子に配るときに使ってください。</p>
           </div>
 
           <div class="row">
@@ -504,25 +571,25 @@
         </div>
       </details>
 
-      <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:11px;color:#777;margin:12px 0 0;">
-        <input type="checkbox" id="showHints"> それぞれの説明を出す
+      <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px;color:#5d6673;margin:12px 0 0;">
+        <input type="checkbox" id="showHints"> くわしい説明を出す
       </label>
     </div>
 
     <!-- 出力 -->
     <div>
-      <div class="card" id="output">
-        <div class="empty">左のじょうけんをえらんで、<br>「この条件で文章をつくる」をおしてください。</div>
+      <div class="card" id="output" tabindex="-1" aria-label="できた文章">
+        <div class="empty">学年をえらんで、<br>「この条件で文章をつくる」をおしてください。</div>
       </div>
     </div>
   </div>
   </div>
 
   <!-- ========== 一覧 ========== -->
-  <div id="tab-list" style="display:none;">
+  <div id="tab-list" role="tabpanel" style="display:none;">
     <div class="card">
       <h2>作品一覧（オリジナル／再話がひと目でわかります）</h2>
-      <div class="opt-group" id="listFilter">
+      <div class="opt-group" id="listFilter" aria-label="一覧のしぼりこみ">
         <button class="opt small on" data-v="all">すべて</button>
         <button class="opt small" data-v="オリジナル">オリジナルのみ</button>
         <button class="opt small" data-v="再話">再話のみ</button>
@@ -532,19 +599,31 @@
         <button class="opt small" data-v="unused">まだ配っていない</button>
       </div>
       <div class="obi-row noprint" style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
-        <label style="margin:0;">学年でしぼる</label>
+        <label for="listGrade" style="margin:0;">学年</label>
         <select id="listGrade" style="width:auto;margin:0;">
           <option value="any">すべての学年</option>
           <option value="1">小学1年</option><option value="2">小学2年</option>
           <option value="3">小学3年</option><option value="4">小学4年</option>
           <option value="5">小学5年</option><option value="6">小学6年</option>
         </select>
+        <label for="listTheme" style="margin:0 0 0 6px;">テーマ</label>
+        <select id="listTheme" style="width:auto;margin:0;">
+          <option value="any">すべてのテーマ</option>
+          <option value="__season">★ 今の季節に合う文章</option>
+        </select>
+        <label for="listLen" style="margin:0 0 0 6px;">分量</label>
+        <select id="listLen" style="width:auto;margin:0;">
+          <option value="any">すべて</option>
+          <option value="short">みじかい（〜450字）</option>
+          <option value="mid">ふつう（450〜800字）</option>
+          <option value="long">長め（800字〜）</option>
+        </select>
       </div>
-      <input type="text" class="searchbox noprint" id="searchBox" placeholder="題名・テーマ・作者などで検索（例：宮沢／生きもの／星）">
+      <input type="text" class="searchbox noprint" id="searchBox" aria-label="作品をさがす" placeholder="題名・テーマ・作者などで検索（例：宮沢／生きもの／星）">
       <p class="hint" id="listCount"></p>
       <div class="btn-row noprint" style="margin-bottom:6px;">
         <label style="margin:0;align-self:center;">用紙の向き</label>
-        <div class="opt-group" id="oriOpts2" style="margin:0;">
+        <div class="opt-group" id="oriOpts2" style="margin:0;" aria-label="用紙の向き">
           <button class="opt small on" data-v="portrait">たて（A4）</button>
           <button class="opt small" data-v="landscape">よこ（A4横）</button>
         </div>
@@ -553,28 +632,31 @@
       <div class="btn-row noprint">
         <button class="btn sub" id="printListBtn">この一覧を印刷する</button>
         <button class="btn sub" id="batchPrintBtn">チェックした作品をまとめて印刷</button>
+        <button class="btn sub" id="clearPickBtn" style="display:none;">チェックをすべて外す</button>
         <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#5a6472;margin:0;">
           <input type="checkbox" id="batchMemo"> 教員用メモもつける</label>
+        <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#5a6472;margin:0;">
+          <input type="checkbox" id="batchWords"> ことばの てびきも入れる</label>
         <button class="btn sub" id="exportBtn">記録を書き出す</button>
-        <label class="btn sub" style="cursor:pointer;">記録を読みこむ
-          <input type="file" id="importFile" accept=".json" style="display:none;"></label>
+        <label class="btn sub filebtn">記録を読みこむ
+          <input type="file" id="importFile" accept=".json" aria-label="記録を読みこむ（書き出したファイルをえらぶ）"></label>
         <button class="btn sub" id="clearUseBtn">配った記録を消す</button>
       </div>
       <div style="overflow-x:auto;">
         <table id="listTable">
           <thead><tr>
-            <th class="noprint"><input type="checkbox" id="checkAll" title="すべて選ぶ"></th>
+            <th class="noprint"><input type="checkbox" id="checkAll" title="いま見えている作品をすべて選ぶ" aria-label="いま見えている作品をすべて選ぶ"></th>
             <th>学年</th><th>種類</th><th>テーマ</th><th>題名</th><th>出典・著作権</th><th class="c">字数</th><th class="c">配った日</th>
           </tr></thead>
           <tbody></tbody>
         </table>
       </div>
-      <p class="hint" style="margin-top:14px;">行をクリックすると、その文章を「文章をつくる」画面で表示します。</p>
+      <p class="hint" style="margin-top:14px;">行（または題名）をおすと、その文章を「文章をつくる」画面で表示します。チェックは、しぼりこみや検索を変えても消えません。</p>
     </div>
   </div>
 
   <!-- ========== つかい方 ========== -->
-  <div id="tab-howto" style="display:none;">
+  <div id="tab-howto" role="tabpanel" style="display:none;">
     <div class="card howto">
       <h2>つかい方と、このツールの考え方</h2>
       <h3>1. 使い方</h3>
@@ -582,24 +664,29 @@
         <li>学年・種類（説明文／物語文）・テーマ・フリガナをえらびます。</li>
         <li>「この条件で文章をつくる」をおすと、条件に合う文章が1つ出ます。</li>
         <li>もう一度おすと、同じ条件の中から別の文章が出ます。「まだ配っていない文章を先に出す」にチェックを入れておくと、同じ文章が続けて出ません。</li>
-        <li>「印刷」で配布用のプリントに、「コピー」でワープロに貼り付けられます。</li>
+        <li>文章の下の<b>「この文章を印刷する」</b>で、配布用のプリントになります。そのすぐ下の<b>「紙にすると」</b>に、何枚になるか・文字の大きさ・刷り上がりの見た目が出るので、印刷する前に確かめられます。「文章をコピー」でワープロに貼り付けることもできます。</li>
+        <li><b>「今の季節の文章を出す」</b>をおすと、えらんでいる学年の中から、その月に合う読み物（行事・季節の話題）が出ます。</li>
         <li>ボタンの下に「この条件に合う文章：〇本」と出ます。0本のときは「条件をゆるめてさがす」を押してください。</li>
-        <li><b>印刷またはコピーをした文章だけ</b>が「配った日」として記録されます。画面で見比べただけでは記録されません。手で記録を付けたり消したりしたいときは「配ったことにする」ボタンを使ってください（記録はこのパソコンの中だけに保存され、外部には送信されません）。</li>
+        <li><b>印刷またはコピーをした文章だけ</b>が「配った日」として記録されます。画面で見比べただけでは記録されません。記録したときは画面の下に知らせが出て、<b>「取り消す」</b>をおせば元にもどせます（印刷の画面で「キャンセル」したときは、ここで取り消してください）。手で記録を付けたり消したりしたいときは「配ったことにする」ボタンを使ってください（記録はこのパソコンの中だけに保存され、外部には送信されません）。</li>
       </ol>
       <h3>印刷について</h3>
       <div class="note">
         <b>印刷は、A4用紙に収まるように自動で調整します。</b>文章が長い場合は、収まるように文字の大きさ（原稿用紙表示ならマス目の大きさ）を自動で調整します。<br><br>
-        <b>「子ども用に印刷」</b>…本文と、名前・よんだ日・おもしろかった度の記入らんだけ。<b>発問や語句の説明は入りません。</b>紙のすみに「つづきは○○です」という案内だけ入ります。<br>
-        <b>「教員用メモつきで印刷」</b>…1枚目が本文、2枚目が教員用メモです。<br>
-        作品一覧からは、チェックした作品を<b>1作品＝1枚</b>でまとめて印刷できます（一週間分をまとめて刷るときに便利です）。
+        <b>「この文章を印刷する」</b>…子どもに配る紙です。本文と、名前・よんだ日・おもしろかった度の記入らんだけで、<b>発問は入りません。</b><br>
+        <b>「ことばの てびきを入れる」</b>にチェックすると、その文章のかぎになる語の説明（2語）が、本文の下に入ります。<br>
+        <b>「教員用メモも印刷する」</b>にチェックすると、教員用メモが別の紙でいっしょに出ます。<br>
+        2つのチェックは、次に開いたときもおぼえています。<br>
+        1枚に収まらないときは、段落の切れ目で2枚目に送ります。記入らんと ことばの てびきは、最後の紙にまとめて入ります。<br>
+        作品一覧からは、チェックした作品を<b>1作品＝1枚</b>でまとめて印刷できます（一週間分をまとめて刷るときに便利です）。チェックは、検索やしぼりこみを変えても消えません。
       </div>
-      <h3>収録作品（全326作品）</h3>
+      <h3>収録作品（全362作品）</h3>
       <ul>
-        <li><b>学年ごとの本数</b>…小1：44／小2：44／小3：44／小4：50／小5：52／小6：92。中学向けに作っていた文章も、すべて小学6年に移し、内容の重いものは小学生向けに書きかえました。</li>
-        <li><b>種類</b>…説明文187作品／物語文139作品</li>
-        <li><b>出典</b>…オリジナル232作品／著作権フリー作品の再話94作品（日本と世界の名作・昔話・イソップ寓話・故事成語）</li>
-        <li>分野は25種類…生きもの／こん虫／海の生きもの／鳥／しょくぶつ／かがく／天気／宇宙・地球／しぜん／からだ／食べもの／数と形／発明／のりもの／道具／色と光／スポーツ／社会・技術／れきし／言葉／行事・季節／学校・くらし／心／わらい／昔話・名作</li>
-        <li><b>分量で選べます</b>…みじかい（〜450字・原稿用紙1枚）188作品／ふつう（450〜800字）130作品／長め（800字〜・テストの読解教材くらい）8作品</li>
+        <li><b>学年ごとの本数</b>…小1：48／小2：49／小3：52／小4：61／小5：57／小6：95。中学向けに作っていた文章も、すべて小学6年に移し、内容の重いものは小学生向けに書きかえました。</li>
+        <li><b>種類</b>…説明文216作品／物語文146作品</li>
+        <li><b>出典</b>…オリジナル268作品／著作権フリー作品の再話94作品（日本と世界の名作・昔話・イソップ寓話・故事成語）</li>
+        <li>分野は27種類…生きもの／こん虫／海の生きもの／鳥／しょくぶつ／かがく／天気／宇宙・地球／しぜん／からだ／食べもの／数と形／発明／のりもの／道具／色と光／スポーツ／社会・技術／<b>防災・安全</b>／<b>福祉・共生</b>／れきし／言葉／行事・季節／学校・くらし／心／わらい／昔話・名作</li>
+        <li><b>行事・季節の読み物</b>…たなばた・花火・夏まつり／いもほり・おちば・お月見／冬至・年こしそば・除夜の鐘・おせち・まめまき／八十八夜・かしわもち・こいのぼり など、どの学年にも、季節ごとの話題があります。</li>
+        <li><b>分量で選べます</b>…みじかい（〜450字・原稿用紙1枚）190作品／ふつう（450〜800字）161作品／長め（800字〜・テストの読解教材くらい）11作品。小1・小2にも「ふつう」が、小3・小4にも「長め」があります。分量のボタンには、いまの条件で何本あるかが出ます。</li>
         <li><b>連続よみ</b>…場面ごとに分けた読み物が7作品・全24話。各話が「引き」で終わり、「つづきを読む」ボタンで次の話へ進めます。<br>
           注文の多い料理店（全4話）／ごんぎつね（全3話）／蜘蛛の糸（全3話）／走れメロス（全4話）／杜子春（全4話）／プリンが 一つ 多い（全3話）／十三だんめの かいだん（全3話）</li>
               </ul>
@@ -608,7 +695,7 @@
         <li><b>ねらい</b>と<b>よみどころ</b>…その文章で何を育てたいか、どこで子どもが動くか。</li>
         <li><b>事実のたしかめメモ</b>…説明文の根拠と、断定を避けた箇所の理由。</li>
         <li><b>ことばのメモ</b>…その文章のかぎになる語を2語、やさしい言い方で説明。</li>
-        <li><b>発問例（3問）</b>…①たしかめる ②読み深める ③自分に引きつける、の順。授業の流れにそのまま使えます。</li>
+        <li><b>発問例（3問）</b>…①たしかめる ②読み深める ③自分に引きつける、の順。授業の流れにそのまま使えます。すべて「〜ですか」「〜しましょう」の形にそろえてあり、そのまま板書やワークシートに写せます。</li>
         <li><b>いっしょに読める作品</b>…同じテーマの作品を、学年の近い順に3つ提示。読み広げに使えます。</li>
         <li><b>文章のデータ</b>…字数・段落数・文の数・一文の平均字数・漢字の割合・音読の目安時間を自動計算。</li>
         <li><b>フリガナがつく語の一覧</b>…その学年でまだ習わない語と読みを一覧表示。</li>
@@ -618,13 +705,14 @@
         <li>設定は3つにまとまっています。見出しをおすと、開いたり閉じたりできます（開き具合はおぼえます）。
           <ul>
             <li><b>どの文章を出すか</b>…学年・種類・テーマ・出典・分量。ここを変えると、次に出てくる文章が変わります。</li>
-            <li><b>読みやすさ</b>（<b>画面と紙</b>）…フリガナ・表示のしかた・書体・文字の大きさ・行間・1行の字数。画面がすぐに変わり、印刷にも反映されます。</li>
-            <li><b>紙に印刷するとき</b>（<b>紙だけ</b>）…印刷のしかた・用紙の向き・段組み。<b>画面の見た目は変わりません</b>。印刷した紙だけが変わります。</li>
+            <li><b>読みやすさ</b>（<b>画面と紙</b>）…フリガナ・書き方（よこ書き／たて書き／原稿用紙）・書体・文字の大きさ・行間・1行の字数。画面がすぐに変わり、印刷にも反映されます。</li>
+            <li><b>紙に印刷するとき</b>（<b>紙だけ</b>）…1枚に収まらないとき・用紙の向き・段組み。画面の本文は変わりませんが、文章の下の<b>「紙にすると」</b>で、変えた結果をすぐに確かめられます。</li>
           </ul>
         </li>
         <li>いま効かない設定は、うすく表示して理由を出します（例：原稿用紙のときの「行間」、たて書きのときの「段組み」）。</li>
         <li><b>用紙の向き</b>は「作品一覧」タブにも同じボタンがあり、どちらで変えても共通です。一覧表や「まとめて印刷」も、この向きで印刷されます（一覧表は「よこ」のほうが収まります）。</li>
-        <li>それぞれの設定のくわしい説明は、パネルのいちばん下の<b>「それぞれの説明を出す」</b>にチェックを入れると出ます。</li>
+        <li>それぞれの設定のくわしい説明は、パネルのいちばん下の<b>「くわしい説明を出す」</b>にチェックを入れると出ます（初めて開いたときは、出してあります）。</li>
+        <li>フリガナは、<b>その文章の学年</b>に合わせてつきます。学年のえらび直しは「次に出す文章」のためのもので、いま出ている文章のフリガナは変わりません。</li>
       </ul>
       <h3>読みやすさの調整</h3>
       <ul>
@@ -637,10 +725,10 @@
         <li><b>用紙の向き</b>…たて（A4）／よこ（A4横）。<b>ブラウザの印刷ダイアログで「横」にしても変わりません</b>（ツール側で用紙を指定しているため）。向きはこの画面で選んでください。「たて書き」「原稿用紙（たて）」をよこ向きの紙に印刷すると、1列が短くなって最後まで目で追いやすくなります。</li>
         <li><b>段組み</b>…1段／2段。よこ向きの紙に「よこ書き」で印刷すると1行が長くなりすぎるので、「2段」にすると新聞のように2列に分かれます（よこ書きのときだけ効きます）。</li>
       </ul>
-      <h3>表示のしかた</h3>
+      <h3>書き方（よこ書き・たて書き・原稿用紙）</h3>
       <ul>
         <li><b>よこ書き／たて書き</b>…画面で読むとき用。文字の大きさも変えられます。</li>
-        <li><b>原稿用紙（よこ）／（たて）</b>…20字づめのマス目に流しこみます。行頭に来る句読点は、前のマスにぶら下げて表示します。</li>
+        <li><b>原稿用紙（よこ）／（たて）</b>…20字づめのマス目に流しこみます。行頭に来る句読点は、前のマスにぶら下げて表示します。フリガナの行はマスの大きさに合わせて伸び縮みし、フリガナを「つけない」にすると、その分だけ文字が大きく入ります。印刷するとき、マスは学年ごとの下限（小1・2は約6mm、小3・4は約5mm、小5・6は約4mm）より小さくしません。1枚に入らないときは段落の切れ目で2枚目に送り、その枚数のままで、マスができるだけ大きくなるようにします。</li>
         <li>教員用メモには、字数・段落数・一文の平均字数・漢字の割合・音読の目安時間を自動で計算して表示します。<b>その学年でフリガナがつく語の一覧</b>も出るので、語句指導の準備に使えます。</li>
         <li>作品一覧では、検索・チェックができ、<b>チェックした作品をまとめて印刷</b>できます（1作品1ページ）。</li>
       </ul>
@@ -664,7 +752,8 @@
         <li><b>外部サイトの文章は使っていません。</b>説明文を作るときは、公開されている資料で事実を確認したうえで、文章そのものはこのツールのために書き下ろしています。事実そのもの（知識）に著作権はありませんが、文章表現には著作権があるためです。確認した内容は「事実のたしかめメモ」に記載しています。</li>
       </ul>
       <h3>5. フリガナについて</h3>
-      <p>「学年に合わせて」は、学年別漢字配当表（参考値）をもとに、その学年までに習わない漢字にだけフリガナをつけます。配当表は改訂されることがあるため、あくまで目安としてお使いください。</p>
+      <p>「学年に合わせて」は、小学校学習指導要領（平成29年告示）の<b>学年別漢字配当表（1026字）</b>をもとに、その学年で習う漢字と、まだ習っていない漢字にフリガナをつけます（同じ語には、初めて出てきたところにだけつきます）。</p>
+      <p>同じ漢字でも、前後の言葉によって読みが変わるもの（「光が」と「光って」、「上」と「上げる」など）は、文に合わせて読み分けています。全作品を機械と目で点検していますが、もし読みのまちがいを見つけたら、その語だけ手で直してお使いください。</p>
     </div>
   </div>
 </div>
@@ -673,16 +762,17 @@
 
 <script>
 /* =========================================================
-   学年別漢字配当表（参考値：1〜6年）
+   学年別漢字配当表（1〜6年・1026字）
+   小学校学習指導要領（平成29年告示）の別表にそろえてある。
    フリガナの「学年に合わせて」判定にだけ使います。
    ========================================================= */
 const GRADE_KANJI = [
-/*1年*/"一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六",
-/*2年*/"引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
-/*3年*/"悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
-/*4年*/"愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季紀喜旗器機議求泣救給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最埼材崎昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼象照賞臣信成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必票標不夫付府阜副粉兵別辺変便包法望牧末満未民無名例冷利陸良料量輪類令歴連老労録沖縄井城宮静島神山富約要養浴勇",
-/*5年*/"圧移因永営衛易益液演応往桜恩可仮価河過賀快解格確額刊幹慣眼基寄規喜技義逆久旧居許境均禁句群経潔件券険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪雑酸賛支志枝師資飼示似識質舎謝授修述術準序招承証条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損退貸態団断築張提程適敵統銅導徳独任燃能破犯判版比肥非費備評貧布婦富武復複仏編弁保墓報豊防貿暴脈務夢迷綿輸余預容略留領型史互",
-/*6年*/"異遺域宇映延沿我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除将傷障城蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊宅担探誕段暖値宙忠著庁頂潮賃痛展討党糖届難乳認納脳派拝背肺俳班晩否批秘俵腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優幼欲翌乱卵覧裏律臨朗論"
+/*1年・80字*/"一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六",
+/*2年・160字*/"引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+/*3年・200字*/"悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+/*4年・202字*/"愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季旗器機議求泣給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最埼材崎昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録",
+/*5年・193字*/"圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪殺雑酸賛士支史志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴",
+/*6年・191字*/"胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除承将傷障蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探誕段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘俵腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優預幼欲翌乱卵覧裏律臨朗論"
 ];
 const KANJI_GRADE = {};
 GRADE_KANJI.forEach((s,i)=>{ for(const c of s){ if(KANJI_GRADE[c]===undefined) KANJI_GRADE[c]=i+1; } });
@@ -1115,7 +1205,7 @@ const TEXTS = [
  aim:"読書という行為を客観的に捉え直し、「速読＝優秀」という思い込みをゆるめる。",
  hook:"読み返す自分を肯定してくれる文章。読むのが苦手な生徒に効く。",
  facts:["読書中の眼球運動は、跳躍運動（サッカード）と停留（フィクセーション）のくり返しであり、文字情報はおもに停留中に取り込まれます。眼球運動研究で確立した知見です。","サッカード中は視覚情報の取り込みが抑制されること（サッカード抑制）が知られています。","理解が困難な箇所では前方へ戻る眼球運動（逆行）が増えることが報告されています。","最後の段落は筆者の意見であり、事実の記述ではありません。"],
- questions:["筆者は、読書を何にたとえているか。","「止まった場所こそ、あなたが考えた場所である」とは、どういう意味か。"]
+ questions:["筆者は、読書を何にたとえていますか。","「止まった場所こそ、あなたが考えた場所である」とは、どういう意味ですか。"]
 },
 {
  id:"j1-02", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -1132,7 +1222,7 @@ const TEXTS = [
  aim:"「信じること」の意味を、揺らぎを含めて読み取る。人物の弱さに着目させる。",
  hook:"殴り合いの場面は「潔白の証明」ではなく「疑いの告白」。ここを押さえると読みが深まる。",
  facts:[],
- questions:["メロスを再び走らせたものは何か。","二人が殴り合ったのはなぜか。"]
+ questions:["メロスを再び走らせたものは何ですか。","二人が殴り合ったのはなぜですか。"]
 },
 
 /* ========== もと中学2年（小6へ移行） ========== */
@@ -1148,7 +1238,7 @@ const TEXTS = [
  aim:"表現には必ず取捨選択があると理解し、情報を批判的に読む態度を育てる。",
  hook:"「地図の嘘」から「あらゆる要約の嘘」へ広がる結び。情報リテラシー教材にもなる。",
  facts:["球面を平面に歪みなく展開することはできません（可展面ではないため）。あらゆる地図投影法には何らかの歪みが生じます。","メルカトル図法は正角図法で、等角航路が直線で表される利点があり、航海に用いられてきました。一方で高緯度の面積が著しく拡大されます。","グリーンランドの面積は約216万km²、アフリカ大陸は約3,000万km²で、およそ14倍の差があります（数値は概数）。"],
- questions:["メルカトル図法の利点と代償を、それぞれ説明せよ。","筆者は、地図の話から何を一般化して述べているか。"]
+ questions:["メルカトル図法の利点と代償を、それぞれ説明しましょう。","筆者は、地図の話から何を一般化して述べていますか。"]
 },
 {
  id:"j2-02", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -1168,7 +1258,7 @@ const TEXTS = [
  aim:"「沈黙を守れなかったこと」が敗北ではないと読み取る、価値の反転を味わう。",
  hook:"仙人になれなかった結末をどう評価するか。討論の題材として強い。",
  facts:[],
- questions:["杜子春が声を出してしまったのはなぜか。","仙人になれなかった彼を、作者はどう描いているか。"]
+ questions:["杜子春が声を出してしまったのはなぜですか。","仙人になれなかった彼を、作者はどう描いていますか。"]
 },
 
 /* ========== もと中学3年（小6へ移行） ========== */
@@ -1184,7 +1274,7 @@ const TEXTS = [
  aim:"仮説と実証の区別に注意しながら読み、身近な感覚を科学的に検討する。",
  hook:"「速さは変えられる」という転換。新しい本を読む理由づけとしても使える。",
  facts:["「ジャネーの法則」はポール・ジャネが提唱しピエール・ジャネが紹介したとされる主観的時間についての考え方で、実証された法則ではありません。本文でも仮説として明示しています。","新規な経験が多い時期ほど記憶される出来事が増え、あとから振り返ると長く感じられる、という記憶に基づく説明が心理学で議論されています。断定は避け、「語られる」「かもしれない」と記述しています。","最終段落は筆者の提案であり、事実の記述ではありません。"],
- questions:["ジャネーの法則と、記憶の量に注目する見方のちがいを説明せよ。","筆者が「希望がある」と述べるのはなぜか。"]
+ questions:["ジャネーの法則と、記憶の量に注目する見方のちがいを説明しましょう。","筆者が「希望がある」と述べるのはなぜですか。"]
 },
 {
  id:"j3-02", grade:6, type:"物語文", theme:"学校・くらし", origin:"オリジナル",
@@ -1201,7 +1291,7 @@ const TEXTS = [
  aim:"「読み終えなくてもよい」という許しを与え、読書へのハードルを下げる。",
  hook:"最終行が読者への呼びかけになっている。読書が苦手な生徒への処方箋にもなる。",
  facts:[],
- questions:["「それは贈り物になる」とは、どういうことか。","最後の一行に込められた気持ちを説明せよ。"]
+ questions:["「それは贈り物になる」とは、どういうことですか。","最後の一行に込められた気持ちを説明しましょう。"]
 }
 
 ,
@@ -1415,7 +1505,7 @@ const TEXTS = [
  aim:"身近な価格のしくみから、制度と価値判断のつながりを考える。",
  hook:"「なぜ本だけ？」という素朴な疑問が、社会のしくみの入り口になる。",
  facts:["日本では独占禁止法の適用除外として、著作物（書籍・雑誌・新聞・レコード盤・音楽用テープ・音楽用CD）に再販売価格維持が認められています。","対象は限定列挙であり、すべての商品に認められているわけではありません。","制度の是非については議論があり、本文の後半には筆者の見方が含まれます。"],
- questions:["再販売価格維持制度とは、どのようなしくみか。","筆者は、この制度が何を守っていると述べているか。"]
+ questions:["再販売価格維持制度とは、どのようなしくみですか。","筆者は、この制度が何を守っていると述べていますか。"]
 },
 {
  id:"j1-04", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -1436,7 +1526,7 @@ const TEXTS = [
  aim:"救われたのに寂しく笑う結末の意味を考え、単純な勧善懲悪でない読みに触れる。",
  hook:"最後の「さびしく笑った」をどう解釈するか。議論が必ず割れる。",
  facts:[],
- questions:["オツベルは、どのようにして象を働かせたか。","助かった象が、さびしく笑ったのはなぜだと思うか。"]
+ questions:["オツベルは、どのようにして象を働かせましたか。","助かった象が、さびしく笑ったのはなぜだと思いますか。"]
 },
 {
  id:"j2-03", grade:6, type:"説明文", theme:"社会・技術", origin:"オリジナル",
@@ -1450,7 +1540,7 @@ const TEXTS = [
  aim:"単位という「当たり前」の背後に、思想と技術の歴史があることを知る。",
  hook:"「王の腕から地球へ」という一句が、単位の思想を一言で表す。",
  facts:["メートルは18世紀末のフランスで、北極から赤道までの子午線の長さの1000万分の1として定義されました。","のちにメートル原器が作られ、長さの基準とされました。","現在の1メートルは、光が真空中を1/299792458秒に進む距離と定義されています（光速を299,792,458m/sと定めることによる定義）。"],
- questions:["最初のメートルは、何を基準に決められたか。","基準が変わってきたのは、なぜか。"]
+ questions:["最初のメートルは、何を基準に決められましたか。","基準が変わってきたのは、なぜですか。"]
 },
 {
  id:"j2-04", grade:6, type:"物語文", theme:"学校・くらし", origin:"オリジナル",
@@ -1467,7 +1557,7 @@ const TEXTS = [
  aim:"「書いたものは届く」という実感を通して、書くことへの抵抗をやわらげる。",
  hook:"赤ペンの丸だけ、という描写のさびしさから、掲示板の一文への反転。",
  facts:[],
- questions:["「自分の文章には思えなかった」のはなぜか。","最後の一文に込められた気持ちを説明せよ。"]
+ questions:["「自分の文章には思えなかった」のはなぜですか。","最後の一文に込められた気持ちを説明しましょう。"]
 },
 {
  id:"j3-03", grade:6, type:"説明文", theme:"言葉", origin:"オリジナル",
@@ -1481,7 +1571,7 @@ const TEXTS = [
  aim:"辞書を「規範」ではなく「記録」として捉え直し、言葉への態度を広げる。",
  hook:"「一行の下を想像する」という結び。辞書引き学習の動機づけになる。",
  facts:["国語辞典の編集では、実際に使われた用例を集める作業（用例採集）が基礎になります。","改訂のたびに新語が追加され、使われなくなった語には説明が加えられます。","本文は一般的な辞書編集の説明であり、具体的な手順は辞書によって異なります。"],
- questions:["筆者は、辞書をどのようなものだと述べているか。","「一行の下」とは何をさすか。"]
+ questions:["筆者は、辞書をどのようなものだと述べていますか。","「一行の下」とは何をさしますか。"]
 },
 {
  id:"j3-04", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -1634,7 +1724,7 @@ const TEXTS = [
  questions:["みなみは、どんなことに気づきましたか。","さいごの一文から、みなみの気持ちを考えましょう。"]
 },
 {
- id:"g3-09", grade:3, type:"説明文", theme:"社会・技術", origin:"オリジナル",
+ id:"g3-09", grade:3, type:"説明文", theme:"福祉・共生", origin:"オリジナル",
  title:"六つの点",
  body:
 "駅の手すりや、かんづめのふたに、小さなぼつぼつがついているのを見たことがありますか。あれは点字です。目の見えない人が、指でさわって読む文字です。\n"+
@@ -1805,7 +1895,7 @@ const TEXTS = [
  aim:"記録媒体の変化が、読む人の数を変えたという因果をつかむ。",
  hook:"最後の一文が主題。情報の値段と読者数の関係へ発展させられる。",
  facts:["古代エジプトではパピルス、メソポタミアでは粘土板、ヨーロッパでは羊皮紙が用いられました。","古代中国では竹や木の札（竹簡・木簡）に文字を書きました。","2世紀初め（105年ごろ）に蔡倫が製紙法を改良したと伝えられ、その後、製紙技術は世界に広まりました。"],
- questions:["紙以外の書く材料を、三つ挙げよ。","筆者は、紙の発明が何を変えたと述べているか。"]
+ questions:["紙以外の書く材料を、三つ挙げましょう。","筆者は、紙の発明が何を変えたと述べていますか。"]
 },
 {
  id:"j1-06", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -1823,7 +1913,7 @@ const TEXTS = [
  aim:"期待から不安への感情の変化を、情景描写を手がかりに読み取る。",
  hook:"行きの高揚と帰りの恐怖の対比。同じ道が別物に見える書き分けに注目させたい。",
  facts:[],
- questions:["行きと帰りで、良平の気持ちはどう変わったか。","最後の一文は、何を伝えているか。"]
+ questions:["行きと帰りで、良平の気持ちはどう変わりましたか。","最後の一文は、何を伝えていますか。"]
 },
 {
  id:"j2-05", grade:6, type:"説明文", theme:"社会・技術", origin:"オリジナル",
@@ -1837,7 +1927,7 @@ const TEXTS = [
  aim:"技術の進歩が社会の約束事を変える、という関係をとらえる。",
  hook:"「町ごとに正午がちがった」という事実の意外さ。地理・歴史とも接続する。",
  facts:["かつては各地で太陽の位置に基づく地方時が使われていました。","鉄道の発達により時刻の統一が必要となり、1884年の国際子午線会議でグリニッジ子午線が経度の基準とされました。","日本標準時は東経135度（兵庫県明石市などを通る）を基準としています。"],
- questions:["時刻の統一が必要になったのは、なぜか。","筆者が最後の一文で言おうとしていることを説明せよ。"]
+ questions:["時刻の統一が必要になったのは、なぜですか。","筆者が最後の一文で言おうとしていることを説明しましょう。"]
 },
 {
  id:"j2-06", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -1869,7 +1959,7 @@ const TEXTS = [
  aim:"敬語を暗記ではなく関係認識の問題としてとらえ直す。",
  hook:"「敬語は関係の地図」という定義。実際の場面での言いかえ演習につながる。",
  facts:["文化審議会の答申「敬語の指針」（2007年）では、敬語を尊敬語・謙譲語Ⅰ・謙譲語Ⅱ（丁重語）・丁寧語・美化語の5種類に整理しています。","従来は尊敬語・謙譲語・丁寧語の3種類とされてきました。","本文の最後の二段落は筆者の見方であり、事実の記述ではありません。"],
- questions:["敬語の五分類を挙げ、それぞれの働きを説明せよ。","筆者が考える、敬語の本当のむずかしさとは何か。"]
+ questions:["敬語の五分類を挙げ、それぞれの働きを説明しましょう。","筆者が考える、敬語の本当のむずかしさとは何ですか。"]
 },
 {
  id:"j3-06", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2106,7 +2196,7 @@ const TEXTS = [
  hook:"「静けさは強い意志の上に成り立つ」という結び。図書館利用の意味づけが変わる。",
  facts:["図書館法第17条は、公立図書館が入館料その他の資料利用の対価を徴収してはならないと定めています。","運営には人件費や資料費などの費用がかかり、税金でまかなわれています。","本文の後半には、筆者の考え方が含まれます。"],
  words:["対価＝あるものと引きかえに払うお金","原則＝もとになる決まり"],
- questions:["図書館が無料である直接の理由は何か。","筆者は、無料であることが何を守ると考えているか。","あなたの町の図書館で、無料で使えるものを調べてみよう。"]
+ questions:["図書館が無料である直接の理由は何ですか。","筆者は、無料であることが何を守ると考えていますか。","あなたの町の図書館で、無料で使えるものを調べてみましょう。"]
 },
 {
  id:"j1-08", grade:6, type:"物語文", theme:"学校・くらし", origin:"オリジナル",
@@ -2127,7 +2217,7 @@ const TEXTS = [
  aim:"読み切れなかった経験を否定せず、もう一度手に取る行為の価値を描く。",
  hook:"「百二ページから話が動きます」の一言。読書指導のことばとしても使える。",
  words:["挫折＝途中でくじけてやめること","延滞＝決められた期限を過ぎること"],
- questions:["「叱られなかったことのほうが、こたえた」とはどういうことか。","司書はなぜ、百二ページのことを言ったのだと思うか。","読み切れなかった本を、あなたはどうしているか。"]
+ questions:["「叱られなかったことのほうが、こたえた」とはどういうことですか。","司書はなぜ、百二ページのことを言ったのだと思いますか。","読み切れなかった本を、あなたはどうしていますか。"]
 },
 {
  id:"j2-07", grade:6, type:"説明文", theme:"れきし", origin:"オリジナル",
@@ -2142,7 +2232,7 @@ const TEXTS = [
  hook:"「消えた十日間」という具体。小6の「うるう年のしくみ」と接続して読ませたい。",
  facts:["1582年、グレゴリオ暦の導入により、10月4日の翌日が10月15日とされました（カトリック諸国）。","ユリウス暦の1年は実際よりわずかに長く、誤差は年に約11分でした。","春分の日付のずれが教会暦に影響するため改暦が行われ、100年・400年の例外規則が加えられました。"],
  words:["蓄積＝たまって積み重なること","改暦＝暦を作りかえること"],
- questions:["十日間が消されたのは、なぜか。","ユリウス暦の何が問題だったのか。","暦を「人間の道具」と呼ぶのは、どういう意味か。"]
+ questions:["十日間が消されたのは、なぜですか。","ユリウス暦の何が問題だったのですか。","暦を「人間の道具」と呼ぶのは、どういう意味ですか。"]
 },
 {
  id:"j2-08", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2177,7 +2267,7 @@ const TEXTS = [
  hook:"「線の引き直し」という比喩。英語科との合科的な学習にも使える。",
  facts:["言語によって、ひとつの語がカバーする意味の範囲は異なります。","日本語の「あお」は古くは緑を含む広い範囲を指し、信号を「青」と呼ぶのはその名残とされます。","「木漏れ日」のように一語で対応する外国語がないとされる例は、しばしば議論の対象になります。断定は避けています。"],
  words:["語彙＝ある言語がもつ語の全体","名残＝あとに残っている影響やあと"],
- questions:["筆者は、語彙を何の「記録」だと述べているか。","翻訳を「線の引き直し」と表すのは、なぜか。","日本語にあって外国語に訳しにくい語を、ほかにも探してみよう。"]
+ questions:["筆者は、語彙を何の「記録」だと述べていますか。","翻訳を「線の引き直し」と表すのは、なぜですか。","日本語にあって外国語に訳しにくい語を、ほかにも探してみましょう。"]
 },
 {
  id:"j3-08", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2457,7 +2547,7 @@ const TEXTS = [
  aim:"人物の動機と対立の構図をつかみ、続きへの期待をもって読む。",
  hook:"「人は信じられるか」という問いが、最初の場面で明確に立てられる。",
  words:["邪知暴虐＝悪知恵がはたらき、むごいこと","人質＝約束の保証として預けられる人"],
- questions:["メロスはなぜ王を許せないのか。","王は、人間をどのようなものだと考えているか。","メロスは戻ってくると思うか。"]
+ questions:["メロスはなぜ王を許せないのですか。","王は、人間をどのようなものだと考えていますか。","メロスは戻ってくると思いますか。"]
 },
 {
  id:"s-melos-2", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2479,7 +2569,7 @@ const TEXTS = [
  aim:"幸福な場面と、その直後の困難の落差を読み取る。",
  hook:"祝宴の明るさと濁流の対比。二話目で緊張が一気に上がる。",
  words:["祝宴＝お祝いの宴会","濁流＝にごって激しく流れる水"],
- questions:["メロスが「このままここにいたい」と思ったのはなぜか。","出発の場面の情景を、言葉を挙げて説明せよ。","この先、メロスはどうすると思うか。"]
+ questions:["メロスが「このままここにいたい」と思ったのはなぜですか。","出発の場面の情景を、言葉を挙げて説明しましょう。","この先、メロスはどうすると思いますか。"]
 },
 {
  id:"s-melos-3", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2501,7 +2591,7 @@ const TEXTS = [
  aim:"最も低い場面での心情を読み、回復のきっかけをとらえる。",
  hook:"「もういい」と言いかけたところで清水が現れる。三話目の底からの転換点。",
  words:["不信の徒＝信義を守らない者","せせらぎ＝浅い流れの音"],
- questions:["メロスは、どんな困難に出あったか。","「もういい」と思ったのは、なぜか。","この水を飲んだあと、メロスはどうすると思うか。"]
+ questions:["メロスは、どんな困難に出あいましたか。","「もういい」と思ったのは、なぜですか。","この水を飲んだあと、メロスはどうすると思いますか。"]
 },
 {
  id:"s-melos-4", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2531,7 +2621,7 @@ const TEXTS = [
  aim:"殴り合いの意味を読み取り、「信じる」ことの内実を考える。",
  hook:"殴り合いは潔白の証明ではなく、疑いの告白。ここを押さえると読みが深まる。",
  words:["義務遂行＝なすべきことをやりとげること","刑場＝刑を執行する場所"],
- questions:["フィロストラトスに何と言われても走り続けたのはなぜか。","二人はなぜ殴り合ったのか。","王が変わったのは、何を見たからか。"]
+ questions:["フィロストラトスに何と言われても走り続けたのはなぜですか。","二人はなぜ殴り合ったのですか。","王が変わったのは、何を見たからですか。"]
 },
 {
  id:"s-toshi-1", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2552,7 +2642,7 @@ const TEXTS = [
  aim:"導入の設定と、老人という存在への疑問をもって読み進める。",
  hook:"老人の正体を明かさずに終える。「なぜ助けるのか」という問いが残る。",
  words:["洛陽＝古代中国の都の一つ","財産＝その人がもっている金や品物"],
- questions:["杜子春はどんな状況にあったか。","老人は何を教えたか。","老人はなぜ杜子春を助けたのだろうか。"]
+ questions:["杜子春はどんな状況にありましたか。","老人は何を教えましたか。","老人はなぜ杜子春を助けたのでしょうか。"]
 },
 {
  id:"s-toshi-2", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2574,7 +2664,7 @@ const TEXTS = [
  aim:"くり返しの構成の意味を読み取り、杜子春の変化をとらえる。",
  hook:"同じ場面が三度くり返される構成。三度目に何が変わったかを問いたい。",
  words:["贅沢＝ぜいたく。必要以上に金を使うこと","愛想が尽きる＝いやになって見限る"],
- questions:["同じ場面が三度くり返されるのは、なぜか。","友人たちの態度から、何が分かるか。","杜子春はなぜ仙人になりたいと言ったのか。"]
+ questions:["同じ場面が三度くり返されるのは、なぜですか。","友人たちの態度から、何が分かりますか。","杜子春はなぜ仙人になりたいと言ったのですか。"]
 },
 {
  id:"s-toshi-3", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2595,7 +2685,7 @@ const TEXTS = [
  aim:"試練の段階的な激化を追い、沈黙という設定の重さを感じ取る。",
  hook:"「父母を連れて来い」で終わる。次に何が起こるかを予想させたい。",
  words:["魔性＝人をまどわす、あやしいもの","責め苦＝苦しめられる罰"],
- questions:["どのような試練が、どんな順に現れたか。","杜子春はなぜ声を出さなかったのか。","次に何が起こると思うか。"]
+ questions:["どのような試練が、どんな順に現れましたか。","杜子春はなぜ声を出さなかったのですか。","次に何が起こると思いますか。"]
 },
 {
  id:"s-toshi-4", grade:6, type:"物語文", theme:"昔話・名作", origin:"再話",
@@ -2622,7 +2712,7 @@ const TEXTS = [
  aim:"「失敗」が価値の転換として描かれることを読み取り、主題を考える。",
  hook:"仙人になれなかった結末をどう評価するか。討論の題材として非常に強い。",
  words:["畜生＝人間以外の生きもの。ここでは馬にされた姿","甲斐＝それをするだけの値打ち"],
- questions:["杜子春はなぜ声を出してしまったのか。","鉄冠子は、黙っていたらどうするつもりだったか。","仙人になれなかった杜子春を、あなたはどう評価するか。"]
+ questions:["杜子春はなぜ声を出してしまったのですか。","鉄冠子は、黙っていたらどうするつもりでしたか。","仙人になれなかった杜子春を、あなたはどう評価しますか。"]
 }
 
 ,
@@ -2830,7 +2920,7 @@ const TEXTS = [
  hook:"「欠陥だと思われていたものが機能だった」という反転。探究学習の導入に向く。",
  facts:["ローマのパンテオンのドームは無筋コンクリート製として世界最大とされ、約1900年前に完成しました。","ローマン・コンクリートは火山灰を用い、海水との反応で鉱物が生成して強度が増すことが指摘されています。","2023年、MITなどの研究チームが、コンクリート内の生石灰の粒がひび割れに入った水と反応し、炭酸カルシウムとしてひびを埋める自己修復機能をもつと報告しました。","現代コンクリートの耐用年数の見積もりは条件によって幅があります。"],
  words:["鉱物＝地中でできる、決まった成分の固体","自己修復＝自分で傷をふさぎ直すこと"],
- questions:["ローマのコンクリートが長持ちする理由を、二つ挙げよ。","石灰の粒についての評価は、どう変わったか。","「変わったのは私たちの見方のほうだった」とは、どういう意味か。"]
+ questions:["ローマのコンクリートが長持ちする理由を、二つ挙げましょう。","石灰の粒についての評価は、どう変わりましたか。","「変わったのは私たちの見方のほうだった」とは、どういう意味ですか。"]
 },
 {
  id:"L-kongo", grade:6, type:"説明文", theme:"れきし", origin:"オリジナル",
@@ -2850,7 +2940,7 @@ const TEXTS = [
  hook:"最後の一文の計算。「千四百年＝今日の積み重ね」という視点の転換が効く。",
  facts:["金剛組は西暦578年創業とされ、現存する世界最古の企業とされています。","四天王寺の建立のため百済から招かれた工匠の一人、金剛重光が初代とされます。","四天王寺は歴史上たびたび焼失し、そのつど再建に関わってきたと伝えられます。","2006年、経営難により高松建設（現・髙松コンストラクショングループ）の支援を受けて再出発しました。","家柄より技量を重んじる継承のあり方が伝えられていますが、詳細は資料により記述に幅があります。"],
  words:["工匠＝技術を持つ職人","棟梁＝大工の親方"],
- questions:["金剛組が長く続いた理由を、三つに整理して述べよ。","筆者は「長く続くとは変わらないことではない」と述べる。その意味を説明せよ。","あなたが「変えたくない中心」は何か。"]
+ questions:["金剛組が長く続いた理由を、三つに整理して述べましょう。","筆者は「長く続くとは変わらないことではない」と述べています。その意味を説明しましょう。","あなたが「変えたくない中心」は何ですか。"]
 },
 {
  id:"L-kana", grade:6, type:"説明文", theme:"言葉", origin:"オリジナル",
@@ -2869,7 +2959,7 @@ const TEXTS = [
  hook:"「崩して生まれた」「切り取って生まれた」という対比。国語の文字学習を一段深める。",
  facts:["ひらがな・カタカナはいずれも漢字を音として用いる万葉仮名を出発点としています。","ひらがなは万葉仮名の草書化（字形の簡略化）によって成立したとされます。","カタカナは9世紀初めごろ、僧侶が漢文訓読の訓点として、漢字の一部を省略して用いたことに始まるとされます。","現代のカタカナの用法（外来語・擬音語・強調など）と、成立時の「補助的な位置」との関連は、本文では筆者の解釈として述べています。"],
  words:["万葉仮名＝漢字の音を借りて日本語を書き表した表記","訓点＝漢文を日本語の語順で読むために付す印や記号"],
- questions:["ひらがなとカタカナの成立過程のちがいを説明せよ。","カタカナが「補助的な位置」にあったとは、どういうことか。","現代のカタカナの用法から、その出自の名残を指摘せよ。"]
+ questions:["ひらがなとカタカナの成立過程のちがいを説明しましょう。","カタカナが「補助的な位置」にあったとは、どういうことですか。","現代のカタカナの用法から、その出自の名残を指摘しましょう。"]
 }
 
 ,
@@ -3083,7 +3173,7 @@ const TEXTS = [
  hook:"「さびは事故ではない」という定義から入り、ステンレスの発想へ着地する。",
  facts:["鉄のさび（赤さび）は、鉄が酸素・水と反応してできる酸化物です。","自然界の鉄は主に酸化物（鉄鉱石）として存在し、製錬によって金属の鉄が取り出されます。","さびの進行には酸素と水が必要で、塩分は反応を促進します。","ステンレス鋼はクロムを含み、表面にできる緻密な酸化被膜（不動態被膜）が内部の腐食を防ぎます。"],
  words:["合金＝二種類以上の金属などを混ぜて作った金属","不安定＝変化しやすく、そのままの状態を保ちにくいこと"],
- questions:["筆者が「さびは事故ではない」と述べる理由を説明せよ。","さびを防ぐ方法を、原理とともに二つ挙げよ。","ステンレスの発想の、どこが優れているか。"]
+ questions:["筆者が「さびは事故ではない」と述べる理由を説明しましょう。","さびを防ぐ方法を、原理とともに二つ挙げましょう。","ステンレスの発想の、どこが優れていますか。"]
 },
 {
  id:"j2-09", grade:6, type:"説明文", theme:"数と形", origin:"オリジナル",
@@ -3103,7 +3193,7 @@ const TEXTS = [
  hook:"「何もないことを数える」という飛躍。数学史を思想の話として読める。",
  facts:["古代ローマ数字には0がありません。","位取り記数法では空位を示す記号が必要となり、インドで0の記号が用いられました。","7世紀のインドの数学者ブラーマグプタは、0を計算の対象となる数として扱い、その性質を記述しました。","インドの記数法と0の概念は、8世紀ごろイスラーム世界を経てヨーロッパへ伝わりました。"],
  words:["位取り記数法＝数字の置かれた位置で値が決まる表し方","抽象＝具体的なものからはなれて、共通する性質を取り出すこと"],
- questions:["０がなかった時代の数の考え方を説明せよ。","ブラーマグプタの功績は何か。","筆者が０の発明を「抽象化の出発点」とみなすのはなぜか。"]
+ questions:["０がなかった時代の数の考え方を説明しましょう。","ブラーマグプタの功績は何ですか。","筆者が０の発明を「抽象化の出発点」とみなすのはなぜですか。"]
 }
 
 ,
@@ -4821,7 +4911,7 @@ const TEXTS = [
  questions:["パンダの体には、どんな矛盾がありますか。","竹を選んだ理由は何だと説明されていますか。","動きが遅いのはなぜですか。"]
 },
 {
- id:"n5-12", grade:5, type:"説明文", theme:"社会・技術", origin:"オリジナル",
+ id:"n5-12", grade:5, type:"説明文", theme:"福祉・共生", origin:"オリジナル",
  title:"点字ブロックは日本で生まれた",
  body:
 "歩道や駅のホームに敷かれている、黄色いでこぼこのブロック。正式には視覚障害者誘導用ブロックといいます。\n"+
@@ -5159,7 +5249,7 @@ const TEXTS = [
  questions:["太陽の光は届くのにどれくらいかかりますか。","「遠くを見ることは過去を見ること」とはどういうことですか。","最後の一文を、自分の言葉で説明しましょう。"]
 },
 {
- id:"n6-07", grade:6, type:"説明文", theme:"天気", origin:"オリジナル",
+ id:"n6-07", grade:6, type:"説明文", theme:"防災・安全", origin:"オリジナル",
  title:"避難情報はなぜ変わったのか",
  body:
 "大雨のとき、テレビやスマートフォンに避難の情報が出ます。この呼び方や区分は、過去に何度も変更されてきました。\n"+
@@ -7037,7 +7127,7 @@ const TEXTS = [
  hook:"「見ようとしていなかっただけ」という結び。昼休みに空を見たくなる。",
  facts:["月の出は毎日およそ50分ずつ遅くなり、月が空にある時間帯は日々変わります。","昼に月が見えにくいのは、空が明るく月の光が目立たないためです。","月は星に比べて近く見かけの面積が大きいため、昼でも見えることがあります。","満月は太陽とほぼ反対方向にあるため、昼間の空には見えにくくなります。"],
  words:["現象＝実際に起こるできごと","反射＝光をはね返すこと"],
- questions:["月が見える時間は、なぜ毎日変わるのですか。","昼の月が見えにくいのは、なぜですか。","満月が昼に見えにくいのは、なぜですか。"]
+ questions:["月が見える時間は、なぜ毎日変わるのですか。","昼の月が見えにくいのは、なぜですか。","昼の月を見つけたら、形と見えた方角を記録してみましょう。"]
 },
 {
  id:"e5-02", grade:5, type:"説明文", theme:"かがく", origin:"オリジナル",
@@ -7226,6 +7316,875 @@ const TEXTS = [
  words:["振動数＝一秒間にふるえる回数","協和＝音がよく合って、調和して聞こえること"],
  questions:["弦の長さを半分にすると、どうなりますか。","調和する音には、何が隠れていますか。","なぜ簡単な比だと、きれいに聞こえるのですか。"]
 }
+/*NEW-TEXTS-BEGIN*/
+,
+{
+ id:"s1-01", grade:1, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"たなばたの ねがいごと",
+ body:
+"七月七日は、たなばたです。ささの はに、ねがいごとを 書いた たんざくを つるします。\n"+
+"どうして、ねがいごとを するのでしょう。\n"+
+"たなばたには、むかしから つたわる お話が あります。\n"+
+"天の川の りょうがわに、おりひめと ひこぼしが いました。おりひめは、ぬのを おるのが とても じょうずでした。ひこぼしは、牛の せわを よく する はたらきものでした。\n"+
+"ところが、二人は なかよく なると、あそんで ばかりで、しごとを しなく なりました。\n"+
+"おこった 天の かみさまは、二人を 川の りょうがわに はなして しまいました。そして、「一年に 一ど、七月七日の 夜だけ 会って よい」と きめたのです。\n"+
+"むかしの 人は、ぬのを おるのが じょうずな おりひめに あやかって、「字や ぬいものが じょうずに なりますように」と ねがいました。\n"+
+"これが、たんざくに ねがいごとを 書く はじまりだと いわれて います。\n"+
+"だから、たなばたの ねがいごとは、「じょうずに なりたい こと」を 書くと よいのだそうです。",
+ aim:"行事のもとになった話を知り、ねがいごとの意味を考える。",
+ hook:"ねがいごとは「上手になりたいこと」を書くとよい、という由来。短冊を書く前に読ませたい。",
+ facts:["七夕は、中国から伝わった織女（おりひめ）と牽牛（ひこぼし）の伝説と、手芸や書の上達を願う行事「乞巧奠（きこうでん）」がもとになったとされます。","短冊に願いごとを書く習わしは、江戸時代に寺子屋で習字の上達を願ったことから広まったといわれます。","伝説の細部は、地域や本によってちがいがあります。"],
+ words:["たんざく＝ねがいごとを 書く、ほそながい かみ","あやかる＝よい 人と 同じように なりたいと ねがう"],
+ questions:["おりひめは、何が じょうずでしたか。","二人は、なぜ はなされて しまいましたか。","あなたが じょうずに なりたい ことを 書きましょう。"]
+}
+,
+{
+ id:"s1-02", grade:1, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"まめまきは なぜ まめ",
+ body:
+"二月の はじめに、せつぶんが あります。「おには そと、ふくは うち」と いいながら、まめを まきます。\n"+
+"どうして、まめを まくのでしょう。\n"+
+"せつぶんは、きせつの かわりめの 日です。つぎの 日から、こよみの 上では 春に なります。\n"+
+"むかしの 人は、きせつの かわりめには、わるい ものが やって 来ると 考えました。びょう気や、さいなんの ことです。目に 見えない わるい ものを、「おに」と よびました。\n"+
+"まめは、むかしから、力の ある たべものだと 考えられて いました。小さな 一つぶから、たくさんの まめが とれるからです。その 力で、おにを おいはらおうと したのです。\n"+
+"まく まめは、かならず 火で いった だいずを つかいます。まいた まめから めが 出ると、えんぎが わるいと されたからです。\n"+
+"まめを まいた あとは、じぶんの 年の かずだけ、まめを たべます。一つ 多く たべる ところも あります。「一年、げん気で いられますように」と いう ねがいが こめられて います。",
+ aim:"節分の豆まきの意味を知り、行事にこめられた願いを考える。",
+ hook:"「おに」は目に見えない病気や災いのこと。いった豆を使う理由も、子どもが家で確かめられる。",
+ facts:["節分は「季節を分ける日」で、今は立春の前の日（2月3日ごろ）を指します。","鬼は、病気や災害など目に見えない災いを表すものとされてきました。","まく豆に炒（い）った大豆を使うのは、拾い忘れた豆から芽が出ると縁起が悪いとされたためです。","年の数（または一つ多く）の豆を食べる習わしがあります。地域によってちがいがあります。"],
+ words:["こよみ＝一年の 月や 日を しるした もの。カレンダー","えんぎが わるい＝よくない ことが おこりそうだと かんじる"],
+ questions:["せつぶんは、どんな 日ですか。","むかしの 人は、何を「おに」と よびましたか。","なぜ、いった まめを つかうのですか。"]
+}
+,
+{
+ id:"s1-03", grade:1, type:"物語文", theme:"行事・季節", origin:"オリジナル",
+ title:"いもほりの 日",
+ body:
+"きょうは、一年生の いもほりの 日です。\n"+
+"はたけに つくと、先生が 言いました。\n"+
+"「つるの ねもとを、やさしく ほって ごらん。」\n"+
+"けんたは、はりきって 土を ほりました。でも、出て くるのは 小さな いも ばかりです。\n"+
+"となりの みおは、「見て、見て。」と、大きな いもを もち上げました。かおより 大きい くらいです。\n"+
+"「いいなあ。」\n"+
+"けんたは、ますます 力を 入れて ほりました。手も ひざも、土だらけです。\n"+
+"その とき、ゆびの 先に、かたい ものが あたりました。\n"+
+"ほっても ほっても、おわりが 見えません。右へ ほっても いも。左へ ほっても いも。\n"+
+"「先生、ぬけません。」\n"+
+"「おや。これは 大ものだね。みんな、手つだって。」\n"+
+"みおも、ほかの 子も、あつまって きました。みんなで まわりの 土を どけます。\n"+
+"「せえの。」\n"+
+"ずぼっ。\n"+
+"出て きたのは、なんと、五つの いもが つながった、長い 長い いもでした。まるで、いもの きょうだいが 手を つないで いる ようです。\n"+
+"「けんたの いも、すごい。」\n"+
+"みおが 目を まるく しました。\n"+
+"けんたは、くびを ふりました。\n"+
+"「ぼくのじゃ ないよ。みんなで ほった いもだよ。」\n"+
+"かえりの バスの 中で、けんたの ひざの 上には、いもの きょうだいが のって いました。土の においが、ふんわりと しました。\n"+
+"「どう やって 分けようかな。」\n"+
+"けんたは、五つの いもを 一つずつ かぞえながら、手つだって くれた 五人の かおを 思いうかべて いました。",
+ aim:"場面のようすを思いうかべながら読み、人物の気もちの変化をとらえる。",
+ hook:"「ぼくのじゃないよ」のひとこと。うらやましさが、みんなと分けたい気もちに変わる。",
+ words:["はりきる＝やる気が いっぱいに なる","大もの＝とくべつに 大きい もの"],
+ questions:["けんたの いもは、さいしょ どんな いもでしたか。","出て きた いもは、どんな いもでしたか。","けんたは、いもを どう しようと 思って いますか。"]
+}
+,
+{
+ id:"s1-04", grade:1, type:"説明文", theme:"こん虫", origin:"オリジナル",
+ title:"ふゆの 虫は どこに いる",
+ body:
+"なつの あいだ、にわや こうえんには、たくさんの 虫が いました。ところが、ふゆに なると、すがたが 見えなく なります。\n"+
+"虫たちは、どこへ いったのでしょう。\n"+
+"じつは、すぐ ちかくで、じっと ふゆを こして います。こしかたは、虫に よって ちがいます。\n"+
+"テントウムシは、おとなの すがたで ふゆを こします。木の かわの うらや、おちばの 下に、なん十ぴきも あつまって、じっと して います。\n"+
+"カマキリは、たまごで ふゆを こします。あきに、あわの ような ものの 中に たまごを うみます。あわは かたまって、中の たまごを さむさから まもります。\n"+
+"アゲハチョウは、さなぎで ふゆを こします。えだに 糸で 体を とめて、春まで うごきません。\n"+
+"カブトムシは、よう{虫|ちゅう}で ふゆを こします。土の 中の、おちばが くさった ところで、じっと して います。\n"+
+"アリは、土の 中の ふかい すに います。ふかい ところは、ふゆでも あまり さむく なりません。\n"+
+"たまご、よう{虫|ちゅう}、さなぎ、おとな。どの すがたで ふゆを こすかは、虫ごとに きまって います。\n"+
+"ふゆの 日に、木の みきや、おちばの 下を そっと のぞいて みましょう。春を まつ 虫に、出会えるかも しれません。見つけたら、そっと もとに もどして あげましょう。",
+ aim:"虫によって冬のこし方がちがうことを、くらべながら読みとる。",
+ hook:"いなくなったのではなく「すぐ近くでじっとしている」。冬の校庭で実際にさがせる。",
+ facts:["ナミテントウなどは成虫で、木の皮の裏や落ち葉の下などに集まって冬をこします。","カマキリは卵鞘（らんしょう）とよばれる泡のかたまりの中の卵で冬をこします。","アゲハチョウ（ナミアゲハ）は、さなぎで冬をこします。","カブトムシは幼虫で、腐葉土の中で冬をこします。","アリは巣の深い部分で、あまり動かずに冬をこします。"],
+ words:["こす＝ある きせつを、ぶじに すごす","さなぎ＝おとなの 虫に なる まえの、うごかない すがた"],
+ questions:["テントウムシは、どんな すがたで ふゆを こしますか。","カマキリの たまごは、何に まもられて いますか。","ふゆに 虫を 見つけたら、どう すると よいですか。"]
+}
+,
+{
+ id:"s2-01", grade:2, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"花火は なぜ 丸い",
+ body:
+"夏の 夜空に、大きな 花火が ひらきます。\n"+
+"うち上げ花火は、どこから 見ても 丸く 見えます。東から 見ても、西から 見ても、丸い 形です。どうしてでしょう。\n"+
+"ひみつは、花火の 玉の 中に あります。\n"+
+"うち上げ花火の 玉は、ボールの ような 形を して います。中には、「星」と よばれる 小さな 火薬の つぶが、たくさん 入って います。この 星が、光りながら とびちるのです。\n"+
+"星は、玉の 内がわに そって、きれいに ならべて あります。そして、玉の まん中には、玉を われさせる ための 火薬が つめて あります。\n"+
+"空の 高い ところで、まん中の 火薬に 火が つくと、玉は いっきに はじけます。すると、星は、まん中から 外へ、どの 方こうにも 同じ いきおいで とび出します。\n"+
+"だから、花火は 空に うかぶ 大きな ボールの 形に なります。ボールは、どこから 見ても 丸いですね。\n"+
+"花火の 色は、星に まぜる ものに よって きまります。まぜる ものを かえると、赤、黄、みどり、青と、ちがう 色の 光が 出ます。\n"+
+"一つの 玉を 作るのに、しょく人は 何日も かけます。星を 一つぶずつ、手で ならべて いるのです。",
+ aim:"「なぜ」の問いと答えのつながりをとらえ、しくみを順序よく読みとる。",
+ hook:"花火は平たい円ではなく「空にうかぶボール」。どこから見ても丸い理由がすとんと落ちる。",
+ facts:["丸く開く打ち上げ花火（割物）は、球形の玉の内側に「星」という火薬の粒を並べ、中心の「割薬（わりやく）」で四方に飛ばします。","星は中心から全方向へほぼ同じ速さで飛ぶため、球の形に広がります。","花火の色は、星にまぜる金属の成分によって決まります（炎色反応）。","花火玉は、星を一粒ずつ手で並べて作られます。"],
+ words:["火薬＝火が つくと、はげしく もえる くすり","しょく人＝ものを 作る しごとを する、うでの よい 人"],
+ questions:["花火の 玉の 中には、何が 入って いますか。","花火が どこから 見ても 丸いのは、なぜですか。","花火の 色は、何に よって きまりますか。"]
+}
+,
+{
+ id:"s2-02", grade:2, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"おせちりょうりの ねがい",
+ body:
+"お正月に 食べる おせちりょうり。じゅうばこの 中には、いろいろな 食べものが 入って います。\n"+
+"じつは、その 一つ一つに、ねがいが こめられて います。\n"+
+"黒まめは、「まめに くらせますように」と いう ねがいです。「まめ」には、「元気に、よく はたらく」と いう いみが あります。\n"+
+"えびは、ゆでると こしが まがります。こしが まがるまで 長生き できますように、と いう ねがいです。\n"+
+"こんぶまきは、「よろこぶ」と いう ことばに かけて あります。\n"+
+"れんこんには、あなが あいて います。あなから むこうが よく 見えるので、「先の 見通しが よい」と されました。\n"+
+"かずのこは、魚の たまごです。たまごの 数が とても 多いので、「子どもが たくさん 生まれて、家が さかえますように」と ねがいました。\n"+
+"くりきんとんは、金色です。お金が たまりますように、と いう ねがいです。\n"+
+"おせちりょうりは、日もちが する ように 作られて います。お正月の 三日間は、かみさまを むかえる 日なので、なるべく 火を つかわない ように したと いわれて います。いつも 台どころに 立つ 人が、休める ように する ためとも いわれます。\n"+
+"今年の お正月は、食べる 前に、どんな ねがいが あるのか、家の 人に 聞いて みましょう。",
+ aim:"食べものと願いの結びつきを、一つずつ整理しながら読む。",
+ hook:"「こんぶ＝よろこぶ」などの言葉あそび。お正月の食卓で家の人に話したくなる。",
+ facts:["黒豆は「まめ（勤勉・健康）に暮らせるように」、えびは「腰が曲がるまで長生き」、昆布巻きは「よろこぶ」、れんこんは「見通しがよい」、数の子は「子孫繁栄」、栗きんとんは「金運」の願いがこめられているとされます。","おせち料理が日持ちするように作られる理由には、正月に火を使うのをひかえるため、料理をする人が休めるようにするため、などの説があります。","料理の内容や意味づけは、地域や家庭によってちがいます。"],
+ words:["じゅうばこ＝りょうりを 入れて、かさねる はこ","さかえる＝いきおいが よく なり、ゆたかに なる"],
+ questions:["えびには、どんな ねがいが こめられて いますか。","れんこんが えんぎが よいと されたのは、なぜですか。","おせちりょうりが 日もち するように 作られて いるのは、なぜですか。"]
+}
+,
+{
+ id:"s2-03", grade:2, type:"説明文", theme:"防災・安全", origin:"オリジナル",
+ title:"じしんの とき、まず する こと",
+ body:
+"じしんは、いつ おこるか 分かりません。教室に いる ときかも しれません。道を 歩いて いる ときかも しれません。\n"+
+"ぐらっと ゆれたら、まず 何を すれば よいでしょう。\n"+
+"答えは、「頭を まもる」ことです。\n"+
+"じしんで こわいのは、ものが おちて くる こと、たおれて くる こと、うごいて くる ことです。本だなや、まどガラス、天じょうの 電気などです。\n"+
+"教室に いたら、つくえの 下に もぐります。そして、つくえの あしを しっかり もちます。つくえが うごいて、体が 出て しまわない ように する ためです。\n"+
+"つくえが ない ところでは、ものが「おちて こない・たおれて こない・うごいて こない」場しょを さがします。そこで 体を 小さく して、ランドセルや 手で 頭を まもります。\n"+
+"ゆれて いる あいだは、あわてて 外へ とび出しては いけません。かわらや ガラスが おちて くる ことが あるからです。\n"+
+"ゆれが おさまったら、先生や 大人の 話を よく 聞いて うごきます。\n"+
+"どこに いても、「ここで ゆれたら、どこが あんぜんかな」と 考えて おく こと。それが、いちばんの そなえです。",
+ aim:"だいじなことを落とさずに読み、自分ならどうするかを考える。",
+ hook:"合言葉「おちてこない・たおれてこない・うごいてこない」。教室を見回して安全な場所をさがす活動につなげられる。",
+ facts:["文部科学省の防災教育では、地震のとき「落ちてこない・倒れてこない・移動してこない」場所に身を寄せることを基本としています。","机の下にもぐるときは、机の脚を持って体が外に出ないようにします。","揺れている間に外へ飛び出すと、瓦やガラスなどの落下物でけがをするおそれがあります。","避難の方法は、学校や地域の決まりにしたがってください。"],
+ words:["そなえ＝何かが おこる 前に、じゅんびして おく こと","あんぜん＝あぶなく ない こと"],
+ questions:["じしんの とき、まず 何を まもりますか。","つくえの あしを もつのは、なぜですか。","あなたの 教室で、あんぜんな 場しょは どこですか。"]
+}
+,
+{
+ id:"s2-04", grade:2, type:"物語文", theme:"行事・季節", origin:"オリジナル",
+ title:"夕立の バスてい",
+ body:
+"学校の 帰り道、きゅうに 空が 暗く なりました。\n"+
+"ぽつ、ぽつ。大きな 雨の つぶが、道に 黒い 点を かきます。\n"+
+"「夕立だ。」\n"+
+"はるとは、走って バスていの 屋根の 下に とびこみました。\n"+
+"すぐに、ざあっと 雨が ふって きました。道の むこうが、白く けむって 見えません。\n"+
+"ベンチには、先に だれか すわって いました。同じ 二年生の、ゆいです。はるとは、ゆいと まだ 話した ことが ありません。組が ちがうからです。\n"+
+"二人は、だまって 雨を 見て いました。\n"+
+"ごろごろ。遠くで、かみなりが 鳴りました。\n"+
+"ゆいが、小さな 声で 言いました。\n"+
+"「ねえ。光ってから、音が するまで、数えると いいんだって。」\n"+
+"「数える？」\n"+
+"「うん。数が 大きいほど、かみなりは 遠いんだよ。お父さんが 言ってた。」\n"+
+"ぴかっ。\n"+
+"「いち、に、さん、し、ご。」\n"+
+"ごろごろ。\n"+
+"「五だ。」\n"+
+"二人は、顔を 見合わせました。\n"+
+"ぴかっ。\n"+
+"「いち、に、さん、し、ご、ろく、なな、はち。」\n"+
+"ごろごろ。\n"+
+"「八だ。遠く なった。」\n"+
+"数える たびに、数は 大きく なって いきました。雨の 音も、だんだん 小さく なって いきます。\n"+
+"やがて、雲の 間から、日が さしました。ぬれた 道が、きらきら 光って います。\n"+
+"「あ、にじ。」\n"+
+"ゆいが、ゆびを さしました。\n"+
+"はるとは、にじを 見ながら 思いました。夕立が 来なかったら、ゆいと 話す ことは なかったな、と。\n"+
+"「また あした。」\n"+
+"「うん、また あした。」\n"+
+"二人は、水たまりを よけながら、同じ 方へ 歩き出しました。",
+ aim:"会話や行動から、二人のきょりが近づいていくようすを読みとる。",
+ hook:"かみなりを数えるうちに、知らない子が友だちになる。数が大きくなる＝遠ざかる、という理科の入り口にもなる。",
+ words:["夕立＝夏の 夕方に、きゅうに はげしく ふる 雨","けむる＝雨や きりで、ぼんやりと かすんで 見える"],
+ questions:["はるとと ゆいは、なぜ 話した ことが なかったのですか。","かみなりの 数が 大きく なると、どんな ことが 分かりますか。","はるとは、にじを 見ながら どんな ことを 思いましたか。"]
+}
+,
+{
+ id:"s2-05", grade:2, type:"説明文", theme:"しぜん", origin:"オリジナル",
+ title:"おちばは どこへ いく",
+ body:
+"秋に なると、木の 葉が たくさん おちます。森の 地めんは、おちばで いっぱいに なります。\n"+
+"つぎの 年も、その つぎの 年も、おちばは おちて きます。それなのに、森が おちばで うまって しまう ことは ありません。\n"+
+"おちばは、どこへ いくのでしょう。\n"+
+"おちばを そっと めくって みましょう。下の 方の 葉は、しめって いて、あなが あいたり、ぼろぼろに なったり して います。\n"+
+"あなを あけたのは、小さな 生きものたちです。ダンゴムシや ミミズ、ヤスデなどが、おちばを 食べて います。\n"+
+"食べた あとは、ふんを します。その ふんや、こまかく なった 葉を、こんどは キノコや カビの なかま、目に 見えないほど 小さな 生きものが、さらに こまかく して いきます。\n"+
+"こうして、おちばは 何年も かけて、少しずつ 土に かわって いきます。\n"+
+"この 土には、木が 大きく なる ために ひつような ものが、たくさん ふくまれて います。木は、根から それを すい上げて、また 新しい 葉を しげらせます。\n"+
+"つまり、木は、自分が おとした 葉を、めぐりめぐって、もう 一ど つかって いるのです。\n"+
+"森の 土が ふかふかして いるのは、おちばと、それを 食べる 生きものたちの おかげです。森には、ごみに なる ものが 一つも ありません。",
+ aim:"問いと答えの関係をとらえ、落ち葉が土になるまでの順序を読みとる。",
+ hook:"「森にはごみになるものが一つもない」。落ち葉をめくる観察にそのままつなげられる。",
+ facts:["落ち葉は、ダンゴムシ・ミミズ・ヤスデなどの土壌動物に食べられて細かくなります。","そのふんや細かくなった葉を、キノコやカビのなかま（菌類）や細菌がさらに分解します。","分解されてできた養分は、木の根から吸収されて、ふたたび成長に使われます。","分解にかかる時間は、葉の種類や気候によって大きくちがいます。"],
+ words:["地めん＝土の おもて","めぐりめぐって＝あちこちを 回って、さいごに"],
+ questions:["おちばに あなを あけたのは、何ですか。","おちばは、さいごに 何に かわりますか。","「森には ごみが ない」とは、どう いう ことですか。"]
+}
+,
+{
+ id:"s3-01", grade:3, type:"物語文", theme:"行事・季節", origin:"オリジナル",
+ title:"夏まつりの金魚",
+ body:
+"夏まつりの夜、りくは金魚すくいの前で足を止めました。\n"+
+"「一回、三百円だよ。」\n"+
+"おこづかいは五百円。かき氷も食べたい。でも、水の中で赤い金魚がひらひらと泳いでいるのを見ると、どうしてもやってみたくなりました。\n"+
+"紙をはった「ポイ」を受け取ります。そっと水に入れて、金魚の下にすべりこませました。\n"+
+"ぴしゃっ。金魚がはねて、紙にあながあきました。\n"+
+"「ざんねん。」\n"+
+"店のおじさんが言いました。りくは、やぶれたポイを見つめました。一ぴきも、すくえませんでした。\n"+
+"「ぼうず、金魚、すきか。」\n"+
+"「……うん。」\n"+
+"「すきなら、よく見てごらん。元気なやつほど、すくいにくい。すみっこでじっとしているのは、すくいやすいが、弱っている。」\n"+
+"りくは、水の中をのぞきこみました。すみっこに、小さな黒い金魚が一ぴき、じっとしています。\n"+
+"「あの子、弱っているの。」\n"+
+"「つかれているんだな。夕方から、何十回も追いかけられているから。」\n"+
+"おじさんは、おわんでその金魚をそっとすくうと、ふくろに入れてくれました。\n"+
+"「おまけだ。しずかなところで、休ませてやってくれ。」\n"+
+"帰り道、りくはふくろをゆらさないように、両手で持って歩きました。かき氷は買いませんでした。のこりの二百円で、金魚のえさを買おうと決めたからです。\n"+
+"ふくろの中で、黒い金魚が、ほんの少しだけ、尾びれを動かしました。",
+ aim:"行動や会話から、主人公の気持ちの変化を読み取る。",
+ hook:"すくえなかった子が、かき氷をがまんしてえさを買う。「ほしい」が「世話をしたい」に変わる瞬間。",
+ words:["ポイ＝金魚すくいで使う、紙をはった道具","尾びれ＝魚のしっぽにあるひれ"],
+ questions:["おじさんは、すみっこの金魚がどうなっていると言いましたか。","りくは、なぜかき氷を買わなかったのですか。","さいごの一文から、どんなことが感じられますか。"]
+}
+,
+{
+ id:"s3-02", grade:3, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"年こしそばは、なぜそばなのか",
+ body:
+"十二月三十一日、大みそかの夜には、そばを食べる家が多くあります。これを「年こしそば」といいます。\n"+
+"うどんでもラーメンでもなく、なぜ、そばなのでしょう。理由は、いくつか伝えられています。\n"+
+"一つ目は、そばの形です。そばは、細くて長い食べ物です。そこで、「細く長く、元気でくらせますように」というねがいがこめられました。\n"+
+"二つ目は、そばの切れやすさです。そばは、ほかのめんにくらべて、ぷつんと切れやすいめんです。そこで、「一年の苦労やさいなんを、ここで切りすてて、新しい年をむかえよう」と考えました。\n"+
+"三つ目は、お金にかかわる話です。むかし、金や銀で細工をする職人は、ちらばった金のこなを集めるのに、そば粉をねっただんごを使ったそうです。そこから、「そばは金を集める」といわれるようになりました。\n"+
+"年こしそばを食べる習わしは、江戸時代に町の人びとの間で広まったといわれています。\n"+
+"どの理由が本当の始まりなのかは、はっきりしていません。けれども、どれも「来年も、よい年になりますように」というねがいであることは同じです。\n"+
+"今年の大みそか、そばをすすりながら、どのねがいをこめるか考えてみましょう。",
+ aim:"理由を一つずつ整理しながら読み、段落のまとまりをとらえる。",
+ hook:"「金細工の職人がそば粉で金を集めた」という三つ目の理由。知っている子が少ない。",
+ facts:["年越しそばの由来には、細く長い形から長寿を願う説、切れやすいことから一年の厄を断ち切る説、金銀細工師がそば粉の団子で金粉を集めたことから金運を願う説などがあります。","年越しそばの習わしは、江戸時代中ごろに町人の間で定着したといわれます。","どの説が起源かは定まっていません。"],
+ words:["習わし＝むかしから、つづけて行われてきたこと","細工＝手先を使って、細かいものを作ること"],
+ questions:["年こしそばの理由は、いくつ書かれていますか。","「切れやすい」ことには、どんなねがいがこめられていますか。","三つの理由に同じところは何ですか。"]
+}
+,
+{
+ id:"s3-03", grade:3, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"八十八夜と新茶",
+ body:
+"「夏も近づく八十八夜」という歌を聞いたことがありますか。「茶つみ」という歌の始まりです。\n"+
+"八十八夜とは、いったい何の日でしょう。\n"+
+"こよみには、「立春」という日があります。こよみの上で春が始まる日で、二月四日ごろです。この立春から数えて八十八日目が、八十八夜です。今のこよみでは、五月二日ごろに当たります。\n"+
+"このころになると、気温が上がり、しもがおりることが少なくなります。しもは、作物の大てきです。せっかく出た新しい芽が、しもに当たると、黒くかれてしまうからです。\n"+
+"そこで、農家の人たちは、八十八夜を「ここからは、もう安心」という目じるしにしてきました。なえを育てたり、たねをまいたりする仕事を、このころから本かく的に始めたのです。\n"+
+"お茶の木も、このころ、やわらかい新しい芽をのばします。これをつんで作ったお茶が「新茶」です。冬の間にたくわえた養分がつまっていて、あまみとかおりがよいといわれます。\n"+
+"むかしから、「八十八夜につんだお茶を飲むと、一年間、元気でいられる」と言い伝えられてきました。\n"+
+"また、「八十八」という字を組み合わせると、「米」という字になります。そのため、米作りにとっても、えんぎのよい日とされてきました。",
+ aim:"言葉の意味を説明している部分を見つけ、暦と農作業の関係を読み取る。",
+ hook:"「八十八」を組み合わせると「米」になる。黒板で書いて確かめられる。",
+ facts:["八十八夜は、立春（2月4日ごろ）を1日目として88日目に当たる日で、5月2日ごろ（うるう年などは5月1日）です。","このころから霜がおりることが少なくなるため、農作業の目安とされてきました（「八十八夜の別れ霜」）。","新茶（一番茶）は、冬の間にたくわえた養分をふくむといわれます。","「八十八夜のお茶を飲むと長生きする」というのは言い伝えです。"],
+ words:["しも＝寒い朝、地面や草につく、氷のつぶ","養分＝生き物が育つのにひつようなもの"],
+ questions:["八十八夜は、何の日から数えて八十八日目ですか。","農家の人は、なぜ八十八夜を目じるしにしたのですか。","「八十八」を組み合わせると、何という字になりますか。"]
+}
+,
+{
+ id:"s3-04", grade:3, type:"説明文", theme:"言葉", origin:"オリジナル",
+ title:"ことわざの中の動物たち",
+ body:
+"「さるも木から落ちる」ということわざを知っていますか。木登りが上手なさるでも、落ちることがある。つまり、「どんな名人でも、しっぱいすることがある」という意味です。\n"+
+"ことわざは、むかしの人が、くらしの中で気づいたことを、短い言葉にまとめたものです。\n"+
+"ことわざには、動物がたくさん出てきます。\n"+
+"「ねこに小判」は、ねこに金貨をやっても、ねうちが分からないことから、「どんなによいものでも、ねうちの分からない人には役に立たない」という意味です。\n"+
+"「馬の耳に念仏」は、馬にありがたいお経を聞かせても、何も感じないことから、「いくら言い聞かせても、ききめがない」という意味です。\n"+
+"「とらぬたぬきの皮算用」は、まだつかまえてもいないたぬきの皮を、いくらで売ろうかと計算することから、「手に入るかどうか分からないものを当てにして、計画を立てる」という意味です。\n"+
+"なぜ、動物が多いのでしょう。\n"+
+"むかしの人びとは、今よりずっと動物の近くでくらしていました。馬や牛は仕事のなかまで、ねこや犬は家の中にいました。だれもがよく知っているので、たとえに使うと、すぐに伝わったのです。\n"+
+"「人はしっぱいするものだ」と言われるより、木から落ちるさるを思いうかべるほうが、心にのこります。\n"+
+"ことわざは、むかしの人から今のわたしたちへの、短い手紙のようなものです。",
+ aim:"ことわざの意味を知り、たとえを使うよさを考える。",
+ hook:"「とらぬたぬきの皮算用」の場面を思いうかべると笑える。自分の体験と結びつけやすい。",
+ facts:["「猿も木から落ちる」「猫に小判」「馬の耳に念仏」「捕らぬ狸の皮算用」は、いずれも広く使われていることわざです。","ことわざに動物が多い理由についての説明は、一般的な解釈にもとづくものです。"],
+ words:["名人＝その道で、とくにすぐれた人","当てにする＝そうなるだろうと、たよりにする"],
+ questions:["「さるも木から落ちる」は、どんな意味ですか。","ことわざに動物が多いのは、なぜですか。","動物の出てくることわざを、ほかにさがしてみましょう。"]
+}
+,
+{
+ id:"s3-05", grade:3, type:"物語文", theme:"学校・くらし", origin:"オリジナル",
+ title:"これ、何の魚",
+ body:
+"月曜日の朝、みさきのとなりに、つくえが一つふえていました。\n"+
+"「今日から、新しい友だちが来ます。」\n"+
+"先生の後ろから入ってきた男の子は、下を向いたまま、小さな声で言いました。\n"+
+"「……はやし、そうたです。」\n"+
+"そうたは、休み時間になっても、自分の席にすわったままでした。まどの外ばかり見ています。\n"+
+"みさきは、何か話しかけようと思いました。でも、何を言えばいいのか分かりません。「どこから来たの」は、朝、もうだれかが聞いていました。\n"+
+"三時間目は、図工でした。そうたの筆箱から、消しゴムがころがり落ちました。みさきが拾うと、消しゴムには、ペンで小さな魚の絵がかいてありました。ひれの形まで、細かくかいてあります。\n"+
+"「これ、何の魚。」\n"+
+"そうたは、びっくりした顔でみさきを見ました。\n"+
+"「……カサゴ。」\n"+
+"「カサゴ？」\n"+
+"「前の学校、海の近くだったから。つりで、よくつれた。」\n"+
+"そうたの声が、少しだけ大きくなりました。\n"+
+"「とげがあって、さわるといたいんだ。でも、からあげにすると、すごくうまい。」\n"+
+"「へえ。ほかには、何がつれるの。」\n"+
+"そうたは、ノートのはしに、つぎつぎと魚の絵をかきはじめました。アジ、メバル、ハゼ。みさきの知らない魚ばかりです。\n"+
+"チャイムが鳴ったとき、ノートのはしは、小さな海になっていました。\n"+
+"「どこから来たの」より、「これ、何の魚」のほうがよかったんだ。みさきは、そう思いました。",
+ aim:"会話の変化に着目して、登場人物どうしの関係の変化を読み取る。",
+ hook:"「ノートのはしは、小さな海になっていました」という一文。転入生をむかえる時期に。",
+ words:["席＝教室で、その人がすわる場所","筆箱＝えんぴつや消しゴムを入れる入れもの"],
+ questions:["そうたは、休み時間にどうしていましたか。","そうたの声が大きくなったのは、なぜですか。","みさきは、さいごにどんなことに気づきましたか。"]
+}
+,
+{
+ id:"s3-06", grade:3, type:"物語文", theme:"学校・くらし", origin:"オリジナル",
+ title:"消えたリコーダー",
+ body:
+"木曜日の四時間目は、音楽です。\n"+
+"教室を出ようとしたとき、だいちが声を上げました。\n"+
+"「ない。ぼくのリコーダーが、ない。」\n"+
+"つくえの横にかけておいたはずの、青いふくろごと、なくなっていたのです。\n"+
+"「家にわすれたんじゃないの。」\n"+
+"「ちがうよ。朝、ここにかけた。ぜったい。」\n"+
+"同じはんのあかりは、時計を見ました。音楽室に行くまで、あと十分あります。\n"+
+"「さがそう。十分あれば、見つかるかもしれない。」\n"+
+"あかりは、ノートを開いて、分かっていることを書き出しました。\n"+
+"一、朝、リコーダーはつくえの横にあった。\n"+
+"二、二時間目の後の休み時間に、だいちはふくろにさわった。そのときは、あった。\n"+
+"三、三時間目は体育で、教室にはだれもいなかった。\n"+
+"「じゃあ、なくなったのは、三時間目の間だ。」\n"+
+"「だれかが、持っていったのかな。」\n"+
+"だいちが、不安そうに言いました。あかりは、首を横にふりました。\n"+
+"「まだ、決めないほうがいいよ。先に、よく見よう。」\n"+
+"あかりは、だいちのつくえのまわりにしゃがみこみました。ふくろをかけていたフックは、少し下を向いています。ゆかには、何も落ちていません。\n"+
+"でも、ゆかをよく見ると、つくえの足のあとが、うすくのこっていました。今、つくえがある場所から、十センチほどずれています。\n"+
+"「つくえが、動いている。」\n"+
+"あかりは、はっとしました。\n"+
+"「三時間目の間に、だれかが教室に入ったんだ。つくえを動かす人。体育の時間に、教室に来る人。」\n"+
+"二人は、顔を見合わせました。\n"+
+"「そうじだ。」\n"+
+"木曜日の三時間目には、用務員の田中さんが、ワックスがけの前のゆかふきに来ることになっていたのです。\n"+
+"二人は、ろう{下|か}を走らないように、急ぎ足で用務員室に向かいました。\n"+
+"「ああ、青いふくろね。」\n"+
+"田中さんは、たなの上から、ふくろを下ろしてくれました。\n"+
+"「つくえを動かしたら、フックからするっと落ちてね。名前が見えなかったから、あずかっていたんだ。後で、先生にとどけるつもりだったよ。」\n"+
+"ふくろのひもの先には、名前を書いたふだが、うら返しになってついていました。\n"+
+"「ありがとうございます。」\n"+
+"だいちは、ふくろをだきしめました。\n"+
+"時計を見ると、あと二分です。二人は音楽室へ急ぎました。\n"+
+"とちゅうで、だいちが言いました。\n"+
+"「あかり、すごいな。たんていみたいだった。」\n"+
+"「ううん。」\n"+
+"あかりは、少し考えてから言いました。\n"+
+"「だれかが持っていったって、先に決めなかったから、見つかったんだと思う。」\n"+
+"音楽室からは、もう、リコーダーの音が聞こえはじめていました。",
+ aim:"手がかりを順に追いながら読み、出来事のつながりをとらえる。",
+ hook:"「先に決めなかったから、見つかった」。なくし物があったとき、人をうたがう前に事実を見ることを考えさせる。",
+ words:["不安＝心配で、落ち着かないようす","用務員＝学校のせつびを整えたり、そうじをしたりする仕事の人"],
+ questions:["リコーダーがなくなったのは、いつの間だと分かりましたか。","あかりは、ゆかのどんなことに気づきましたか。","あかりは、なぜ見つけられたと考えていますか。"]
+}
+,
+{
+ id:"s3-07", grade:3, type:"説明文", theme:"鳥", origin:"オリジナル",
+ title:"カラスはクルミを車にひかせる",
+ body:
+"カラスは、とてもかしこい鳥として知られています。そのかしこさがよく分かる行動が、日本の町で見つかっています。\n"+
+"クルミの実は、からがとてもかたく、カラスのくちばしではわれません。そこで、カラスは、クルミをくわえて高くとび上がり、道路に落としてわろうとします。\n"+
+"ところが、それでもわれないことがあります。\n"+
+"すると、カラスの中には、おどろくような方法を使うものがいます。車が通る道にクルミを置いて、タイヤにひかせるのです。\n"+
+"車がクルミをふんでからをわると、カラスは、車がいなくなってからまいおりて、中身を食べます。\n"+
+"さらに、交差点の赤信号で止まっている車の前に、クルミを置くカラスも見つかっています。信号が青になって車が動き出すと、クルミがわれるというわけです。\n"+
+"このような行動は、宮城県の仙台市などで、くわしく調べられてきました。\n"+
+"すべてのカラスが、これをするわけではありません。あるカラスが始めたことを、まわりのカラスが見て、まねをして広まったのではないかと考えられています。\n"+
+"カラスは、人間の作ったしくみまで、上手に利用しているのです。\n"+
+"ごみをちらかす、こまった鳥だと思われがちです。けれども、よく見ていると、「次はどうするのだろう」と感心させられることがあります。",
+ aim:"事例の順序に気をつけて読み、カラスの行動の工夫をとらえる。",
+ hook:"赤信号で止まった車の前にクルミを置く。身近な鳥を見る目が変わる。",
+ facts:["ハシボソガラスがクルミを道路に置いて自動車にひかせる行動は、宮城県仙台市などで観察・研究されています。","信号待ちの車の前にクルミを置く行動も報告されています。","この行動はすべてのカラスに見られるわけではなく、他の個体を見て学ぶことで広まった可能性が指摘されています。"],
+ words:["方法＝やり方","感心＝りっぱだ、すごいと、心を動かされること"],
+ questions:["カラスは、はじめにクルミをどうやってわろうとしますか。","赤信号のとき、カラスは何をしますか。","この行動は、どのように広まったと考えられていますか。"]
+}
+,
+{
+ id:"s3-08", grade:3, type:"説明文", theme:"道具", origin:"オリジナル",
+ title:"じょうぎとものさしは、どうちがう",
+ body:
+"筆箱の中に入っている、線を引く道具。みなさんは、これを何とよんでいますか。「じょうぎ」とよぶ人も、「ものさし」とよぶ人もいるでしょう。\n"+
+"じつは、この二つは、もともとべつの道具です。\n"+
+"じょうぎは、線を引いたり、形をかいたりするための道具です。まっすぐな線を引く直線じょうぎのほかに、三角じょうぎや、分度器もなかまです。\n"+
+"ものさしは、長さをはかるための道具です。「ものの長さをさしはかる」ことから、この名前がついたといわれます。\n"+
+"ちがいは、はしの部分を見ると分かります。\n"+
+"ものさしは、はしがそのまま、目もりの「0」になっています。かべや箱のすみにぴったり当てて、すぐにはかれるようにするためです。\n"+
+"じょうぎは、はしと目もりの「0」の間に、少しすきまがあるものが多くあります。はしは、落としたりぶつけたりして、すりへりやすいからです。目もりを内がわにしておけば、はしが少しかけても、正しくはかれます。\n"+
+"学校で使う竹のものさしには、もう一つ、ひみつがあります。竹は、暑さや寒さ、しめりけによって、のびちぢみしにくい材料です。長さをはかる道具が、日によってのびたりちぢんだりしては、こまります。だから、むかしから竹が使われてきました。\n"+
+"今では、目もりのついたじょうぎが多く、二つの区別は、あまりされなくなりました。けれども、名前には、その道具の一番大切な仕事が、今ものこっているのです。",
+ aim:"二つのものをくらべて説明する文章の組み立てをとらえる。",
+ hook:"はしと「0」の間のすきま。読んだあと、全員が自分の筆箱を開けて確かめる。",
+ facts:["定規は線を引いたり形をかいたりするための道具、物差しは長さを測るための道具とされます。","物差しは端が目盛りの0になっているものが多く、定規は端と0の間に余白があるものが多くあります（製品によってちがいます）。","竹は温度や湿度による伸び縮みが小さいため、物差しの材料に使われてきました。","「ものさし」の語源には、いくつかの説があります。"],
+ words:["目もり＝長さやりょうを読むための、しるし","区別＝ちがいによって分けること"],
+ questions:["じょうぎは、何をするための道具ですか。","ものさしのはしは、どうなっていますか。","竹が使われてきたのは、なぜですか。"]
+}
+,
+{
+ id:"s4-01", grade:4, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"冬至のかぼちゃとゆず湯",
+ body:
+"十二月二十二日ごろに、「冬至」という日があります。一年の中で、昼の時間が最も短く、夜が最も長い日です。\n"+
+"東京では、冬至の昼の長さは、およそ九時間四十五分。夏至とくらべると、五時間近くも短くなります。\n"+
+"冬至の日には、かぼちゃを食べ、ゆずをうかべたふろに入る習わしがあります。なぜでしょう。\n"+
+"かぼちゃは、もともと夏に実る野菜です。けれども、皮がかたく、切らずに置いておけば、冬まで長くもちます。野菜の少ない冬に、栄養のあるかぼちゃを食べることは、寒さを乗りきるためのちえでした。\n"+
+"ゆず湯には、体をあたためるはたらきがあるといわれます。また、強いかおりが、悪いものを追いはらうと信じられてきました。「冬至」と、病気を治す「湯治」をかけた、言葉遊びだともいわれています。\n"+
+"冬至は、太陽の力が最も弱まる日だと考えられていました。けれども、見方を変えれば、この日をさかいに、昼は少しずつ長くなっていきます。\n"+
+"そこで、昔の人は、冬至を「これから運が向いてくる日」ととらえました。悪いことが続いた後に、ようやくよいほうへ向かうことを、「一陽来復」といいます。もともとは、冬至を表す言葉です。\n"+
+"一年で一番暗い日を、明るいほうへ向かう始まりの日と考える。そこに、昔の人の、前向きな気持ちが表れています。",
+ aim:"習わしの理由を読み取り、昔の人のものの見方について考えをもつ。",
+ hook:"一番暗い日を「運が向いてくる始まりの日」ととらえる発想。理科の「太陽の動き」ともつながる。",
+ facts:["冬至は12月22日ごろで、北半球では一年で昼が最も短い日です。","東京の昼の長さは、冬至が約9時間45分、夏至が約14時間35分です。","かぼちゃは夏に収穫され、保存がきくため、冬の栄養源とされてきました。","ゆず湯の由来には、香りで邪気をはらう、「冬至」と「湯治」の語呂合わせ、などの説があります。","「一陽来復」は、もともと冬至を指す言葉です。"],
+ words:["習わし＝昔から続けて行われてきたこと","前向き＝ものごとを、よいほうに考えて進もうとするようす"],
+ questions:["冬至とは、どんな日ですか。","冬至にかぼちゃを食べるのは、なぜですか。","昔の人は、冬至をどんな日ととらえましたか。"]
+}
+,
+{
+ id:"s4-02", grade:4, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"かしわもちの葉は、なぜ食べないのか",
+ body:
+"五月五日のこどもの日には、かしわもちを食べます。あんの入ったもちを、大きな葉で包んだおかしです。\n"+
+"三月に食べるさくらもちの葉は、いっしょに食べることができます。ところが、かしわもちの葉は、ふつう食べません。かたくて、すじが多いからです。\n"+
+"では、食べない葉で、なぜわざわざ包むのでしょう。\n"+
+"かしわもちの葉は、カシワという木の葉です。このカシワには、ほかの木とちがう、めずらしい特ちょうがあります。\n"+
+"多くの木は、秋になると葉を落とします。ところが、カシワは、葉が茶色くかれても、えだについたまま冬をこします。そして、春に新しい芽が出てくるころ、ようやく古い葉が落ちるのです。\n"+
+"昔の人は、このようすを見て、こう考えました。\n"+
+"「新しい芽が出るまで、古い葉は落ちない。つまり、子どもが育つまで、親はいなくならない。家がとだえない、えんぎのよい木だ。」\n"+
+"こうして、子どもの成長と、家が長く続くことをねがって、カシワの葉でもちを包むようになりました。この習わしは、江戸時代に江戸の町から広まったといわれています。\n"+
+"葉には、もちがかわくのをふせいだり、手にくっつかないようにしたりするはたらきもあります。\n"+
+"カシワの木が少ない西日本では、サルトリイバラという植物の丸い葉を使う地方もあります。葉はちがっても、子どもの成長をねがう気持ちは同じです。",
+ aim:"問いに対する答えの部分を見つけ、理由と事例の関係をとらえる。",
+ hook:"古い葉が落ちないカシワを「親がいなくならない木」と見立てた発想。冬の公園で実物をさがせる。",
+ facts:["カシワは、枯れた葉が冬の間も枝に残り、春に新芽が出るころに落ちる性質があります。","この性質が「家系が絶えない」縁起のよさに結びつけられ、端午の節句に柏餅を食べる習わしが江戸時代に江戸で広まったとされます。","西日本では、カシワの代わりにサルトリイバラの葉を使う地域があります。","桜餅の葉は塩づけにしたもので、食べることができます（食べるかどうかは好みによります）。"],
+ words:["特ちょう＝ほかとくらべて、とくに目立つところ","とだえる＝続いていたものが、そこで切れる"],
+ questions:["カシワは、ほかの木とどこがちがいますか。","昔の人は、カシワをなぜえんぎがよいと考えましたか。","西日本では、どんな葉を使う地方がありますか。"]
+}
+,
+{
+ id:"s4-03", grade:4, type:"説明文", theme:"防災・安全", origin:"オリジナル",
+ title:"津波は、ふつうの波とどうちがうか",
+ body:
+"海岸に打ちよせる波と、地震の後に来る津波。どちらも「波」とよばれますが、その正体は、まったくちがいます。\n"+
+"ふつうの波は、風によって起こります。動いているのは、海の表面に近い部分だけです。波の山から次の山までの長さは、数メートルから、長くても数百メートルほどです。\n"+
+"これに対して、津波は、海の底の地面が、地震によって持ち上がったり下がったりすることで起こります。海の底から表面までの水が、全部まとめて動くのです。\n"+
+"波の山から次の山までの長さは、数キロメートルから、数百キロメートルにもなります。\n"+
+"このちがいが、津波のおそろしさを生みます。\n"+
+"ふつうの波は、岸に当たると、すぐに引いていきます。けれども、津波は、後ろから大量の水が、長い時間、おしよせ続けます。波というより、海全体が陸に向かって動いてくるようなものです。\n"+
+"そのため、高さが低くても、力はけたちがいです。高さ三十センチメートルほどの津波でも、大人が立っていられなくなることがあるといわれています。\n"+
+"また、津波は、何回もくり返しやって来ます。一回目より、二回目、三回目のほうが大きいこともあります。\n"+
+"津波は、海の深いところではジェット機なみの速さで進み、岸の近くでも、短きょり走の選手なみの速さで進みます。見てからにげたのでは、間に合いません。\n"+
+"海の近くで強いゆれを感じたら、津波を見に行ってはいけません。すぐに、高いところへにげる。それが、命を守るただ一つの方法です。",
+ aim:"二つのものを比べる書き方に着目し、ちがいを整理しながら読む。",
+ hook:"「波というより、海全体が動いてくる」。高さ30センチでも危険という事実。",
+ facts:["通常の波（風浪）は海面付近の水の動きで、波長は数メートル〜数百メートル程度です。","津波は海底の地形の変動によって、海底から海面までの海水全体が動く現象で、波長は数キロメートル〜数百キロメートルに達します。","津波の速さは、水深5000メートルで時速約800キロメートル、水深10メートルで時速約36キロメートルとされます（気象庁）。","津波はくり返し襲来し、第1波が最大とは限りません。","高さ数十センチメートルの津波でも、人が流されるおそれがあります。避難の判断は、気象庁や自治体の情報にしたがってください。"],
+ words:["正体＝そのものの、本当のすがた","けたちがい＝くらべものにならないほど、大きな差があること"],
+ questions:["ふつうの波は、何によって起こりますか。","津波は、ふつうの波とどこがちがいますか。二つ書きましょう。","海の近くで強いゆれを感じたら、どうしますか。"]
+}
+,
+{
+ id:"s4-04", grade:4, type:"説明文", theme:"福祉・共生", origin:"オリジナル",
+ title:"シャンプーのぎざぎざ",
+ body:
+"家のふろ場にあるシャンプーの入れ物を、手でさわってみてください。横の部分に、ぎざぎざのきざみがついているはずです。となりのリンスの入れ物には、きざみがありません。\n"+
+"このきざみは、かざりではありません。\n"+
+"かみをあらっているときは、目をつぶっています。シャンプーとリンスの入れ物は形がにているので、まちがえやすくなります。そこで、さわっただけで区別できるように、シャンプーにだけ、きざみをつけたのです。\n"+
+"この工夫は、目の不自由な人たちの「シャンプーとリンスの区別がつかなくてこまる」という声から生まれました。ある会社が、一九九一年に、きざみのついた入れ物を作りました。\n"+
+"そして、その会社は、この工夫をひとりじめにしませんでした。「どの会社の製品でも同じでなければ、使う人が混乱する」と考え、ほかの会社にもよびかけたのです。今では、日本のほとんどのシャンプーに、きざみがついています。\n"+
+"目の不自由な人のための工夫は、目をつぶってかみをあらう、すべての人の役に立っています。\n"+
+"このように、しょうがいのある人にも、ない人にも使いやすいように作られた品物を、「共用品」といいます。\n"+
+"牛にゅうパックの上の部分にある、半円の切りこみも、その一つです。さわるだけで、ほかの飲み物と区別できます。切りこみのある側の反対側が、開け口です。\n"+
+"身の回りには、気づかないうちに、だれかを助けている工夫が、たくさんかくれています。",
+ aim:"事例と筆者の考えの関係をとらえ、身の回りの工夫に目を向ける。",
+ hook:"読んだその日に、家の風呂場で確かめられる。「ひとりじめにしなかった」会社の判断も話し合える。",
+ facts:["シャンプー容器のきざみは、1991年に花王が、目の不自由な人の声をもとに採用しました。","同社は権利を独占せず業界に働きかけ、現在は多くのメーカーの製品に付けられています（日本産業規格 JIS S 0021 にも定められています）。","牛乳の紙パック上部の半円の切り欠きは、「牛乳」であることを示すもので、開け口の反対側に付いています。","障害の有無にかかわらず使いやすい製品を「共用品」といいます。"],
+ words:["区別＝ちがいによって分けること","製品＝工場などで作られた品物"],
+ questions:["シャンプーのきざみは、何のためについていますか。","会社は、この工夫をどうしましたか。","身の回りから、だれかを助けている工夫をさがしてみましょう。"]
+}
+,
+{
+ id:"s4-05", grade:4, type:"説明文", theme:"福祉・共生", origin:"オリジナル",
+ title:"手話は、もう一つの言葉",
+ body:
+"手話は、耳の聞こえない人や、聞こえにくい人たちが使う言葉です。手や指の形、動きで、気持ちや考えを伝えます。\n"+
+"手話を、「日本語を手の動きに置きかえたもの」だと思っている人がいます。けれども、それは正しくありません。\n"+
+"日本で、ろう者とよばれる人たちが使ってきた「日本手話」は、日本語とはちがう文法を持つ、一つの独立した言葉です。\n"+
+"たとえば、手話では、顔の表情が大切なはたらきをします。まゆを上げれば、「〜ですか」という質問になります。首をふれば、「〜ではない」という打ち消しになります。表情は、気持ちを表すだけでなく、文法の一部なのです。\n"+
+"また、手話は、場所をうまく使います。右に「弟」、左に「母」を表しておいて、手を右から左へ動かせば、それだけで「弟が母に」という意味になります。\n"+
+"手話にも、方言があります。同じ「名前」という言葉でも、東日本と西日本では、表し方がちがいます。国がちがえば、手話もちがいます。世界共通ではないのです。\n"+
+"人の名前や新しい言葉など、手話にない言葉は、「指文字」で表します。五十音の一つ一つを、指の形で表す方法です。\n"+
+"手話は、声を出せない場所でも、遠くはなれていても、ガラスごしでも、話ができます。\n"+
+"手話を学ぶことは、外国語を学ぶことににています。新しい言葉を知ると、その言葉でくらす人たちの世界が、少し見えてくるのです。",
+ aim:"思いこみを正す説明の進め方に着目し、手話が一つの言語であることを理解する。",
+ hook:"顔の表情が「文法」である、という事実。まゆを上げて質問する動きは、その場でやってみられる。",
+ facts:["日本手話は、日本語とは異なる文法体系をもつ言語です。","日本手話では、眉の上げ下げやうなずき、首ふりなどの顔や頭の動き（非手指標識）が、疑問や否定などを表す文法のはたらきをします。","手話は空間内の位置を使って、「だれがだれに」という関係を表します。","手話には地域差があり、「名前」は東日本と西日本で表現が異なります。","手話は国によって異なり、世界共通ではありません。"],
+ words:["文法＝言葉を組み立てるときの決まり","独立＝ほかにたよらず、それだけでなり立っていること"],
+ questions:["手話は、何を使って気持ちや考えを伝えますか。","手話で、顔の表情はどんなはたらきをしますか。","「手話を学ぶことは、外国語を学ぶことににている」とは、どういうことですか。"]
+}
+,
+{
+ id:"s4-06", grade:4, type:"説明文", theme:"言葉", origin:"オリジナル",
+ title:"体から生まれた言葉",
+ body:
+"「テストが近いのに、ゲームばかりしている。」母にそう言われて、耳がいたかった。\n"+
+"このとき、本当に耳がいたいわけではありません。「耳がいたい」は、「自分の弱いところを言われて、聞くのがつらい」という意味です。\n"+
+"このように、二つ以上の言葉が結びついて、もとの意味とはちがう、決まった意味を表す言い方を、「慣用句」といいます。\n"+
+"慣用句には、体の部分を使ったものがたくさんあります。\n"+
+"「手をかす」は、手を取り外してわたすことではなく、「手伝う」こと。「足がぼうになる」は、「歩きつかれて、足がかたくなる」こと。「頭をひねる」は、「いろいろと考える」こと。「首を長くする」は、「今か今かと、待ちこがれる」ことです。\n"+
+"なぜ、体の言葉が多いのでしょう。\n"+
+"気持ちや考えは、目に見えません。けれども、わたしたちは、気持ちが動くとき、体も動かしています。待ちどおしいときは、思わず首をのばして遠くを見ます。考えこむときは、頭をかたむけます。\n"+
+"その体の動きを言葉にすることで、目に見えない気持ちを、だれにでも分かる形で伝えたのです。\n"+
+"ためしに、「目」のつく慣用句を集めてみましょう。「目を丸くする」「目がない」「目をぬすむ」「目が回る」。一つの部分だけでも、いくつも見つかります。\n"+
+"体は、いちばん身近な、言葉の材料なのです。",
+ aim:"慣用句の意味と使い方を知り、言葉への関心を広げる。",
+ hook:"「手をかす」は手を取り外すことではない、という笑い。読後に「目」「口」「鼻」で慣用句集めができる。",
+ facts:["慣用句は、二つ以上の語が結びついて、全体で特定の意味を表す言い回しです。","体の部分をふくむ慣用句が多い理由についての説明は、一般的な解釈にもとづくものです。","「耳が痛い」「手を貸す」「足が棒になる」「頭をひねる」「首を長くする」「目を丸くする」「目がない」「目をぬすむ」「目が回る」は、いずれも一般的な慣用句です。"],
+ words:["慣用句＝二つ以上の言葉が結びついて、決まった意味を表す言い方","待ちこがれる＝早く来てほしいと、強く思いながら待つ"],
+ questions:["「耳がいたい」は、どんな意味ですか。","慣用句に体の言葉が多いのは、なぜですか。","「口」や「鼻」のつく慣用句を、さがしてみましょう。"]
+}
+,
+{
+ id:"s4-07", grade:4, type:"説明文", theme:"言葉", origin:"オリジナル",
+ title:"漢字の右がわは、音を表す",
+ body:
+"「晴」「清」「精」「静」。この四つの漢字には、同じところがあります。\n"+
+"一つは、どれも「青」という部分がふくまれていること。もう一つは、どれも「セイ」と読むことです。\n"+
+"これは、ぐうぜんではありません。\n"+
+"漢字の多くは、二つの部分を組み合わせて作られています。一つは、意味を表す部分。もう一つは、音を表す部分です。\n"+
+"「晴」は、「日」と「青」でできています。「日」が、太陽に関係があるという意味を表し、「青」が、「セイ」という音を表します。\n"+
+"「清」の左がわは、「さんずい」です。水に関係があることを表します。そこに「セイ」の音を表す「青」がついて、「水がすんできれいだ」という意味の字になりました。\n"+
+"このような作りの漢字を、「形声文字」といいます。漢字全体の八わり以上が、この形声文字だといわれています。\n"+
+"このしくみを知っていると、知らない漢字に出会ったときに役立ちます。\n"+
+"たとえば、「銅」という字。左の「かねへん」から、金ぞくに関係があると見当がつきます。右の「同」から、「ドウ」と読むのではないかと予想できます。\n"+
+"「反」「板」「飯」は、どれも「ハン」と読みますね。\n"+
+"ただし、長い年月の間に、音が変わってしまった字もあります。予想が外れることもあるので、最後は辞書でたしかめましょう。\n"+
+"漢字は、一字ずつ丸暗記するものではありません。部品に分けて見ると、意味と音のヒントが、ちゃんと書いてあるのです。",
+ aim:"漢字のへんやつくりのはたらきを知り、漢字を部分に分けて見る力をつける。",
+ hook:"「青」のつく字はみんな「セイ」。新出漢字の学習がパズルに変わる。",
+ facts:["意味を表す部分（意符）と音を表す部分（音符）を組み合わせた漢字を「形声文字」といいます。","漢字全体の8割以上が形声文字だとされます。","「晴・清・精・静」はいずれも音符「青」をふくみ、音読みは「セイ」です。「板・飯」は音符「反」をふくみ、音読みは「ハン」です。","音符が同じでも、歴史的な音の変化によって読みがちがう字もあります。"],
+ words:["見当がつく＝たぶんこうだろうと、予想ができる","丸暗記＝意味を考えずに、そのまま全部おぼえること"],
+ questions:["「晴」「清」「精」「静」に同じところを、二つ書きましょう。","形声文字とは、どんな作りの漢字ですか。","「同」をふくむ漢字を、ほかにさがしてみましょう。"]
+}
+,
+{
+ id:"s4-08", grade:4, type:"説明文", theme:"社会・技術", origin:"オリジナル",
+ title:"じゃ口の水は、どこから来てどこへ行くのか",
+ body:
+"じゃ口をひねると、きれいな水が出てきます。わたしたちは、一人が一日に、およそ二百リットルもの水を使っているといわれます。二リットルのペットボトル、百本分です。\n"+
+"この水は、どこから来て、使った後、どこへ行くのでしょう。水のたびを、追いかけてみましょう。\n"+
+"たびの始まりは、山にふった雨や雪です。水は、森の土にしみこみ、少しずつ川に流れ出します。川のとちゅうにはダムがあり、水をたくわえています。雨の少ない時期にも、水が足りなくならないようにするためです。\n"+
+"川の水は、取水口から取り入れられ、「じょう水場」へ送られます。じょう水場は、川の水を、飲める水に変える工場です。\n"+
+"まず、水に薬を入れて、細かいごみやどろを、大きなかたまりにしてしずめます。次に、すなやじゃりのそうを通して、さらに小さなよごれを取りのぞきます。これを「ろか」といいます。最後に、塩素という薬で消毒して、目に見えないばいきんをなくします。\n"+
+"こうしてできた水は、地面の下の水道管を通って、家や学校にとどきます。日本中の水道管をつなぐと、地球を十七周以上する長さになるそうです。\n"+
+"では、使った後の水は、どうなるのでしょう。\n"+
+"台所やふろ、トイレから流れた水は、下水道管を通って、「下水しょり場」に集まります。よごれた水を、そのまま川に流すと、魚がすめなくなり、いやなにおいもするからです。\n"+
+"下水しょり場で活やくするのは、意外なことに、目に見えない小さな生き物です。\n"+
+"よごれた水に空気を送りこむと、び生物とよばれる小さな生き物が、水の中のよごれを食べて、どんどんふえていきます。よごれを食べたび生物は、やがて、かたまりになってしずみます。上のほうに残ったきれいな水を消毒して、川や海にもどすのです。\n"+
+"海にもどった水は、太陽にあたためられて、じょう発し、雲になります。雲は雨や雪をふらせ、水はまた、山にもどってきます。\n"+
+"つまり、水は、すがたを変えながら、ぐるぐると回り続けているのです。\n"+
+"じゃ口から出てくる水は、新しく作られたものではありません。何度も何度もたびをして、もどってきた水です。\n"+
+"水をよごさずに使うことは、めぐりめぐって、自分たちが飲む水を守ることにつながっています。",
+ aim:"長い説明文を、まとまりごとに区切って読み、水のじゅんかんを順序よくとらえる。",
+ hook:"下水をきれいにする主役が「目に見えない小さな生き物」だということ。4年社会「水はどこから」の導入・まとめに使える。",
+ facts:["家庭で一人が一日に使う水の量は、およそ200〜220リットルとされます（東京都水道局の調査では約214リットル）。","浄水場では、薬品で濁りを固めて沈める（凝集・沈殿）、砂の層でこす（ろ過）、塩素で消毒する、という順に水をきれいにします。","日本の水道管の総延長は約70万キロメートル以上で、地球約17〜18周分に当たります。","下水処理場では、微生物が汚れを分解する「活性汚泥法」が広く使われています。","数値は調査年や地域によって変わります。授業で使う前に、地域の水道局の資料でご確認ください。"],
+ words:["取水口＝川などから水を取り入れる入り口","消毒＝薬などを使って、ばいきんをなくすこと"],
+ questions:["じょう水場では、どんな順番で水をきれいにしますか。","下水しょり場で活やくするのは、何ですか。","「水は回り続けている」とは、どういうことですか。自分の言葉で説明しましょう。"]
+}
+,
+{
+ id:"s4-09", grade:4, type:"物語文", theme:"スポーツ", origin:"オリジナル",
+ title:"二十五メートル",
+ body:
+"プールの水は、九月になっても、まだ明るく光っていた。\n"+
+"今日は、水泳の記録会。四年生は、全員が二十五メートルに挑戦する。\n"+
+"こうきは、プールサイドで自分の順番を待ちながら、手のひらを何度もタオルでふいた。\n"+
+"こうきが泳げるのは、十五メートルまで。プールの真ん中をすぎたあたりで、いつも息が苦しくなって、足をついてしまう。夏休みのプール開放にも、ほとんど毎日通った。それでも、十五メートルのかべは、こえられなかった。\n"+
+"「次、三コース、山下こうきさん。」\n"+
+"こうきは水に入り、かべに背中をつけた。\n"+
+"ピッ。\n"+
+"かべをける。体がすうっと前に進む。水の中は、しんとしている。\n"+
+"一、二、三で、息つぎ。一、二、三で、息つぎ。\n"+
+"夏休みに、何度も練習したリズムだ。\n"+
+"五メートルの線が、下を通りすぎていく。十メートル。まだ、だいじょうぶ。\n"+
+"十五メートル。\n"+
+"来た。むねが、ぎゅっと苦しくなる。うでが重い。水が、急にかたくなったみたいだ。\n"+
+"（もう、足をつこう。十五メートル泳げたんだから、いつもと同じだ。）\n"+
+"そのとき、息つぎで上げた顔の横から、声が聞こえた。\n"+
+"「こうき、あと半分より少ない！」\n"+
+"同じクラスの、りょうの声だった。\n"+
+"半分より、少ない。\n"+
+"こうきは、はっとした。今まで、「まだ十メートルもある」と思っていた。でも、もう半分以上、泳いでいる。のこりのほうが、短いのだ。\n"+
+"一、二、三。\n"+
+"息つぎのたびに、声がふえていく。\n"+
+"「いけるよ！」\n"+
+"「あと五メートル！」\n"+
+"プールの底の線が、黒くて太い線に変わった。ゴール前の線だ。\n"+
+"うでをのばす。指の先が、かたいものにふれた。\n"+
+"かべだ。\n"+
+"こうきは、顔を上げた。足は、一度もついていなかった。\n"+
+"プールサイドで、りょうが両手を上げてとびはねている。先生が、ストップウォッチを見て、にっこりした。\n"+
+"「山下さん、二十五メートル。四十八秒。」\n"+
+"速い記録ではない。クラスで、後ろから数えたほうが早いだろう。\n"+
+"でも、こうきには、そんなことはどうでもよかった。\n"+
+"プールから上がると、りょうがタオルをわたしてくれた。\n"+
+"「なんで、『あと半分より少ない』って言ったの。」\n"+
+"「だって、ぼくも去年、十五メートルで止まってたから。そこが、いちばんきついんだ。でも、あと十メートルって思うより、もう半分こえたって思うほうが、泳げるんだよ。」\n"+
+"こうきは、プールをふり返った。\n"+
+"二十五メートル。さっきまで、あんなに遠かったむこうのかべが、今は、すぐそこに見えた。",
+ aim:"場面の移り変わりと結びつけて、主人公の気持ちの変化を読み取る。",
+ hook:"「まだ十メートル」と「もう半分こえた」。同じきょりの見え方が、言葉ひとつで変わる。水泳学習の時期に。",
+ words:["挑戦＝むずかしいことに、思いきって立ち向かうこと","開放＝だれでも使えるように、開いておくこと"],
+ questions:["こうきは、いつもどこで足をついてしまいますか。","りょうの言葉で、こうきの考えはどう変わりましたか。","さいごの一文から、こうきのどんな気持ちが分かりますか。"]
+}
+,
+{
+ id:"s4-10", grade:4, type:"説明文", theme:"鳥", origin:"オリジナル",
+ title:"フクロウは音もなく飛ぶ",
+ body:
+"鳥が飛び立つとき、ばさばさという羽の音が聞こえます。ハトやカラスが近くを飛ぶと、風を切る音がします。\n"+
+"ところが、フクロウは、ほとんど音を立てずに飛ぶことができます。\n"+
+"フクロウは、夜にかりをする鳥です。えものは、ネズミなどの小さな動物です。ネズミは耳がよく、少しの音でもにげてしまいます。また、フクロウ自身も、暗やみの中で、えものが立てるわずかな音をたよりにかりをします。自分の羽音がうるさくては、えものの音が聞こえません。\n"+
+"しずかに飛ぶひみつは、羽のつくりにあります。\n"+
+"ふつうの鳥のつばさは、空気を切るとき、小さな空気のうずを作ります。これが、音のもとになります。\n"+
+"フクロウのつばさの前のふちには、くしの歯のような、細かいぎざぎざがならんでいます。このぎざぎざが、空気の流れを細かく分けて、大きなうずができるのをふせぎます。\n"+
+"さらに、羽の表面は、やわらかい毛でおおわれていて、ビロードのような手ざわりです。羽どうしがこすれる音を、すいこんでしまいます。\n"+
+"このしくみは、人間の技術にも生かされています。\n"+
+"新幹線の屋根には、電線から電気を取り入れる「パンタグラフ」というそうちがあります。高速で走ると、ここで大きな風切り音が出ます。そこで、技術者は、フクロウの羽のぎざぎざをまねて、そうちの形を工夫しました。その結果、そう{音|おん}を大きくへらすことができたのです。\n"+
+"夜の森のしずかなかりゅうどは、新幹線の先生でもあるのです。",
+ aim:"体のつくりとはたらきの関係を読み取り、自然が技術に生かされていることを知る。",
+ hook:"フクロウの羽のぎざぎざが新幹線に使われている。生き物と技術がつながるおどろき。",
+ facts:["フクロウの風切羽の前縁には、くしの歯状のぎざぎざ（セレーション）があり、空気の渦を細かくして音を小さくします。","羽の表面はやわらかい綿毛状の構造でおおわれ、こすれる音を吸収します。","フクロウは聴覚をたよりに暗やみで狩りをします。","500系新幹線のパンタグラフには、フクロウの羽を参考にした騒音低減の工夫が取り入れられました。"],
+ words:["技術＝ものを作ったり、うまく使ったりするためのわざ","かりゅうど＝かりをして、えものをとる人"],
+ questions:["フクロウがしずかに飛ばなければならないのは、なぜですか。","つばさのぎざぎざには、どんなはたらきがありますか。","フクロウの羽のしくみは、何に生かされていますか。"]
+}
+,
+{
+ id:"s4-11", grade:4, type:"説明文", theme:"スポーツ", origin:"オリジナル",
+ title:"マラソンは、なぜ四十二・一九五キロなのか",
+ body:
+"マラソンのきょりは、四十二・一九五キロメートルです。四十キロでも、四十五キロでもなく、ずいぶん半ぱな数です。なぜ、こんなきょりになったのでしょう。\n"+
+"マラソンの始まりは、古代ギリシャの伝説にあります。\n"+
+"今から二千五百年ほど前、マラトンという場所で、ギリシャの軍が戦いに勝ちました。一人の兵士が、その知らせを伝えるために、アテネの町まで走り続け、「わが軍、勝てり」とさけんで、息を引き取ったというのです。\n"+
+"一八九六年、アテネで第一回のオリンピックが開かれました。このとき、伝説にちなんで、マラトンからアテネまで走る競走が行われました。きょりは、およそ四十キロメートルでした。\n"+
+"その後しばらくは、大会ごとにきょりがちがっていました。「およそ四十キロ」であればよかったのです。\n"+
+"今のきょりが生まれたのは、一九〇八年のロンドン大会です。\n"+
+"このとき、スタートは王様の住むウィンザー城、ゴールは競技場の王族の席の前と決められました。その間をはかると、二十六マイル三百八十五ヤード。メートルに直すと、四十二・一九五キロメートルでした。王族の人たちが見やすいように、きょりがのばされたといわれています。\n"+
+"そして一九二一年、この半ぱな数が、正式なきょりと決められました。\n"+
+"つまり、四十二・一九五キロという数は、計算で決めたものではなく、ある大会のコースが、そのまま世界の決まりになったものなのです。",
+ aim:"年代を表す言葉に着目し、出来事の順序と理由をとらえる。",
+ hook:"半ぱな数の正体は「王族の席の前までのきょり」。きまりにも歴史があることに気づく。",
+ facts:["マラソンは、紀元前490年のマラトンの戦いの勝利を伝えた伝令の伝説に由来します（史実かどうかは定かではありません）。","1896年の第1回アテネ大会のマラソンは、約40キロメートルでした。","1908年のロンドン大会のコースは、ウィンザー城から競技場のロイヤルボックス前までの26マイル385ヤード（42.195キロメートル）でした。","1921年に、国際陸上競技連盟がこのきょりを正式なものと定めました。","きょりが決められた事情については、いくつかの説明があります。"],
+ words:["伝説＝昔から言い伝えられてきた話","正式＝きちんと決められた、正しいやり方であること"],
+ questions:["マラソンは、どんな伝説から始まりましたか。","今のきょりが生まれたのは、いつの、どこの大会ですか。","四十二・一九五キロは、どのようにして決まりましたか。"]
+}
+,
+{
+ id:"s5-01", grade:5, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"除夜の鐘は、なぜ百八回なのか",
+ body:
+"大みそかの夜、寺の鐘の音が聞こえてきます。「除夜の鐘」です。「除夜」とは、古い年を取り除く夜、つまり大みそかの夜のことです。\n"+
+"除夜の鐘は、百八回つかれます。なぜ、百八という数なのでしょうか。これには、いくつかの説があります。\n"+
+"最もよく知られているのは、「煩悩の数」という説です。\n"+
+"煩悩とは、仏教の言葉で、人の心をなやませ、苦しめるもののことです。もっとほしいと思う心、いかり、うらやましさ、なまけたい気持ちなどがそうです。仏教では、人にはこの煩悩が百八あると考えます。鐘を一回つくごとに、煩悩を一つずつはらい、清らかな心で新しい年をむかえようというのです。\n"+
+"二つ目は、「一年を表す」という説です。\n"+
+"一年には十二の月があります。昔の暦では、季節を二十四に分けた「二十四節気」と、それをさらに細かく七十二に分けた「七十二候」を使っていました。十二と二十四と七十二を足すと、ちょうど百八になります。\n"+
+"三つ目は、「四苦八苦」という言葉からきたという説です。\n"+
+"四苦を「四かける九」、八苦を「八かける九」と読みかえると、三十六と七十二。合わせて百八になります。ただし、これは、後の時代に考えられた語呂合わせだといわれています。\n"+
+"どの説が正しいのかは、はっきりしていません。\n"+
+"多くの寺では、百七回を年が変わる前につき、最後の一回を新しい年になってからつきます。古い年のなやみを、新しい年に持ちこさないためだそうです。\n"+
+"鐘の音を聞きながら、この一年をふり返り、新しい年にどんな自分でいたいかを考える。百八という数は、そのための時間をくれているのかもしれません。",
+ aim:"複数の説を整理して読み、それぞれの根拠をくらべる。",
+ hook:"12＋24＋72＝108、4×9＋8×9＝108。計算して確かめられる二つの説。",
+ facts:["除夜の鐘を108回つく理由には、煩悩の数とする説、一年（12か月・二十四節気・七十二候の合計）を表すとする説、四苦八苦（4×9＋8×9）の語呂合わせとする説などがあります。","四苦八苦の説は、後世の語呂合わせとされています。","107回を旧年中に、最後の1回を新年につく寺が多いとされますが、寺によってちがいます。"],
+ words:["煩悩＝仏教の言葉で、人の心をなやませ、苦しめるもの","語呂合わせ＝言葉の音や数字を、別の言葉に当てはめること"],
+ questions:["「除夜」とは、どういう意味ですか。","百八回の理由として、どんな説が書かれていますか。三つ挙げましょう。","最後の一回を新しい年になってからつくのは、なぜですか。"]
+}
+,
+{
+ id:"s5-02", grade:5, type:"説明文", theme:"行事・季節", origin:"オリジナル",
+ title:"暦の上の春は、なぜ寒いのか",
+ body:
+"二月の初め、天気予報で「暦の上では、今日から春です」という言葉を聞くことがあります。ところが、外は一年で最も寒い時期です。雪がふっていることさえあります。\n"+
+"なぜ、暦の春と、実際の季節は、こんなにずれているのでしょうか。\n"+
+"この「暦」とは、「二十四節気」のことです。\n"+
+"二十四節気は、一年を二十四に分けて、それぞれに季節を表す名前をつけたものです。立春、夏至、秋分、冬至などは、すべてこの二十四節気の名前です。\n"+
+"大切なのは、二十四節気が、太陽の動きをもとに決められていることです。\n"+
+"昼が最も短い日が「冬至」、最も長い日が「夏至」。昼と夜の長さがほぼ同じになる日が「春分」と「秋分」です。そして、冬至と春分のちょうど真ん中の日を、「立春」と定めました。\n"+
+"つまり、立春は、「気温が上がり始める日」ではなく、「太陽の光が強まっていく時期の、入り口の日」なのです。\n"+
+"では、なぜ気温は、太陽の動きよりおくれるのでしょう。\n"+
+"冬至をすぎると、昼は少しずつ長くなります。しかし、冷えきった地面や海は、すぐにはあたたまりません。地面や海が受け取る熱より、にげていく熱のほうが多い間は、気温は下がり続けます。そのため、寒さのピークは、冬至より一か月以上おくれて、一月の終わりから二月の初めにやって来るのです。\n"+
+"一日の中でも、同じことが起こります。太陽が最も高くなるのは正午ごろですが、気温が最も高くなるのは午後二時ごろです。\n"+
+"二十四節気は、古代の中国で作られました。昔の人は、寒さの底で、日ざしの中にある小さな変化に気づき、それを「春が立つ」と名づけたのです。\n"+
+"立春の日には、気温ではなく、光を見てみましょう。日ざしは、たしかに明るくなっています。",
+ aim:"「なぜ」の問いに対する説明の筋道をたどり、原因と結果の関係をとらえる。",
+ hook:"一日の最高気温が正午ではなく午後二時ごろになるのと同じしくみ。身近な経験で納得できる。",
+ facts:["二十四節気は、太陽の動き（黄道上の位置）をもとに一年を24に分けたものです。","立春（2月4日ごろ）は、冬至と春分の中間に当たります。","地面や海があたたまるのに時間がかかるため、気温の変化は太陽の高さの変化よりおくれます。日本の多くの地点で、最も寒いのは1月下旬〜2月上旬です。","一日の最高気温は、太陽が最も高くなる正午ごろより遅れて、午後2時ごろに出やすくなります。","二十四節気は古代中国で作られました。"],
+ words:["二十四節気＝太陽の動きをもとに、一年を二十四に分けて季節を表したもの","ピーク＝いちばん高いところ。ここでは、寒さがいちばんきびしい時期"],
+ questions:["二十四節気は、何をもとに決められていますか。","立春は、どのような日だと説明されていますか。","気温が太陽の動きよりおくれるのは、なぜですか。"]
+}
+,
+{
+ id:"s5-03", grade:5, type:"説明文", theme:"防災・安全", origin:"オリジナル",
+ title:"緊急地震速報は、なぜ間に合うのか",
+ body:
+"テレビやスマートフォンから、とつぜん警報音が鳴り、「強いゆれに警戒してください」と知らせる。これが「緊急地震速報」です。\n"+
+"ふしぎに思ったことはありませんか。地震は、いつ起こるか分からないはずです。それなのに、なぜ、ゆれる前に知らせることができるのでしょう。\n"+
+"じつは、緊急地震速報は、地震を「予知」しているのではありません。地震が起きた後で、ゆれがとどく前に知らせているのです。\n"+
+"そのかぎは、地震の波が二種類あることにあります。\n"+
+"地震が起こると、震源から、二種類の波が同時に出発します。\n"+
+"一つは「P波」です。速さは一秒間に約七キロメートル。速いけれど、ゆれは小さく、カタカタという程度です。\n"+
+"もう一つは「S波」です。速さは一秒間に約四キロメートル。P波よりおそいけれど、ゆれは大きく、建物にひ害をあたえるのは、主にこちらです。\n"+
+"二つの波は同時に出発しますが、速さがちがうので、遠くに行くほど、とう着の時間に差が開いていきます。\n"+
+"日本には、全国に千か所以上の地震計が置かれています。震源に近い地震計が、最初のP波をとらえると、コンピューターがすぐに、震源の場所と地震の大きさを計算します。そして、大きなS波がとどく前に、警報を出すのです。\n"+
+"電気の信号は、地震の波よりもはるかに速く伝わります。この速さの差を利用しているわけです。\n"+
+"ただし、弱点もあります。\n"+
+"震源のすぐ近くでは、P波とS波がほとんど同時にとどくため、警報が間に合いません。また、かせげる時間は、長くても数十秒、短ければ数秒です。\n"+
+"それでも、数秒あれば、机の下にもぐることができます。走っている列車は、ブレーキをかけ始めることができます。\n"+
+"わずか数秒を生かせるかどうかは、「鳴ったら、どう動くか」を、ふだんから決めているかどうかにかかっています。",
+ aim:"しくみの説明を、原因と結果のつながりに注意して読み、限界もふくめて理解する。",
+ hook:"「予知」ではなく、地震の波と電気信号の「速さくらべ」。算数の「速さ」の学習とつなげられる。",
+ facts:["緊急地震速報は、震源近くの地震計がとらえたP波の情報から震源や規模を推定し、S波が到達する前に知らせるしくみです（気象庁）。","P波の速さは毎秒約7キロメートル、S波は毎秒約4キロメートルです（地下の条件によって変わります）。","気象庁や防災科学技術研究所などの地震計が、全国に千か所以上設置されています。","震源に近い場所では、速報が強い揺れに間に合わないことがあります。"],
+ words:["震源＝地下で、地震が最初に起こった場所","予知＝これから起こることを、前もって知ること"],
+ questions:["緊急地震速報は、地震を「予知」しているのですか。","P波とS波は、どのようにちがいますか。","緊急地震速報の弱点を、二つ書きましょう。"]
+}
+,
+{
+ id:"s5-04", grade:5, type:"説明文", theme:"言葉", origin:"オリジナル",
+ title:"カタツムリの名前は、京都から広がった",
+ body:
+"カタツムリのことを、あなたの住んでいる地方では何とよびますか。「でんでんむし」「まいまい」とよぶ人もいるでしょう。\n"+
+"同じ生き物なのに、地方によってよび名がちがう。このような、地方ごとの言葉のちがいを「方言」といいます。\n"+
+"今から百年ほど前、柳田国男という学者が、全国のカタツムリのよび名を調べました。すると、おもしろいことが分かりました。\n"+
+"昔の都であった京都のあたりでは、「デデムシ」。その外がわの地方では、「マイマイ」。さらに外がわでは、「カタツムリ」。もっと遠くでは、「ツブリ」。そして、京都から最もはなれた東北地方の北部と九州の西部では、「ナメクジ」とよんでいたのです。\n"+
+"ふしぎなのは、遠くはなれた東北と九州で、同じよび名が使われていたことです。\n"+
+"柳田は、こう考えました。\n"+
+"新しい言葉は、文化の中心である都で生まれる。そして、池に石を投げたときの波のように、長い時間をかけて、まわりへ広がっていく。都では、そのうちにまた新しい言葉が生まれ、古い言葉をおしのけて広がっていく。\n"+
+"だから、都から遠い地方ほど、古い時代の言葉が残っているのだ、と。\n"+
+"つまり、東北と九州の「ナメクジ」は、最も古いよび名で、京都の「デデムシ」は、最も新しいよび名だということになります。\n"+
+"この考え方は、「方言周圏論」とよばれています。すべての言葉に当てはまるわけではありませんが、言葉が人から人へ、少しずつ伝わっていくようすを、よく表しています。\n"+
+"方言は、「標準語のくずれたもの」ではありません。その土地の人びとが、長い間受けついできた言葉です。遠い昔の都の言葉が、今も生きていることさえあるのです。\n"+
+"おじいさんやおばあさんに、子どものころの言葉を聞いてみましょう。地図には表れない、言葉の歴史が見つかるかもしれません。",
+ aim:"事実と、それにもとづく考え（仮説）を区別して読む。",
+ hook:"遠くはなれた東北と九州で同じよび名。「池に石を投げた波」のたとえで、地図の上に言葉の歴史が見える。",
+ facts:["柳田国男は『蝸牛考』（1930年、論文は1927年）で、カタツムリの方言の分布を調べ、「方言周圏論」を唱えました。","京都を中心に、デデムシ・マイマイ・カタツムリ・ツブリ・ナメクジの順に、同心円状に分布するとされました。","方言周圏論は、すべての語に当てはまるわけではなく、当てはまらない例も多く知られています。"],
+ words:["方言＝ある地方だけで使われる言葉や言い方","標準語＝その国で、基準となる言葉づかい"],
+ questions:["柳田国男は、何を調べましたか。","都から遠い地方に古い言葉が残っているのは、なぜだと考えられましたか。","筆者は、方言をどのようなものだと述べていますか。"]
+}
+,
+{
+ id:"s5-05", grade:5, type:"説明文", theme:"鳥", origin:"オリジナル",
+ title:"渡り鳥は、どうやって道を知るのか",
+ body:
+"春になると、ツバメが南の国から日本へやって来ます。秋には、ハクチョウが北の国から飛んで来ます。このように、季節によってすむ場所を変える鳥を、「渡り鳥」といいます。\n"+
+"渡り鳥の旅は、数千キロメートルにもなります。地図もコンパスも持たない鳥が、なぜ、まよわずに目的地に着けるのでしょうか。\n"+
+"研究によって、鳥は、いくつもの手がかりを組み合わせていることが分かってきました。\n"+
+"一つ目は、太陽です。\n"+
+"鳥は、太陽の位置から方角を知ることができます。太陽は時こくによって位置が変わりますが、鳥は体の中に時計のようなしくみを持っていて、そのずれを直していると考えられています。\n"+
+"二つ目は、星です。\n"+
+"夜に渡る鳥は、星空を手がかりにします。プラネタリウムの中で鳥を育て、星の位置を変えると、鳥の向く方角も変わったという実験があります。\n"+
+"三つ目は、地球の磁気です。\n"+
+"地球は、大きな磁石のような性質を持っています。方位磁針のN極が北を指すのは、そのためです。鳥は、この磁気を感じ取ることができると考えられています。くもって太陽も星も見えない日でも、方角が分かるのは、この力のおかげだといわれています。\n"+
+"さらに、山や川、海岸線などの地形を、目印として覚えていることも分かっています。\n"+
+"しかし、鳥が磁気をどのように感じているのかなど、まだ分かっていないことも、たくさんあります。\n"+
+"その年に生まれた若い鳥が、親と別に、一度も行ったことのない土地へ正しく飛んでいく例も知られています。行き先は、生まれつき体の中に書きこまれているのかもしれません。\n"+
+"小さな体の中に、太陽と星と地球を使った道案内のしくみが入っている。渡り鳥は、空を飛ぶ、すぐれた航海士なのです。",
+ aim:"複数の事例を整理し、分かっていることと分かっていないことを区別して読む。",
+ hook:"プラネタリウムで星を動かすと鳥の向きも変わる実験。理科「磁石」「星」とつながる。",
+ facts:["渡り鳥は、太陽の位置（体内時計で補正）、星座、地磁気、地形などの複数の手がかりを使って方角を知ると考えられています。","プラネタリウムを使った実験で、夜に渡る鳥が星空を手がかりにすることが示されました。","鳥が地磁気を感じ取るしくみは、まだ完全には解明されていません。","カッコウなど、若鳥が親と別に単独で渡る種が知られています。"],
+ words:["磁気＝磁石が、鉄を引きつけたり方角を指したりする力のもと","航海士＝船が正しい方向に進むように、道すじを決める人"],
+ questions:["渡り鳥が方角を知る手がかりを、三つ挙げましょう。","プラネタリウムの実験で、どんなことが分かりましたか。","まだ分かっていないことは、何ですか。"]
+}
+,
+{
+ id:"s6-01", grade:6, type:"説明文", theme:"言葉", origin:"オリジナル",
+ title:"スイカは秋の季語",
+ body:
+"俳句は、五・七・五の十七音で作る、世界で最も短い詩の一つです。俳句には、季節を表す言葉を一つ入れるという決まりがあります。この言葉を「季語」といいます。\n"+
+"「桜」は春、「せみ」は夏、「雪」は冬。ここまでは、すぐに分かります。\n"+
+"では、「スイカ」はどうでしょう。夏休みに食べる、夏の代表のような果物です。ところが、季語を集めた「歳時記」という本を開くと、スイカは秋の季語になっています。\n"+
+"「七夕」も、「朝顔」も、秋の季語です。「天の川」もそうです。\n"+
+"なぜ、このようなずれが生まれたのでしょうか。\n"+
+"理由は二つあります。\n"+
+"一つは、季語の季節が、「二十四節気」で区切られていることです。俳句の世界では、立秋から立冬の前の日までが秋です。立秋は、八月七日ごろ。つまり、八月の大部分は、俳句では秋なのです。\n"+
+"もう一つは、暦が変わったことです。\n"+
+"日本では、明治五年まで、月の満ち欠けをもとにした暦を使っていました。これを「旧暦」といいます。明治五年十二月三日が、新しい暦の明治六年一月一日とされ、暦はおよそ一か月、前にずれました。\n"+
+"旧暦の七月七日は、今の暦では、八月の中ごろに当たります。立秋をすぎていますから、七夕は秋の行事だったのです。このころは、梅雨も明け、空気がすんで、天の川がよく見えます。\n"+
+"今の七月七日は、多くの地方で梅雨のさなかです。おりひめとひこぼしが、雨で会えない年が多いのは、暦がずれたためだといえます。\n"+
+"こうしてみると、季語は、まちがっているのではありません。昔の人びとが感じていた季節を、そのまま保存しているのです。\n"+
+"暑さの中に、風の音や夕方の空の色で、小さな秋を見つける。昔の人は、季節の「さかり」よりも、「始まり」に、するどく気づいていました。\n"+
+"俳句を読むことは、昔の人の暦で、季節を感じ直すことでもあるのです。",
+ aim:"事実と理由の関係を整理し、季語にこめられた季節感について自分の考えをもつ。",
+ hook:"スイカ・七夕・朝顔が秋の季語。「まちがい」に見えるものが、昔の暦の保存だったと分かる。",
+ facts:["歳時記では、西瓜・七夕・朝顔・天の川は秋（初秋）の季語とされています。","俳句の季節区分は、立春・立夏・立秋・立冬で区切るのが一般的です。立秋は8月7日ごろです。","日本では明治5年12月3日を明治6年（1873年）1月1日として、太陽暦に改めました。","旧暦の7月7日は、現在の暦ではおおむね8月（年によって7月末〜8月下旬）に当たります。"],
+ words:["歳時記＝季語を季節ごとに集めて、説明や例の句をのせた本","旧暦＝明治五年まで日本で使われていた、月の満ち欠けをもとにした暦"],
+ questions:["スイカが秋の季語になっている理由を、二つ説明しましょう。","今の七夕に雨の年が多いのは、なぜですか。","「季語は、昔の人びとが感じていた季節を保存している」という考えについて、あなたはどう思いますか。"]
+}
+,
+{
+ id:"s6-02", grade:6, type:"物語文", theme:"学校・くらし", origin:"オリジナル",
+ title:"三月の机",
+ body:
+"卒業式まで、あと三日。\n"+
+"六年二組の教室では、朝から大そうじが行われていた。六年間使った校舎を、自分たちの手できれいにして、次の学年にわたすのだ。\n"+
+"はるかは、自分の机の中を空にして、ぞうきんで天板をふいた。\n"+
+"六年生になった四月、この机には、だれかがほった小さなきずがあった。角のところに、ななめの線が三本。はじめは気になって、何度も指でなぞった。\n"+
+"けれども、いつのまにか、そのきずは、はるかの目印になっていた。算数のテストで手が止まったとき。友だちと口をきかなかった一週間。指は、いつもその三本の線の上にあった。\n"+
+"「はるか、机、運ぶよ。」\n"+
+"ろう{下|か}に机を出して、ゆかにワックスをかけるのだ。机は、番号順ではなく、手近なものから運び出されていく。\n"+
+"はるかは、はっとした。\n"+
+"ワックスがかわいたら、机はまた教室にもどされる。でも、同じ場所にもどるとはかぎらない。四月になれば、新しい六年生が、てきとうな席にすわる。\n"+
+"この机が、だれのものになるのか、もう分からなくなるのだ。\n"+
+"はるかは、筆箱からえんぴつを出しかけた。うらがわに、小さく名前を書いておこうか。\n"+
+"でも、やめた。\n"+
+"三本の線をほった人も、名前は書いていなかった。だれなのか、はるかは知らない。知らないけれど、その人のきずに、一年間、何度も助けられた。\n"+
+"はるかは、机のうらではなく、天板の三本の線を、もう一度ぞうきんでていねいにふいた。きずのみぞの中まで、きれいになるように。\n"+
+"「よろしくね。」\n"+
+"だれにも聞こえない声で言って、はるかは机を持ち上げた。\n"+
+"ろう{下|か}には、三十二の机が、一列にならんでいた。どれも同じ形で、同じ色だ。もう、どれが自分の机か、遠くからは見分けがつかない。\n"+
+"それでいい、とはるかは思った。\n"+
+"まどの外では、校庭の桜のつぼみが、赤くふくらみ始めていた。",
+ aim:"人物の行動の意味を考え、えがかれていない心情を想像して読む。",
+ hook:"名前を書こうとして、やめる。「それでいい」に至る気持ちを、卒業前の子どもが自分に重ねて読める。",
+ words:["天板＝机やテーブルの、上の板","目印＝見て、すぐにそれと分かるようにするためのしるし"],
+ questions:["机のきずは、はるかにとって、どのようなものになっていましたか。","はるかは、なぜ名前を書くのをやめたのですか。","「それでいい」と思ったはるかの気持ちを、想像して書きましょう。"]
+}
+,
+{
+ id:"s6-03", grade:6, type:"説明文", theme:"福祉・共生", origin:"オリジナル",
+ title:"「やさしい日本語」が命を守る",
+ body:
+"一九九五年一月、阪神・淡路大震災が起こりました。このとき、日本に住む外国人は、日本人にくらべて、けがをした人のわり合が高かったという調査があります。\n"+
+"原因の一つは、言葉でした。\n"+
+"「余震に警戒してください」「避難所で炊き出しを行います」。災害のときに流れる日本語は、ふだんの会話には出てこない、むずかしい言葉ばかりです。英語の案内もありましたが、日本に住む外国人のすべてが、英語を理解できるわけではありません。\n"+
+"そこで、研究者たちが考えたのが、「やさしい日本語」です。\n"+
+"外国語に訳すのではなく、日本語そのものを、分かりやすく言いかえるのです。\n"+
+"たとえば、「高台に避難してください」は、「高いところに にげてください」。「余震」は、「後から来る地震」。「炊き出し」は、「温かい食べ物を作って配ること」と言いかえます。\n"+
+"やさしい日本語には、いくつかのこつがあります。\n"+
+"一つの文を短くする。むずかしい言葉を、かんたんな言葉に言いかえる。「〜しないわけではない」のような、二重の打ち消しを使わない。漢字には、ふりがなをつける。文を、言葉のまとまりごとに区切って書く。\n"+
+"日本に住む外国人に、「分かる言葉」をたずねた調査では、「英語」と答えた人よりも、「日本語」と答えた人のほうが多かったそうです。日本でくらす人にとって、最も通じやすい共通の言葉は、やさしい日本語なのです。\n"+
+"やさしい日本語は、今では、災害のときだけでなく、役所の窓口や、病院、駅の案内などにも広がっています。\n"+
+"そして、助かるのは、外国人だけではありません。小さな子ども、お年寄り、しょうがいのある人にとっても、分かりやすい言葉です。\n"+
+"相手に合わせて、自分の言葉を選び直す。それは、相手の立場に立って考えるということです。\n"+
+"やさしい日本語の「やさしい」には、「易しい」と「優しい」の、二つの意味がこめられています。",
+ aim:"筆者の主張と、それを支える事例の関係をとらえ、言葉の使い方について考えを深める。",
+ hook:"「易しい」と「優しい」の二つの意味。読後に、学校のお知らせを「やさしい日本語」に書きかえる活動ができる。",
+ facts:["「やさしい日本語」は、1995年の阪神・淡路大震災で外国人の被害の割合が高かったことをきっかけに、弘前大学の研究者らが考案しました。","国立国語研究所などの調査では、日本に住む外国人が「分かる言語」として挙げたのは、英語より日本語のほうが多いという結果が出ています。","出入国在留管理庁と文化庁は、2020年に「在留支援のためのやさしい日本語ガイドライン」を作成しました。","言いかえの例は、説明のために簡略にしたものです。"],
+ words:["余震＝大きな地震の後に、続いて起こる地震","炊き出し＝災害のときなどに、食事を作って人びとに配ること"],
+ questions:["阪神・淡路大震災のとき、外国人にとって何が問題でしたか。","やさしい日本語のこつを、三つ挙げましょう。","やさしい日本語は、外国人のほかに、どんな人の役に立ちますか。また、それはなぜだと思いますか。"]
+}
+/*NEW-TEXTS-END*/
 ];
 
 /* =========================================================
@@ -7783,6 +8742,109 @@ const RB_ADD8 = {
 };
 Object.keys(RB_ADD8).forEach(k=>{ RB[k]=(RB[k]||"")+" "+RB_ADD8[k]; });
 
+/* 配当表を現行のものにそろえたことで、小6でフリガナが要るようになった字 */
+const RB_ADD9 = {
+"L-kumamushi":"無敵:むてき","L-roman":"敵:てき","j1-09":"敵:てき","n6-14":"敵:てき"
+};
+Object.keys(RB_ADD9).forEach(k=>{ RB[k]=(RB[k]||"")+" "+RB_ADD9[k]; });
+/*NEW-RB-BEGIN*/
+/* 2026年12月に足した36本のフリガナ */
+const RB_ADD10 = {
+"s1-01":"七月七日:しちがつなのか 書:か 天の川:あまのがわ 牛:うし 二人:ふたり 天:てん 川:かわ 一年:いちねん 一ど:いちど 夜:よる 会:あ 人:ひと 字:じ 話:はなし 何:なに 同:おな",
+"s1-02":"二月:にがつ 日:ひ 上:うえ 春:はる 人:ひと 来:く 考:かんが 気:き 目:め 見:み 力:ちから 小:ちい 一つぶ:ひとつぶ 火:ひ 出:で 年:とし 一つ:ひとつ 多:おお 一年:いちねん 月:つき 何:なに",
+"s1-03":"一年生:いちねんせい 日:ひ 先生:せんせい 言:い 土:つち 出:で 小:ちい 見:み 大:おお 上:あ 力:ちから 入:い 手:て 先:さき 右:みぎ 左:ひだり 大もの:おおもの 子:こ 五つ:いつつ 長:なが 目:め 中:なか 分:わ 一つ:ひとつ 五人:ごにん 思:おも 気:き",
+"s1-04":"虫:むし 見:み 木:き 下:した 十:じっ 中:なか 糸:いと 体:からだ 春:はる 土:つち 日:ひ 出会:であ 何:なに",
+"s2-01":"花火:はなび 丸:まる 夏:なつ 夜空:よぞら 大:おお 上:あ 見:み 東:ひがし 西:にし 形:かたち 玉:たま 中:なか 星:ほし 小:ちい 火薬:かやく 入:はい 光:ひか 内:うち 空:そら 高:たか 火:ひ 外:そと 方:ほう 同:おな 出:だ 色:いろ 赤:あか 黄:き 青:あお 一つ:ひとつ 作:つく 人:にん 何日:なんにち 一つぶ:ひとつぶ 手:て 何:なに",
+"s2-02":"正月:しょうがつ 食:た 中:なか 入:はい 一つ一つ:ひとつひとつ 黒:くろ 元気:げんき 長生:ながい 見:み 先:さき 見通:みとお 魚:さかな 数:かず 多:おお 子:こ 生:う 家:いえ 金色:きんいろ 金:かね 日:ひ 作:つく 三日間:みっかかん 火:ひ 台:だい 立:た 人:ひと 休:やす 今年:ことし 前:まえ 聞:き",
+"s2-03":"分:わ 教室:きょうしつ 道:みち 歩:ある 何:なに 答:こた 頭:あたま 本:ほん 天:てん 電気:でんき 下:した 体:からだ 出:で 場:ば 小:ちい 手:て 外:そと 先生:せんせい 大人:おとな 話:はなし 聞:き 考:かんが 前:まえ",
+"s2-04":"夕立:ゆうだち 学校:がっこう 帰:かえ 道:みち 空:そら 暗:くら 大:おお 雨:あめ 黒:くろ 点:てん 走:はし 屋根:やね 下:した 白:しろ 見:み 先:さき 同:おな 二年生:にねんせい 話:はな 組:くみ 二人:ふたり 遠:とお 鳴:な 小:ちい 声:こえ 言:い 光:ひか 音:おと 数:かぞ 父:とう 五:ご 顔:かお 見合:みあ 八:はち 雲:くも 間:あいだ 日:ひ 思:おも 来:こ 水:みず 方:ほう 歩:ある 出:だ 夏:なつ 夕方:ゆうがた 分:わ",
+"s2-05":"秋:あき 木:き 葉:は 森:もり 地:じ 年:とし 下:した 方:ほう 小:ちい 生:い 食:た 目:め 見:み 何年:なんねん 少:すこ 土:つち 大:おお 根:ね 上:あ 新:あたら 自分:じぶん 一ど:いちど 一つ:ひとつ 回:まわ 何:なに",
+"s3-01":"夏:なつ 夜:よる 金魚:きんぎょ 前:まえ 足:あし 止:と 一回:いっかい 三百円:さんびゃくえん 五百円:ごひゃくえん 氷:ごおり 食:た 水:みず 中:なか 赤:あか 泳:およ 見:み 紙:かみ 受:う 取:と 入:い 下:した 店:みせ 言:い 元気:げんき 弱:よわ 小:ちい 黒:くろ 子:こ 夕方:ゆうがた 何十回:なんじっかい 追:お 休:やす 帰:かえ 道:みち 両手:りょうて 持:も 歩:ある 買:か 二百円:にひゃくえん 決:き 少:すこ 尾:お 動:うご 使:つか 道具:どうぐ 魚:さかな 一文:いちぶん 感:かん",
+"s3-02":"年:とし 十二月三十一日:じゅうにがつさんじゅういちにち 大:おお 夜:よる 食:た 家:いえ 多:おお 理由:りゆう 伝:つた 一つ目:ひとつめ 形:かたち 細:ほそ 長:なが 食べ物:たべもの 元気:げんき 二つ目:ふたつめ 切:き 一年:いちねん 苦労:くろう 新:あたら 考:かんが 三つ目:みっつめ 金:きん お金:おかね 話:はなし 銀:ぎん 細工:さいく 職人:しょくにん 集:あつ 粉:こ 使:つか 習:なら 江戸時代:えどじだい 町:まち 人:ひと 間:あいだ 広:ひろ 本当:ほんとう 始:はじ 来年:らいねん 同:おな 今年:ことし 行:おこな 手先:てさき 作:つく 書:か 三:みっ 何:なに",
+"s3-03":"八十八夜:はちじゅうはちや 新茶:しんちゃ 夏:なつ 近:ちか 歌:うた 聞:き 茶:ちゃ 始:はじ 何:なん 日:ひ 立春:りっしゅん 上:うえ 春:はる 二月四日:にがつよっか 数:かぞ 八十八日目:はちじゅうはちにちめ 今:いま 五月二日:ごがつふつか 当:あ 気温:きおん 少:すく 作物:さくもつ 大:たい 出:で 新:あたら 芽:め 黒:くろ 農家:のうか 人:ひと 安心:あんしん 目:め 育:そだ 仕事:しごと 本:ほん 的:てき 木:き 作:つく 冬:ふゆ 間:あいだ 養分:ようぶん 飲:の 一年間:いちねんかん 元気:げんき 言:い 伝:つた 八十八:はちじゅうはち 字:じ 組:く 合:あ 米:こめ 米作:こめづく 寒:さむ 朝:あさ 地面:じめん 草:くさ 氷:こおり 生き物:いきもの",
+"s3-04":"中:なか 動物:どうぶつ 木:き 落:お 知:し 木登:きのぼ 上手:じょうず 名人:めいじん 意味:いみ 人:ひと 気:き 短:みじか 言葉:ことば 出:で 小判:こばん 金貨:きんか 分:わ 役:やく 立:た 馬:うま 耳:みみ 念仏:ねんぶつ 経:きょう 聞:き 何:なに 感:かん 言:い 皮算用:かわざんよう 皮:かわ 売:う 計算:けいさん 手:て 入:はい 当:あ 計画:けいかく 多:おお 今:いま 近:ちか 牛:うし 仕事:しごと 犬:いぬ 家:いえ 使:つか 伝:つた 思:おも 心:こころ 手紙:てがみ 道:みち",
+"s3-05":"何:なん 魚:さかな 月曜日:げつようび 朝:あさ 一つ:ひとつ 今日:きょう 新:あたら 友:とも 来:き 先生:せんせい 後:うし 入:はい 男:おとこ 子:こ 下:した 向:む 小:ちい 声:こえ 言:い 休:やす 時間:じかん 自分:じぶん 席:せき 外:そと 見:み 話:はな 思:おも 分:わ 聞:き 三時間目:さんじかんめ 図工:ずこう 筆箱:ふでばこ 消:け 落:お 拾:ひろ 絵:え 形:かたち 細:こま 顔:かお 前:まえ 学校:がっこう 海:うみ 近:ちか 少:すこ 大:おお 知:し 鳴:な 教室:きょうしつ 場所:ばしょ 気:き",
+"s3-06":"消:き 木曜日:もくようび 四時間目:よじかんめ 音楽:おんがく 教室:きょうしつ 出:で 声:こえ 上:あ 横:よこ 青:あお 家:いえ 朝:あさ 同:おな 時計:とけい 見:み 音楽室:おんがくしつ 行:い 十分:じっぷん 開:ひら 分:わ 書:か 出:だ 二時間目:にじかんめ 後:あと 休:やす 時間:じかん 三時間目:さんじかんめ 体育:たいいく 間:あいだ 持:も 不安:ふあん 言:い 首:くび 決:き 先:さき 少:すこ 下:した 向:む 何:なに 落:お 足:あし 今:いま 場所:ばしょ 十:じっ 動:うご 入:はい 人:ひと 来:く 二人:ふたり 顔:かお 見合:みあ 用務員:ようむいん 田中:たなか 前:まえ 走:はし 急:いそ 用務員室:ようむいんしつ 上:うえ 下ろ:おろ 名前:なまえ 後で:あとで 先生:せんせい 返:がえ 二分:にふん 考:かんが 思:おも 音:おと 聞:き 心配:しんぱい 着:つ 学校:がっこう 整:ととの 仕事:しごと 気:き",
+"s3-07":"車:くるま 鳥:とり 知:し 分:わ 行動:こうどう 日本:にほん 町:まち 見:み 実:み 高:たか 上:あ 道路:どうろ 落:お 中:なか 方法:ほうほう 使:つか 通:とお 道:みち 置:お 中身:なかみ 食:た 交差点:こうさてん 赤信号:あかしんごう 止:と 前:まえ 信号:しんごう 青:あお 動:うご 出:だ 宮城県:みやぎけん 仙台市:せんだいし 調:しら 始:はじ 広:ひろ 考:かんが 人間:にんげん 作:つく 上手:じょうず 利用:りよう 思:おも 次:つぎ 感心:かんしん 方:かた 心:こころ 何:なに",
+"s3-08":"筆箱:ふでばこ 中:なか 入:はい 線:せん 引:ひ 道具:どうぐ 何:なん 人:ひと 二つ:ふたつ 形:かたち 直線:ちょくせん 三角:さんかく 分度器:ぶんどき 長:なが 名前:なまえ 部分:ぶぶん 見:み 分:わ 目:め 箱:はこ 当:あ 間:あいだ 少:すこ 多:おお 落:お 内:うち 正:ただ 学校:がっこう 使:つか 竹:たけ 一つ:ひとつ 暑:あつ 寒:さむ 材料:ざいりょう 日:ひ 今:いま 区別:くべつ 一番:いちばん 大切:たいせつ 仕事:しごと 読:よ",
+"s4-01":"冬至:とうじ 湯:ゆ 最:もっと 昼:ひる 短:みじか 夜:よる 夏至:げし 近:ちか 習:なら 実:みの 野菜:やさい 皮:かわ 置:お 冬:ふゆ 栄養:えいよう 寒:さむ 乗:の 強:つよ 悪:わる 追:お 信:しん 病気:びょうき 治:なお 湯治:とうじ 言葉遊:ことばあそ 太陽:たいよう 弱:よわ 見方:みかた 変:か 昔:むかし 運:うん 向:む 続:つづ 一陽来復:いちようらいふく 表:あらわ 一番:いちばん 暗:くら 明:あか 始:はじ 前向:まえむ 気持:きも 進:すす",
+"s4-02":"葉:は 五月五日:ごがついつか 包:つつ 三月:さんがつ 特:とく 秋:あき 落:お 茶色:ちゃいろ 冬:ふゆ 春:はる 芽:め 古:ふる 昔:むかし 育:そだ 親:おや 成長:せいちょう 続:つづ 習:なら 江戸時代:えどじだい 江戸:えど 西日本:にしにほん 植物:しょくぶつ 丸:まる 地方:ちほう 気持:きも 目立:めだ",
+"s4-03":"津波:つなみ 波:なみ 海岸:かいがん 打:う 地震:じしん 正体:しょうたい 起:お 表面:ひょうめん 部分:ぶぶん 次:つぎ 数百:すうひゃく 数:すう 対:たい 底:そこ 地面:じめん 持:も 全部:ぜんぶ 岸:きし 大量:たいりょう 続:つづ 全体:ぜんたい 陸:りく 向:む 低:ひく 三十:さんじゅう 返:かえ 深:ふか 機:き 速:はや 進:すす 短:たん 走:そう 選手:せんしゅ 間に合:まにあ 感:かん 命:いのち 守:まも 方法:ほうほう 本当:ほんとう 差:さ",
+"s4-04":"場:ば 入れ物:いれもの 横:よこ 部分:ぶぶん 形:かたち 区別:くべつ 工夫:くふう 不自由:ふじゆう 声:こえ 生:う 会社:かいしゃ 一九九一年:せんきゅうひゃくきゅうじゅういちねん 製品:せいひん 混乱:こんらん 日本:にほん 役:やく 品物:しなもの 共用品:きょうようひん 牛:ぎゅう 半円:はんえん 飲み物:のみもの 側:がわ 反対側:はんたいがわ 開:あ 口:ぐち 身:み 回:まわ 助:たす 工場:こうじょう",
+"s4-05":"手話:しゅわ 言葉:ことば 耳:みみ 指:ゆび 形:かたち 動:うご 気持:きも 伝:つた 日本語:にほんご 置:お 正:ただ 者:しゃ 日本手話:にほんしゅわ 文法:ぶんぽう 持:も 独立:どくりつ 顔:かお 表情:ひょうじょう 大切:たいせつ 質問:しつもん 首:くび 打:う 消:け 表:あらわ 一部:いちぶ 場所:ばしょ 弟:おとうと 母:はは 意味:いみ 方言:ほうげん 名前:なまえ 東日本:ひがしにほん 西日本:にしにほん 表し方:あらわしかた 世界共通:せかいきょうつう 世界:せかい 指文字:ゆびもじ 五十音:ごじゅうおん 方法:ほうほう 声:こえ 遠:とお 学:まな 外国語:がいこくご 組:く 決:き",
+"s4-06":"体:からだ 言葉:ことば 耳:みみ 本当:ほんとう 弱:よわ 意味:いみ 以上:いじょう 結:むす 決:き 表:あらわ 言い方:いいかた 慣用句:かんようく 部分:ぶぶん 取:と 外:はず 手伝:てつだ 足:あし 歩:ある 頭:あたま 首:くび 待:ま 気持:きも 動:うご 遠:とお 形:かたち 伝:つた 集:あつ 丸:まる 回:まわ 身近:みぢか 材料:ざいりょう 早:はや 強:つよ 鼻:はな",
+"s4-07":"漢字:かんじ 音:おん 表:あらわ 清:せい 精:せい 静:せい 部分:ぶぶん 組:く 意味:いみ 太陽:たいよう 関係:かんけい 形声文字:けいせいもじ 全体:ぜんたい 以上:いじょう 出会:であ 役立:やくだ 銅:どう 見当:けんとう 予想:よそう 板:はん 飯:はん 反:はん 年月:ねんげつ 変:か 外:はず 最後:さいご 辞書:じしょ 一字:いちじ 丸暗記:まるあんき 部品:ぶひん 全部:ぜんぶ",
+"s4-08":"口:ぐち 一人:ひとり 一日:いちにち 二百:にひゃく 二:に 百本分:ひゃっぽんぶん 追:お 始:はじ 雪:ゆき 森:もり 流:なが 時期:じき 足:た 取水口:しゅすいこう 取:と 水場:すいじょう 送:おく 飲:の 変:か 工場:こうじょう 薬:くすり 細:こま 次:つぎ 通:とお 最後:さいご 塩素:えんそ 消毒:しょうどく 地面:じめん 水道管:すいどうかん 日本中:にほんじゅう 地球:ちきゅう 十七周:じゅうななしゅう 以上:いじょう 台所:だいどころ 下水道管:げすいどうかん 下水:げすい 場:じょう 集:あつ 魚:さかな 活:かつ 意外:いがい 生き物:いきもの 空気:くうき 生物:せいぶつ 残:のこ 太陽:たいよう 発:はつ 雲:くも 回:まわ 続:つづ 何度:なんど 守:まも 順番:じゅんばん 説明:せつめい 入り口:いりぐち 言葉:ことば",
+"s4-09":"二十五:にじゅうご 九月:くがつ 明:あか 光:ひか 水泳:すいえい 記録会:きろくかい 記録:きろく 四年生:よねんせい 全員:ぜんいん 挑戦:ちょうせん 順番:じゅんばん 待:ま 何度:なんど 泳:およ 十五:じゅうご 真ん中:まんなか 息:いき 苦:くる 足:あし 夏休:なつやす 開放:かいほう 毎日通:まいにちかよ 通:とお 次:つぎ 山下:やました 背中:せなか 進:すす 練習:れんしゅう 線:せん 重:おも 急:きゅう 横:よこ 声:こえ 半分:はんぶん 以上:いじょう 短:みじか 底:そこ 太:ふと 変:か 指:ゆび 一度:いちど 両手:りょうて 四十八秒:よんじゅうはちびょう 速:はや 早:はや 去年:きょねん 止:と 返:かえ 遠:とお 向:む 開:ひら 気持:きも",
+"s4-10":"飛:と 鳥:とり 羽:はね 耳:みみ 自身:じしん 暗:くら 羽音:はおと 空気:くうき 歯:は 細:こま 流:なが 表面:ひょうめん 毛:け 人間:にんげん 技術:ぎじゅつ 生:い 新幹線:しんかんせん 屋根:やね 電線:でんせん 電気:でんき 取:と 高速:こうそく 風切:かざき 技術者:ぎじゅつしゃ 形:かたち 工夫:くふう 結果:けっか 森:もり 動物:どうぶつ",
+"s4-11":"四十二・一九五:よんじゅうにてんいちきゅうご 四十二:よんじゅうに 一九五:いちきゅうご 四十五:よんじゅうご 四十:よんじゅう 半:はん 数:かず 始:はじ 古代:こだい 伝説:でんせつ 二千五百年:にせんごひゃくねん 場所:ばしょ 軍:ぐん 戦:たたか 勝:か 兵士:へいし 伝:つた 続:つづ 息:いき 一八九六年:せんはっぴゃくきゅうじゅうろくねん 第一回:だいいっかい 開:ひら 競走:きょうそう 行:おこな 後:ご 大会:たいかい 一九〇八年:せんきゅうひゃくはちねん 王様:おうさま 住:す 城:じょう 競技場:きょうぎじょう 王族:おうぞく 席:せき 決:き 二十六:にじゅうろく 三百八十五:さんびゃくはちじゅうご 直:なお 一九二一年:せんきゅうひゃくにじゅういちねん 正式:せいしき 計算:けいさん 世界:せかい 昔:むかし 正:ただ",
+"s5-01":"除夜:じょや 鐘:かね 寺:てら 取り除:とりのぞ 説:せつ 煩悩:ぼんのう 仏教:ぶっきょう 苦:くる 清:きよ 表:あらわ 暦:こよみ 季節:きせつ 二十四節気:にじゅうしせっき 七十二候:しちじゅうにこう 四苦八苦:しくはっく 四苦:しく 八苦:はっく 語呂合:ごろあ 最後:さいご 最:もっと 挙:あ 別:べつ 数字:すうじ",
+"s5-02":"暦:こよみ 寒:さむ 初:はじ 予報:よほう 最:もっと 実際:じっさい 季節:きせつ 二十四節気:にじゅうしせっき 立春:りっしゅん 夏至:げし 秋分:しゅうぶん 冬至:とうじ 春分:しゅんぶん 真ん中:まんなか 定:さだ 冷:ひ 受:う 熱:ねつ 以上:いじょう 正午:しょうご 午後:ごご 古代:こだい 底:そこ 変化:へんか 筋道:すじみち 入り口:いりぐち",
+"s5-03":"緊急地震速報:きんきゅうじしんそくほう 間に合:まにあ 警報音:けいほうおん 警報:けいほう 警戒:けいかい 地震:じしん 予知:よち P波:ピーは S波:エスは Ｐ波:ピーは Ｓ波:エスは 波:なみ 種類:しゅるい 震源:しんげん 秒間:びょうかん 約:やく 程度:ていど 建物:たてもの 害:がい 主:おも 着:ちゃく 差:さ 地震計:じしんけい 置:お 最初:さいしょ 信号:しんごう 利用:りよう 弱点:じゃくてん 数十秒:すうじゅうびょう 数秒:すうびょう 机:つくえ 列車:れっしゃ",
+"s5-04":"京都:きょうと 方言:ほうげん 柳田国男:やなぎたくにお 柳田:やなぎた 学者:がくしゃ 都:みやこ 最:もっと 東北地方:とうほくちほう 北部:ほくぶ 九州:きゅうしゅう 西部:せいぶ 東北:とうほく 文化:ぶんか 中心:ちゅうしん 池:いけ 投:な 波:なみ 残:のこ 方言周圏論:ほうげんしゅうけんろん 標準語:ひょうじゅんご 土地:とち 受:う 歴史:れきし 基準:きじゅん 筆者:ひっしゃ 述:の 仮説:かせつ",
+"s5-05":"渡:わた 鳥:とり N極:エヌきょく Ｎ極:エヌきょく 渡り鳥:わたりどり 季節:きせつ 旅:たび 数千:すうせん 目的地:もくてきち 研究:けんきゅう 位置:いち 方角:ほうがく 時計:とけい 星空:ほしぞら 実験:じっけん 磁気:じき 磁石:じしゃく 性質:せいしつ 方位磁針:ほういじしん 極:きょく 指:さ 海岸線:かいがんせん 地形:ちけい 目印:めじるし 覚:おぼ 若:わか 別:べつ 土地:とち 例:れい 行き先:いきさき 道案内:みちあんない 航海士:こうかいし 鉄:てつ 船:ふね 方向:ほうこう 挙:あ",
+"s6-01":"季語:きご 俳句:はいく 詩:し 桜:さくら 果物:くだもの 歳時記:さいじき 七夕:たなばた 朝顔:あさがお 天の川:あまのがわ 二十四節気:にじゅうしせっき 立秋:りっしゅう 立冬:りっとう 暦:こよみ 明治:めいじ 満:み 欠:か 旧暦:きゅうれき 梅雨:つゆ 保存:ほぞん 暑:あつ 句:く 一か月:いっかげつ",
+"s6-02":"机:つくえ 卒業式:そつぎょうしき 校舎:こうしゃ 空に:からに 天板:てんいた 角:かど 目印:めじるし 一週間:いっしゅうかん 番号順:ばんごうじゅん 手近:てぢか 席:せき 筆箱:ふでばこ 桜:さくら 板:いた 想像:そうぞう 心情:しんじょう",
+"s6-03":"命:いのち 守:まも 一九九五年:せんきゅうひゃくきゅうじゅうごねん 阪神:はんしん 淡路:あわじ 大震災:だいしんさい 調査:ちょうさ 原因:げんいん 余震:よしん 警戒:けいかい 避難所:ひなんじょ 避難:ひなん 炊:た 災害:さいがい 英語:えいご 理解:りかい 研究者:けんきゅうしゃ 訳:やく 高台:たかだい 地震:じしん 温:あたた 配:くば 二重:にじゅう 窓口:まどぐち 病院:びょういん 駅:えき 年寄:としよ 相手:あいて 選:えら 立場:たちば 易:やさ 優:やさ 支:ささ 主張:しゅちょう 筆者:ひっしゃ 挙:あ"
+};
+Object.keys(RB_ADD10).forEach(k=>{ RB[k]=(RB[k]||"")+" "+RB_ADD10[k]; });
+/* 季節の読み物：その文章が合う月（1〜12）。「今の季節の文章」をさがすのに使う */
+const SEASON = Object.assign({"s1-01":[6,7],"s1-02":[1,2],"s1-03":[10,11],"s1-04":[12,1,2],"s2-01":[7,8],"s2-02":[12,1],"s2-04":[7,8],"s2-05":[10,11],"s3-01":[7,8],"s3-02":[12],"s3-03":[4,5],"s4-01":[12],"s4-02":[4,5],"s4-09":[6,7,8,9],"s5-01":[12],"s5-02":[2],"s6-01":[7,8],"s6-02":[3]}, {
+ "n1-14":[4,5], "n2-18":[12,1,2], "n4-18":[9,10], "e2-05":[3,4], "g4-13":[10,11], "n1-11":[12,1,2],
+ "g1-10":[6,7,8], "g2-12":[7,8], "n3-09":[7,8], "e4-05":[12,1,2], "g5-13":[8,9,10], "n2-14":[9,10],
+ "g4-12":[6,7], "n6-15":[3], "g2-04":[12,1], "n5-19":[1,2], "c-match":[12], "n3-17":[4,5,6],
+ "n2-06":[6,7,8], "g2-11":[3,4], "c-yukiwatari":[1,2], "n4-20":[12,1,2], "g6-06":[12,1,2], "n3-06":[9,10,11]
+});
+/*NEW-RB-END*/
+
+/* =========================================================
+   「ことばの てびき」用のフリガナ
+   てびきの説明文は本文に無い語を使うので、本文用の辞書だけでは読みが足りない。
+   ここは、てびきを子ども用プリントに刷るときにだけ使う。
+   ========================================================= */
+const WRB = {
+"g1-02":"出す:だす","g1-03":"出る:でる","g2-01":"合って:あって","g2-02":"やり方:やりかた","g3-02":"流れる:ながれる",
+"g4-02":"成分:せいぶん","g4-04":"仏さま:ほとけさま 布:ぬの","g5-02":"実際:じっさい","g5-04":"逆:ぎゃく",
+"j1-02":"預けられる:あずけられる","j2-01":"投影法:とうえいほう","j2-02":"俗世:ぞくせ","g4-05":"再生:さいせい",
+"g4-06":"伝える:つたえる","g5-06":"弦楽器:げんがっき","g6-05":"誕生:たんじょう",
+"j1-03":"再販売価格維持制度:さいはんばいかかくいじせいど 販売:はんばい","g1-07":"人:ひと","j1-06":"履き物:はきもの",
+"j2-05":"数値:すうち","g3-11":"熱心:ねっしん","g5-10":"内容:ないよう",
+"g5-11":"校舎:こうしゃ 技師:ぎし 技術:ぎじゅつ 専門:せんもん","g6-10":"獣:けもの",
+"j1-08":"途中:とちゅう 延滞:えんたい","j3-07":"影響:えいきょう","s-chumon-3":"穴:あな",
+"s-gon-2":"亡くなった:なくなった 儀式:ぎしき","s-gon-3":"床:ゆか",
+"s-melos-1":"悪知恵:わるぢえ 預けられる:あずけられる","s-melos-2":"宴会:えんかい 激しく:はげしく",
+"s-melos-4":"刑:けい 執行:しっこう","s-toshi-3":"罰:ばつ","s-toshi-4":"値打ち:ねうち",
+"L-rakuda":"成分:せいぶん","L-tako":"成分:せいぶん","L-edo":"与える:あたえる",
+"g2-12":"前:まえ","g3-12":"特ちょう:とくちょう","g3-13":"度合い:どあい",
+"n1-05":"止める:とめる","n1-07":"順:じゅん 分かれる:わかれる","n1-11":"水気:みずけ","n1-13":"安定:あんてい",
+"n1-16":"分かれる:わかれる","n1-17":"全部:ぜんぶ","n1-18":"送る:おくる","n1-19":"速い:はやい 行こう:いこう",
+"n2-02":"流れる:ながれる","n2-05":"南:みなみ","n2-06":"同時:どうじ 同じ:おなじ 分かる:わかる",
+"n2-09":"物:もの 回る:まわる 点:てん","n2-11":"移る:うつる","n2-13":"順ばん:じゅんばん","n2-14":"具合:ぐあい",
+"n2-15":"一度:いちど","n2-18":"何も:なにも 後ろ:うしろ",
+"n3-01":"用意:ようい 述べた:のべた","n3-02":"送る:おくる","n3-04":"取り上げる:とりあげる","n3-07":"特ちょう:とくちょう",
+"n3-08":"結ぶ:むすぶ","n3-09":"血管:けっかん 血:ち 管:くだ","n3-11":"飼って:かって","n3-13":"説:せつ",
+"n3-16":"終わった:おわった","n3-17":"屋根:やね","n3-18":"中身:なかみ","n3-19":"降らず:ふらず 側:がわ",
+"n4-02":"孫:まご","n4-17":"布:ぬの","n4-18":"満月:まんげつ","n4-20":"別:べつ",
+"n5-03":"非常:ひじょう 粒:つぶ","n5-04":"条件:じょうけん","n5-06":"観測:かんそく 測って:はかって","n5-07":"値:あたい",
+"n5-10":"勢い:いきおい","n5-11":"得る:える","n5-12":"基準:きじゅん","n5-15":"専門家:せんもんか",
+"n5-16":"窮屈:きゅうくつ","n5-18":"貢献:こうけん","n5-19":"禁忌:きんき",
+"n6-01":"異なる:ことなる","n6-04":"粒:つぶ","n6-15":"皆勤:かいきん","n6-18":"空襲:くうしゅう 掘った:ほった",
+"n6-19":"禁忌:きんき","n6-20":"映し出す:うつしだす 装置:そうち 縮む:ちぢむ",
+"sr-purin-3":"人:ひと","w-3":"受ける:うける","c-okami":"地めん:じめん","c-dendenmushi":"出す:だす",
+"c-hadaka":"助けて:たすけて 伝える:つたえる","c-donguri":"量:りょう 約:やく","c-shiro":"野良犬:のらいぬ",
+"c-nekojimu":"組織:そしき","c-ushi":"越える:こえる","c-kenju":"亡くなった:なくなった 感染症:かんせんしょう",
+"c-hana":"僧:そう","c-meijin":"射ない:いない 射かた:いかた 演奏:えんそう","d-garagara":"流れる:ながれる",
+"d-shirayuki":"妻:つま","d-mujun":"柄:え 刃:は","d-nagagutsu":"貴族:きぞく 位:くらい",
+"d-hoichi":"僧:そう 仏:ほとけ","d-majutsu":"超自然:ちょうしぜん","d-taketori":"若い:わかい",
+"d-budori":"専門:せんもん","d-ogi":"背負う:せおう",
+"e1-03":"広がった:ひろがった","e1-04":"手前:てまえ 入れて:いれて","e2-05":"やり方:やりかた",
+"e3-01":"乳:ちち 示した:しめした","e3-04":"息:いき","e4-01":"一億年:いちおくねん",
+"e4-02":"巻いた:まいた 刺激:しげき","e4-05":"関わる:かかわる","e5-01":"実際:じっさい","e5-02":"粒:つぶ",
+"e5-03":"絶対:ぜったい","e6-01":"値:あたい","e6-02":"符号:ふごう","e6-03":"較正:こうせい 値:あたい",
+"e6-04":"散逸:さんいつ"
+};
+
+
 /* =========================================================
    ことばのメモ（語注）と、三つめの発問
    ［語＝意味, 語＝意味］と、考えを広げる問い
@@ -7945,9 +9007,9 @@ const EXTRA = {
 "g2-08":[["はた＝ぬのを おる きかい","おんがえし＝しんせつの おれいを する こと"],"やくそくを やぶった わかものを、どう 思いますか。"],
 "g2-09":[["みつ＝花の あまい しる","つたえる＝ことばなどで 知らせる こと"],"ことばを つかわずに 何かを つたえる 方ほうを 考えましょう。"],
 "g3-01":[["歯舌＝カタツムリの口の中にある、やすりのような部分","けずる＝表面をこすって取る"],"ほかに、めずらしい歯や口をもつ生きものを調べてみましょう。"],
-"g3-02":[["体積＝ものが場所をとる大きさ","えき体＝水のように流れる形のもの"],"もし氷がしずんだら、冬の池はどうなりますか。"],
+"g3-02":[["体積＝ものが場所をとる大きさ","えき体＝水のように流れる形のもの"],"氷が水にうかぶようすを、どこで見たことがありますか。"],
 "g3-03":[["表紙＝本のいちばん外側の紙","読み切る＝最後まで読み終えること"],"あなたが最後まで読めた本を、一さつ思い出しましょう。"],
-"g3-04":[["正直＝うそをつかないこと","まね＝人と同じようにすること"],"二人の男のちがいを、一文で書きましょう。"],
+"g3-04":[["正直＝うそをつかないこと","まね＝人と同じようにすること"],"正直にしてよかったと思ったことを、書きましょう。"],
 "g3-05":[["満月＝まん丸に見える月","角度＝もののかたむきぐあい"],"今夜の月の形を、記録してみましょう。"],
 "g3-06":[["言い争い＝どちらが正しいか言い合うこと","力ずく＝むりやり強い力ですること"],"人に動いてもらいたいとき、あなたはどうしますか。"],
 "g3-07":[["細ぼう＝生きものの体をつくる小さなつぶ","丈夫＝しっかりしていてこわれにくいこと"],"ほねを強くするために、できることを考えましょう。"],
@@ -7956,7 +9018,7 @@ const EXTRA = {
 "g4-01":[["レーザー＝まっすぐ進む強い光","満ち引き＝海の水面が上がり下がりすること"],"ほかに、少しずつしか変わらないものを考えてみましょう。"],
 "g4-02":[["細きん＝目に見えない小さな生きもの","とうぶん＝さとうなどのあまい成分"],"食べものをくさらせないくふうを、ほかにあげましょう。"],
 "g4-03":[["あて先＝手紙を送る相手","のこす＝あとまで消えないようにすること"],"百年後の人に、あなたは何を書きますか。"],
-"g4-04":[["観音さま＝人々を助けるという仏さま","反物＝着物を作るための、まいた布"],"男が長者になれた理由を、二つ考えましょう。"],
+"g4-04":[["観音さま＝人々を助けるという仏さま","反物＝着物を作るための、まいた布"],"あなたなら、どこで取りかえるのをやめますか。理由も書きましょう。"],
 "g4-05":[["血小板＝血の中で、血を止めるはたらきをするつぶ","再生＝こわれた部分が新しく作られること"],"けがをしたとき、してはいけないことは何ですか。"],
 "g4-06":[["後かい＝あとから、しなければよかったと思うこと","名乗る＝自分の名前を伝えること"],"ごんは、どうすればよかったと思いますか。"],
 "g4-07":[["産らん＝たまごを産むこと","栄養＝生きものが育つもとになるもの"],"生きものどうしのつながりを、ほかにも探しましょう。"],
@@ -7980,23 +9042,23 @@ const EXTRA = {
 "g6-07":[["起源＝ものごとのはじまり","天体＝空にある太陽・月・星など"],"英語の曜日名を調べ、天体との関係を確かめましょう。"],
 "g6-08":[["洋紅＝赤い絵の具の色の名","問いつめる＝きびしく問いただすこと"],"先生が何も責めなかったのは、なぜだと思いますか。"],
 "g6-09":[["有力＝もっともらしいと支持されていること","遺伝＝親の性質が子に伝わること"],"「まだ分かっていない」ことに、あなたはどう向き合いますか。"],
-"j1-01":[["停留＝目が一点で止まっていること","逆行＝前に読んだところへもどること"],"自分が読み返した場所を思い出し、その理由を考えよ。"],
-"j1-02":[["人質＝約束の保証として預けられる人","清水＝わき出るきれいな水"],"メロスの弱さは、この作品でどんな意味をもつか。"],
-"j1-03":[["再販売価格維持制度＝定価での販売を例外的に認める制度","小売店＝消費者に直接売る店"],"この制度に賛成か反対か、理由をつけて述べよ。"],
-"j1-04":[["百姓＝農業を営む人","分銅＝重さをはかるためのおもり"],"助かった象がさびしく笑ったのは、なぜだと考えるか。"],
-"j1-05":[["羊皮紙＝羊などの皮で作った書写材料","竹簡＝文字を書いた竹の札"],"情報が安くなると、社会はどう変わるか。"],
-"j1-06":[["土工＝土木工事で働く人","板草履＝板をつけた履き物"],"良平の心細さは、どんな描写から伝わってくるか。"],
-"j2-01":[["投影法＝球面を平面に写す方法","代償＝何かを得るために失うもの"],"身のまわりの要約や図で、何が省かれているか考えよ。"],
-"j2-02":[["仙人＝俗世をはなれ、術を身につけた人","足るを知る＝今あるもので満足すること"],"仙人になれなかった結末を、あなたはどう評価するか。"],
-"j2-03":[["子午線＝北極と南極を結ぶ線","原器＝基準として作られた器具"],"基準を「地球」から「光」に変えた利点は何か。"],
-"j2-04":[["返却＝借りたものを返すこと","掲示板＝知らせをはり出す板"],"「書けば、どこかに残る」を、自分の経験と重ねて述べよ。"],
-"j2-05":[["標準時＝国や地域で共通に使う時刻","経度＝地球上の東西の位置を表す数値"],"共通の基準があることで、ほかに何が可能になったか。"],
+"j1-01":[["停留＝目が一点で止まっていること","逆行＝前に読んだところへもどること"],"自分が読み返した場所を思い出し、その理由を考えましょう。"],
+"j1-02":[["人質＝約束の保証として預けられる人","清水＝わき出るきれいな水"],"メロスの弱さは、この作品でどんな意味をもちますか。"],
+"j1-03":[["再販売価格維持制度＝定価での販売を例外的に認める制度","小売店＝消費者に直接売る店"],"この制度に賛成か反対か、理由をつけて述べましょう。"],
+"j1-04":[["百姓＝農業を営む人","分銅＝重さをはかるためのおもり"],"オツベルは、どこでまちがえたのだと思いますか。"],
+"j1-05":[["羊皮紙＝羊などの皮で作った書写材料","竹簡＝文字を書いた竹の札"],"情報が安くなると、社会はどう変わりますか。"],
+"j1-06":[["土工＝土木工事で働く人","板草履＝板をつけた履き物"],"良平の心細さは、どんな描写から伝わってきますか。"],
+"j2-01":[["投影法＝球面を平面に写す方法","代償＝何かを得るために失うもの"],"身のまわりの要約や図で、何が省かれているか考えましょう。"],
+"j2-02":[["仙人＝俗世をはなれ、術を身につけた人","足るを知る＝今あるもので満足すること"],"仙人になれなかった結末を、あなたはどう評価しますか。"],
+"j2-03":[["子午線＝北極と南極を結ぶ線","原器＝基準として作られた器具"],"基準を「地球」から「光」に変えた利点は何ですか。"],
+"j2-04":[["返却＝借りたものを返すこと","掲示板＝知らせをはり出す板"],"「書けば、どこかに残る」を、自分の経験と重ねて述べましょう。"],
+"j2-05":[["標準時＝国や地域で共通に使う時刻","経度＝地球上の東西の位置を表す数値"],"共通の基準があることで、ほかに何が可能になりましたか。"],
 "j2-06":[["俸禄＝役人に支給される給与","知足＝足ることを知ること"],"喜助の行いをどう考えるか。理由をつけて述べよ。"],
-"j3-01":[["ジャネーの法則＝主観的な時間についての古い考え方","仮説＝まだ確かめられていない考え"],"この一年を長く感じるために、何ができるか。"],
-"j3-02":[["栞＝読みかけの位置にはさむ目印","遺す＝あとに残すこと"],"「読み終えなくてもよい」という考えを、どう受け止めるか。"],
-"j3-03":[["語釈＝辞書での語の意味の説明","用例採集＝実際に使われた例を集めること"],"辞書を「記録」と呼ぶ見方を、自分の言葉で説明せよ。"],
+"j3-01":[["ジャネーの法則＝主観的な時間についての古い考え方","仮説＝まだ確かめられていない考え"],"この一年を長く感じるために、何ができますか。"],
+"j3-02":[["栞＝読みかけの位置にはさむ目印","遺す＝あとに残すこと"],"「読み終えなくてもよい」という考えを、どう受け止めますか。"],
+"j3-03":[["語釈＝辞書での語の意味の説明","用例採集＝実際に使われた例を集めること"],"辞書を「記録」と呼ぶ見方を、自分の言葉で説明しましょう。"],
 "j3-04":[["自尊心＝自分を価値ある者と思う心","羞恥心＝恥ずかしいと思う心"],"李徴の自己分析は、現代の私たちにも当てはまるか。"],
-"j3-05":[["謙譲語＝自分の側をへりくだって相手を立てる敬語","丁重語＝聞き手に対してあらたまる敬語"],"実際の場面を一つ選び、適切な敬語に言いかえよ。"],
+"j3-05":[["謙譲語＝自分の側をへりくだって相手を立てる敬語","丁重語＝聞き手に対してあらたまる敬語"],"実際の場面を一つ選び、適切な敬語に言いかえましょう。"],
 "j3-06":[["えたいの知れない＝正体がよく分からない","無造作＝深く考えず、気軽にすること"],"檸檬は「私」にとって何だったのか、説明せよ。"]
 };
 Object.keys(EXTRA).forEach(k=>{
@@ -8020,6 +9082,8 @@ const GLOBAL_RB = [
 /*社会*/"歴史:れきし 時代:じだい 文化:ぶんか 社会:しゃかい 世界:せかい 政治:せいじ 経済:けいざい 産業:さんぎょう 農業:のうぎょう 漁業:ぎょぎょう 工業:こうぎょう 商売:しょうばい 生活:せいかつ 家族:かぞく 仕事:しごと 職人:しょくにん 建物:たてもの 都市:とし 地方:ちほう 交通:こうつう 情報:じょうほう 新聞:しんぶん 放送:ほうそう 法律:ほうりつ 制度:せいど 選挙:せんきょ 税金:ぜいきん 貿易:ぼうえき 輸出:ゆしゅつ 輸入:ゆにゅう 資源:しげん 人口:じんこう 地域:ちいき 住民:じゅうみん 公共:こうきょう",
 /*言葉*/"言葉:ことば 文章:ぶんしょう 物語:ものがたり 説明:せつめい 意味:いみ 表現:ひょうげん 漢字:かんじ 発音:はつおん 会話:かいわ 質問:しつもん 理解:りかい 想像:そうぞう 記憶:きおく 感情:かんじょう 表情:ひょうじょう 主人公:しゅじんこう 場面:ばめん 段落:だんらく 題名:だいめい 作者:さくしゃ 読者:どくしゃ 翻訳:ほんやく 辞書:じしょ 単語:たんご",
 /*ふつうの語*/"時間:じかん 時刻:じこく 場所:ばしょ 方向:ほうこう 部分:ぶぶん 全体:ぜんたい 中心:ちゅうしん 表面:ひょうめん 内側:うちがわ 外側:そとがわ 反対:はんたい 同時:どうじ 以上:いじょう 以下:いか 最初:さいしょ 最後:さいご 必要:ひつよう 大切:たいせつ 安全:あんぜん 危険:きけん 便利:べんり 有名:ゆうめい 普通:ふつう 特別:とくべつ 簡単:かんたん 複雑:ふくざつ 正確:せいかく 重要:じゅうよう 可能:かのう 準備:じゅんび 練習:れんしゅう 努力:どりょく 挑戦:ちょうせん 失敗:しっぱい 成功:せいこう 経験:けいけん 判断:はんだん 選択:せんたく 解決:かいけつ 問題:もんだい 答:こた 数字:すうじ 十円玉:じゅうえんだま 十ずつ:じゅうずつ 計算:けいさん 単位:たんい 種:たね 例:たと 比:くら 増:ふ 減:へ 調:しら 確:たし 続:つづ 変:か 育:そだ 守:まも 集:あつ 運:はこ 選:えら 使:つか 働:はたら 動:うご 進:すす 戻:もど 残:のこ 消:き 探:さが 覚:おぼ 忘:わす 考:かんが 感:かん 信:しん 願:ねが 望:のぞ 喜:よろこ 悲:かな 驚:おどろ 怒:おこ 笑:わら 泣:な"
+,
+/*重ね字*/"人々:ひとびと 次々:つぎつぎ 日々:ひび 星々:ほしぼし 個々:ここ 先々:さきざき 別々:べつべつ 国々:くにぐに 山々:やまやま 木々:きぎ 時々:ときどき 色々:いろいろ 様々:さまざま 我々:われわれ 島々:しまじま 村々:むらむら 家々:いえいえ 花々:はなばな 神々:かみがみ 口々:くちぐち 数々:かずかず 年々:ねんねん 代々:だいだい"
 ].join(" ");
 
 /* 低学年（小1・小2）用の共通フリガナ辞書：一字の訓読みが中心 */
@@ -8057,7 +9121,8 @@ const FORCE_RUBY = new Set([
 "段差","意志","対価","原則","勇気","貸出","司書","春分","祝日","教皇","存在",
 "死罪","積荷","願書","発案","取り調","皮肉","告発","お上","長女","商人",
 "木漏れ日","名残","区分","原文","対応","値打","暮方","下人","死体","刀","災",
-"生前","通り道","一年生","名前","野原","転校生","記号"
+"生前","通り道","一年生","名前","野原","転校生","記号",
+"博士","停車場"
 ]);
 
 /* =========================================================
@@ -8096,14 +9161,84 @@ TEXTS.forEach(t=>{
   // 個別辞書を優先し、共通辞書で補う
   // LOW_RB（一字の訓読み）は全学年に効かせる。「多めにつける」でルビが増える
   t.rb    = parseRB((RB[t.id]||"")+" "+LOW_RB+" "+GLOBAL_RB);
+  // ことばの てびき用。てびきにしか出ない語の読みを先に当てる
+  t.wrb   = WRB[t.id] ? parseRB(WRB[t.id]+" "+(RB[t.id]||"")+" "+LOW_RB+" "+GLOBAL_RB) : t.rb;
   t.plain = t.body.replace(/\{([^|{}]+)\|[^|{}]+\}/g,"$1");
   t.len   = t.plain.replace(/\n/g,"").length;
 });
 
 /* =========================================================
+   読み分けの表
+   1字のフリガナ登録（例「光:ひか」「空:そら」）は、うしろに来る文字で読みが変わる。
+   「光が」に「ひか」、「空いて」に「そら」と付けてしまわないよう、
+   うしろの文字（必要なら前の文字）を見て読みをえらぶ。
+     r … [うしろの文字の形, 読み, (前の文字の形)] を上から順にためす
+     d … どれにも当たらず、登録が送りがな用の読みだったときに使う読み（名詞の読み）
+   ========================================================= */
+const YOMI = {
+"上":{r:[[/^(げ|が[っりるれらろ])/,"あ"],[/^(くちびる|ばき|むき|ぎ)/,"うわ"]], d:"うえ"},
+"下":{r:[[/^(が[っりるれらろ]|げ)/,"さ"],[/^(り|ろ)/,"お"],[/^(っ|り|る|ら|れ)/,"くだ"]], d:"した"},
+"例":{r:[[/^え/,"たと"]], d:"れい"},
+"光":{r:[[/^(っ|ら|り|る|れ|ろ)/,"ひか"]], d:"ひかり"},
+"話":{r:[[/^(さ[なずれせ]|し|す|せ|そう)/,"はな"]], d:"はなし"},
+"数":{r:[[/^え/,"かぞ"],[/^[ァ-ヶ]/,"すう"]], d:"かず"},
+"熱":{r:[[/^(い|く|かっ|さ)/,"あつ"]], d:"ねつ"},
+"冷":{r:[[/^た[いくさか]/,"つめ"],[/^(や|え)/,"ひ"],[/^(め|ま)/,"さ"]]},
+"出":{r:[[/^(し|す|せ|さ[なれずせ]|そう)/,"だ"],[/^(る|て|た|ま[すしせ]|な[いかく]|ず|よう|れ|られ)/,"で"]]},
+"分":{r:[[/^(か[らりるれっ]|け)/,"わ"]]},
+"向":{r:[[/^(か[いうっわえ]|き|く|け|こう|い[てた])/,"む"]]},
+"入":{r:[[/^れ/,"い"],[/^り(口|ぐち)/,"い"],[/^(っ|り|る|ら|ろう)/,"い",/気に$/],[/^(っ|り|る|ら|ろう)/,"はい"]]},
+"外":{r:[[/^(れ|さ[なれずせ]|し[てた、]|す|せ)/,"はず"],[/^とう/,"がい"]], d:"そと"},
+"太":{r:[[/^よう/,"たい"],[/^(い|く|さ|っ|ら|り|る)/,"ふと"]]},
+"小":{r:[[/^さ[ないくかけ]/,"ちい"],[/^(や[のにでがをはも、。へ]|ぎつね|とり|えだ|さじ|ぶり|びと|ゆび|がた|いし)/,"こ"]]},
+"少":{r:[[/^し/,"すこ"],[/^な[いくかけ]/,"すく"]]},
+"空":{r:[[/^(い[てた]|き[、ま。地かび]|く[。、とのこ]|け[てたるまよ、]|か[なず])/,"あ"],[/^っぽ/,"から"]], d:"そら"},
+"細":{r:[[/^か[いくなっ]/,"こま"],[/^(きん|ぼう)/,"さい"],[/^(い|く|め|さ|り|る)/,"ほそ"]]},
+"消":{r:[[/^(え|ゆ)/,"き"],[/^(し|す|せ|さ[なれず]|そう)/,"け"]]},
+"明":{r:[[/^る/,"あか"],[/^かり/,"あ"],[/^(け|く[るれ]|かす)/,"あ"],[/^らか/,"あき"]]},
+"何":{r:[[/^(です|でし|だ[っろ。」]|ども|なの|とい|のこ)/,"なん"]]},
+"割":{r:[[/^(っ|ら|り|る|れ)/,"わ"],[/^(い[てた]|く|か[なれ]|け)/,"さ"]]},
+"生":{r:[[/^(まれ|み|む)/,"う"],[/^(え|やし)/,"は"],[/^(き|か[しすさせ])/,"い"]]},
+"産":{r:[[/^(み|む|ま[れなず]|め)/,"う"]]},
+"行":{r:[[/^(き|く|け|こう|か[なずせ]|っ[てた])/,"い"],[/^(わ|な[っいうわえ])/,"おこな"]], d:"ぎょう"},
+"食":{r:[[/^べ/,"た"],[/^(う|っ[てた]|い|わ)/,"く"]], d:"しょく"},
+"足":{r:[[/^(り|る|ら[なず]|し[、てたま算]|す[。、とこ]|さ[なれ])/,"た"]], d:"あし"},
+"来":{r:[[/^(な|よ|ら|さ|い[。、！」])/,"こ"],[/^(る|れ)/,"く"],[/^(た|て|ま|ち)/,"き"]]},
+"覚":{r:[[/^(ま|め)/,"さ"],[/^え/,"おぼ"]]},
+"大":{r:[[/^(かんげい|すき|きらい|じ[なに]|せつ|こうぶつ|じょうぶ)/,"だい"]]},
+"体":{r:[[/^(いく|そう[をのがは、]|おん|りょく)/,"たい"]]},
+"中":{r:[[/^(くら|ぐら|がっこう|しん)/,"ちゅう"]]},
+"水":{r:[[/^(じょう|よう|ぞく|えい|ぶん|そう|どう[をのがはか、]|めん|てき)/,"すい"]]},
+"花":{r:[[/^(だん|びん)/,"か"]]},
+"夜":{r:[[/^(ふか|なか|あけ|つゆ|ぞら|みち|かぜ)/,"よ"]]},
+"黒":{r:[[/^(えん|ばん)/,"こく"]]},
+"雨":{r:[[/^(ざら|やど|ぐも|がさ|もり|だれ)/,"あま"]]},
+"増":{r:[[/^(す|し[、てたま]|さ)/,"ま"],[/^(え|や)/,"ふ"]]},
+"変":{r:[[/^(わ|え)/,"か"]], d:"へん"},
+"幸":{r:[[/^い/,"さいわ"],[/^せ/,"しあわ"]]},
+"指":{r:[[/^さし/,"ゆび"],[/^(し|す|せ|さ[なれずせ])/,"さ"]]},
+"謝":{r:[[/^(る|っ|ら|り|れ|ろ)/,"あやま"]]},
+"酸":{r:[[/^っぱ/,"す"]]},
+"隣":{r:[[/^り/,"とな"]]},
+"坊":{r:[[/^っちゃ/,"ぼ"]]},
+"効":{r:[[/^(い[てた]|き|く|け|か[なず])/,"き"]]},
+"圧":{r:[[/^(さ|し|す|せ)/,"お"]]},
+"十":{r:[[/^(の|にな)/,"とお"]], d:"じゅう"}
+};
+Object.keys(YOMI).forEach(k=>{ YOMI[k].s=new Set(YOMI[k].r.map(x=>x[1])); });
+/* うしろ（nx）と前（pv）の文字から、1字の読みをえらぶ。v は辞書に登録されていた読み */
+function pickYomi(k, v, nx, pv){
+  const y=YOMI[k];
+  if(!y) return v;
+  const hits=y.r.filter(x=>x[0].test(nx) && (!x[2] || x[2].test(pv))).map(x=>x[1]);
+  if(hits.length) return hits.indexOf(v)>=0 ? v : hits[0];   // 登録の読みが文脈に合うならそれを使う
+  return (y.d && y.s.has(v)) ? y.d : v;                       // 送りがなが無いのに送りがな用の読み → 名詞の読みへ
+}
+
+/* =========================================================
    ルビ用トークン化
    ========================================================= */
-const KANJI=/[一-鿿]/;
+const KANJI=/[一-鿿々]/;
 function tokenize(str, rb){
   const out=[];
   // まず {漢字|よみ} を切り出す
@@ -8131,6 +9266,8 @@ function tokenize(str, rb){
         const prev = i>0 ? txt[i-1] : "";
         const next = txt[i+1] || "";
         if(KANJI.test(prev) || KANJI.test(next)) hit=null;
+        // うしろの文字を見て読みをえらぶ（「光が」→ひかり、「光って」→ひか）
+        else hit=[hit[0], pickYomi(hit[0], hit[1], txt.slice(i+1,i+6), txt.slice(Math.max(0,i-2),i))];
       }
       if(hit){
         if(buf){ out.push({s:buf}); buf=""; }
@@ -8150,7 +9287,7 @@ function needRuby(s, mode, grade){
   if(mode==="all")  return true;
   if(FORCE_RUBY.has(s)) return true;   // 読み方がむずかしい語
   for(const c of s){
-    if(!/[一-鿿々]/.test(c)) continue;
+    if(!/[一-鿿]/.test(c)) continue;   // 「々」は前の字にしたがう（それだけでフリガナを出さない）
     const g = KANJI_GRADE[c] || 9;      // 表になければ中学以上とみなす
     // 教科書と同じく、その学年で「習う漢字」にもフリガナをつける
     if(g>=grade) return true;
@@ -8180,12 +9317,20 @@ function renderNormal(str, rb, mode, grade){
 }
 
 /* 原稿用紙表示（20字づめ） */
-function renderGenko(str, rb, mode, grade, vertical, cols){
+/* from・to を渡すと、その段落だけをマスに入れる（紙を分けるとき用）。
+   フリガナの「初めて出てきた語にだけ振る」は、文章の先頭から数える。
+   こうしておくと、分けても1枚のときと同じ組み方になり、行数の計算が合う */
+function renderGenko(str, rb, mode, grade, vertical, cols, from, to){
   const COLS=cols||20;
-  const KINSOKU="、。，．」』）〕】〉》！？ー";
+  const KINSOKU="、。，．」』）〕】〉》！？";      // 長音「ー」は行頭に来てよい
   const box=document.createElement("div");
-  box.className="genko"+(vertical?" v":"");
+  box.className="genko"+(vertical?" v":"")+(mode==="none"?" noruby":"");
+  // 「学年に合わせて」は、よこ書き・たて書きと同じく、初めて出てきたところにだけ振る
+  const seen=new Set(), once=(mode==="grade");
+  const show=s=>{ if(!once) return true; if(seen.has(s)) return false; seen.add(s); return true; };
   let col=0, lastCell=null;
+  let tr=0;                 // 使い終わった行（たて書きは列）の数
+  const tracks=[];          // 段落ごとの行数。紙を分けるときの計算に使う
   const setSpan=(el,n)=>{ el.style[vertical?"gridRow":"gridColumn"]="span "+n; };
   const filler=n=>{
     if(n<=0) return;
@@ -8197,12 +9342,19 @@ function renderGenko(str, rb, mode, grade, vertical, cols){
     const n=chars.length;
     // 禁則処理：句読点や閉じかっこが行頭に来るときは、前のマスにぶら下げる
     if(n===1 && col===0 && lastCell && KINSOKU.indexOf(chars[0])>=0){
-      const h=document.createElement("i");
-      h.className="hang"; h.textContent=chars[0];
-      lastCell.querySelector(".gchars").appendChild(h);
-      return;
+      const gc=lastCell.querySelector(".gchars");
+      const old=gc.querySelector(".hang");
+      if(!old){
+        const h=document.createElement("i");
+        h.className="hang"; h.textContent=chars[0];
+        gc.appendChild(h);
+        return;
+      }
+      // 「。」のあとに「」」が続くとき。重ねずに、小さくして横（たて書きは下）にならべる
+      if(old.textContent.length<2){ old.textContent+=chars[0]; old.classList.add("two"); return; }
+      // 3つめからは、ふつうのマスに置く
     }
-    if(col+n>COLS){ filler(COLS-col); col=0; }
+    if(col+n>COLS){ filler(COLS-col); col=0; tr++; }
     const c=document.createElement("span");
     c.className="gcell";
     setSpan(c,n);
@@ -8215,20 +9367,28 @@ function renderGenko(str, rb, mode, grade, vertical, cols){
     chars.forEach(ch=>{ const i=document.createElement("i"); i.textContent=ch; cs.appendChild(i); });
     c.appendChild(rt); c.appendChild(cs); box.appendChild(c);
     lastCell=c;
-    col+=n; if(col>=COLS) col=0;
+    col+=n; if(col>=COLS){ col=0; tr++; }
   };
 
-  str.split("\n").forEach(line=>{
+  str.split("\n").forEach((line,li)=>{
+    if(from!=null && (li<from || li>=to)){
+      // この紙には出さない段落。前の紙の分は、フリガナを振った語だけおぼえておく
+      if(li<from) tokenize(line, rb).forEach(tk=>{ if(tk.r && needRuby(tk.s, mode, grade)) show(tk.s); });
+      return;
+    }
+    const tr0=tr;
     cell(["　"], null);                       // 段落の一字下げ
     tokenize(line, rb).forEach(tk=>{
-      if(tk.r && needRuby(tk.s, mode, grade)){
+      if(tk.r && needRuby(tk.s, mode, grade) && show(tk.s)){
         cell(Array.from(tk.s), tk.r);
       }else{
         Array.from(tk.s).forEach(ch=>cell([ch], null));
       }
     });
-    if(col>0){ filler(COLS-col); col=0; }
+    if(col>0){ filler(COLS-col); col=0; tr++; }
+    tracks.push(tr-tr0);
   });
+  box._tracks=tracks;
   return box;
 }
 
@@ -8240,13 +9400,32 @@ const state = { type:"any", origin:"any", ruby:"grade", view:"yoko", listFilter:
 const LEN_BAND = n => n<450 ? "short" : (n<800 ? "mid" : "long");
 const LEN_LABEL = {short:"みじかい", mid:"ふつう", long:"長め"};
 let current=null, lastId=null, loosenNote="", kidWords=false;
+let printMemo=false;      // 「教員用メモも印刷する」
+let pvOpen=true;          // 「紙の見た目」を出しておくか
 
 /* 使った記録（このパソコンの中だけに保存されます） */
 const USE_KEY="yomu_used_v1";
 const useKey=()=>USE_KEY;
 let usedLog={};
+/* 配った日は「2026-12-05」の形でおぼえる（ゼロをうめないと、文字として比べたとき
+   12月11日より12月5日のほうが新しいことになり、並び順や「きのうのつづき」が狂う） */
+function normDate(s){
+  const m=String(s||"").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  return m ? m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0") : "";
+}
+/* 画面に出すときは「2026/12/5」 */
+function showDate(s){
+  const m=String(s||"").match(/(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[1]+"/"+(+m[2])+"/"+(+m[3]) : String(s||"");
+}
+function cleanUsed(o){
+  const r={};
+  if(o && typeof o==="object" && !Array.isArray(o))
+    Object.keys(o).forEach(k=>{ const d=normDate(o[k]); if(d) r[k]=d; });
+  return r;
+}
 function loadUsed(){
-  try{ usedLog=JSON.parse(localStorage.getItem(useKey())||"{}"); }catch(e){ usedLog={}; }
+  try{ usedLog=cleanUsed(JSON.parse(localStorage.getItem(useKey())||"{}")); }catch(e){ usedLog={}; }
 }
 loadUsed();
 /* 設定の記憶（学年・書体・表示・文字サイズなど。毎朝えらび直さなくてよいように） */
@@ -8258,21 +9437,48 @@ function savePref(){
       grade:($("#grade")||{}).value, font:state.font, view:state.view, fit:state.fit, lh:state.lh, cpl:state.cpl,
       ori:state.ori, cols:state.cols,
       ruby:state.ruby, len:state.len, type:state.type, origin:state.origin,
-      fsize:($("#fsize")||{}).value
+      fsize:($("#fsize")||{}).value,
+      theme:($("#theme")||{}).value, unusedFirst:!!($("#unusedFirst")||{}).checked,
+      kidWords:kidWords, printMemo:printMemo, pvOpen:pvOpen
     }));
   }catch(e){}
 }
 function loadPref(){
   let p={};
   try{ p=JSON.parse(localStorage.getItem(PREF_KEY)||"{}"); }catch(e){ return; }
-  if(!p || !p.view) return;
-  ["font","view","ruby","len","type","origin","fit","lh","cpl","ori","cols"].forEach(k=>{ if(p[k]) state[k]=p[k]; });
-  const sync=(sel,v)=>document.querySelectorAll(sel+" .opt").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  sync("#fontOpts",state.font); sync("#viewOpts",state.view); sync("#rubyOpts",state.ruby);
-  sync("#lenOpts",state.len);   sync("#typeOpts",state.type); sync("#originOpts",state.origin); sync("#fitOpts",state.fit); sync("#lhOpts",state.lh); sync("#cplOpts",state.cpl);
-  sync("#oriOpts",state.ori); sync("#oriOpts2",state.ori); sync("#colsOpts",state.cols);
-  if(p.grade) $("#grade").value=p.grade;
-  if(p.fsize) $("#fsize").value=p.fsize;
+  if(!p || typeof p!=="object") p={};
+  // 保存されていた値が「いまの選択肢にある」ときだけ使う。
+  // （古い版の値や、こわれた値が入っていても、学年が空になったり行間が効かなくなったりしないように）
+  Object.keys(OPT_GROUPS).forEach(k=>{
+    const v=p[k];
+    if(typeof v==="string" &&
+       [...document.querySelectorAll(OPT_GROUPS[k][0]+" .opt")].some(b=>b.dataset.v===v)) state[k]=v;
+  });
+  syncOpts();
+  const g=Math.round(+p.grade);
+  if(g>=1) $("#grade").value=String(Math.min(6,g));       // 以前あった「中学」は小6に寄せる
+  const fz=Math.round(+p.fsize);
+  if(fz>=14 && fz<=30) $("#fsize").value=fz;
+  if(typeof p.theme==="string" && [...$("#theme").options].some(o=>o.value===p.theme)) $("#theme").value=p.theme;
+  if(typeof p.unusedFirst==="boolean") $("#unusedFirst").checked=p.unusedFirst;
+  if(typeof p.kidWords==="boolean")  kidWords=p.kidWords;
+  if(typeof p.printMemo==="boolean") printMemo=p.printMemo;
+  if(typeof p.pvOpen==="boolean")    pvOpen=p.pvOpen;
+}
+/* えらぶボタンのまとまり。[場所, …] 同じ設定が2か所にあるときは両方書く */
+const OPT_GROUPS={
+  type:["#typeOpts"], origin:["#originOpts"], len:["#lenOpts"], ruby:["#rubyOpts"], view:["#viewOpts"],
+  font:["#fontOpts"], fit:["#fitOpts"], lh:["#lhOpts"], cpl:["#cplOpts"], ori:["#oriOpts","#oriOpts2"],
+  cols:["#colsOpts"], listFilter:["#listFilter"]
+};
+/* ボタンの見た目（青くなる）と、読み上げ用の「押されている」を state にそろえる */
+function syncOpts(){
+  Object.keys(OPT_GROUPS).forEach(k=>OPT_GROUPS[k].forEach(sel=>
+    document.querySelectorAll(sel+" .opt").forEach(b=>{
+      const on=b.dataset.v===state[k];
+      b.classList.toggle("on",on);
+      b.setAttribute("aria-pressed", on?"true":"false");
+    })));
 }
 
 
@@ -8280,6 +9486,7 @@ function loadPref(){
 function setAvail(sel, ok, why){
   const g=$(sel); if(!g) return;
   g.classList.toggle("off", !ok);
+  g.querySelectorAll(".opt").forEach(b=>{ b.disabled=!ok; });   // うすくするだけでは、キーボードで押せてしまう
   const row=g.closest(".row"); if(!row) return;
   let w=row.querySelector(".why");
   if(!ok){
@@ -8315,6 +9522,8 @@ function loadPanelPref(){
     if($("#sec1")) $("#sec1").open = p.s1!==false;
     if($("#sec2")) $("#sec2").open = p.s2!==false;
     if($("#sec3")) $("#sec3").open = !!p.s3;
+  }else if($("#showHints")){
+    $("#showHints").checked=true;      // 初めて開いた人には、説明を出しておく
   }
   applyPanelPref();
 }
@@ -8323,20 +9532,58 @@ function saveUsed(){
 }
 function markUsed(id){
   const d=new Date();
-  usedLog[id]=d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();
+  usedLog[id]=normDate(d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate());
   saveUsed();
 }
-/* 印刷・コピーしたときだけ「配った」として記録する */
-function markDelivered(id){
-  markUsed(id);
+/* 画面の下に出す、みじかいお知らせ。undo を渡すと「取り消す」ボタンがつく */
+let noticeTimer=null;
+function notice(msg, undo){
+  let n=$("#notice");
+  if(!n){
+    n=document.createElement("div");
+    n.id="notice"; n.className="noprint";
+    n.setAttribute("role","status"); n.setAttribute("aria-live","polite");
+    document.body.appendChild(n);
+  }
+  n.innerHTML='<span></span>';
+  n.firstChild.textContent=msg;
+  if(undo){
+    const b=document.createElement("button");
+    b.type="button"; b.textContent="取り消す";
+    b.addEventListener("click",()=>{ undo(); n.classList.remove("show"); });
+    n.appendChild(b);
+  }
+  const x=document.createElement("button");
+  x.type="button"; x.className="x"; x.textContent="とじる";
+  x.addEventListener("click",()=>n.classList.remove("show"));
+  n.appendChild(x);
+  n.classList.add("show");
+  clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(()=>n.classList.remove("show"), undo?20000:6000);
+}
+/* 印刷・コピーしたときだけ「配った」として記録する。
+   印刷の画面で「キャンセル」されたかどうかはブラウザから分からないので、
+   記録したことを知らせ、その場で取り消せるようにしておく */
+function markDelivered(ids, how){
+  ids=[].concat(ids);
+  const fresh=ids.filter(id=>!usedLog[id]);      // 今回はじめて記録がつくもの
+  ids.forEach(markUsed);
   renderList(); updateStock();
-  if(current && current.id===id) refreshMark(current);
+  if(current && ids.indexOf(current.id)>=0) refreshMark(current);
+  if(!fresh.length) return;
+  notice((fresh.length>1 ? fresh.length+"作品を" : "この文章を")+"「配った」と記録しました。"+
+         (how==="copy" ? "" : "印刷をやめたときは、取り消してください。"),
+    ()=>{
+      fresh.forEach(id=>{ delete usedLog[id]; });
+      saveUsed(); renderList(); updateStock();
+      if(current) refreshMark(current);
+    });
 }
 function refreshMark(t){
   const b=$("#markBtn");
   if(!b) return;
   const done=!!usedLog[t.id];
-  b.textContent = done ? "配った日（"+usedLog[t.id]+"）を取り消す" : "配ったことにする";
+  b.textContent = done ? "配った日（"+showDate(usedLog[t.id])+"）を取り消す" : "配ったことにする";
   b.style.borderColor = done ? "#2e8b57" : "";
   b.style.color = done ? "#2e8b57" : "";
 }
@@ -8365,6 +9612,19 @@ function updateThemeCounts(){
   });
   const sel=$("#theme");
   if(sel.value!=="any" && sel.selectedOptions[0] && sel.selectedOptions[0].disabled) sel.value="any";
+  // 分量のボタンにも本数を出す（「長め（0）」と見えれば、えらぶ前に分かる）
+  const theme=sel.value;
+  document.querySelectorAll("#lenOpts .opt").forEach(b=>{
+    if(!b.dataset.base) b.dataset.base=b.textContent;
+    if(b.dataset.v==="any") return;
+    const n=TEXTS.filter(t=>t.grade===grade &&
+      (state.type==="any"   || t.type===state.type) &&
+      (state.origin==="any" || t.origin===state.origin) &&
+      (theme==="any"        || t.theme===theme) &&
+      LEN_BAND(t.len)===b.dataset.v).length;
+    b.textContent=b.dataset.base+"（"+n+"）";
+    b.classList.toggle("zero", n===0);
+  });
 }
 /* 配りかけの連続よみ（第1話を配ってあって、まだ配っていない次の話） */
 function resumeTarget(){
@@ -8386,10 +9646,23 @@ function updateResume(){
   if(!t){ b.style.display="none"; return; }
   b.style.display="block";
   b.textContent="きのうのつづき：「"+t.series.name+"」第"+t.series.no+"話";
-  b.onclick=()=>{ lastId=t.id; showText(t); window.scrollTo(0,0); };
+  b.onclick=()=>{ lastId=t.id; showText(t); focusOutput(); };
 }
 
+/* 今の季節に合う文章（えらんでいる学年の中から） */
+function seasonList(){
+  const grade=+$("#grade").value, m=new Date().getMonth()+1;
+  return TEXTS.filter(t=>t.grade===grade && SEASON[t.id] && SEASON[t.id].indexOf(m)>=0);
+}
+function updateSeason(){
+  const b=$("#seasonBtn"); if(!b) return;
+  const m=new Date().getMonth()+1, list=seasonList();
+  b.textContent="今の季節（"+m+"月）の文章を出す〈"+list.length+"本〉";
+  b.disabled=list.length===0;
+  b.style.opacity=list.length?"":".5";
+}
 function updateStock(){
+  updateSeason();
   updateResume();
   updateThemeCounts();
   const list=matchList();
@@ -8401,19 +9674,17 @@ function updateStock(){
     $("#loosenBtn").addEventListener("click",()=>{
       // 0本でなくなるまで、条件を一つずつ実際に戻す
       const steps=[
-        ["分量",   ()=>{ state.len="any";
-                 document.querySelectorAll("#lenOpts .opt").forEach(b=>b.classList.toggle("on",b.dataset.v==="any")); }],
+        ["分量",   ()=>{ state.len="any"; }],
         ["テーマ", ()=>{ $("#theme").value="any"; }],
-        ["種類",   ()=>{ state.type="any";
-                 document.querySelectorAll("#typeOpts .opt").forEach(b=>b.classList.toggle("on",b.dataset.v==="any")); }],
-        ["出典",   ()=>{ state.origin="any";
-                 document.querySelectorAll("#originOpts .opt").forEach(b=>b.classList.toggle("on",b.dataset.v==="any")); }]
+        ["種類",   ()=>{ state.type="any"; }],
+        ["出典",   ()=>{ state.origin="any"; }]
       ];
       const changed=[];
       for(const [name,reset] of steps){
         if(matchList().length>0) break;
         reset(); changed.push(name);
       }
+      syncOpts(); savePref();
       updateStock();
       loosenNote = changed.length ? changed.join("と")+"を「おまかせ」に戻しました。" : "";
       $("#makeBtn").click();
@@ -8434,9 +9705,8 @@ function updateStock(){
 function initOptGroup(sel, key, cb){
   document.querySelectorAll(sel+" .opt").forEach(b=>{
     b.addEventListener("click",()=>{
-      document.querySelectorAll(sel+" .opt").forEach(x=>x.classList.remove("on"));
-      b.classList.add("on");
       state[key]=b.dataset.v;
+      syncOpts();
       if(cb) cb();
     });
   });
@@ -8447,12 +9717,12 @@ initOptGroup("#lenOpts","len",()=>{updateStock();savePref();});
 initOptGroup("#rubyOpts","ruby",()=>{ savePref(); if(current) showText(current); });
 initOptGroup("#viewOpts","view",()=>{ savePref(); syncAvail(); if(current) showText(current); });
 initOptGroup("#fontOpts","font",()=>{ savePref(); if(current) showText(current); });
-initOptGroup("#fitOpts","fit",()=>savePref());
+initOptGroup("#fitOpts","fit",()=>{ savePref(); refreshPaper(); });
 initOptGroup("#lhOpts","lh",()=>{ savePref(); if(current) showText(current); });
 initOptGroup("#cplOpts","cpl",()=>{ savePref(); if(current) showText(current); });
-initOptGroup("#oriOpts","ori",()=>{ savePref(); applyOrient(); });
+initOptGroup("#oriOpts","ori",()=>{ savePref(); applyOrient(); refreshPaper(); });
 initOptGroup("#oriOpts2","ori",()=>{ savePref(); applyOrient(); });
-initOptGroup("#colsOpts","cols",()=>savePref());
+initOptGroup("#colsOpts","cols",()=>{ savePref(); refreshPaper(); });
 initOptGroup("#listFilter","listFilter",renderList);
 
 /* 説明の出し入れ・セクションの開閉をおぼえる */
@@ -8465,11 +9735,19 @@ themes.forEach(th=>{
   const o=document.createElement("option");
   o.value=th; o.textContent=th; o.dataset.base=th;
   $("#theme").appendChild(o);
+  const o2=document.createElement("option");
+  o2.value=th; o2.textContent=th+"（"+TEXTS.filter(t=>t.theme===th).length+"）";
+  $("#listTheme").appendChild(o2);
 });
 $("#grade").addEventListener("change",()=>{updateStock();savePref();});
-$("#theme").addEventListener("change",updateStock);
+$("#theme").addEventListener("change",()=>{updateStock();savePref();});
+$("#unusedFirst").addEventListener("change",savePref);
 
-$("#fsize").addEventListener("input",()=>{ savePref(); if(current) applyFontSize(); });
+function showFsize(){
+  const el=$("#fsizeVal");
+  if(el) el.textContent="（約"+toPt(parseFloat($("#fsize").value)||17)+"ポイント）";
+}
+$("#fsize").addEventListener("input",()=>{ savePref(); showFsize(); if(current){ applyFontSize(); refreshPaper(); } });
 /* 行間と1行の字数 */
 const LH     = {narrow:1.8, normal:2.3, wide:2.9};
 const LH_MUL = {narrow:0.82, normal:1, wide:1.25};
@@ -8511,7 +9789,9 @@ function pick(){
     if(un.length) return drawFromBag(un);      // まだ配っていないものを優先
     // すべて配りおわったら、配った日が古いものから順に回す
     const old=cand.slice().sort((a,b)=>(usedLog[a.id]||"").localeCompare(usedLog[b.id]||""));
-    return old[Math.floor(Math.random()*Math.max(1,Math.ceil(old.length/3)))];
+    const t=old[Math.floor(Math.random()*Math.max(1,Math.ceil(old.length/3)))];
+    drawn.add(t.id); lastType=t.type;
+    return t;
   }
   return drawFromBag(cand);
 }
@@ -8546,6 +9826,19 @@ $("#makeBtn").addEventListener("click",()=>{
   }
   lastId=t.id;
   showText(t);
+  focusOutput();
+});
+
+/* 「今の季節の文章を出す」：種類やテーマのしぼりこみは見ずに、学年と月だけでえらぶ */
+$("#seasonBtn").addEventListener("click",()=>{
+  const list=seasonList();
+  if(!list.length) return;
+  const fresh=list.filter(t=>!usedLog[t.id] && t.id!==lastId);          // まだ配っていないものを先に
+  const pool=fresh.length ? fresh : (list.length>1 ? list.filter(t=>t.id!==lastId) : list);
+  const t=pool[Math.floor(Math.random()*pool.length)];
+  lastId=t.id;
+  showText(t);
+  focusOutput();
 });
 
 /* 文章のデータ（すべて本文から自動で計算） */
@@ -8587,7 +9880,9 @@ function unlearnedWords(t){
 /* 表示 */
 function showText(t){
   current=t;
-  const grade=+$("#grade").value;
+  // フリガナは「その作品の学年」で決める。学年のえらび直しは次に出す文章のためのもので、
+  // いま出ている文章のフリガナを変えてしまうと、画面・教員用メモ・紙の3つが食いちがう
+  const grade=t.grade;
   const mode=state.ruby;
   const isOrig=t.origin==="オリジナル";
   const mt=metricsOf(t), uw=unlearnedWords(t);
@@ -8672,20 +9967,29 @@ function showText(t){
       '</div>'+
     '</div>'+
     '<div id="bodyArea"></div>'+
-    '<div class="btn-row noprint" style="margin:14px 0 0;">'+
-      (prev?'<button class="btn sub" id="prevBtn">前の話（第'+prev.series.no+'話）</button>':'')+
-      (next?'<button class="btn sub" id="nextBtn" style="background:#6b3fa0;color:#fff;border-color:#6b3fa0;">つづきを読む（第'+next.series.no+'話）</button>':'')+
-      (otherSeries?'<button class="btn sub" id="otherSeriesBtn" style="border-color:#6b3fa0;color:#6b3fa0;">つぎの連続よみ「'+esc(otherSeries.series.name)+'」へ</button>':'')+
+    // 連続よみの行き来は、本文のすぐ下に
+    ((prev||next||otherSeries)
+      ? '<div class="btn-row noprint" style="margin:12px 0 0;">'+
+        (prev?'<button class="btn sub" id="prevBtn">前の話（第'+prev.series.no+'話）</button>':'')+
+        (next?'<button class="btn sub" id="nextBtn" style="background:#6b3fa0;color:#fff;border-color:#6b3fa0;">つづきを読む（第'+next.series.no+'話）</button>':'')+
+        (otherSeries?'<button class="btn sub" id="otherSeriesBtn" style="border-color:#6b3fa0;color:#6b3fa0;">つぎの連続よみ「'+esc(otherSeries.series.name)+'」へ</button>':'')+
+        '</div>'
+      : '')+
+    // 印刷は大きなボタン1つ。何を足すかはチェックでえらぶ
+    '<div class="printbar noprint">'+
+      '<button class="btn print" id="printBtn">この文章を印刷する</button>'+
+      '<div class="printopts">'+
+        '<label><input type="checkbox" id="kidWords"'+(kidWords?' checked':'')+'> ことばの てびきを入れる</label>'+
+        '<label><input type="checkbox" id="printMemo"'+(printMemo?' checked':'')+'> 教員用メモも印刷する（別の紙）</label>'+
+      '</div>'+
+    '</div>'+
+    '<div id="paperBox" class="noprint"></div>'+
+    '<div class="btn-row noprint" style="margin:12px 0 0;">'+
       '<button class="btn sub" id="againBtn">べつの文章にする</button>'+
       '<button class="btn sub" id="copyBtn">文章をコピー</button>'+
-      '<button class="btn sub" id="printKidBtn" style="background:#e0952f;color:#fff;border-color:#e0952f;">子ども用に印刷</button>'+
-      '<label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#5a6472;margin:0;">'+
-        '<input type="checkbox" id="kidWords"'+(kidWords?' checked':'')+'> ことばのてびきを入れる</label>'+
-      '<button class="btn sub" id="printBtn">教員用メモつきで印刷</button>'+
-      '<button class="btn sub" id="memoBtn">教員用メモをかくす</button>'+
       '<button class="btn sub" id="markBtn">配ったことにする</button>'+
+      '<button class="btn sub" id="memoBtn">教員用メモをかくす</button>'+
     '</div>'+
-    '<p class="hint noprint" style="margin:-6px 0 0;">「子ども用に印刷」＝本文と、よんだ日・おもしろかった度の記入らんだけ。発問や語句の説明は入りません。</p>'+
     teacher;
 
   const area=$("#bodyArea");
@@ -8716,19 +10020,17 @@ function showText(t){
     });
   }
 
-  if(prev) $("#prevBtn").addEventListener("click",()=>{ lastId=prev.id; showText(prev); window.scrollTo(0,0); });
-  if(next) $("#nextBtn").addEventListener("click",()=>{ lastId=next.id; showText(next); window.scrollTo(0,0); });
+  if(prev) $("#prevBtn").addEventListener("click",()=>{ lastId=prev.id; showText(prev); focusOutput(); });
+  if(next) $("#nextBtn").addEventListener("click",()=>{ lastId=next.id; showText(next); focusOutput(); });
   if(otherSeries) $("#otherSeriesBtn").addEventListener("click",()=>{
-    $("#grade").value=otherSeries.grade; lastId=otherSeries.id; showText(otherSeries); window.scrollTo(0,0);
+    $("#grade").value=otherSeries.grade; savePref(); lastId=otherSeries.id; showText(otherSeries); focusOutput();
   });
   $("#againBtn").addEventListener("click",()=>$("#makeBtn").click());
   $("#copyBtn").addEventListener("click",()=>copyText(t));
-  $("#printKidBtn").addEventListener("click",()=>{
-    kidWords=$("#kidWords").checked;
-    if(printA4([makeA4Page(t,state.ruby,true)])) markDelivered(t.id);
-  });
+  $("#kidWords").addEventListener("change",e=>{ kidWords=e.target.checked; savePref(); syncBatchWords(); refreshPaper(); });
+  $("#printMemo").addEventListener("change",e=>{ printMemo=e.target.checked; savePref(); refreshPaper(); });
   $("#printBtn").addEventListener("click",()=>{
-    if(printA4([makeA4Page(t,state.ruby,true), makeMemoPage(t)])) markDelivered(t.id);
+    if(printA4(pagesFor(t))) markDelivered(t.id);
   });
   $("#markBtn").addEventListener("click",()=>{
     if(usedLog[t.id]){ delete usedLog[t.id]; saveUsed(); }
@@ -8743,7 +10045,96 @@ function showText(t){
   document.querySelector(".teacher").classList.add("noprint");
 
   loosenNote="";   // 案内は一度だけ
+  refreshMark(t);
   updateStock();   // 記録は「配ったとき（印刷・コピー）」に取る。表示しただけでは減らさない
+  refreshPaper();  // 紙にしたときの枚数と見た目を出す
+}
+
+/* 印刷する紙のならび（子ども用の紙 ＋ えらんでいれば教員用メモ） */
+function pagesFor(t){
+  const pages=[makeA4Page(t,state.ruby,true)];
+  if(printMemo) pages.push(makeMemoPage(t));
+  return pages;
+}
+/* 文章を出したあと、そこへ目と操作を移す。
+   せまい画面では文章が設定の下に出るので、押しても何も起きないように見えてしまう */
+function focusOutput(){
+  const out=$("#output"); if(!out) return;
+  const r=out.getBoundingClientRect();
+  if(r.top<0 || r.top>window.innerHeight*0.5){
+    const calm=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try{ out.scrollIntoView({block:"start", behavior:calm?"auto":"smooth"}); }catch(e){ out.scrollIntoView(); }
+  }
+  try{ out.focus({preventScroll:true}); }catch(e){}
+}
+/* px をポイントに（先生がふだん使う単位）。1px＝0.75pt */
+const toPt = px => (Math.round(px*0.75*2)/2).toString().replace(/\.0$/,"");
+
+/* =========================================================
+   紙の見た目（印刷する前に、枚数と文字の大きさを画面で確かめる）
+   ========================================================= */
+let paperTimer=null;
+function refreshPaper(){
+  clearTimeout(paperTimer);
+  paperTimer=setTimeout(drawPaper,150);
+}
+function drawPaper(){
+  const box=$("#paperBox");
+  if(!box || !current) return;
+  const t=current;
+  const overflow=layoutPages(pagesFor(t));
+  const sheet=$("#a4sheet");
+  const all=[...sheet.querySelectorAll(".a4page")];
+  const kid=all.filter(p=>!p.dataset.memo);
+  const land=state.ori==="landscape";
+  const first=kid[0], gk=first.querySelector(".genko");
+  const base=printBaseSize(t.grade), want=parseFloat($("#fsize").value)||17;
+  let size="", notes=[];
+  if(gk){
+    const cw=parseFloat(gk.style.getPropertyValue("--cw"))||0;
+    size="原稿用紙 "+(gk.dataset.cols||20)+"字づめ・1マス 約"+(Math.round(cw*0.2646*10)/10)+"mm";
+    if(cw && cw<=GENKO_MIN(t.grade)+1 && kid.length===1) notes.push("マスが小さめです。"+
+      "③の「1枚に収まらないとき」を「小さくせず2枚目へ」にすると、大きなマスで2枚に分かれます。");
+  }else{
+    const fs=parseFloat(first.querySelector(".a4content").style.fontSize)||base;
+    size="文字 約"+toPt(fs)+"ポイント";
+    if(fs<base-0.4 && kid.length>1) notes.push("文字を約"+toPt(fs)+"ポイントまで小さくしても、1枚には入りません。"+
+      "えらんだ大きさ（約"+toPt(base)+"ポイント）のまま刷るには、③の「1枚に収まらないとき」を「小さくせず2枚目へ」にしてください。");
+    else if(fs<base-0.4) notes.push("1枚に収めるため、えらんだ大きさ（約"+toPt(base)+"ポイント）より小さくしています。"+
+      "小さくしたくないときは、③の「1枚に収まらないとき」を「小さくせず2枚目へ」にしてください。");
+    else if(base>want+0.4) notes.push(GRADE_FULL(t.grade)+"の紙は、読みやすさのため約"+toPt(base)+"ポイントより小さくしません。");
+  }
+  if(kid.length>1) notes.push(kid.length+"枚に分かれます。「よんだ日」などの書きこみらん"+(kidWords?"と「ことばのてびき」":"")+"は、最後の紙に入ります。");
+  if(overflow) notes.push("この設定では紙に収まりきりません。文字を小さくするか、行間・1行の字数を「ふつう／おまかせ」に戻してください。");
+  box.innerHTML=
+    '<p class="pv-msg"><b>紙にすると</b>　'+(land?"A4 よこ":"A4 たて")+"・<b>"+kid.length+"枚</b>"+
+      (all.length>kid.length?"（＋教員用メモ "+(all.length-kid.length)+"枚）":"")+"・"+size+
+      '<button type="button" class="pv-toggle" id="pvToggle">'+(pvOpen?"紙の見た目をかくす":"紙の見た目を見る")+'</button></p>'+
+    (notes.length?'<p class="pv-msg pv-warn">'+notes.map(esc).join("<br>")+'</p>':'')+
+    (pvOpen?'<div class="pv-row" id="pvRow" aria-hidden="true"></div>':'');
+  $("#pvToggle").addEventListener("click",()=>{ pvOpen=!pvOpen; savePref(); drawPaper(); });
+  if(pvOpen){
+    // 紙そのものを、小さくして見せる（刷り上がりと同じもの）
+    const row=$("#pvRow");
+    const MM=96/25.4, pw=(land?297:210)*MM, ph=(land?210:297)*MM;
+    const avail=Math.max(260,(box.clientWidth||600)-24);
+    const s=Math.min(0.5, land ? avail/pw : (avail-12)/(pw*2));
+    all.forEach((p,i)=>{
+      const f=document.createElement("div");
+      f.className="pv-page";
+      f.style.width=Math.round(pw*s)+"px"; f.style.height=Math.round(ph*s)+"px";
+      p.style.transform="scale("+s+") translate(15mm,15mm)";
+      f.appendChild(p);
+      const w=document.createElement("div");
+      w.appendChild(f);
+      const c=document.createElement("div");
+      c.className="pv-cap";
+      c.textContent=p.dataset.memo ? "教員用メモ" : (kid.length>1 ? (kid.indexOf(p)+1)+"枚目" : "子どもに配る紙");
+      w.appendChild(c);
+      row.appendChild(w);
+    });
+  }
+  sheet.innerHTML="";
 }
 
 /* =========================================================
@@ -8786,7 +10177,7 @@ function makeA4Page(t, mode, kid){
     '<div class="a4body"><div class="'+contentCls()+'">'+bodyHtmlFor(t,mode)+'</div></div>'+
     (kid && kidWords && t.words && t.words.length
       ? '<div class="a4words"><b>ことばの てびき</b>　'+
-        t.words.map(w=>renderNormal(w,t.rb,mode,t.grade).replace(/<\/?p>/g,"")).join("／")+'</div>' : '')+
+        t.words.map(w=>renderNormal(w,t.wrb,mode,t.grade).replace(/<\/?p>/g,"")).join("／")+'</div>' : '')+
     (kid?'<div class="a4kid"><span>よんだ日　　　月　　　日</span>'+
         '<span>おもしろかった　☆　☆☆　☆☆☆</span>'+
         '<span>'+esc(more)+'</span></div>'+
@@ -8830,9 +10221,7 @@ function makeMemoPage(t){
 /* 用紙の向き（たて／よこ）。印刷ダイアログではなく、ここで @page を書きかえる */
 function applyOrient(){
   const land = state.ori==="landscape";
-  // 「文章をつくる」と「作品一覧」の2か所のボタンを同じ状態にそろえる
-  ["#oriOpts","#oriOpts2"].forEach(sel=>
-    document.querySelectorAll(sel+" .opt").forEach(b=>b.classList.toggle("on", b.dataset.v===state.ori)));
+  syncOpts();     // 「文章をつくる」と「作品一覧」の2か所のボタンを同じ状態にそろえる
   const st=$("#pageRule");
   if(st) st.textContent="@page{size:A4 "+(land?"landscape":"portrait")+";margin:15mm;}";
   const sheet=$("#a4sheet");
@@ -8903,6 +10292,8 @@ function printBaseSize(g){
   const v=parseFloat(($("#fsize")||{}).value||17);
   return Math.max(PRINT_MIN(g), Math.min(26, v));
 }
+/* 原稿用紙のマスの下限（これより小さくはしない。入らない分は次の紙へ送る） */
+const GENKO_MIN = g => g<=2 ? 22 : (g<=4 ? 18 : 15);
 /* A4に収まるまで文字（またはマス目）を小さくする。学年ごとの下限より下げない */
 function fitA4(page, keepSize){
   const box=page.querySelector(".a4body");
@@ -8925,7 +10316,7 @@ function fitA4(page, keepSize){
   const genko=content.querySelector(".genko");
   if(genko){
     // マスが小さくなりすぎないよう下限を決める
-    const minCw = g<=2 ? 22 : (g<=4 ? 18 : 15);
+    const minCw = GENKO_MIN(g);
     let gk=genko;
     const vertical=gk.classList.contains("v");
     const fixedCols=cplNum();                 // 1行の字数を指定していれば、それを守る
@@ -8951,7 +10342,9 @@ function fitA4(page, keepSize){
       };
       const base=estCw(20);
       let pick=20, bestEst=base;
-      (vertical ? [10,12,14,16,24,28,32] : [25,30,35,40,45]).forEach(n=>{
+      // マスは下限より小さくしないので、下限の大きさで紙に入らない字数は候補にしない
+      const fitN = vertical ? Math.floor((bh-4)/Math.round(minCw*1.45)) : Math.floor((bw-4)/minCw);
+      (vertical ? [10,12,14,16,24,28,32] : [25,30,35,40,45]).filter(n=>n<=fitN).forEach(n=>{
         const e=estCw(n);
         // 20字づめが原稿用紙の基本なので、はっきり大きくなるときだけ変える
         if(e > base*1.15 && e > bestEst){ pick=n; bestEst=e; }
@@ -8964,10 +10357,33 @@ function fitA4(page, keepSize){
         else { gk=genko; cols=fixedCols||20; }
       }
     }
-    set();
-    for(let i=0;i<60 && over();i++){ cw-=0.6; if(cw<minCw) break; set(); }
-    // 下限まで小さくしても収まらないときは、切れるよりは小さくする
-    for(let i=0;i<40 && over();i++){ cw-=0.6; if(cw<10) break; set(); }
+    // 字数を指定していても、その字数が紙に入らない（マスが読めない大きさになる）ときは、
+    // 紙に入る字数までへらす。例：よこ向きの紙に「たて30字」＋ことばのてびき
+    if(t){
+      const lim = vertical ? Math.floor((box.clientHeight-4)/Math.round(minCw*1.45))
+                           : Math.floor((box.clientWidth-4)/minCw);
+      if(lim>=8 && cols>lim){
+        const wrap=content.querySelector(".genko-wrap");
+        if(wrap){
+          cols=lim;
+          gk=renderGenko(t.body, t.rb, page.dataset.mode||"grade", t.grade, vertical, cols);
+          wrap.replaceChild(gk, wrap.querySelector(".genko"));
+        }
+      }
+    }
+    cw=Math.round(cw); set();
+    if(over()){
+      // いちばん大きく入るマスを、二分探索でさがす。
+      // （以前は0.6pxずつ60回まで試していて、原稿用紙の印刷準備に1秒以上かかっていた）
+      let lo=minCw, hi=cw;                 // hi は入らないと分かっている
+      cw=lo; set();
+      if(!over()){
+        while(hi-lo>1){ const mid=(lo+hi)>>1; cw=mid; set(); if(over()) hi=mid; else lo=mid; }
+        cw=lo; set();
+      }
+    }
+    // 下限でも収まらないときは、ここでは縮めない。layoutPages が次の紙へ送る
+    // （以前は10pxまで縮めていたが、小1の紙でマスが2.6mmになり、読めなかった）
   }else{
     const min=page.dataset.memo ? 9 : PRINT_MIN(g);   // 教員用メモは小さくてよい
     let fs=page.dataset.memo ? 11 : printBaseSize(g);
@@ -8984,44 +10400,55 @@ function splitIfNeeded(page){
   const box=page.querySelector(".a4body");
   const content=page.querySelector(".a4content");
   const paper=content && content.querySelector(".paper");
-  if(!paper) return null;                       // 原稿用紙は分割しない（マス目を小さくして収める）
+  if(!paper) return null;                       // 原稿用紙は layoutGenko が分ける
   const tate=paper.classList.contains("tate");
   const ps=[...paper.querySelectorAll("p")];
   if(ps.length<2) return null;
+  // ことばのてびき・記入らんは、最後の紙にまとめる。
+  // （1枚目に感想らん、2枚目に「よんだ日」と分かれてしまわないように）
+  const tail=[...page.querySelectorAll(".a4words,.a4kid,.a4note")];
+  tail.forEach(el=>el.remove());
   const moved=[];
   while(ps.length>1 && overflows(box)){
     const last=ps.pop();
     last.remove(); moved.unshift(last);
   }
-  if(!moved.length) return null;
+  // 記入らんを外しただけで収まったときも、最後の段落は次の紙へ送る（記入らんだけの紙を作らない）
+  if(!moved.length){ const last=ps.pop(); last.remove(); moved.unshift(last); }
   const p2=page.cloneNode(false);
   p2.dataset.grade=page.dataset.grade;
   p2.innerHTML='<div class="a4head"><h2 class="a4title">'+
       page.querySelector(".a4title").innerHTML+'（つづき）</h2>'+
       '<div class="a4meta">'+page.querySelector(".a4meta").innerHTML+'</div></div>'+
       '<div class="a4body"><div class="'+content.className+'"><div class="paper'+(tate?" tate":"")+'"></div></div></div>'+
-      (page.querySelector(".a4kid")?page.querySelector(".a4kid").outerHTML:"")+
       '<div class="a4foot">'+page.querySelector(".a4foot").innerHTML+'</div>';
   const box2=p2.querySelector(".paper");
   moved.forEach(el=>box2.appendChild(el));
+  const foot2=p2.querySelector(".a4foot");
+  tail.forEach(el=>p2.insertBefore(el, foot2));
   const c1=page.querySelector(".a4content"), c2=p2.querySelector(".a4content");
   c2.style.fontSize=c1.style.fontSize; c2.style.lineHeight=c1.style.lineHeight;
-  const kid=page.querySelector(".a4kid"); if(kid) kid.remove();   // 記入らんは最後の紙だけに
   return p2;
 }
-function printA4(pages){
+/* 紙をならべて、A4に収まるように整える。印刷はしない。
+   （印刷の前に「何枚になるか・どんな見た目か」を画面に出すのにも使う）
+   返すのは、どうしても収まらなかった紙の数 */
+function layoutPages(pages){
   applyOrient();                       // 用紙の向きを紙と @page にそろえる
   const sheet=$("#a4sheet");
   sheet.innerHTML="";
   pages.forEach(p=>sheet.appendChild(p));
   let overflow=0;
+  const bodyOver=pg=>overflows(pg.querySelector(".a4body"));
   pages.slice().forEach(p=>{
+    if(!p.dataset.memo && p.querySelector(".a4content .genko")){ overflow+=layoutGenko(p); return; }
     // 「文字の大きさを優先」のときは、縮めるより先に2枚目へ送る
     if(state.fit==="size" && !p.dataset.memo){
       fitA4(p,true);                       // 画面で選んだ大きさのまま置く
       const group=[p];
       let guard=0, cur=p;
-      while(overflows(cur.querySelector(".a4body")) && guard++<6){
+      // 長い物語を大きな字・広い行間で刷ると、7枚をこえることがある（上限が小さいと最後の紙が切れる）
+      while(overflows(cur.querySelector(".a4body")) && guard++<14){
         const ex=splitIfNeeded(cur);
         if(!ex) break;
         cur.after(ex); fitA4(ex,true); cur=ex; group.push(ex);
@@ -9034,16 +10461,157 @@ function printA4(pages){
       return;
     }
     if(fitA4(p)) return;
-    // 小さくしても収まらないときは、収まるまで何枚でも送る
+    // 下限まで小さくしても収まらないときは、段落の切れ目で次の紙へ送る。
+    // つづきの紙も、1枚目と同じ文字の大きさのままにする（紙ごとに大きさが変わらないように）
     let guard=0, cur=p;
-    while(guard++<8){
+    while(guard++<14){
       const extra=splitIfNeeded(cur);
       if(!extra) break;
       cur.after(extra); cur=extra;
-      if(fitA4(cur)) break;
+      applyCpl(cur.querySelector(".a4content"));
+      if(!bodyOver(cur)) break;
     }
-    if(!fitA4(cur)) overflow++;
+    if(bodyOver(cur)) overflow++;
   });
+  return overflow;
+}
+/* 原稿用紙の紙に、段落 from〜to を入れる */
+function genkoPut(pg, t, from, to, cw, cols, vertical){
+  const w=pg.querySelector(".a4content .genko-wrap");
+  const g=renderGenko(t.body, t.rb, pg.dataset.mode||"grade", t.grade, vertical, cols, from, to);
+  const px=Math.round(cw);
+  g.style.setProperty("--cw",px+"px");
+  g.style.setProperty("--ch",Math.round(px*1.45)+"px");
+  regrid(g,cols);
+  w.replaceChild(g, w.querySelector(".genko"));
+}
+/* 原稿用紙を何枚に分けるかを、計算で決める（マスを作りなおさないので速い）。
+   m は紙の寸法と、段落ごとの行数。返すのは [開始段落, 終了段落] のならび。入らないときは null。
+   slack は、計算と実際がずれたときに、1枚あたりの行数をへらす数 */
+function genkoPlan(m, cw, slack){
+  const px=Math.round(cw), ch=Math.round(px*1.45);
+  let capFull, capLast;
+  if(m.vertical){
+    if(m.cols*ch+4 > m.H1) return null;            // 記入らんのある紙に、1列が入らない
+    capFull=capLast=Math.floor((m.W-4)/px)-slack;
+  }else{
+    if(m.cols*px+4 > m.W) return null;             // 1行が紙の幅に入らない
+    capFull=Math.floor((m.H0-4)/ch)-slack;         // 記入らんのない紙に入る行数
+    capLast=Math.floor((m.H1-4)/ch)-slack;         // 記入らんのある紙（最後の1枚）に入る行数
+  }
+  if(capLast<1 || capFull<1) return null;
+  const n=m.tracks.length, pages=[];
+  let from=0, used=0;
+  for(let i=0;i<n;i++){
+    if(m.tracks[i]>capFull) return null;           // 1段落だけで1枚をこえる
+    if(used+m.tracks[i]>capFull){ pages.push([from,i]); from=i; used=0; }
+    used+=m.tracks[i];
+  }
+  if(used>capLast){                                // 最後の紙に、記入らんが入らない
+    if(n-1>from && m.tracks[n-1]<=capLast){ pages.push([from,n-1]); from=n-1; }   // 最後の段落を次の紙へ
+    else { pages.push([from,n]); from=n; }                                        // 記入らんだけを次の紙へ
+  }
+  pages.push([from,n]);
+  return pages;
+}
+/* 紙の寸法をはかる（記入らんを外したとき／つけたときの、本文の入る高さ） */
+function genkoMeasure(p){
+  const t=TEXTS.find(x=>x.id===p.dataset.tid);
+  const first=p.querySelector(".a4content .genko");
+  const vertical=first.classList.contains("v"), cols=+first.dataset.cols||20;
+  (p._more||[]).forEach(x=>x.remove()); p._more=[];
+  if(!p._tail) p._tail=[...p.querySelectorAll(".a4words,.a4kid,.a4note")];
+  const box=p.querySelector(".a4body"), foot=p.querySelector(".a4foot");
+  p._tail.forEach(el=>p.insertBefore(el,foot));
+  const H1=box.clientHeight;
+  p._tail.forEach(el=>el.remove());
+  const H0=box.clientHeight;
+  // 段落ごとの行数は、マスの大きさに関係なく決まる（1行の字数だけで決まる）
+  const tracks=renderGenko(t.body, t.rb, p.dataset.mode||"grade", t.grade, vertical, cols)._tracks;
+  return {t, vertical, cols, W:box.clientWidth, H0, H1, tracks};
+}
+/* 計算した分け方のとおりに、紙を作る。返すのは、どの紙も収まったか */
+function genkoBuild(p, m, cw, plan){
+  const over=pg=>overflows(pg.querySelector(".a4body"));
+  (p._more||[]).forEach(x=>x.remove()); p._more=[];
+  p._tail.forEach(el=>el.remove());
+  let cur=p, ok=true;
+  plan.forEach(([from,to],i)=>{
+    if(i>0){
+      const nx=p.cloneNode(false);
+      nx.innerHTML='<div class="a4head"><h2 class="a4title">'+
+          p.querySelector(".a4title").innerHTML+'（つづき）</h2>'+
+          '<div class="a4meta">'+p.querySelector(".a4meta").innerHTML+'</div></div>'+
+          '<div class="a4body"><div class="'+p.querySelector(".a4content").className+'">'+
+          '<div class="genko-wrap"><div class="genko"></div></div></div></div>'+
+          '<div class="a4foot">'+p.querySelector(".a4foot").innerHTML+'</div>';
+      cur.after(nx); p._more.push(nx); cur=nx;
+    }
+    if(to>from) genkoPut(cur,m.t,from,to,cw,m.cols,m.vertical);
+    else cur.querySelector(".a4body").innerHTML="";          // 記入らんだけの紙
+    if(i===plan.length-1){ const foot=cur.querySelector(".a4foot"); p._tail.forEach(el=>cur.insertBefore(el,foot)); }
+    if(over(cur)) ok=false;
+  });
+  return ok;
+}
+/* 原稿用紙を、マスの大きさ cw で何枚かに分ける。返すのは {n:枚数, ok:収まったか} */
+function genkoPages(p, m, cw){
+  for(let slack=0; slack<3; slack++){
+    const plan=genkoPlan(m,cw,slack);
+    if(!plan) return {n:0, ok:false};
+    if(genkoBuild(p,m,cw,plan)) return {n:plan.length, ok:true};
+  }
+  return {n:0, ok:false};
+}
+/* 原稿用紙を、分ける前（全部が1枚目にある状態）にもどす */
+function genkoRestore(p, m, cw){
+  (p._more||[]).forEach(x=>x.remove()); p._more=[];
+  genkoPut(p,m.t,0,m.tracks.length,cw,m.cols,m.vertical);
+  const foot=p.querySelector(".a4foot"); p._tail.forEach(el=>p.insertBefore(el,foot));
+}
+/* 原稿用紙の紙を整える。返すのは、収まらなかった紙の数（0か1） */
+function layoutGenko(p){
+  const g=+(p.dataset.grade||6);
+  const minCw=GENKO_MIN(g), base=Math.max(minCw, Math.round(printBaseSize(g)*1.9));
+  const over=pg=>overflows(pg.querySelector(".a4body"));
+  if(state.fit==="size"){
+    // えらんだ大きさのまま。入らない分は次の紙へ
+    fitA4(p,true);
+    if(!over(p)) return 0;
+    const m=genkoMeasure(p);
+    if(genkoPages(p,m,base).ok) return 0;
+    genkoRestore(p,m,base);                        // 横にはみ出すなど、分けても入らない → 小さくする
+  }
+  if(fitA4(p)) return 0;                           // 下限までの大きさで、1枚に収まった
+  // 収まらない：いちばん少ない枚数にして、その枚数のままで、マスをできるだけ大きくする。
+  // 「おまかせ」のときは、1枚に収めるために字数をふやしてあることがある。
+  // どうせ分けるなら、原稿用紙らしい20字づめ（紙に入らなければ、入る字数）にもどす
+  if(!cplNum()){
+    const first=p.querySelector(".a4content .genko"), box=p.querySelector(".a4body");
+    const vertical=first.classList.contains("v");
+    const lim=vertical ? Math.floor((box.clientHeight-4)/Math.round(minCw*1.45)) : Math.floor((box.clientWidth-4)/minCw);
+    const want=[20,16,14,12,10,8].find(n=>n<=lim) || +first.dataset.cols;
+    if(want!==+first.dataset.cols){
+      const t=TEXTS.find(x=>x.id===p.dataset.tid);
+      genkoPut(p,t,0,t.body.split("\n").length,minCw,want,vertical);
+    }
+  }
+  const m=genkoMeasure(p);                         // 字数が決まってから、紙の寸法をはかる
+  const least=genkoPlan(m,minCw,0);
+  if(!least){ genkoRestore(p,m,minCw); return 1; }
+  let cw=minCw;
+  for(let c=base; c>minCw; c--){                   // 計算だけなので、1pxずつ見ても速い
+    const pl=genkoPlan(m,c,0);
+    if(pl && pl.length===least.length){ cw=c; break; }
+  }
+  if(genkoPages(p,m,cw).ok) return 0;
+  if(cw!==minCw && genkoPages(p,m,minCw).ok) return 0;
+  genkoRestore(p,m,minCw);
+  return 1;
+}
+function printA4(pages){
+  const overflow=layoutPages(pages);
+  const sheet=$("#a4sheet");
   if(overflow && !confirm(overflow+"件の文章が、A4一枚に収まりきらない可能性があります。このまま印刷しますか。")){
     sheet.innerHTML=""; return false;
   }
@@ -9052,6 +10620,7 @@ function printA4(pages){
   setTimeout(()=>{
     document.body.classList.remove("print-a4");
     sheet.innerHTML="";          // 次の「一覧を印刷」に白紙が混ざらないよう片づける
+    refreshPaper();              // 紙の見た目を出しなおす
   },800);
   return true;
 }
@@ -9063,7 +10632,11 @@ function copyText(t){
     ? "\n\n［出典］オリジナル（国語の文章作成メーカー・自由利用可）"
     : "\n\n［出典］再話　もとの作品："+t.source.work+"／作者："+t.source.author+"／"+t.source.license;
   const txt=head+t.plain+src;
-  const done=()=>{ const b=$("#copyBtn"); b.textContent="コピーしました"; setTimeout(()=>b.textContent="文章をコピー",1500); };
+  const done=()=>{
+    const b=$("#copyBtn");
+    if(b){ b.textContent="コピーしました"; setTimeout(()=>{ const c=$("#copyBtn"); if(c) c.textContent="文章をコピー"; },1500); }
+    markDelivered(t.id,"copy");      // 「つかい方」に書いてあるとおり、コピーも配った記録に入れる
+  };
   if(navigator.clipboard && location.protocol!=="file:"){
     navigator.clipboard.writeText(txt).then(done,()=>fallback(txt,done));
   }else fallback(txt,done);
@@ -9094,13 +10667,15 @@ function renderList(){
     : f==="unused" ? !usedLog[t.id]
     : (t.origin===f || t.type===f);
   const lg=($("#listGrade")||{}).value||"any";
-  const rows=TEXTS.filter(t=>pass(t) && hit(t) && (lg==="any"||t.grade===+lg))
+  const lt=($("#listTheme")||{}).value||"any";
+  const ll=($("#listLen")||{}).value||"any";
+  const rows=TEXTS.filter(t=>pass(t) && hit(t) && (lg==="any"||t.grade===+lg) &&
+                             (lt==="any"||(lt==="__season" ? !!(SEASON[t.id] && SEASON[t.id].indexOf(new Date().getMonth()+1)>=0) : t.theme===lt)) &&
+                             (ll==="any"||LEN_BAND(t.len)===ll))
     .sort((a,b)=> f==="used"
       ? (usedLog[b.id]||"").localeCompare(usedLog[a.id]||"") || a.grade-b.grade
       : a.grade-b.grade || a.id.localeCompare(b.id));
   const tb=$("#listTable tbody");
-  // 作りなおしてもチェックが消えないようにおぼえておく
-  const checked=new Set([...tb.querySelectorAll("input.pick:checked")].map(cb=>cb.dataset.id));
   tb.innerHTML=rows.map(t=>{
     const isOrig=t.origin==="オリジナル";
     const src=isOrig
@@ -9111,35 +10686,63 @@ function renderList(){
       '<td class="c">'+GRADE_LABEL(t.grade)+'</td>'+
       '<td class="c">'+t.type+'</td>'+
       '<td class="c">'+esc(t.theme)+'</td>'+
-      '<td>'+esc(t.title)+'</td>'+
+      '<td><button type="button" class="ttl" data-id="'+t.id+'">'+esc(t.title)+'</button></td>'+
       '<td><span class="tag '+(isOrig?'orig':'saiwa')+'">'+t.origin+'</span> '+esc(src)+'</td>'+
       '<td class="c">'+t.len+'</td>'+
-      '<td class="c" style="color:#8a93a3;">'+(usedLog[t.id]||"—")+'</td></tr>';
+      '<td class="c" style="color:#6a7383;">'+(usedLog[t.id]?showDate(usedLog[t.id]):"—")+'</td></tr>';
   }).join("");
   $("#listCount").textContent="全"+TEXTS.length+"作品中 "+rows.length+"件を表示（オリジナル"+
     TEXTS.filter(t=>t.origin==="オリジナル").length+"作品／再話"+
     TEXTS.filter(t=>t.origin==="再話").length+"作品／配布済み"+
     TEXTS.filter(t=>usedLog[t.id]).length+"作品）";
   tb.querySelectorAll("input.pick").forEach(cb=>{
-    if(checked.has(cb.dataset.id)) cb.checked=true;         // さっきのチェックを戻す
+    // チェックは picked におぼえてある。検索や学年でしぼって行が消えても、チェックは残る
+    if(picked.has(cb.dataset.id)) cb.checked=true;
     cb.addEventListener("click",e=>e.stopPropagation());   // 行クリックと分ける
-  });
-  tb.querySelectorAll("tr").forEach(tr=>{
-    tr.addEventListener("click",()=>{
-      const t=TEXTS.find(x=>x.id===tr.dataset.id);
-      $("#grade").value=t.grade;
-      switchTab("make");
-      lastId=t.id;
-      showText(t);
-      window.scrollTo(0,0);
+    cb.addEventListener("change",()=>{
+      if(cb.checked) picked.add(cb.dataset.id); else picked.delete(cb.dataset.id);
+      updatePicked();
     });
   });
+  const open=id=>{
+    const t=TEXTS.find(x=>x.id===id);
+    $("#grade").value=t.grade; savePref();
+    switchTab("make");
+    lastId=t.id;
+    showText(t);
+    focusOutput();
+  };
+  tb.querySelectorAll("tr").forEach(tr=>{
+    tr.addEventListener("click",()=>open(tr.dataset.id));
+  });
+  // キーボードでも開けるよう、題名はボタンにしてある
+  tb.querySelectorAll("button.ttl").forEach(b=>{
+    b.addEventListener("click",e=>{ e.stopPropagation(); open(b.dataset.id); });
+  });
+  updatePicked();
+}
+/* チェックした作品（しぼりこみで見えなくなっても、ここに残る） */
+const picked=new Set();
+function updatePicked(){
+  const b=$("#batchPrintBtn");
+  if(b) b.textContent="チェックした作品をまとめて印刷"+(picked.size?"（"+picked.size+"作品）":"");
+  const c=$("#clearPickBtn");
+  if(c) c.style.display = picked.size ? "" : "none";
+  const all=$("#checkAll");
+  if(all){
+    const vis=[...document.querySelectorAll("#listTable input.pick")];
+    all.checked = vis.length>0 && vis.every(cb=>cb.checked);
+  }
 }
 
 /* タブ */
 function switchTab(name){
   if(name==="list") renderList();      // 「配った日」を最新にする
-  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  document.querySelectorAll(".tab").forEach(b=>{
+    b.classList.toggle("active",b.dataset.tab===name);
+    b.setAttribute("aria-selected", b.dataset.tab===name ? "true" : "false");
+  });
+  if(name==="make") refreshPaper();
   ["make","list","howto"].forEach(n=>{
     document.getElementById("tab-"+n).style.display = (n===name?"":"none");
   });
@@ -9155,13 +10758,29 @@ $("#printListBtn").addEventListener("click",()=>{
 });
 $("#searchBox").addEventListener("input",renderList);
 $("#listGrade").addEventListener("change",renderList);
-$("#checkAll").addEventListener("click",e=>{
-  document.querySelectorAll("#listTable input.pick").forEach(cb=>cb.checked=e.target.checked);
+$("#listTheme").addEventListener("change",renderList);
+$("#listLen").addEventListener("change",renderList);
+/* まとめて印刷にも「ことばの てびき」を入れられる（文章の画面のチェックと共通） */
+function syncBatchWords(){ const b=$("#batchWords"); if(b) b.checked=kidWords; }
+$("#batchWords").addEventListener("change",e=>{
+  kidWords=e.target.checked; savePref();
+  const k=$("#kidWords"); if(k) k.checked=kidWords;
+  refreshPaper();
 });
+$("#checkAll").addEventListener("click",e=>{
+  // いま表に見えている行だけを、まとめて選ぶ／外す
+  document.querySelectorAll("#listTable input.pick").forEach(cb=>{
+    cb.checked=e.target.checked;
+    if(cb.checked) picked.add(cb.dataset.id); else picked.delete(cb.dataset.id);
+  });
+  updatePicked();
+});
+$("#clearPickBtn").addEventListener("click",()=>{ picked.clear(); renderList(); });
 
 /* チェックした作品をまとめて印刷 */
 $("#batchPrintBtn").addEventListener("click",()=>{
-  const ids=[...document.querySelectorAll("#listTable input.pick:checked")].map(cb=>cb.dataset.id);
+  // 表の順（学年→作品の順）で印刷する。しぼりこみで見えていない作品も、チェックしてあれば入る
+  const ids=TEXTS.filter(t=>picked.has(t.id)).sort((a,b)=>a.grade-b.grade||a.id.localeCompare(b.id)).map(t=>t.id);
   if(!ids.length){ alert("印刷したい作品にチェックを入れてください。"); return; }
   // 1作品＝A4一枚。1枚ずつ印刷したときと同じ「子ども用」の体裁でそろえる
   const withMemo=$("#batchMemo").checked;
@@ -9172,7 +10791,7 @@ $("#batchPrintBtn").addEventListener("click",()=>{
     if(withMemo) pages.push(makeMemoPage(t));
   });
   const ok=printA4(pages);
-  if(ok){ ids.forEach(markUsed); renderList(); updateStock(); }
+  if(ok) markDelivered(ids);
 });
 /* 配った記録の書き出し・読みこみ（パソコンを替えても引きつげるように） */
 $("#exportBtn").addEventListener("click",()=>{
@@ -9193,7 +10812,8 @@ $("#importFile").addEventListener("change",e=>{
       const data=JSON.parse(r.result);
       if(typeof data!=="object"||Array.isArray(data)) throw new Error("形式がちがいます");
       let n=0;
-      Object.keys(data).forEach(k=>{ if(!usedLog[k]){ usedLog[k]=data[k]; n++; } });
+      const add=cleanUsed(data);          // 日付の形をそろえ、こわれた値は捨てる
+      Object.keys(add).forEach(k=>{ if(!usedLog[k]){ usedLog[k]=add[k]; n++; } });
       saveUsed(); renderList(); updateStock();
       alert(n+"件の記録を読みこみました。");
     }catch(err){ alert("読みこめませんでした。書き出したファイルを選んでください。"); }
@@ -9208,7 +10828,19 @@ $("#clearUseBtn").addEventListener("click",()=>{
   renderList(); updateStock();
 });
 
+/* 読み上げソフト用：ボタンのまとまりに、すぐ上の見出しをむすびつける */
+document.querySelectorAll(".opt-group").forEach((g,i)=>{
+  g.setAttribute("role","group");
+  const row=g.closest(".row"), lb=row && row.querySelector("label");
+  if(lb && !g.getAttribute("aria-label")){
+    if(!lb.id) lb.id="lb-"+(g.id||i);
+    g.setAttribute("aria-labelledby",lb.id);
+  }
+});
 loadPref();        // 前回えらんだ学年・書体・表示を思い出す
+syncOpts();
+syncBatchWords();
+showFsize();
 applyOrient();     // 用紙の向きを @page に反映する
 loadPanelPref();   // 説明の出し入れ・セクションの開閉
 syncAvail();       // いま効かない設定をうすくする
