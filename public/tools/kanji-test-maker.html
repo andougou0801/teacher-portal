@@ -83,7 +83,7 @@
   }
   .custom-q-row .q-preview{flex:1;line-height:1.5;}
   .custom-q-row .q-preview b{color:var(--accent-dark);}
-  .custom-sentence, .q-sentence{line-height:1.8;}
+  .custom-sentence, .q-sentence{line-height:1.6;}
   .card{
     background:#fff;
     border-radius:20px;
@@ -318,14 +318,64 @@
     transform:scale(var(--preview-scale, 1));
     transform-origin:top left;
   }
-  .preview-zoom-row{
+  .kami-bar{
     max-width:640px;
-    margin:0 auto 6px;
+    margin:0 auto 8px;
     display:flex;
+    flex-wrap:wrap;
     align-items:center;
-    gap:8px;
+    gap:8px 10px;
     font-size:12px;
-    color:#8a93a3;
+    color:#5a6478;
+  }
+  .btn-insatsu{
+    background:var(--accent);
+    color:#fff;
+    font-size:14px;
+    font-weight:800;
+    padding:9px 18px;
+    box-shadow:0 2px 6px rgba(45,108,223,0.3);
+  }
+  .btn-insatsu:hover{background:var(--accent-dark);}
+  .kami-bar-note{flex:1; min-width:120px;}
+  .kami-bar-zoom{display:flex; align-items:center; gap:6px; color:#8a93a3;}
+  /* せまい画面で紙へ飛ぶボタン */
+  .kami-he{
+    position:fixed;
+    right:14px;
+    bottom:14px;
+    z-index:20;
+    background:var(--accent-dark);
+    color:#fff;
+    font-size:13px;
+    font-weight:800;
+    padding:10px 16px;
+    border-radius:999px;
+    box-shadow:0 3px 10px rgba(30,50,90,0.35);
+  }
+  .app{max-width:640px; margin:0 auto;}
+  /* 広い画面では、左に設定・右に紙。紙は画面に留めて、設定を変えながら見られるようにする */
+  @media screen and (min-width:1100px){
+    body{padding:16px 20px 40px;}
+    .app{
+      max-width:1600px;
+      display:grid;
+      grid-template-columns:minmax(400px, 460px) minmax(0, 1fr);
+      gap:22px;
+      align-items:start;
+    }
+    .app-settei .wrap{max-width:none;}
+    .app-kami{
+      position:sticky;
+      top:12px;
+      max-height:calc(100vh - 24px);
+      overflow:auto;
+      padding:2px 4px 8px;
+    }
+    .app-kami .kami-bar,
+    .app-kami .preview-wrap,
+    .app-kami .answer-page-label{max-width:none;}
+    .kami-he{display:none !important;}
   }
   /* プレビューの中身は、印刷できる範囲と同じ大きさにする。
      用紙を変えられるようにしたので、寸法は JS が --kami-w などに入れる。
@@ -359,68 +409,127 @@
     display:flex;
     flex-direction:column;
   }
+  /* ---- ここから下は「紙の上」の見た目（印刷されるもの） ----
+     画面と紙で色や線が変わると確かめようがないので、プレビューも印刷と同じ黒で出す。
+     （以前は読みがな・かっこ・タイトルの線が青で、白黒プリンターでは薄い灰色になっていた） */
+  #print-area, #print-area-answer{
+    /* 見出しや記入欄はゴシック体、問題文は教科書体。
+       漢字テストは字の形を教える紙なので、問題文は手で書く形に近い教科書体にする
+       （ゴシック体は「令」「心」「さ」「き」などの形が、習う形とちがう）。
+       Windows 11 は「UD デジタル 教科書体 N」、Windows 10 は末尾に -R が付く。Mac は游教科書体。
+       入っていないパソコンでは、そのままゴシック体で出る。 */
+    --kami-gothic:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+    --kami-kyokasho:"UD デジタル 教科書体 N","UD Digi Kyokasho N","UD デジタル 教科書体 N-R","UD Digi Kyokasho N-R","YuKyokasho","游教科書体","HG教科書体","BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+    --kami-font:var(--kami-kyokasho);
+    --kotae-iro:#d6002a;   /* 解答は赤（採点する人が見分けやすいように） */
+    color:#000;
+    font-family:var(--kami-gothic);
+  }
+  .shotai-gothic #print-area, .shotai-gothic #print-area-answer{
+    --kami-font:var(--kami-gothic);
+  }
+
+  /* 紙のいちばん上：タイトル・月日・年組番・名前・点数を1本の帯にまとめる。
+     以前は月日と名前が細い線だけで上に浮き、点数は紙の右下すみに小さくあって
+     問題の列と重なっていた。 */
   .page-header{
     display:flex;
-    justify-content:space-between;
+    align-items:flex-end;
+    gap:5mm;
+    border-bottom:2px solid #000;
+    padding-bottom:2mm;
+    margin-bottom:2mm;
+  }
+  .print-title{
+    flex:1;
+    min-width:0;
+    font-size:6.4mm;
+    font-weight:700;
+    line-height:1.25;
+    letter-spacing:0.04em;
+    color:#000;
+    text-align:left;
+    margin:0;
+  }
+  .kinyuu-ran{
+    /* タイトルが長いときは、タイトルを2行に折るより先に名前の線を短くする */
+    flex:0 100 auto;
+    display:flex;
+    align-items:flex-end;
+    gap:4mm;
+    font-size:4mm;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  .kinyuu-ran > span{flex:none;}
+  .kinyuu-ran > .namae-ran{
+    flex:0 1 auto;
+    display:flex;
+    align-items:flex-end;
+  }
+  /* 書きこむ欄の幅。1年生がひらがなでフルネームを書けるよう、名前はふつう50mm取る */
+  .kaku-sen-s, .kaku-sen-l{
+    display:inline-block;
+    border-bottom:1px solid #000;
+    vertical-align:baseline;
+  }
+  .kaku-sen-s{width:9mm; margin:0 1mm;}
+  .kaku-sen-l{flex:0 1 50mm; min-width:30mm; margin-left:2mm;}
+  .tensuu-ran{
+    flex:none;
+    position:relative;
+    width:26mm;
+    height:14mm;
+    border:1.5px solid #000;
+  }
+  .tensuu-lbl{
+    position:absolute;
+    right:1.5mm;
+    bottom:0.8mm;
+    font-size:3.6mm;
+    line-height:1;
+  }
+  /* 指示文の行。右はしに A版・B版 の目印を出す
+     （回収した紙がどちらの版か分かるように） */
+  .shiji-gyou{
+    display:flex;
     align-items:baseline;
-    font-size:16px;
-    margin-bottom:10px;
+    gap:4mm;
+    margin:0 0 2mm;
   }
-  /* 書きこむ欄の幅。以前は 名前欄が 5em（16px換算で約21mm）しかなく、
-     1年生がひらがなでフルネームを書ける幅ではなかった。
-     ふつうのテスト用紙に合わせて 名前は約46mm、点は約13mm、
-     月日・年組番は1マスずつ約10mm 取る。 */
-  .kaku-sen{
-    display:inline-block;
-    width:3em;
-    border-bottom:2px solid #000;
-    margin:0 3px;
+  .print-instruction{
+    flex:1;
+    font-size:4mm;
+    line-height:1.4;
+    color:#000;
+    margin:0;
   }
-  .kaku-sen-s{
-    display:inline-block;
-    width:2.4em;
-    border-bottom:2px solid #000;
-    margin:0 3px;
-  }
-  .kaku-sen-l{
-    display:inline-block;
-    width:11em;
-    border-bottom:2px solid #000;
-    margin-left:6px;
-  }
-  /* A版・B版の目印。回収した紙がどちらの版か分かるように、右下へ小さく出す */
   .han-mark{
-    font-size:11px;
-    color:#444;
-    margin-right:auto;
+    flex:none;
+    font-size:3.2mm;
+    color:#000;
   }
   .han-mark:empty{display:none;}
+
   /* 解答ページは問題ページを複製して作る。そのとき重複を避けてidを外すので、
      印刷される中身の見た目は id ではなく class で指定する。
      id で指定していたときは、解答ページだけ display:flex などが効かず、
      縦書きの段が紙の高さにそろわずに大きくはみ出していた */
-  .print-title{
-    text-align:center;
-    font-size:22px;
-    border-bottom:3px solid var(--accent);
-    padding-bottom:8px;
-    margin:0 0 8px;
-  }
-  .print-instruction{
-    font-size:13px;
-    color:#444;
-    margin:0 0 14px;
-  }
   .mondai-box{
     flex:1;
     min-height:0;
     display:flex;
     flex-direction:column;
+    /* 問題のまわりを枠で囲み、列と段を実線で区切る。
+       以前はうすい点線だけで、印刷するとほとんど見えず、列の区切りが分かりにくかった */
+    border:1.5px solid #000;
   }
+  .mondai-box.kara{border:none;}
   .mondai-row{
     writing-mode:vertical-rl;
     flex:1;
     min-height:0;
+    font-family:var(--kami-font);
     /* マス目は指定どおり大きくしつつ、まわりの文字は大きくなりすぎないよう上限を設ける。
        （文字まで比例して大きくすると、例文が何列にも折り返して1枚に収まらなくなるため）
        --text-scale は問題数が少ないときに余白を使い切るための倍率（JSが設定）。 */
@@ -430,62 +539,143 @@
   /* 余白の計算のあいだだけ、列の高さを内容ぶんにして実際の使用量を測る */
   .mondai-box.measuring .q-item{height:auto;}
   .mondai-row + .mondai-row{
-    border-top:1px dashed #999;
-    margin-top:6px;
-    padding-top:6px;
+    border-top:1px solid #000;
   }
   .q-item{
     display:inline-block;
-    border-left:1px dashed #d8dfea;
-    /* --item-gap は問題数が少ないときに列を紙面いっぱいに散らすための余白（JSが設定） */
-    padding:0 calc(4px + var(--item-gap, 0px));
+    border-left:1px solid #777;
+    /* --item-gap は列の幅をそろえるための余白（JSが設定） */
+    padding:2mm calc(1.2mm + var(--item-gap, 0px)) 1.5mm;
     height:100%;
     vertical-align:top;
   }
-  .q-item:first-child{
+  /* 段が紙の幅いっぱいまで並んでいるときは、左はしの線が枠と二重になるので消す */
+  .mondai-row.ippai > .q-item:last-child{
     border-left:none;
   }
+  /* 問題番号を「ぶら下げ」にする。
+     以前は文が2行目に折り返すと、2行目が番号の横（列のいちばん上）から始まり、
+     どこまでが1つの問題か分かりにくかった。
+     いまは2行目以降を番号のぶんだけ下げて、番号だけが上に出るようにしている。 */
   .q-head{
     display:block;
     height:100%;
+    box-sizing:border-box;
+    /* 下げ幅は番号1つぶん（1.3em）。大きく取ると2行目以降が短くなり、
+       50問のように段が低いときに文が3行・4行に割れてしまう */
+    padding-top:1.3em;
+    text-indent:-1.3em;
   }
+  /* 3段以上に詰めるとき（50問テストなど）は1列が短いので、ぶら下げをやめて
+     列の長さをいっぱいまで使う。そうしないと文が細かく折れて、字も小さくなる */
+  .mondai-box.tsumari .q-head{
+    padding-top:0;
+    text-indent:0;
+  }
+  .mondai-box.tsumari .q-item{
+    padding-top:1.2mm;
+    padding-bottom:0.8mm;
+  }
+  /* text-indent は子に引きつがれるので、マスや（　）の中まで字下げされないよう戻す */
+  .q-head *{text-indent:0;}
   .q-num{
     display:inline-block;
-    min-height:1.6em;
-    margin-block-end:6px;
-    font-weight:700;
+    font-family:var(--kami-gothic);
+    font-size:0.86em;
+    /* 高さ・行の太さは、まわりの文字（1em）で数えて 1.3em・1.5em になるようにしてある */
+    height:1.512em;
+    line-height:1.744;
+    /* 51問目からの「51.」は、縦書きでも横に寝ないように1字ぶんにまとめる */
+    text-combine-upright:all;
+  }
+
+  /* --- 読み方の問題（言葉だけを出す形） ---
+     番号の下に言葉、その下に（　　）。
+     段が低くて1列に入らないときは、（　　）が言葉の右どなり（ふりがなの位置）に回る。 */
+  .q-item.yomi-tango .q-head{
+    display:flex;
+    flex-direction:row;
+    align-items:flex-end;
+    padding-top:0;
+  }
+  .q-item.yomi-tango .q-num{
+    flex:none;
+    height:1.9em;        /* 番号と言葉のあいだを少し空ける */
+    line-height:2.209;   /* 言葉・（　）と同じ太さ（1.9em）にして、まん中をそろえる */
+  }
+  .yomi-kumi{
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    flex-flow:row wrap-reverse;
   }
   .word-disp{
-    display:inline-block;
-    font-weight:700;
-    margin-block-end:10px;
-    /* 語の長さが違っても（　）の位置がそろうように、最低の長さを確保する */
-    min-height:4.4em;
+    flex:none;
+    display:block;
+    line-height:1.9;
+    /* 語の長さが違っても（　）の位置がそろうように、そのテストでいちばん長い語に合わせる */
+    min-height:calc(var(--word-len, 3) * 1em + 0.4em);
   }
-  /* 読みがなを書く空欄。
-     以前は min-height:4.4em（10mm方眼で約26mm）の固定だったため、
-     「しょうがっこう」のような7字の読みでは1字3.4mmしか取れず、
-     1年生には書けない大きさだった。
-     いまは答えの字数に合わせて JS が --yomi-len を入れ、長さを決める。
-     太さ（min-width）も1.3em→1.9emに広げて、かなが書ける幅にした。 */
+  /* 読みがなを書く（　　）。
+     以前は点線の箱で、指示文の「（　）に書きましょう」と合っていなかった。
+     しかも答えの字数で長さが変わるので、長さから答えの見当がついてしまっていた。
+     いまは丸かっこの形にして、長さはそのテストの中でそろえる。 */
   .yomi-blank{
     display:inline-block;
+    position:relative;
+    box-sizing:border-box;
     writing-mode:vertical-rl;
-    min-height:max(4.4em, calc(var(--yomi-len, 4) * 1.08em + 0.6em));
     min-width:1.9em;
-    border:1px dashed #999;
-    border-radius:2px;
+    line-height:1.9;
+    min-height:calc(max(var(--yomi-len, 4), 3) * 1.05em + 1.1em);
+    padding:0.55em 0;
     text-align:center;
-    color:var(--accent-dark);
-    font-weight:700;
-    padding:2px 1px;
+    color:var(--kotae-iro);
   }
-  .q-yomi{
-    font-weight:700;
+  .yomi-kumi .yomi-blank{
+    /* 1字あたり 1.05em がちょうどよい長さ、0.8em が「まだ書ける」長さ。
+       段が低いときは、まず 0.8em まで縮めて1列に入れる。
+       それでも入らないときだけ、（　）を言葉の右どなりに回す。
+       （先に右へ回すと列が倍の太さになり、段が増えて文が細切れになる） */
+    --naga:calc(max(var(--yomi-len, 4), 3) * 1.05em + 1.1em);
+    flex:1 1 calc(max(var(--yomi-len, 4), 3) * 0.8em + 1.1em);
+    max-height:var(--naga);
+    min-height:2.6em;
+  }
+  /* 余白を測るあいだは、ちょうどよい長さで数える */
+  .mondai-box.measuring .yomi-kumi .yomi-blank{
+    flex:none;
+    height:var(--naga);
+  }
+  .yomi-blank::before, .yomi-blank::after{
+    content:"";
+    position:absolute;
+    left:0.3em;
+    right:0.3em;
+    height:0.45em;
+    box-sizing:border-box;
+    border:1.5px solid #000;
+  }
+  .yomi-blank::before{
+    top:0;
+    border-bottom:none;
+    border-radius:50% 50% 0 0 / 100% 100% 0 0;
+  }
+  .yomi-blank::after{
+    bottom:0;
+    border-top:none;
+    border-radius:0 0 50% 50% / 0 0 100% 100%;
+  }
+  /* 文の中で読みを問う言葉には、右がわに線を引く（どの言葉の読みか分かるように） */
+  .q-sentence b, .custom-sentence b{
+    font-weight:400;
+    text-decoration:underline;
+    text-decoration-thickness:1.2px;
+    text-underline-position:right;
+    text-underline-offset:0.2em;
   }
   .q-hint{
-    font-size:0.7em;
-    color:#777;
+    font-size:0.72em;
   }
   .masu-ruby{
     /* 読み仮名は、マス目のかたまり全体の中央にそろえる */
@@ -493,8 +683,7 @@
   }
   .masu-ruby rt{
     font-size:0.55em;
-    color:var(--accent-dark);
-    font-weight:700;
+    color:#000;
   }
   /* 2字以上の熟語は、読み仮名が「どちらか一方の漢字のもの」と誤解されないよう、
      マス目のかたまりを角かっこで囲んで、読みが全体にかかることを示す */
@@ -512,14 +701,10 @@
     bottom:2px;
     right:0.02em;
     width:0.16em;
-    border-right:2px solid var(--accent-dark);
-    border-top:2px solid var(--accent-dark);
-    border-bottom:2px solid var(--accent-dark);
+    border-right:1.2px solid #000;
+    border-top:1.2px solid #000;
+    border-bottom:1.2px solid #000;
     border-radius:0 3px 3px 0;
-  }
-  .q-boxes{
-    display:inline-flex;
-    margin-inline-start:4px;
   }
   .masu{
     display:inline-flex;
@@ -527,7 +712,7 @@
     justify-content:center;
     width:var(--masu-mm);
     height:var(--masu-mm);
-    border:2px solid #333;
+    border:1.5px solid #000;
     position:relative;
     margin:2px 0;
     background-color:#fff;
@@ -552,28 +737,19 @@
     border-left:1px dotted #999;
   }
   .masu-ans{
-    color:var(--accent-dark);
-    font-weight:700;
-    font-size:calc(var(--masu-mm) * 0.55);
+    color:var(--kotae-iro);
+    font-size:calc(var(--masu-mm) * 0.62);
+    line-height:1;
   }
   .kana-fixed{
     display:inline-block;
     padding:1px 0;
   }
-  .page-footer{
-    position:absolute;
-    bottom:0;
-    left:0;
-    right:0;
-    display:flex;
-    justify-content:flex-end;
-    align-items:baseline;
-    font-size:16px;
-  }
 
   @media print{
-    .no-print{display:none;}
+    .no-print{display:none !important;}
     body{background:#fff;padding:0;}
+    .app{max-width:none;}
     .preview-wrap{max-width:none;}
     /* 画面で見やすくするための縮小は、紙では解除する */
     .page-scaler{overflow:visible;width:auto !important;max-width:none;}
@@ -592,7 +768,6 @@
       box-shadow:none;
       border-radius:0;
     }
-    .print-title{border-bottom:3px solid #000;}
     /* 解答ページは2枚目に印刷する */
     .answer-page{margin-top:0;}
     #a4-frame-answer{break-before:page;page-break-before:always;}
@@ -670,13 +845,19 @@
     line-height:1;
   }
   .order-btn:hover{background:#eef3fb;}
+  .order-btn[data-move="kae"]{font-size:15px; color:var(--accent-dark);}
   .order-btn:disabled{opacity:.35; cursor:default;}
 </style>
 </head>
 <body>
+<!-- 広い画面（パソコン）では、左に設定・右に紙を並べる。
+     以前は設定の下に紙があり、設定を変えるたびに下までスクロールして確かめ、
+     また上へ戻る必要があった。 -->
+<div class="app">
+<div class="app-settei">
 <div class="wrap no-print">
   <h1>🈁 漢字テスト作成</h1>
-  <p class="sub-note">学年・出題形式を選ぶだけで、印刷用の漢字テストと解答を自動作成します。</p>
+  <p class="sub-note">学年・出題形式を選ぶだけで、印刷用の漢字テストと解答を自動作成します。<br>設定を変えると、紙もすぐに変わります。</p>
 
   <div class="mode-toggle-row">
     <button class="mode-toggle-btn active" id="modeAutoBtn">学年から自動作成</button>
@@ -752,25 +933,27 @@
       <span style="font-size:12px;color:#8a93a3;" id="poolSizeNote"></span>
     </div>
 
-    <button class="btn-main" id="makeBtn">テストを作る</button>
-    <p class="dirty-warning" id="dirtyWarning">⚠ 設定を変更しました。下のプレビューに反映するには、もう一度「テストを作る」を押してください（このまま印刷すると変更前の問題が印刷されます）。</p>
-    <div class="toggle-row">
-      <input type="checkbox" id="showAnswer">
-      <label for="showAnswer" style="margin:0;">解答を表示する（採点用に印刷するときにチェック）</label>
-    </div>
-    <p class="sub-note" style="text-align:left;margin:4px 0 0;" id="answerModeNote"></p>
+    <p class="dirty-warning" id="dirtyWarning">⚠ 設定を変えましたが、手で直したテスト（順番を変えた・問題を替えた）なので、紙はそのままにしています。新しい設定で作り直すには「別の問題で作り直す」を押してください。</p>
     <p class="overflow-warning hidden" id="overflowWarning"></p>
+    <button class="btn-main" id="printBtn">🖨 印刷する</button>
+    <!-- 解答の出し方は「紙・印刷の設定」の「印刷するもの」で選ぶ。
+         ここのチェックは状態を持つためだけに残してある（画面には出さない） -->
+    <input type="checkbox" id="showAnswer" class="hidden">
     <div class="btn-row">
-      <button class="btn-sub" id="printBtn">印刷する</button>
-      <button class="btn-sub" id="shuffleOrderBtn">問題の順番だけ入れかえる（B版を作る）</button>
-      <button class="btn-sub" id="orderToggleBtn">順番を手で変える</button>
+      <button class="btn-sub" id="makeBtn">🔄 別の問題で作り直す</button>
+      <button class="btn-sub" id="shuffleOrderBtn">順番だけ入れかえる（B版）</button>
+      <button class="btn-sub" id="orderToggleBtn">1問ずつ直す</button>
     </div>
-    <p class="sub-note">同じ問題のまま並び順だけ変えられます。となりの席と違う順番にしたいときに使えます。</p>
+    <p class="sub-note" style="text-align:left;margin:8px 0 0;">
+      「順番だけ入れかえる」は、同じ問題のまま並び順だけ変えます（となりの席と違う順番にしたいとき）。
+      「1問ずつ直す」では、気になる1問だけ別の漢字に替えたり、順番を動かしたり、外したりできます。
+    </p>
 
     <div id="orderPanel" class="hidden">
       <p class="sub-note" style="text-align:left;margin:10px 0 6px;">
         上から順に出題されます。動かしたい問題を選んでから、下のボタンで動かしてください
-        （ボタンの位置は変わらないので、続けて押せます）。✕でその問題だけ外せます。
+        （ボタンの位置は変わらないので、続けて押せます）。
+        ↻でその1問だけ別の漢字に替え、✕でその問題だけ外せます。
       </p>
       <div class="order-tools">
         <span id="orderSelNote">まず問題を選んでください</span>
@@ -826,15 +1009,9 @@
     <label for="customTitleInput" style="margin-top:14px;">タイトル</label>
     <input type="text" id="customTitleInput" style="width:100%;" value="オリジナルもんだい">
 
-    <div class="toggle-row">
-      <input type="checkbox" id="customShowAnswer">
-      <label for="customShowAnswer" style="margin:0;">解答を表示する（採点用に印刷するときにチェック）</label>
-    </div>
-    <p class="sub-note" style="text-align:left;margin:4px 0 0;" id="customAnswerModeNote"></p>
+    <input type="checkbox" id="customShowAnswer" class="hidden">
     <p class="overflow-warning hidden" id="overflowWarningCustom"></p>
-    <div class="btn-row">
-      <button class="btn-sub" id="customPrintBtn">印刷する</button>
-    </div>
+    <button class="btn-main" id="customPrintBtn" style="margin-top:14px;">🖨 印刷する</button>
 
     <div class="preset-row">
       <select id="customPresetSelect"><option value="">保存済みの自作問題を選択…</option></select>
@@ -851,18 +1028,32 @@
 <div class="wrap no-print">
   <div class="card">
     <h2>紙・印刷の設定</h2>
+    <!-- 解答の出し方は3通りしかないので、1つの選択にまとめた。
+         以前は「解答を表示する」と「採点用の解答も続けて印刷する」が別々の場所にあり、
+         どちらを使えばよいか分かりにくかった。 -->
+    <label>印刷するもの</label>
+    <div class="fmt-row" style="margin-bottom:4px;">
+      <label><input type="radio" name="kaitouMode" value="mondai" checked> 問題だけ</label>
+      <label><input type="radio" name="kaitouMode" value="ryouhou"> 問題と解答（2枚）</label>
+      <label><input type="radio" name="kaitouMode" value="kaitou"> 解答だけ</label>
+    </div>
+    <p class="hint" style="margin:0 0 14px;" id="answerModeNote"></p>
+    <input type="checkbox" id="withAnswerPage" class="hidden">
+
     <label for="paperSelect">用紙</label>
     <select id="paperSelect" style="width:100%;">
       <option value="a4" selected>A4よこ（10〜40問むき）</option>
       <option value="b4">B4よこ（50問テストむき）</option>
       <option value="a3">A3よこ（いちばん大きく）</option>
     </select>
-    <p class="hint" id="paperNote">※50問は字が小さくなるので、B4よこをおすすめします。印刷するときは、プリンターの用紙もこれに合わせてください。</p>
+    <p class="hint" id="paperNote">※問題数のボタン（10問・20問・50問テスト）を押すと、その数に合う用紙を自動で選びます。印刷するときは、プリンターの用紙もこれに合わせてください（紙が無いときは、印刷画面で用紙を変えれば縮小して出せます）。</p>
 
-    <div class="toggle-row">
-      <input type="checkbox" id="withAnswerPage">
-      <label for="withAnswerPage" style="margin:0;">採点用の解答も続けて印刷する（1枚目は問題、2枚目に解答入りが出ます）</label>
+    <label style="margin-top:16px;">問題文の書体</label>
+    <div class="fmt-row" style="margin-bottom:4px;">
+      <label><input type="radio" name="shotai" value="kyokasho" checked> 教科書体（手で書く形に近い）</label>
+      <label><input type="radio" name="shotai" value="gothic"> ゴシック体</label>
     </div>
+    <p class="hint" style="margin:0;" id="shotaiNote"></p>
 
     <div id="masuSettingBlock">
       <label style="margin:16px 0 10px;">マスの大きさ（ノートの方眼に合わせて選べます。1枚に収まるよう、まわりの文字は一定の大きさまでで止まります）</label>
@@ -884,29 +1075,41 @@
   </div>
 </div>
 
-<div class="preview-zoom-row no-print">
-  <span>プレビューの大きさ</span>
-  <button type="button" class="btn-small" id="zoomOutBtn" title="小さく">－</button>
-  <button type="button" class="btn-small" id="zoomFitBtn" title="画面に合わせる">画面に合わせる</button>
-  <button type="button" class="btn-small" id="zoomInBtn" title="大きく">＋</button>
-  <span id="zoomNote"></span>
+</div><!-- /.app-settei -->
+
+<div class="app-kami" id="app-kami">
+<!-- 紙のすぐ上にも印刷ボタンを置く（紙を見て「これでよい」と思ったその場で押せるように） -->
+<div class="kami-bar no-print">
+  <button type="button" class="btn-insatsu" id="insatsuBtn">🖨 印刷する</button>
+  <span class="kami-bar-note" id="insatsuNote"></span>
+  <span class="kami-bar-zoom">
+    <button type="button" class="btn-small" id="zoomOutBtn" title="小さく">－</button>
+    <button type="button" class="btn-small" id="zoomFitBtn" title="画面に合わせる">画面に合わせる</button>
+    <button type="button" class="btn-small" id="zoomInBtn" title="大きく">＋</button>
+    <span id="zoomNote"></span>
+  </span>
 </div>
 <div class="preview-wrap">
   <div class="page-scaler" id="page-scaler">
    <div class="page-sizer" id="page-sizer">
     <div id="a4-frame">
       <div id="print-area">
+        <!-- 記入欄のことば（月・日・年・組・番・名前・点）は、学年に合わせて JS が入れる。
+             1・2年生はまだ習っていない漢字があるので、ひらがなで出す -->
         <div class="page-header">
-          <div class="hizuke-ran"><span class="kaku-sen-s"></span>月<span class="kaku-sen-s"></span>日</div>
-          <div class="hizuke-ran"><span class="kaku-sen-s"></span>年<span class="kaku-sen-s"></span>組<span class="kaku-sen-s"></span>番　名前<span class="kaku-sen-l"></span></div>
+          <h2 id="title-hyouji" class="print-title"></h2>
+          <div class="kinyuu-ran">
+            <span><span class="kaku-sen-s"></span><span data-lbl="gatsu">月</span><span class="kaku-sen-s"></span><span data-lbl="nichi">日</span></span>
+            <span><span class="kaku-sen-s"></span><span data-lbl="nen">年</span><span class="kaku-sen-s"></span><span data-lbl="kumi">組</span><span class="kaku-sen-s"></span><span data-lbl="ban">番</span></span>
+            <span class="namae-ran"><span data-lbl="namae">名前</span><span class="kaku-sen-l"></span></span>
+          </div>
+          <div class="tensuu-ran"><span class="tensuu-lbl" data-lbl="ten">点</span></div>
         </div>
-        <h2 id="title-hyouji" class="print-title"></h2>
-        <p id="instruction-hyouji" class="print-instruction"></p>
-        <div id="mondai" class="mondai-box"></div>
-        <div class="page-footer">
+        <div class="shiji-gyou">
+          <p id="instruction-hyouji" class="print-instruction"></p>
           <div class="han-mark" id="hanMark"></div>
-          <div class="tensuu-ran"><span class="kaku-sen"></span>点</div>
         </div>
+        <div id="mondai" class="mondai-box"></div>
       </div>
     </div>
    </div>
@@ -922,6 +1125,11 @@
     </div>
   </div>
 </div>
+</div><!-- /.app-kami -->
+</div><!-- /.app -->
+
+<!-- せまい画面（スマホ）では紙が設定のずっと下にあるので、紙へ飛ぶボタンを出す -->
+<button type="button" class="kami-he no-print hidden" id="kamiHeBtn">▼ 紙を見る</button>
 
 <script>
   /* =========================================================
@@ -2088,6 +2296,7 @@
     }
     st.textContent = '@page{size:' + p.name + ' landscape;margin:' + PAPER_MARGIN + 'mm;}';
     updatePreviewScale();
+    updateInsatsuNote();
   }
 
   /* ---- プレビューの縮小表示 ----
@@ -2104,7 +2313,15 @@
     const paperPx = currentPaper().w * MM_PX;
     const roomPx = wrap ? wrap.clientWidth : paperPx;
     if(!roomPx || !paperPx) return 1;
-    return Math.min(1, roomPx / paperPx);
+    let s = Math.min(1, roomPx / paperPx);
+    // 広い画面（設定と紙を横に並べているとき）は、紙の全体が画面の高さにも入るようにする
+    if(window.matchMedia && window.matchMedia('(min-width:1100px)').matches){
+      const bar = document.querySelector('.kami-bar');
+      const takasa = window.innerHeight - 24 - (bar ? bar.offsetHeight + 8 : 0) - 14;
+      const kamiTakasa = currentPaper().h * MM_PX;
+      if(takasa > 200) s = Math.min(s, Math.max(0.3, takasa / kamiTakasa));
+    }
+    return s;
   }
   function currentPreviewScale(){
     return zoomMode === 'fit' ? fitScale() : (Number(zoomMode) || 1);
@@ -2362,10 +2579,12 @@
      数を決め打ちで表示せず、押したときに測って決める。
      （以前は「全問」が学年に関係なく80問で止まり、
        画面には「全296問」と出ていて食いちがっていた） */
+  /* 2026-12 に紙面を作り直したあと測り直した値
+     （文字を9割＝5.4mmより小さくせず、マスも小さくせずに入る数。学年で少し前後する）。 */
   const HAIRU_DASHI = {
-    a4: { yomi: 30, kaki: 21, mix: 22 },
-    b4: { yomi: 52, kaki: 32, mix: 36 },
-    a3: { yomi: 68, kaki: 44, mix: 52 }
+    a4: { yomi: 44, kaki: 26, mix: 27 },
+    b4: { yomi: 56, kaki: 40, mix: 44 },
+    a3: { yomi: 88, kaki: 55, mix: 57 }
   };
   function hairuDashi(youshi){
     const key = youshi || (paperSelect ? paperSelect.value : 'a4');
@@ -2391,7 +2610,7 @@
     const btn = document.getElementById('countMaxBtn');
     if(!btn) return;
     btn.textContent = 'いっぱいまで';
-    btn.setAttribute('title', 'いまの用紙・出題形式・マスの大きさで、字を小さくしないで1枚に収まる上限まで出します');
+    btn.setAttribute('title', 'いまの用紙・出題形式・マスの大きさで、字が小さくなりすぎない範囲で1枚に収まる上限まで出します');
   }
 
   function updatePoolSizeNote(){
@@ -2408,14 +2627,15 @@
     updateCountMaxBtn();
   }
 
-  /** いま縮めずに1枚へ収まっているか（マスも文字も小さくしていない状態か） */
+  /** いま無理なく1枚へ収まっているか
+      （マスは指定どおり、文字は9割＝ふつう5.4mmより小さくしていない状態か） */
   function chijimezuNiHaitta(){
     if(hamidashiAri) return false;
     const mondai = document.getElementById('mondai');
     if(!mondai) return false;
     if(mondai.style.getPropertyValue('--masu-mm')) return false;   // マスを小さくした
     const ts = Number(getComputedStyle(mondai).getPropertyValue('--text-scale')) || 1;
-    return ts >= 0.999;
+    return ts >= 0.899;
   }
 
   /** 「いっぱいまで」：実際に並べて、縮めずに収まる数まで下げる */
@@ -2435,9 +2655,30 @@
     updatePoolSizeNote();
   }
 
+  /* ---- 設定を変えたら、紙もすぐ作り直す ----
+     以前は設定を変えるたびに赤い注意が出て、「テストを作る」をもう一度押すまで
+     紙は古いままだった（押し忘れると変更前の問題が印刷される）。
+     いまは学年・出題形式・問題数・出題する漢字を変えたら、少し待って自動で作り直す。
+     ただし手で直したテスト（順番を変えた・1問替えた・外した）は、勝手に作り直すと
+     その手作業が消えてしまうので、作り直さずに知らせるだけにする。 */
   const dirtyWarning = document.getElementById('dirtyWarning');
+  let jidouTimer = null;
   function markDirty(){
-    dirtyWarning.classList.add('show');
+    if(narabeKaeta && currentQuestions.length > 0){
+      dirtyWarning.classList.add('show');
+      return;
+    }
+    clearTimeout(jidouTimer);
+    jidouTimer = setTimeout(jidouTsukuru, 250);
+  }
+  function jidouTsukuru(){
+    jidouTimer = null;
+    if(currentMode !== 'auto') return;
+    // 問題数を打っている途中（空・0）のときは、まだ作らない
+    const raw = countInput.value.trim();
+    const v = Math.floor(Number(raw));
+    if(raw === '' || !Number.isFinite(v) || v < 1) return;
+    makeTest();
   }
   function clearDirty(){
     dirtyWarning.classList.remove('show');
@@ -2473,7 +2714,8 @@
   });
   titleInput.addEventListener('input', () => {
     titleTeNyuuryoku = titleInput.value.trim() !== '';
-    markDirty();
+    // タイトルは問題を作り直さずに、紙の上の文字だけ入れかえる
+    render();
   });
   document.getElementById('bothReadings').addEventListener('change', () => {
     updatePoolSizeNote();
@@ -2533,7 +2775,6 @@
       }else{
         renderCustomPrint();
       }
-      markDirty();
       saveSettings();
     });
   }
@@ -2699,6 +2940,8 @@
   }
 
   function makeTest(){
+    clearTimeout(jidouTimer);   // 自動の作り直しを待っているところなら、二重に作らない
+    jidouTimer = null;
     const grade = currentGrade();
     const pool = currentPool();
     if(pool.length === 0){
@@ -2774,10 +3017,25 @@
   }
 
   /** 読みがなの空欄の長さを答えの字数に合わせる（⑬の固定幅をやめるため） */
-  function yomiBlankHtml(yomi, withAns){
-    const len = [...(yomi || '')].length || 4;
+  function yomiBlankHtml(yomi, withAns, soroeruLen){
+    const jibun = [...(yomi || '')].length || 4;
+    // soroeruLen は「そのテストの中でそろえる長さ」。それより長い答えのときだけ自分の長さにする
+    const len = Math.max(jibun, soroeruLen || 0);
+    // 空のままだと行の位置が決まらず、答えを入れた解答ページと位置がずれるので、
+    // 幅のない文字（&#8203;）を入れておく
     return '<span class="yomi-blank" style="--yomi-len:' + len + ';" data-ans="'
-      + escapeHtml(yomi || '') + '">' + (withAns ? escapeHtml(yomi || '') : '') + '</span>';
+      + escapeHtml(yomi || '') + '">' + (withAns ? escapeHtml(yomi || '') : '&#8203;') + '</span>';
+  }
+
+  /* 記入欄のことば。1・2年生は「組」「番」「前」「点」をまだ習っていないので、ひらがなで出す */
+  function updateKinyuuLabels(kanjiOK){
+    const kotoba = kanjiOK
+      ? { gatsu: '月', nichi: '日', nen: '年', kumi: '組', ban: '番', namae: '名前', ten: '点' }
+      : { gatsu: 'がつ', nichi: 'にち', nen: 'ねん', kumi: 'くみ', ban: 'ばん', namae: 'なまえ', ten: 'てん' };
+    document.querySelectorAll('#print-area [data-lbl]').forEach(el => {
+      const k = el.getAttribute('data-lbl');
+      if(kotoba[k]) el.textContent = kotoba[k];
+    });
   }
 
   function render(){
@@ -2795,14 +3053,29 @@
       return out;
     };
 
+    /** 読み方で「例文の中に入れて出す」問題なら、例文の中の位置。ちがえば -1 */
+    const bunNoIchi = (q) => {
+      // 1字だけで読みが決まらない漢字（音＝おと／おん など）は、例文の中に入れて出す
+      const ex = q.entry.example || '';
+      return (yomiAimaiNa(q.entry) && ex) ? ex.indexOf(q.entry.word) : -1;
+    };
+    // 言葉だけを出す読み方の問題は、言葉の長さと（　）の長さをテストの中でそろえる。
+    // （　）は長くても6字ぶんまで。それより長い答えの問題だけ、その問題の（　）を長くする
+    let wordLen = 1, yomiLen = 3;
+    currentQuestions.forEach(q => {
+      if(q.qType !== 'yomi' || bunNoIchi(q) !== -1) return;
+      wordLen = Math.max(wordLen, [...q.entry.word].length);
+      yomiLen = Math.max(yomiLen, [...(q.entry.yomi || '')].length);
+    });
+    wordLen = Math.min(wordLen, 4);
+    yomiLen = Math.min(yomiLen, 6);
+
     const itemHtmls = currentQuestions.map((q, i) => {
       const num = maruSuuji(i + 1);
       const jibun = new Set(kotaeKanjiOf(q));
       if(q.qType === 'yomi'){
-        // 1字だけで読みが決まらない漢字（音＝おと／おん など）は、例文の中に入れて出す
-        const aimai = yomiAimaiNa(q.entry);
         const ex = q.entry.example || '';
-        const idx = aimai && ex ? ex.indexOf(q.entry.word) : -1;
+        const idx = bunNoIchi(q);
         if(idx !== -1){
           return '<div class="q-item yomi">'
             + '<div class="q-head">'
@@ -2813,11 +3086,14 @@
             + escapeHtml(fuseru(ex.slice(idx + q.entry.word.length), jibun)) + '</span>'
             + '</div></div>';
         }
-        return '<div class="q-item yomi">'
+        return '<div class="q-item yomi yomi-tango">'
           + '<div class="q-head">'
           + '<span class="q-num">' + num + '</span>'
-          + '<span class="word-disp">' + escapeHtml(q.entry.word) + '</span>'
-          + yomiBlankHtml(q.entry.yomi, withAns)
+          + '<span class="yomi-kumi">'
+          + '<span class="word-disp" style="--word-len:' + Math.max(wordLen, [...q.entry.word].length) + ';">'
+          + escapeHtml(q.entry.word) + '</span>'
+          + yomiBlankHtml(q.entry.yomi, withAns, yomiLen)
+          + '</span>'
           + '</div></div>';
       }
       const parts = kakiSentenceParts(q.entry);
@@ -2838,6 +3114,9 @@
           + escapeHtml(fuseru(parts.after, jibun)) + '</span>'
           + '</div></div>';
       }
+      // 例文に入れられない言葉は、マス目（読みがなつき）のあとに意味を（　）で添える。
+      // 以前は「読み（意味）□□」の順で、マスのとなりに読みがなが付く
+      // ほかの問題と形がちがっていた。マスと読みがなの出し方を全部の問題でそろえる。
       const segs = toSegments(q.entry.word);
       const boxesHtml = segs.map(seg => {
         if(seg.type === 'kanji'){
@@ -2845,12 +3124,14 @@
         }
         return '<span class="kana-fixed">' + escapeHtml(seg.text) + '</span>';
       }).join('');
+      const kanjiCount = segs.filter(seg => seg.type === 'kanji').length;
+      const yomiKanji = kanjiPartReading(q.entry.word, q.entry.yomi);
       return '<div class="q-item kaki">'
         + '<div class="q-head">'
         + '<span class="q-num">' + num + '</span>'
-        + '<span class="q-yomi">' + escapeHtml(q.entry.yomi) + '</span>'
+        + '<span class="q-sentence">' + rubyBoxesHtml(boxesHtml, yomiKanji, kanjiCount)
         + '<span class="q-hint">（' + escapeHtml(fuseru(maskHintForKaki(q.entry), jibun)) + '）</span>'
-        + '<span class="q-boxes">' + boxesHtml + '</span>'
+        + '</span>'
         + '</div>'
         + '</div>';
     });
@@ -2864,6 +3145,7 @@
       (titleInput.value || defaultTitle()) + (kaitouMen ? '【解答】' : '');
     document.getElementById('instruction-hyouji').textContent =
       instructionText(selectedFormat(), currentGrade());
+    updateKinyuuLabels(useKanjiWording(currentGrade()));
     updateHanMark();
     updateMasuBlock();
     layoutMondai(itemHtmls);
@@ -2923,6 +3205,7 @@
     });
   }
   let hamidashiAri = false;
+  let hakariKiroku = [];   // 段数ごとのはみ出し量（px）。調べるとき用
 
   function layoutMondai(itemHtmls, emptyMessage){
     const mondai = document.getElementById('mondai');
@@ -2930,8 +3213,9 @@
     const printArea = document.getElementById('print-area');
     if(!mondai || !frame || !printArea) return;
 
+    mondai.classList.toggle('kara', itemHtmls.length === 0);
     if(itemHtmls.length === 0){
-      mondai.innerHTML = '<p style="color:#8a93a3;font-size:13px;">' + (emptyMessage || '「テストを作る」を押すと、ここに問題が表示されます。') + '</p>';
+      mondai.innerHTML = '<p style="color:#8a93a3;font-size:13px;">' + (emptyMessage || '学年と出題形式を選ぶと、ここに問題が表示されます。') + '</p>';
       hamidashiAri = false;
       setOverflowWarning(false, '');
       // 問題を全部外したとき、2枚目に古い解答が残らないよう作り直す
@@ -2952,7 +3236,8 @@
     // （transform が入ったままだと getBoundingClientRect が縮んだ値を返し、
     //   はみ出しているのに「収まっている」と判定してしまう）
     const kekka = withoutPreviewScale(() => {
-      const printAreaWidth = printArea.getBoundingClientRect().width;
+      // 列を並べられる幅は、問題の枠の内がわ（枠線のぶんは使えない）
+      const printAreaWidth = mondai.clientWidth;
       const itemsOf = (rowEl) => Array.from(rowEl.querySelectorAll(':scope > .q-item'));
       const rowWidth = (rowEl) => itemsOf(rowEl).reduce((s, el) => s + el.getBoundingClientRect().width, 0);
 
@@ -2969,6 +3254,7 @@
           html += '<div class="mondai-row">' + chunk.join('') + '</div>';
         }
         mondai.innerHTML = html;
+        mondai.classList.toggle('tsumari', rowCount >= 3);
         let worst = -Infinity;
         mondai.querySelectorAll('.mondai-row').forEach(row => {
           worst = Math.max(worst, rowWidth(row) - printAreaWidth);
@@ -3004,7 +3290,7 @@
           wRatio = Math.min(wRatio, printAreaWidth / widths[i]);
           hRatio = Math.min(hRatio, heights[i].room / heights[i].used);
         });
-        return { widthOver, ratio: Math.min(wRatio, hRatio) };
+        return { widthOver, ratio: Math.min(wRatio, hRatio), hRatio };
       };
 
       let textScale = 1;
@@ -3019,24 +3305,42 @@
         const maxDan = Math.min(4, Math.max(1, itemHtmls.length));
         // 段は少ないほうが1列を長く使えて読みやすいので、
         // 1段で収まるならそのまま。収まらないときだけ段を増やして試す。
-        let bestDan = 1, bestOver = tryDan(1), nowDan = 1;
-        if(bestOver > 2){
-          for(let dan = 2; dan <= maxDan; dan++){
-            const over = tryDan(dan);
-            nowDan = dan;
-            if(over < bestOver - 0.5){ bestOver = over; bestDan = dan; }
-            if(bestOver <= 2) break;   // 収まったらそれ以上増やさない
+        /* 「あと少しだけ入らない」ときは、段を増やさずに文字を少し小さくして収める。
+           以前は1pxでもはみ出すと段を増やしていたので、20問の書き取りが3段・4段になり、
+           文が4〜5字ごとに折れて読みにくくなっていた（段を増やすと1列が短くなって
+           折り返しが増えるので、思ったほど幅は減らない）。
+           ただし列の高さを使い切っていないとき（読み方だけの20問を1段に並べたときなど）は、
+           段を増やしたほうが紙を広く使えるので、いままでどおり段を増やす。 */
+        const SUKOSHI = 0.08;   // 幅の8%までのはみ出しは「あと少し」とみなす
+        let bestDan = 1, bestOver = Infinity, nowDan = 0, sukoshiChijimeta = false;
+        hakariKiroku = [];
+        for(let dan = 1; dan <= maxDan; dan++){
+          const over = tryDan(dan);
+          hakariKiroku.push(dan + ':' + Math.round(over));
+          nowDan = dan;
+          if(over < bestOver - 0.5){ bestOver = over; bestDan = dan; }
+          if(over <= 2){ bestOver = over; bestDan = dan; break; }
+          if(over <= printAreaWidth * SUKOSHI && measureFill().hRatio <= 1.15){
+            // 文字を9割までにして収まるか、実際に並べて確かめる
+            for(let s = 0.975; s >= 0.899; s -= 0.025){
+              setTextScale(s);
+              if(measureFill().widthOver <= 2){ sukoshiChijimeta = true; break; }
+            }
+            if(sukoshiChijimeta){ bestOver = 0; bestDan = dan; break; }
+            setTextScale(1);
           }
         }
         if(nowDan !== bestDan) tryDan(bestDan);
 
-        if(bestOver > 2){
+        if(sukoshiChijimeta){
+          // 上で決めた大きさのまま使う
+        }else if(bestOver > 2){
           // はみ出す場合は、マス目の大きさは保ったまま文字を小さくして1枚に収める
           const MIN_TEXT_SCALE = 0.72;
-          for(let step = 0; step < 10; step++){
+          for(let step = 0; step < 14; step++){
             if(measureFill().widthOver <= 2) break;
             if(textScale <= MIN_TEXT_SCALE) break;
-            setTextScale(Math.max(MIN_TEXT_SCALE, textScale - 0.05));
+            setTextScale(Math.max(MIN_TEXT_SCALE, textScale - 0.025));
           }
         }else{
           // 問題数が少なくて余白が大きい場合は、文字を大きくして紙面を使い切る
@@ -3074,17 +3378,38 @@
         out = tsumeru();
       }
 
-      // 横に余った分は列の間隔に均等配分して、紙面の左右が空きすぎないようにする
-      mondai.querySelectorAll('.mondai-row').forEach(row => {
+      /* 列の幅をそろえる。
+         以前は余った幅を列の間に配るだけだったので、1行の問題と2行に折り返した問題とで
+         列の幅がばらばらになり、段ごとに区切り線の位置もずれていた。
+         いちばん太い列が「紙の幅 ÷ 1段の列数」に収まるなら、全部の列を同じ幅にして
+         上下の段で線がそろうようにする。収まらないときだけ、以前と同じく余りを配る。 */
+      const rowsAll = Array.from(mondai.querySelectorAll('.mondai-row'));
+      rowsAll.forEach(row => {
         row.style.setProperty('--item-gap', '0px');
-        const items = itemsOf(row);
-        if(items.length === 0) return;
-        const used = items.reduce((s, el) => s + el.getBoundingClientRect().width, 0);
-        const slack = printAreaWidth - used;
-        if(slack <= 0) return;
-        const gap = Math.min(40, slack / (items.length * 2));
-        row.style.setProperty('--item-gap', gap.toFixed(1) + 'px');
+        row.classList.remove('ippai');
       });
+      const habaAll = rowsAll.map(row => itemsOf(row).map(el => el.getBoundingClientRect().width));
+      const retsuMax = Math.max.apply(null, habaAll.map(a => a.length).concat([1]));
+      const hitoRetsu = Math.floor(printAreaWidth / retsuMax * 100) / 100;
+      const ichibanFutoi = Math.max.apply(null, [].concat.apply([0], habaAll));
+      if(ichibanFutoi <= hitoRetsu){
+        rowsAll.forEach((row, r) => {
+          itemsOf(row).forEach((el, k) => {
+            el.style.setProperty('--item-gap', (Math.max(0, hitoRetsu - habaAll[r][k]) / 2).toFixed(2) + 'px');
+          });
+          if(habaAll[r].length === retsuMax) row.classList.add('ippai');
+        });
+      }else{
+        rowsAll.forEach((row, r) => {
+          const n = habaAll[r].length;
+          if(n === 0) return;
+          const slack = printAreaWidth - habaAll[r].reduce((s, w) => s + w, 0);
+          if(slack <= 0){ row.classList.add('ippai'); return; }
+          const gap = Math.min(40, slack / (n * 2));
+          row.style.setProperty('--item-gap', gap.toFixed(2) + 'px');
+          if(gap < 40) row.classList.add('ippai');
+        });
+      }
 
       return { over: measureFill().widthOver, dan: out ? out.dan : 1, masuMm: sagetaMm };
     });
@@ -3115,41 +3440,48 @@
      1枚目も2枚目も解答入り＝問題用紙が1枚も出ない、という事故が起きた。
      しかも1枚目のタイトルには【解答】が付かないので、気づかずに配ってしまう。 */
   const withAnswerPage = document.getElementById('withAnswerPage');
+  /** いまの解答の出し方：mondai（問題だけ）／ryouhou（問題と解答の2枚）／kaitou（解答だけ） */
+  function kaitouModeNow(){
+    if(withAnswerPage.checked) return 'ryouhou';
+    return showAnswer.checked ? 'kaitou' : 'mondai';
+  }
   function updateAnswerModeNote(){
-    const msg = withAnswerPage.checked
+    const mode = kaitouModeNow();
+    const msg = mode === 'ryouhou'
       ? '→ 1枚目＝問題、2枚目＝解答入り（2枚出ます）'
-      : (showAnswer.checked
+      : (mode === 'kaitou'
         ? '→ 解答入りが1枚だけ出ます（タイトルに【解答】が付きます）'
         : '→ 問題用紙が1枚だけ出ます');
-    ['answerModeNote', 'customAnswerModeNote'].forEach(id => {
-      const el = document.getElementById(id);
-      if(el) el.textContent = msg;
-    });
+    const el = document.getElementById('answerModeNote');
+    if(el) el.textContent = msg;
+    const radio = document.querySelector('input[name="kaitouMode"][value="' + mode + '"]');
+    if(radio) radio.checked = true;
+    updateInsatsuNote();
   }
-  showAnswer.addEventListener('change', () => {
-    if(showAnswer.checked && withAnswerPage.checked){
-      withAnswerPage.checked = false;
-      setStatus('「解答を表示する」にしたので、2枚目の解答は外しました（両方だと問題用紙が出ません）', false);
-    }
-    updateAnswerModeNote();
-    render();
-  });
-  withAnswerPage.addEventListener('change', () => {
-    if(withAnswerPage.checked){
-      if(showAnswer.checked){
-        showAnswer.checked = false;
-        setStatus('2枚目に解答を出すので、1枚目は問題だけにしました', false);
-      }
-      if(customShowAnswer.checked) customShowAnswer.checked = false;
-    }
+  /** 紙の上の印刷ボタンのとなりに、何が何枚出るかを書く */
+  function updateInsatsuNote(){
+    const el = document.getElementById('insatsuNote');
+    if(!el) return;
+    const mode = kaitouModeNow();
+    const nani = mode === 'ryouhou' ? '問題と解答の2枚' : (mode === 'kaitou' ? '解答入りが1枚' : '問題が1枚');
+    el.textContent = currentPaper().label + 'で、' + nani + '出ます（印刷画面の倍率は100%のままで）';
+  }
+  function setKaitouMode(mode){
+    const kaitou = mode === 'kaitou';
+    showAnswer.checked = kaitou;
+    customShowAnswer.checked = kaitou;
+    withAnswerPage.checked = mode === 'ryouhou';
     updateAnswerModeNote();
     if(currentMode === 'auto') render(); else renderCustomPrint();
     saveSettings();
+  }
+  document.querySelectorAll('input[name="kaitouMode"]').forEach(el => {
+    el.addEventListener('change', () => { if(el.checked) setKaitouMode(el.value); });
   });
 
   makeBtn.addEventListener('click', () => {
-    // 手で順番を変えたあとに押すと、問題ごと作り直されて手作業が消える
-    if(narabeKaeta && !confirm('問題を作り直すと、手で変えた順番や外した問題は元に戻ります。よろしいですか？')){
+    // 手で直したあとに押すと、問題ごと作り直されて手作業が消える
+    if(narabeKaeta && !confirm('問題を作り直すと、手で変えた順番・替えた問題・外した問題は元に戻ります。よろしいですか？')){
       return;
     }
     makeTest();
@@ -3159,8 +3491,12 @@
      「設定を変更しました」「紙に収まっていません」と自分で出しておきながら
      そのまま印刷できてしまっていたので、押したときに止める。 */
   function printIfOK(){
+    if(currentMode === 'auto' && currentQuestions.length === 0){
+      setStatus('印刷する問題がありません。学年や出題する漢字を選んでください', true);
+      return;
+    }
     if(currentMode === 'auto' && dirtyWarning.classList.contains('show')
-       && !confirm('設定を変えたあと「テストを作る」を押していません。\nこのまま印刷すると、変更前の問題が印刷されます。印刷しますか？')){
+       && !confirm('設定を変えたあと、まだ作り直していません（手で直したテストなので、そのままにしています）。\nこのまま印刷すると、変更前の問題が印刷されます。印刷しますか？')){
       return;
     }
     if(hamidashiAri
@@ -3174,7 +3510,7 @@
   // 出題する漢字はそのままに、並び順だけ入れかえる（となりの席と違う版を配るため）
   document.getElementById('shuffleOrderBtn').addEventListener('click', () => {
     if(currentQuestions.length === 0){
-      setStatus('先に「テストを作る」を押してください', true);
+      setStatus('まだ問題がありません。学年や出題する漢字を選んでください', true);
       return;
     }
     currentQuestions = shuffle(currentQuestions);
@@ -3201,7 +3537,7 @@
   function renderOrderList(){
     if(!orderList) return;
     if(currentQuestions.length === 0){
-      orderList.innerHTML = '<li style="color:#8a93a3;cursor:default;">先に「テストを作る」を押してください。</li>';
+      orderList.innerHTML = '<li style="color:#8a93a3;cursor:default;">まだ問題がありません。学年や出題する漢字を選んでください。</li>';
       erandaIndex = -1;
       updateOrderTools();
       return;
@@ -3213,6 +3549,7 @@
         + '<span class="order-no">' + (i + 1) + '.</span>'
         + '<span class="order-kind">' + orderMidashi(q) + '</span>'
         + '<span class="order-word">' + escapeHtml(kotoba) + '</span>'
+        + '<button type="button" class="order-btn" data-move="kae" data-i="' + i + '" title="この1問だけ別の漢字に替える">↻</button>'
         + '<button type="button" class="order-btn" data-move="del" data-i="' + i + '" title="この問題を外す">✕</button>'
         + '</li>';
     }).join('');
@@ -3261,9 +3598,51 @@
     b.addEventListener('click', () => ugokasu(b.getAttribute('data-op')));
   });
 
+  /* ---- 1問だけ別の漢字に替える ----
+     「この1問だけ気に入らない」ときに、これまでは全部を作り直すしかなく、
+     気に入っていたほかの問題まで変わってしまっていた。
+     まだ出していない漢字の中から1つ選んで、その問題だけ入れかえる。 */
+  function ichimonKaeru(i){
+    const moto = currentQuestions[i];
+    if(!moto) return;
+    const pool = currentPool();
+    const deteiruJi = new Set(currentQuestions.map(q => q.entry.char));
+    const deteiruGo = new Set(currentQuestions.map(q => q.entry.word));
+    // まだ出していない漢字を優先。出しきっていたら、同じ漢字の別の言葉でもよい
+    let kouho = pool.filter(e => !deteiruJi.has(e.char));
+    if(kouho.length === 0) kouho = pool.filter(e => !deteiruGo.has(e.word));
+    if(kouho.length === 0){
+      setStatus('替えられる問題が残っていません（出せる問題はすべて出ています）', true);
+      return;
+    }
+    kouho = shuffle(kouho);
+    if(moto.qType === 'yomi'){
+      // 読み方は、答えが一つに決まる言葉（熟語・送りがな付き）を先に
+      kouho.sort((a, b) => (yomiAimaiNa(a) ? 1 : 0) - (yomiAimaiNa(b) ? 1 : 0));
+    }
+    // ほかの問題の答えがもれない言葉を選ぶ（無ければ先頭。もれた分は紙の上で〇に伏せる）
+    let erabi = kouho[0];
+    for(const e of kouho.slice(0, 30)){
+      const tameshi = currentQuestions.slice();
+      tameshi[i] = { entry: e, qType: moto.qType };
+      if(moreteiruIchi(tameshi) < 0){ erabi = e; break; }
+    }
+    currentQuestions[i] = { entry: erabi, qType: moto.qType };
+    narabeKaeta = true;
+    erandaIndex = i;
+    render();
+    renderOrderList();
+    setStatus('第' + (i + 1) + '問を「' + moto.entry.word + '」から「' + erabi.word + '」に替えました', false);
+  }
+
   if(orderList){
     orderList.addEventListener('click', (ev) => {
       const btn = ev.target.closest('.order-btn');
+      if(btn && btn.getAttribute('data-move') === 'kae'){
+        const i = Number(btn.getAttribute('data-i'));
+        if(Number.isInteger(i) && i >= 0 && i < currentQuestions.length) ichimonKaeru(i);
+        return;
+      }
       if(btn && btn.getAttribute('data-move') === 'del'){
         const i = Number(btn.getAttribute('data-i'));
         if(!Number.isInteger(i) || i < 0 || i >= currentQuestions.length) return;
@@ -3296,7 +3675,7 @@
 
   document.getElementById('orderToggleBtn').addEventListener('click', () => {
     if(currentQuestions.length === 0){
-      setStatus('先に「テストを作る」を押してください', true);
+      setStatus('まだ問題がありません。学年や出題する漢字を選んでください', true);
       return;
     }
     const hiraku = orderPanel.classList.contains('hidden');
@@ -3615,8 +3994,8 @@
       return '<div class="q-item yomi">'
         + '<div class="q-head">'
         + '<span class="q-num">' + num + '</span>'
-        + '<span class="custom-sentence">' + escapeHtml(before) + escapeHtml(q.target)
-        + '<span class="yomi-blank" data-ans="' + escapeHtml(q.yomi || '') + '">' + (withAns ? escapeHtml(q.yomi) : '') + '</span>'
+        + '<span class="custom-sentence">' + escapeHtml(before) + '<b>' + escapeHtml(q.target) + '</b>'
+        + yomiBlankHtml(q.yomi || '', withAns)
         + escapeHtml(after) + '</span>'
         + '</div></div>';
     });
@@ -3626,6 +4005,7 @@
     // 指示文は問題の種類から作る（以前は中身に関係なく
     // 「◆ じぶんで つくった もんだいです。」の固定文で、何をすればよいか書いていなかった）
     document.getElementById('instruction-hyouji').textContent = customInstructionText();
+    updateKinyuuLabels(true);
     updateHanMark();
     updateMasuBlock();
     layoutMondai(itemHtmls, '「この問題を追加する」を押すと、ここに表示されます。');
@@ -3640,16 +4020,11 @@
     return '';
   }
 
-  customShowAnswer.addEventListener('change', () => {
-    const wap = document.getElementById('withAnswerPage');
-    if(customShowAnswer.checked && wap.checked){
-      wap.checked = false;
-      setCustomStatus('「解答を表示する」にしたので、2枚目の解答は外しました（両方だと問題用紙が出ません）', false);
-    }
-    updateAnswerModeNote();
-    renderCustomPrint();
-  });
   customTitleInput.addEventListener('input', renderCustomPrint);
+  // 紙の上の印刷ボタンは、いまのモードの印刷ボタンと同じ動きにする
+  document.getElementById('insatsuBtn').addEventListener('click', () => {
+    (currentMode === 'auto' ? printBtn : customPrintBtn).click();
+  });
   customPrintBtn.addEventListener('click', () => {
     if(customQuestions.length === 0){
       setCustomStatus('先に問題を追加してください', true);
@@ -3737,7 +4112,8 @@
         count: nozomuKazu,
         masuSize: masuEl ? masuEl.value : null,
         masuCenterLine: document.getElementById('masuCenterLine').checked,
-        withAnswerPage: document.getElementById('withAnswerPage').checked
+        withAnswerPage: document.getElementById('withAnswerPage').checked,
+        shotai: shotaiNow()
       }));
     }catch(e){ /* 保存できなくても使えるようにする */ }
   }
@@ -3767,6 +4143,8 @@
       }
       if(typeof s.masuCenterLine === 'boolean') document.getElementById('masuCenterLine').checked = s.masuCenterLine;
       if(typeof s.withAnswerPage === 'boolean') document.getElementById('withAnswerPage').checked = s.withAnswerPage;
+      const shotaiEl = s.shotai && document.querySelector('input[name="shotai"][value="' + s.shotai + '"]');
+      if(shotaiEl) shotaiEl.checked = true;
     }finally{
       settingYomikomiChuu = false;
     }
@@ -3801,8 +4179,68 @@
   // 画面の幅が変わったら、合わせ直す
   window.addEventListener('resize', () => { if(zoomMode === 'fit') updatePreviewScale(); });
 
+  /* ---- 問題文の書体 ----
+     教科書体はパソコンに入っている書体を使う（Windows・Mac には標準で入っている）。
+     入っていないときはゴシック体で出るので、そのことを画面に書いておく。 */
+  function shotaiNow(){
+    const el = document.querySelector('input[name="shotai"]:checked');
+    return el ? el.value : 'kyokasho';
+  }
+  /** その書体がこのパソコンに入っているか（幅のちがいで見分ける） */
+  function shotaiAruKa(namae){
+    try{
+      const c = document.createElement('canvas').getContext('2d');
+      const moji = '漢字かなABCiiii';
+      return ['monospace', 'serif'].some(kihon => {
+        c.font = '40px "' + namae + '", ' + kihon;
+        const a = c.measureText(moji).width;
+        c.font = '40px ' + kihon;
+        return a !== c.measureText(moji).width;
+      });
+    }catch(e){ return true; }
+  }
+  const KYOKASHO_KOUHO = ['UD デジタル 教科書体 N', 'UD Digi Kyokasho N', 'UD デジタル 教科書体 N-R',
+    'UD Digi Kyokasho N-R', 'YuKyokasho', '游教科書体', 'HG教科書体'];
+  function applyShotai(){
+    const wrap = document.querySelector('.preview-wrap');
+    const gothic = shotaiNow() === 'gothic';
+    if(wrap) wrap.classList.toggle('shotai-gothic', gothic);
+    const note = document.getElementById('shotaiNote');
+    if(note){
+      note.textContent = gothic
+        ? ''
+        : (KYOKASHO_KOUHO.some(shotaiAruKa)
+          ? '※「令」「心」「さ」「き」などが、子どもが習う形で出ます。'
+          : '※このパソコンには教科書体が入っていないため、ゴシック体で出ます。');
+    }
+  }
+  document.querySelectorAll('input[name="shotai"]').forEach(el => {
+    el.addEventListener('change', () => {
+      applyShotai();
+      // 書体で字の幅が変わるので、並べ直す
+      if(currentMode === 'auto') render(); else renderCustomPrint();
+      saveSettings();
+    });
+  });
+
+  /* ---- せまい画面で「紙を見る」 ----
+     スマホでは紙が設定のずっと下にあるので、紙が画面に入っていないときだけボタンを出す。 */
+  (function(){
+    const btn = document.getElementById('kamiHeBtn');
+    const kami = document.getElementById('app-kami');
+    if(!btn || !kami) return;
+    btn.addEventListener('click', () => {
+      kami.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    if(typeof IntersectionObserver !== 'function') return;
+    new IntersectionObserver((entries) => {
+      entries.forEach(en => btn.classList.toggle('hidden', en.isIntersecting));
+    }, { threshold: 0.05 }).observe(kami);
+  })();
+
   initGradeSelect();
   loadSettings();
+  applyShotai();
   applyPaper();
   updatePoolSizeNote();
   updateAnswerModeNote();

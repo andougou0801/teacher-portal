@@ -235,7 +235,7 @@
     <h2>④ 班を色で分ける（任意）</h2>
     <p class="hint" style="margin:0 0 10px;">
       色を選んでから座席表の机をクリックすると、その席に色がつきます。班は<b>人ではなく席</b>につくので、席替えをしても班の形は崩れません。
-      白黒で印刷しても分かるよう、席の左上に班の番号も入ります。
+      白黒で印刷しても分かるよう、席の左上に班の番号も入ります（下のチェックで消せます）。
     </p>
     <div class="swatches" id="swatches"></div>
     <div class="row" style="margin-top:10px;">
@@ -243,6 +243,14 @@
       <button class="btn" id="autoGroupCol">列ごとに自動</button>
       <button class="btn-danger" id="clearGroups">色を全部消す</button>
     </div>
+    <div class="row" style="margin-top:12px;">
+      <label class="swatch" id="printGroupTagLabel" style="font-size:13px;padding:7px 12px;">
+        <input type="checkbox" id="printGroupTagChk" checked>
+        班の番号（「1班」など）を席にのせる
+      </label>
+      <span class="hint" id="printGroupTagHint" style="margin:0;"></span>
+    </div>
+    <p class="hint" style="margin:8px 0 0;">外すと、下の座席表・印刷・画像のすべてから番号が消えます（色は残ります）。刷る前に、下の座席表で見た目を確かめられます。</p>
   </div>
 
   <div class="card">
@@ -301,13 +309,6 @@
         <option value="front">前（教卓）から見た1枚（黒板が下）</option>
       </select>
     </div>
-    <div class="row" style="margin-bottom:10px;">
-      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-        <input type="checkbox" id="printGroupTagChk" checked>
-        班の番号（「1班」など）を印刷・画像にのせる
-      </label>
-      <span class="hint" id="printGroupTagHint" style="margin:0;"></span>
-    </div>
     <div class="row">
       <button class="btn-primary" id="printBtn">🖨 印刷（教卓側・うしろ側の2枚）</button>
       <button class="btn" id="pngBtn">🖼 画像（PNG）で保存</button>
@@ -340,7 +341,7 @@
       <li><b>配慮にチェック</b> … 黒板が見えにくい子に「前の方」、背の高い子に「後ろの方」など。はなしたい組み合わせもここで指定します。</li>
       <li><b>席替えを実行</b> … 「配慮を守って席替え」を押すと、条件を守ったまま残りをランダムに決めます。守れなかった条件があれば下に出ます。</li>
       <li><b>手で直す</b> … 机をドラッグするか、2つの机を続けてクリックすると入れ替わります。</li>
-      <li><b>班を色で分ける（任意）</b> … 色を選んで机をクリックすると色がつきます。「4人ずつ（2×2）で自動」で一度に割りふることもできます。班は<b>席</b>につくので、席替えしても班の形は変わりません。「1班」などの番号を印刷にのせるかどうかは、書き出しのところで選べます。</li>
+      <li><b>班を色で分ける（任意）</b> … 色を選んで机をクリックすると色がつきます。「4人ずつ（2×2）で自動」で一度に割りふることもできます。班は<b>席</b>につくので、席替えしても班の形は変わりません。「1班」などの番号をのせるかどうかは、同じところのチェックで選べます（座席表・印刷・画像のすべてに効きます）。</li>
       <li><b>班長・学級委員に記号をつける（任意）</b> … 配慮の表の「記号」から<b>★（班長）・☆（学級委員）</b>を選ぶと、席の右上に出て印刷にも載ります。文字の「目印」もこれまでどおり使えます。</li>
       <li><b>印刷・掲示</b> … 「掲示用」に切り替えると配慮のマークが消えます。印刷は2種類あります。<b>「うしろから見た向き」は黒板が紙の上</b>で、教室のうしろに貼るときや配るときの形。<b>「前（教卓）から見た向き」は黒板が紙の下</b>で、先生が教卓に立って手に持ったとき、見えている位置とそのまま重なります（紙を180度回した形なので、上下も左右も入れかわります）。</li>
     </ol>
@@ -579,7 +580,7 @@
   let marks = {};              // { 名前: ★ などの記号 }
   let groups = [];             // groups[r][c] = 0(なし) | 1..8 の班番号
   let paintGroup = null;       // 色ぬりモードで選んでいる班（null なら色ぬりしない）
-  let printGroupTag = true;    // 印刷・画像に「1班」などの番号をのせるか（画面にはいつも出す）
+  let printGroupTag = true;    // 「1班」などの番号を席にのせるか。画面・印刷・画像のすべてに効く
 
   // ★☆は印刷でいちばん見分けやすい。白黒でも形で分かるものを選んでいる
   const MARK_CHOICES = [['', '（なし）'], ['★', '★ 班長'], ['☆', '☆ 学級委員'],
@@ -982,7 +983,7 @@
           div.appendChild(inner);
         }else{
           div.appendChild(buildSeatInner(name, !posterMode));
-          decorateSeat(div, r, c, name);
+          decorateSeat(div, r, c, name, printGroupTag);
           if(name){
             div.draggable = true;
             div.addEventListener('dragstart', (e) => {
@@ -1586,13 +1587,15 @@
 
   function syncPrintGroupTag(){
     $('printGroupTagChk').checked = printGroupTag;
+    $('printGroupTagLabel').classList.toggle('active', printGroupTag);
     // 番号を消すと、白黒印刷では班を見分ける手がかりが無くなる。消したときだけ知らせる
     $('printGroupTagHint').textContent = printGroupTag ? ''
-      : '番号なしで刷ります。白黒印刷では色の差がほとんど出ないので、カラー印刷向きです。';
+      : '番号なしです。白黒印刷では色の差がほとんど出ないので、カラー印刷向きです。';
   }
   $('printGroupTagChk').addEventListener('change', (e) => {
     printGroupTag = e.target.checked;
     syncPrintGroupTag();
+    render();                 // 下の座席表にすぐ反映する
     persistPresets();
   });
 
