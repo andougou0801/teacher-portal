@@ -109,6 +109,7 @@ npm run dev
 | `授業用タイマー.html` | `teacher-portal/public/tools/class-timer.html` | 先生 |
 | `抽選・あみだくじツール.html` | `teacher-portal/public/tools/lottery-tools.html` | 先生 |
 | `班分けツール.html` | `teacher-portal/public/tools/group-divider.html` | 先生 |
+| `希望組み分けメーカー.html` | `teacher-portal/public/tools/group-maker.html` | 先生 |
 | `漢字テスト作成.html` | `teacher-portal/public/tools/kanji-test-maker.html` | 先生 |
 | `100マス計算メーカー.html` | `teacher-portal/public/tools/calc-practice.html` | 子ども |
 | `名簿作成ツール.html` | `teacher-portal/public/tools/roster-tools.html` | 先生 |
