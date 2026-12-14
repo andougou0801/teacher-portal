@@ -140,6 +140,22 @@
     margin-bottom:14px;
   }
   .count-row input[type="number"]{width:80px;}
+  /* ミックスのときだけ出す「読み方◯問・書き取り◯問」 */
+  .mix-row{
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px;
+    margin:10px 0 12px; padding:10px 12px;
+    background:#f4f7fc; border:1px solid #dfe6f2; border-radius:10px;
+  }
+  .mix-row .mix-lbl{font-size:13px; font-weight:700; color:#555;}
+  .mix-row label{
+    display:inline-flex; align-items:center; gap:6px;
+    margin:0; font-size:14px; font-weight:400; color:#333;
+  }
+  .mix-row input[type="number"]{width:68px;}
+  .mix-row .mix-narabe{
+    flex-basis:100%; display:flex; flex-wrap:wrap; gap:4px 16px;
+  }
+  .mix-row .mix-narabe label{font-size:13px;}
   button{
     font-family:inherit;
     border:none;
@@ -911,7 +927,7 @@
     <div class="fmt-row">
       <label><input type="radio" name="format" value="yomi" checked> 読み方（漢字 → よみがな）</label>
       <label><input type="radio" name="format" value="kaki"> 書き取り（よみがな → 漢字）</label>
-      <label><input type="radio" name="format" value="mix"> ミックス（両方をランダムに）</label>
+      <label><input type="radio" name="format" value="mix"> ミックス（読み方と書き取りの両方）</label>
     </div>
 
     <div class="toggle-row">
@@ -931,6 +947,15 @@
       <button class="btn-small" data-count="50">50問テスト</button>
       <button class="btn-small" data-count="max" id="countMaxBtn">いっぱいまで</button>
       <span style="font-size:12px;color:#8a93a3;" id="poolSizeNote"></span>
+    </div>
+    <div class="mix-row hidden" id="mixRow">
+      <span class="mix-lbl">うちわけ</span>
+      <label>読み方 <input type="number" id="mixYomiInput" min="0" value="5"> 問</label>
+      <label>書き取り <input type="number" id="mixKakiInput" min="0" value="5"> 問</label>
+      <div class="mix-narabe">
+        <label><input type="radio" name="mixNarabe" value="mazeru" checked> まぜて出す</label>
+        <label><input type="radio" name="mixNarabe" value="matome"> 読み方を先に、書き取りをあとにまとめて出す</label>
+      </div>
     </div>
 
     <p class="dirty-warning" id="dirtyWarning">⚠ 設定を変えましたが、手で直したテスト（順番を変えた・問題を替えた）なので、紙はそのままにしています。新しい設定で作り直すには「別の問題で作り直す」を押してください。</p>
@@ -2592,7 +2617,48 @@
     const masuEl = document.querySelector('input[name="masuSize"]:checked');
     const mm = masuEl ? Number(masuEl.value) : 10;
     const hojo = mm <= 8 ? 1.45 : (10 / Math.max(10, mm));
-    return Math.max(1, Math.round((t[selectedFormat()] || t.yomi) * hojo));
+    let kazu = t[selectedFormat()] || t.yomi;
+    if(selectedFormat() === 'mix'){
+      // ミックスは、読み方と書き取りの割合で入る数が変わる
+      // （読み方寄り＝多く入る、書き取り寄り＝少ない）。半々の実測値から両端へつなぐ。
+      // 読み方寄りの側は、書き取りが少しでも混ざると列の幅が書き取りに合わせて広がるので、
+      // 直線より控えめにする（直線だと読み40・書き10がB4になり、字が9割より小さくなった）
+      const w = mixYomiWariai;
+      kazu = w <= 0.5
+        ? t.kaki + (t.mix - t.kaki) * (w * 2)
+        : t.mix + (t.yomi - t.mix) * Math.pow(w * 2 - 1, 2);
+    }
+    return Math.max(1, Math.round(kazu * hojo));
+  }
+
+  /* ---- ミックスのうちわけ（読み方◯問・書き取り◯問） ----
+     以前はミックスにすると1問ごとに半々の確率で読み方か書き取りかを決めていたので、
+     10問でも「読み7・書き3」のように毎回ばらつき、数を決められなかった。
+     いまは読み方の割合を覚えておき、問題数が変わってもその割合で分ける。 */
+  let mixYomiWariai = 0.5;   // 読み方の割合（0〜1）
+  const mixRow = document.getElementById('mixRow');
+  const mixYomiInput = document.getElementById('mixYomiInput');
+  const mixKakiInput = document.getElementById('mixKakiInput');
+  /** 問題数 n を、読み方と書き取りに分ける */
+  function mixUchiwake(n){
+    const yomi = Math.min(n, Math.max(0, Math.round(n * mixYomiWariai)));
+    return { yomi, kaki: n - yomi };
+  }
+  function mixNarabeNow(){
+    const el = document.querySelector('input[name="mixNarabe"]:checked');
+    return el ? el.value : 'mazeru';
+  }
+  /** うちわけの欄に数を入れる。ミックスのときだけ見せる */
+  function updateMixRow(yomi, kaki){
+    if(!mixRow) return;
+    mixRow.classList.toggle('hidden', selectedFormat() !== 'mix');
+    if(yomi == null){
+      const n = Math.floor(Number(countInput.value)) || nozomuKazu;
+      ({ yomi, kaki } = mixUchiwake(n));
+    }
+    // 打っている途中の欄は書きかえない
+    if(document.activeElement !== mixYomiInput) mixYomiInput.value = String(yomi);
+    if(document.activeElement !== mixKakiInput) mixKakiInput.value = String(kaki);
   }
 
   /* その問題数が、字を小さくしないで入るいちばん小さい用紙を選ぶ。
@@ -2625,6 +2691,7 @@
     countInput.max = String(Math.max(n, 1));
     countInput.value = String(n > 0 ? Math.min(nozomuKazu, n) : nozomuKazu);
     updateCountMaxBtn();
+    updateMixRow();
   }
 
   /** いま無理なく1枚へ収まっているか
@@ -2650,8 +2717,11 @@
       if(chijimezuNiHaitta() || n <= 2) break;
       n = Math.max(2, n - Math.max(1, Math.round(n * 0.08)));
     }
+    const uchi = mixUchiwake(n);
     setStatus(currentPaper().label + '・' + (selectedFormat() === 'kaki' ? '書き取り' : selectedFormat() === 'yomi' ? '読み方' : 'ミックス')
-      + 'では、いまのマスの大きさで' + n + '問が1枚に収まる上限でした（' + n + '問で作成しました）', false);
+      + 'では、いまのマスの大きさで' + n + '問が1枚に収まる上限でした（' + n + '問'
+      + (selectedFormat() === 'mix' ? '＝読み方' + uchi.yomi + '問・書き取り' + uchi.kaki + '問' : '')
+      + 'で作成しました）', false);
     updatePoolSizeNote();
   }
 
@@ -2705,13 +2775,59 @@
   });
   document.querySelectorAll('input[name="format"]').forEach(el => el.addEventListener('change', () => {
     updatePoolSizeNote();
+    // 読み方50問（B4）から書き取りに変えると入らなくなるので、用紙も選び直す
+    youshiJidou(Math.min(nozomuKazu, Math.max(currentPool().length, 1)));
     markDirty();
   }));
   countInput.addEventListener('input', () => {
     const v = Math.floor(Number(countInput.value));
-    if(Number.isFinite(v) && v >= 1) nozomuKazu = v;
+    if(Number.isFinite(v) && v >= 1){
+      nozomuKazu = v;
+      updateMixRow();
+    }
     markDirty();
   });
+  // 数を打ち終えたら（欄から出たら）、その数に合う用紙を選び直す
+  countInput.addEventListener('change', () => {
+    const v = Math.floor(Number(countInput.value));
+    if(Number.isFinite(v) && v >= 1 && youshiJidou(Math.min(v, Math.max(currentPool().length, 1)))) markDirty();
+  });
+
+  /* うちわけの欄を打ちかえたら、合計を問題数にして、割合を覚える */
+  function mixUchiwakeKaeta(){
+    const y = Math.floor(Number(mixYomiInput.value));
+    const k = Math.floor(Number(mixKakiInput.value));
+    // 打っている途中（空・マイナス）や、両方0のときは、まだ何もしない
+    if(mixYomiInput.value.trim() === '' || mixKakiInput.value.trim() === '') return false;
+    if(!Number.isFinite(y) || !Number.isFinite(k) || y < 0 || k < 0 || y + k < 1) return false;
+    mixYomiWariai = y / (y + k);
+    nozomuKazu = y + k;
+    countInput.value = String(y + k);
+    return true;
+  }
+  [mixYomiInput, mixKakiInput].forEach(el => {
+    if(!el) return;
+    el.addEventListener('input', () => {
+      if(mixUchiwakeKaeta()){
+        saveSettings();
+        markDirty();
+      }
+    });
+    el.addEventListener('change', () => {
+      if(!mixUchiwakeKaeta()){
+        // 空のまま欄を出たら、いまの数に戻す
+        updateMixRow();
+        return;
+      }
+      youshiJidou(Math.min(nozomuKazu, Math.max(currentPool().length, 1)));
+      updatePoolSizeNote();
+      markDirty();
+    });
+  });
+  document.querySelectorAll('input[name="mixNarabe"]').forEach(el => el.addEventListener('change', () => {
+    saveSettings();
+    markDirty();
+  }));
   titleInput.addEventListener('input', () => {
     titleTeNyuuryoku = titleInput.value.trim() !== '';
     // タイトルは問題を作り直さずに、紙の上の文字だけ入れかえる
@@ -2738,32 +2854,36 @@
       const n = Math.min(Number(raw), Math.max(poolN, 1));
       nozomuKazu = n;
       countInput.value = String(n);
-      /* 問題数に合う用紙へ自動で切りかえる。
-         A4に50問を詰めこむと字が4mm台までつぶれるので、
-         入りきらない数のときは大きい紙で作る。
-         （紙が無いときは、印刷のときにプリンター側で用紙を変えれば縮小して出せる）
-         自分で用紙を選んだあとは、その紙で入るかぎり勝手に変えない。 */
-      if(paperSelect){
-        const ima = paperSelect.value;
-        const yoi = youshiErabu(n);
-        // 自分で用紙を選んだあとは、その紙に入るかぎり変えない
-        const kaeru = paperTeErabi ? (hairuDashi(ima) < n) : (ima !== yoi);
-        if(kaeru && yoi !== ima){
-          const ookiku = YOUSHI_JUN.indexOf(yoi) > YOUSHI_JUN.indexOf(ima);
-          paperSelect.value = yoi;
-          applyPaper();
-          setStatus(ookiku
-            ? (n + '問は' + PAPER[ima].label + 'だと字が小さくなりすぎるので、用紙を' + PAPER[yoi].label
-               + 'にしました（印刷するときはプリンターの用紙を' + PAPER[yoi].label + 'にするか、'
-               + PAPER[ima].label + 'に縮小して印刷してください）')
-            : (n + '問なら' + PAPER[yoi].label + '1枚に収まるので、用紙を' + PAPER[yoi].label + 'に戻しました'),
-            false);
-        }
-      }
+      youshiJidou(n);
       updatePoolSizeNote();
       markDirty();
     });
   });
+
+  /* 問題数に合う用紙へ自動で切りかえる。変えたら true。
+     A4に50問を詰めこむと字が4mm台までつぶれるので、
+     入りきらない数のときは大きい紙で作る。
+     （紙が無いときは、印刷のときにプリンター側で用紙を変えれば縮小して出せる）
+     自分で用紙を選んだあとは、その紙で入るかぎり勝手に変えない。
+     以前は問題数のボタンのときだけ選び直していて、数を打ちこんだときは用紙がそのままだった。 */
+  function youshiJidou(n){
+    if(!paperSelect) return false;
+    const ima = paperSelect.value;
+    const yoi = youshiErabu(n);
+    const kaeru = paperTeErabi ? (hairuDashi(ima) < n) : (ima !== yoi);
+    if(!kaeru || yoi === ima) return false;
+    const ookiku = YOUSHI_JUN.indexOf(yoi) > YOUSHI_JUN.indexOf(ima);
+    paperSelect.value = yoi;
+    applyPaper();
+    setStatus(ookiku
+      ? (n + '問は' + PAPER[ima].label + 'だと字が小さくなりすぎるので、用紙を' + PAPER[yoi].label
+         + 'にしました（印刷するときはプリンターの用紙を' + PAPER[yoi].label + 'にするか、'
+         + PAPER[ima].label + 'に縮小して印刷してください）')
+      : (n + '問なら' + PAPER[yoi].label + '1枚に収まるので、用紙を' + PAPER[yoi].label + 'に戻しました'),
+      false);
+    saveSettings();
+    return true;
+  }
 
   if(paperSelect){
     paperSelect.addEventListener('change', () => {
@@ -2795,6 +2915,21 @@
       return kanjiOK
         ? '◆　文に　合う　漢字を　□に　書きましょう。'
         : '◆　文に　あう　かんじを　□に　かきましょう。';
+    }
+    // 読み方が前、書き取りがあとにまとまっているときは、番号で分けて書く
+    const qs = currentMode === 'auto' ? currentQuestions : [];
+    const yomiKazu = qs.filter(q => q.qType === 'yomi').length;
+    // うちわけを片方0問にしたときは、その形式の指示文にする
+    if(qs.length > 0 && yomiKazu === 0) return instructionText('kaki', grade);
+    if(qs.length > 0 && yomiKazu === qs.length) return instructionText('yomi', grade);
+    if(yomiKazu > 0 && yomiKazu < qs.length && qs.slice(0, yomiKazu).every(q => q.qType === 'yomi')){
+      const han = qs.length > 50
+        ? (a, b) => a === b ? a + '番' : a + '〜' + b + '番'
+        : (a, b) => a === b ? maruSuuji(a) : maruSuuji(a) + '〜' + maruSuuji(b);
+      const mae = han(1, yomiKazu), ato = han(yomiKazu + 1, qs.length);
+      return kanjiOK
+        ? '◆　' + mae + 'は　読みがなを　（　）に、' + ato + 'は　文に　合う　漢字を　□に　書きましょう。'
+        : '◆　' + mae + 'は　よみがなを　（　）に、' + ato + 'は　文に　あう　かんじを　□に　かきましょう。';
     }
     return kanjiOK
       ? '◆　問題に　合わせて、読みがな（ひらがな）または　漢字を　書きましょう。'
@@ -2993,17 +3128,31 @@
     const chosen = narabi.slice(0, count);
     const amari = narabi.slice(count);
 
-    const qTypeKimeru = () => format === 'mix' ? (Math.random() < 0.5 ? 'yomi' : 'kaki') : format;
-    let list = shuffle(chosen).map(entry => ({ entry, qType: qTypeKimeru() }));
+    let list;
+    if(format === 'mix'){
+      // 決めた数ずつ、読み方と書き取りに分ける。
+      // 1字だけでは読みが決まらない言葉（音＝おと／おん など）は、書き取りに回す
+      const uchi = mixUchiwake(count);
+      const kakiJun = chosen.slice().sort((a, b) => (yomiAimaiNa(b) ? 1 : 0) - (yomiAimaiNa(a) ? 1 : 0));
+      const kakiList = kakiJun.slice(0, uchi.kaki).map(entry => ({ entry, qType: 'kaki' }));
+      const yomiList = kakiJun.slice(uchi.kaki).map(entry => ({ entry, qType: 'yomi' }));
+      list = mixNarabeNow() === 'matome'
+        ? shuffle(yomiList).concat(shuffle(kakiList))
+        : shuffle(yomiList.concat(kakiList));
+      updateMixRow(uchi.yomi, uchi.kaki);
+    }else{
+      list = shuffle(chosen).map(entry => ({ entry, qType: format }));
+    }
 
     // 答えがほかの問題にもれていたら、使っていない漢字と入れ替える
+    // （読み方か書き取りかは、その場所のまま変えない）
     let kaeta = 0;
     for(let t = 0; t < 60; t++){
       const i = moreteiruIchi(list);
       if(i < 0) break;
       const kae = amari.shift();
       if(!kae) break;
-      list[i] = { entry: kae, qType: qTypeKimeru() };
+      list[i] = { entry: kae, qType: list[i].qType };
       kaeta++;
     }
     currentQuestions = list;
@@ -3153,7 +3302,7 @@
 
   /* ---- A版・B版の目印 ----
      順番だけ入れかえた版を配ったあと、回収した紙がどちらの版か分からなかったので、
-     紙の左下に小さく出す。 */
+     紙の右上（指示文の行の右はし）に小さく出す。 */
   let hanIndex = 0;
   let narabeKaeta = false;
   function updateHanMark(){
@@ -3513,12 +3662,19 @@
       setStatus('まだ問題がありません。学年や出題する漢字を選んでください', true);
       return;
     }
-    currentQuestions = shuffle(currentQuestions);
+    // 読み方→書き取りの順にまとめているときは、まとまりの中だけで入れかえる
+    // （まとまりが崩れると、指示文の「①〜⑩は読みがな」が合わなくなる）
+    const yomiQ = currentQuestions.filter(q => q.qType === 'yomi');
+    const matomari = selectedFormat() === 'mix' && yomiQ.length > 0 && yomiQ.length < currentQuestions.length
+      && currentQuestions.slice(0, yomiQ.length).every(q => q.qType === 'yomi');
+    currentQuestions = matomari
+      ? shuffle(yomiQ).concat(shuffle(currentQuestions.filter(q => q.qType !== 'yomi')))
+      : shuffle(currentQuestions);
     hanIndex++;
     narabeKaeta = true;
     render();
     renderOrderList();
-    setStatus('同じ問題のまま、順番を入れかえました（' + String.fromCharCode(65 + (hanIndex % 26)) + '版。紙の左下に出ます）', false);
+    setStatus('同じ問題のまま、順番を入れかえました（' + String.fromCharCode(65 + (hanIndex % 26)) + '版。紙の右上に出ます）', false);
   });
 
   /* ---- 問題の順番を手で変える ----
@@ -3656,6 +3812,10 @@
         else if(erandaIndex === i) erandaIndex = -1;
         nozomuKazu = Math.max(1, currentQuestions.length);
         countInput.value = String(nozomuKazu);
+        if(selectedFormat() === 'mix'){
+          const y = currentQuestions.filter(x => x.qType === 'yomi').length;
+          updateMixRow(y, currentQuestions.length - y);
+        }
         narabeKaeta = true;
         render();
         renderOrderList();
@@ -3770,6 +3930,7 @@
       renderKanjiPicker();
     }
     if(p.count) nozomuKazu = Number(p.count) || nozomuKazu;
+    mixYomikomu(p);
     updatePoolSizeNote();
     if(p.title){
       titleInput.value = p.title;
@@ -3816,7 +3977,9 @@
       pickerOn: kanjiPickerToggle.checked,
       pickerChars: Array.from(selectedKanjiChars),
       masuSize: masuEl ? masuEl.value : null,
-      masuCenterLine: document.getElementById('masuCenterLine').checked
+      masuCenterLine: document.getElementById('masuCenterLine').checked,
+      mixYomiWariai,
+      mixNarabe: mixNarabeNow()
     };
     persistPresets();
     renderPresetSelect(name);
@@ -4113,9 +4276,18 @@
         masuSize: masuEl ? masuEl.value : null,
         masuCenterLine: document.getElementById('masuCenterLine').checked,
         withAnswerPage: document.getElementById('withAnswerPage').checked,
-        shotai: shotaiNow()
+        shotai: shotaiNow(),
+        mixYomiWariai,
+        mixNarabe: mixNarabeNow()
       }));
     }catch(e){ /* 保存できなくても使えるようにする */ }
+  }
+  /** 保存した設定・プリセットから、ミックスのうちわけと並べ方を戻す */
+  function mixYomikomu(s){
+    const w = Number(s.mixYomiWariai);
+    if(s.mixYomiWariai != null && Number.isFinite(w) && w >= 0 && w <= 1) mixYomiWariai = w;
+    const el = s.mixNarabe && document.querySelector('input[name="mixNarabe"][value="' + s.mixNarabe + '"]');
+    if(el) el.checked = true;
   }
   function loadSettings(){
     let s = null;
@@ -4145,6 +4317,7 @@
       if(typeof s.withAnswerPage === 'boolean') document.getElementById('withAnswerPage').checked = s.withAnswerPage;
       const shotaiEl = s.shotai && document.querySelector('input[name="shotai"][value="' + s.shotai + '"]');
       if(shotaiEl) shotaiEl.checked = true;
+      mixYomikomu(s);
     }finally{
       settingYomikomiChuu = false;
     }
