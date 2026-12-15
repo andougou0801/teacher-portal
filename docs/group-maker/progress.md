@@ -4,7 +4,7 @@
 
 ## いまの状態
 
-- ブランチ：`feat/group-maker`（本番には未公開。運営者の「公開OK」待ち）
+- 2026-12-15 運営者の「公開OK」で本番に公開済み（https://teacher-portal-puce.vercel.app/tools/group-maker.html）
 - ツール：`public/tools/group-maker.html`（1ファイル・外部ライブラリなし・通信なし）
 - 一覧への登録：`src/lib/tools.ts` の `group-maker`（`openDirect: true`）
 - 自動テスト：`node scripts/check-group-maker.mjs`
@@ -66,6 +66,12 @@
 ### 運営者に確認すること
 
 - 抽選の「意図的に入れていく」に「抽選せず、定員オーバーの委員会は先生が選ぶ」も入るか
+
+### 公開後に残っていること
+
+- デスクトップの元ファイル `claud code/希望組み分けメーカー.html` は作成済み（公開したものと同じ中身）
+- 元の作業フォルダが別のブランチ（他の作業中）だったため、`public/tools/group-maker.html` とのハードリンクはまだ張っていない。作業フォルダを `master` にしたときに、`public/tools/group-maker.html` を消して `mklink /H` で張る
+- 運営者への確認：抽選の「意図的に入れていく」に「抽選せず先生が選ぶ」も入るか（返事待ち）
 
 ### 公開するときの注意
 
