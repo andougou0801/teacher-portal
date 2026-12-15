@@ -224,7 +224,7 @@
   <section class="card" id="step1">
     <h2>① はじめに</h2>
     <div class="row">
-      <button class="btn-primary" id="btnSample">見本データで試す（架空の60人）</button>
+      <button class="btn-primary" id="btnSample">見本データで試す（架空の1学年60人）</button>
       <label class="btn" for="fileResume">途中保存したファイルから続ける</label>
       <input type="file" id="fileResume" accept=".json,application/json">
     </div>
@@ -237,21 +237,20 @@
     </details>
     <details class="sub">
       <summary>📝 Microsoft Forms で希望を集めるときの質問の見本</summary>
+      <p>質問はこれだけで足ります（学級で取るとき）。</p>
       <ol>
-        <li><b>学年</b>（選択肢：5年／6年 など）</li>
-        <li><b>組</b>（選択肢：1組／2組 など）</li>
         <li><b>出席番号</b>（数字）</li>
         <li><b>名前</b>（テキスト）</li>
         <li><b>第1希望</b>（選択肢：委員会・クラブの名前を並べる）</li>
         <li><b>第2希望</b>（第1希望と同じ選択肢）</li>
         <li><b>第3希望</b>（第1希望と同じ選択肢）</li>
-        <li><b>性別</b>（選択肢：男／女。男女のバランスを考えるときだけ。名簿に性別の列があれば不要）</li>
       </ol>
+      <p>学年で取るときは、出席番号の前に<b>「組」</b>（選択肢：1組／2組 など）を足してください。質問の名前は、このとおりでなくても読み込めます。</p>
       <ul>
         <li>希望は<b>「選択肢」形式</b>にしてください。手で書かせると「放送」「ほうそう」のような書き方のちがいが出ます。</li>
         <li>すべての質問を<b>「必須」</b>にしておくと、書き忘れが防げます。</li>
         <li>同じ委員会を2回選んだ子がいても、このツールが見つけて知らせます。</li>
-        <li>回答が集まったら、Forms の「応答」タブにある<b>「Excel で開く」</b>からファイルを保存し、②で読み込みます。</li>
+        <li>回答が集まったら、Forms の「応答」タブにある<b>「Excel で開く」</b>からファイルを保存し、②でそのファイルを選ぶだけです。</li>
         <li>紙で集めた場合は、②の「紙で集めた希望を、手で入力する」を使うと、番号を打つだけで速く入力できます。</li>
       </ul>
     </details>
@@ -265,6 +264,15 @@
       <input type="file" id="fileData" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
       <span class="hint" id="fileName"></span>
     </div>
+    <p class="hint">Formsからダウンロードしたファイルを選ぶと、名前や希望の列を自動で見つけて、すぐ③に進みます。</p>
+      <details class="sub" id="rosterBox">
+        <summary>👥 名簿と照らし合わせる（まだ出していない子を見つける）※なくてもOK</summary>
+        <p>Excelの名簿から「学年・組・番号・名前」の4列をコピーして貼り付けてください（名前だけの1列でもかまいません。5列目に性別があれば、男女のバランスに使います）。名簿にいて回答がない子は「未提出」として、振り分けのあとに知らせます。</p>
+        <p>ファイルを読み込んだあとに貼った場合は、下のボタンを押してください。</p>
+        <textarea id="rosterText" placeholder="6	1	1	（名前）&#10;6	1	2	（名前）"></textarea>
+        <div class="row" style="margin-top:8px;"><button class="btn" id="btnRoster">名簿と照らし合わせる</button></div>
+      </details>
+
     <details class="sub" id="pasteBox">
       <summary>📋 Excelからコピーして貼り付ける</summary>
       <p>Excelで、<b>見出しの行もふくめて</b>表を選んでコピーし、下に貼り付けてください。</p>
@@ -296,17 +304,13 @@
       <div class="tbl-wrap"><table class="tbl" id="previewTbl"></table></div>
       <p class="hint">↑ 最初の3人分を、上の対応で読んだときの見え方です。</p>
 
-      <details class="sub" id="rosterBox">
-        <summary>👥 名簿と照らし合わせる（まだ出していない子を見つける）※なくてもOK</summary>
-        <p>Excelの名簿から「学年・組・番号・名前」の4列をコピーして貼り付けてください（名前だけの1列でもかまいません。5列目に性別があれば、男女のバランスに使います）。名簿にいて回答がない子は「未提出」として、振り分けのあとに知らせます。</p>
-        <textarea id="rosterText" placeholder="6	1	1	（名前）&#10;6	1	2	（名前）"></textarea>
-      </details>
 
       <div class="row" style="margin-top:14px;">
         <button class="btn-big" id="btnImport">この対応で読み込む</button>
       </div>
-      <div id="importReport"></div>
     </div>
+    <div class="row" id="mapToggleRow" style="display:none;margin-top:10px;"><button class="btn btn-small" id="btnShowMap">列の対応を確かめる・直す</button></div>
+    <div id="importReport"></div>
     <div class="status" id="status2"></div>
   </section>
 
@@ -319,11 +323,12 @@
       <input type="text" id="newComm" placeholder="追加する名前" style="width:12em;">
       <button class="btn" id="btnAddComm">＋ 追加</button>
       <button class="btn" id="btnEven">定員を人数で自動調整</button>
-      <label><input type="checkbox" id="useQuota"> 学年ごとの枠を決める</label>
     </div>
     <p class="hint" id="capInfo"></p>
     <p class="hint" id="quotaHint" style="display:none;">「〇年まで」の欄に、その学年から入れる人数の上限を入れます（例：放送は5年2人・6年3人）。空らんは上限なしです。</p>
 
+    <details class="sub" id="advBox">
+    <summary>⚙ くわしい設定（先に決まっている子、別々にしたい2人、前期と同じ委員会にしない、学年の枠 など）※なくてもOK</summary>
     <h3>先に決まっている子・優先する子</h3>
     <div class="row">
       <select id="ruleKid" style="min-width:14em;"></select>
@@ -372,11 +377,16 @@
       <input type="text" id="seedBase" style="width:14em;">
     </div>
     <p class="hint">くじ番号は、この合言葉から決まります。同じ合言葉なら何度やっても同じ結果になるので、あとから「公平に決めた」ことを確かめられます。</p>
+    <div class="row"><label><input type="checkbox" id="useQuota"> 学年ごとの枠を決める（③の表に学年ごとの列が出ます）</label></div>
+    </details>
   </section>
 
   <!-- ④ 振り分け -->
   <section class="card locked" id="step4">
     <h2>④ 振り分ける</h2>
+    <p style="margin:0 0 10px;">第1希望から順に決め、定員より多いときは<b>くじ引き</b>で決めます。外れた子は第2希望、第3希望へ進みます。</p>
+    <details class="sub" id="methodBox">
+    <summary>⚙ 振り分け方を変える（どこにも入れない子を減らしたいとき）</summary>
     <div class="row">
       <label><input type="radio" name="method" value="a" checked> (a) 学校でよくある方法</label>
       <label><input type="radio" name="method" value="b"> (b) 全体ができるだけ上位の希望に入る方法</label>
@@ -410,9 +420,11 @@
       </ol>
       <p>同じ合言葉・同じ条件なら、何度やっても同じ結果になります。</p>
     </details>
+    </details>
     <div class="row" style="margin-top:14px;justify-content:center;">
       <button class="btn-big" id="btnRun">▶ 振り分ける</button>
     </div>
+    <p class="hint" id="methodNow" style="text-align:center;"></p>
   </section>
 
   <!-- ⑤ 結果 -->
@@ -1174,14 +1186,14 @@ function findIssues(committees, students, assign, rules) {
       var bytes = new Uint8Array(buf);
       var isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
       var rows = isZip ? await readXlsx(buf) : parseDelimited(decodeText(buf));
-      startMapping(toTable(rows));
-      $("fileName").textContent = file.name;
       setStatus("status2", "");
+      $("fileName").textContent = file.name;
+      startMapping(toTable(rows));
     } catch (err) {
       setStatus("status2", "読み込めませんでした：" + err.message, true);
     }
   }
-  function startMapping(table) {
+  function startMapping(table, noAuto) {
     // 新しい表を読んだら、前の表の委員会・設定・結果は引き継がない
     S.table = table;
     S.students = []; S.committees = []; S.result = null; S.history = []; S.stale = false; S.sel = null; S.prevLoaded = 0;
@@ -1190,11 +1202,31 @@ function findIssues(committees, students, assign, rules) {
     renderResult();
     var g = guessMap(table.headers);
     S.map = g.map; S.k = g.k;
-    $("mapArea").style.display = "";
     $("importReport").innerHTML = "";
     renderMap();
-    $("mapArea").scrollIntoView({ behavior: "smooth", block: "start" });
+    var sure = S.map.name >= 0 && S.map.prefs[0] >= 0;
+    if (sure && !noAuto) {
+      // 名前と第1希望の列が見つかったら、確認画面をとばして読み込む
+      $("mapArea").style.display = "none";
+      $("mapToggleRow").style.display = "";
+      importRows();
+      $("step3").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      $("mapArea").style.display = "";
+      $("mapToggleRow").style.display = "none";
+      if (!noAuto) setStatus("status2", "名前や希望の列が自動で見つかりませんでした。下で、どの列かを選んでください。", true);
+      $("mapArea").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
+  $("btnShowMap").addEventListener("click", function () {
+    $("mapArea").style.display = "";
+    $("mapToggleRow").style.display = "none";
+    $("mapArea").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("btnRoster").addEventListener("click", function () {
+    if (!S.table) { alert("先に②で希望のファイルを読み込んでください（名簿は、読み込むときにも使われます）"); return; }
+    importRows();
+  });
   $("fileData").addEventListener("change", function (e) {
     var f = e.target.files[0];
     if (f) loadFile(f);
@@ -1202,8 +1234,8 @@ function findIssues(committees, students, assign, rules) {
   });
   $("btnPaste").addEventListener("click", function () {
     try {
-      startMapping(toTable(parseDelimited($("pasteText").value)));
       setStatus("status2", "");
+      startMapping(toTable(parseDelimited($("pasteText").value)));
     } catch (err) { setStatus("status2", err.message, true); }
   });
 
@@ -1225,7 +1257,7 @@ function findIssues(committees, students, assign, rules) {
     return (head ? head + " " : "") + s.name;
   }
   function makeKey(grade, cls, no, name) {
-    if (grade && cls && no) return grade + "-" + cls + "-" + no;
+    if (no) return grade + "-" + cls + "-" + no;
     return "n:" + normText(name);
   }
   function timeVal(v) { var n = Number(v); return v !== "" && !isNaN(n) ? n : v; }
@@ -1234,7 +1266,7 @@ function findIssues(committees, students, assign, rules) {
     var m = S.map;
     if (m.name < 0) { setStatus("status2", "「名前」の列を選んでください", true); return; }
     if (m.prefs[0] == null || m.prefs[0] < 0) { setStatus("status2", "「第1希望」の列を選んでください", true); return; }
-    var W = { dup: [], dupPref: [], noName: 0, notOnRoster: [], unanswered: [], nameDiff: [], emptyPref: [] };
+    var W = { dup: [], sameNo: [], dupPref: [], noName: 0, notOnRoster: [], unanswered: [], nameDiff: [], emptyPref: [] };
     var byKey = {}, order = [];
     var labelCount = {}; // 委員会名ごとの書き方の回数（いちばん多い書き方を表示に使う）
     S.table.rows.forEach(function (row, idx) {
@@ -1257,6 +1289,12 @@ function findIssues(committees, students, assign, rules) {
       }
       if (!rec.prefs.some(function (p) { return p; })) W.emptyPref.push(name);
       var old = byKey[key];
+      if (old && normText(old.name) !== normText(name)) {
+        // 番号は同じでも名前がちがうときは、別の子として扱う（番号の打ちまちがいで上書きしない）
+        W.sameNo.push(kidLabel(rec) + " ／ " + old.name);
+        key = rec.key = key + "|" + normText(name);
+        old = byKey[key];
+      }
       if (old) {
         W.dup.push(kidLabel(rec));
         var newer = (m.time >= 0 && old.t !== "" && rec.t !== "") ? (rec.t >= old.t) : true;
@@ -1279,7 +1317,7 @@ function findIssues(committees, students, assign, rules) {
         if (cells.length >= 4) { grade = digits(cells[0]); cls = clsOf(cells[1]); no = digits(cells[2]); name = cleanName(cells[3]); sex = sexOf(cells[4]); }
         else name = cleanName(cells[cells.length - 1]);
         var key = makeKey(grade, cls, no, name);
-        var hit = byKey[key] || byName[normText(name)] || null;
+        var hit = byKey[key] || byKey["-" + cls + "-" + no] || (no ? byKey["--" + no] : null) || byName[normText(name)] || null;
         if (hit) {
           matched[hit.key] = true;
           if (normText(hit.name) !== normText(name)) W.nameDiff.push(kidLabel(hit) + " ／ 名簿：" + name);
@@ -1343,6 +1381,7 @@ function findIssues(committees, students, assign, rules) {
     var answered = S.students.filter(function (s) { return s.answered; }).length;
     var items = listItem("同じ子の二重回答（あとの回答を使いました）", W.dup) +
       listItem("同じ委員会を2回書いた子（2回目は使いません）", W.dupPref) +
+      listItem("出席番号が同じで、名前がちがう回答（別の子として読みました。番号の打ちまちがいかもしれません）", W.sameNo) +
       listItem("希望が1つも書かれていない子", W.emptyPref) +
       listItem("名簿にいて、回答がない子（未提出）", W.unanswered) +
       listItem("回答はあるが、名簿にない子", W.notOnRoster) +
@@ -1533,6 +1572,7 @@ function findIssues(committees, students, assign, rules) {
       if (S[id] && S.method !== "b") {
         S.method = "b";
         document.querySelector('input[name=method][value=b]').checked = true;
+        showMethod();
         $("softHint").textContent = "この条件は (b) で使うので、④の方法を (b) に切りかえました。(a) にもどすこともできます（そのときはこの条件は使いません）。";
       }
       markStale();
@@ -1551,8 +1591,11 @@ function findIssues(committees, students, assign, rules) {
     S.pairs.splice(Number(i), 1);
     markStale(); renderPairChips(); if (S.result) renderResult();
   });
+  function showMethod() {
+    $("methodNow").textContent = S.method === "b" ? "いまの振り分け方：(b) 全体ができるだけ上位の希望に入る方法（④の「振り分け方を変える」で変えられます）" : "";
+  }
   document.querySelectorAll("input[name=method]").forEach(function (r) {
-    r.addEventListener("change", function () { if (r.checked) { S.method = r.value; markStale(); } });
+    r.addEventListener("change", function () { if (r.checked) { S.method = r.value; markStale(); showMethod(); } });
   });
 
   // 前期の結果を読み込む
@@ -2153,6 +2196,7 @@ function findIssues(committees, students, assign, rules) {
       if (S.result) { S.result.method = S.result.method || "a"; S.result.notes = S.result.notes || {}; S.result.demand = S.result.demand || {}; S.result.log = S.result.log || []; S.result.rejected = S.result.rejected || {}; }
       S.method = d.method === "b" ? "b" : "a";
       document.querySelector('input[name=method][value=' + S.method + ']').checked = true;
+      showMethod();
       S.useQuota = !!d.useQuota; S.classCap = Number(d.classCap) || 0;
       S.pairs = Array.isArray(d.pairs) ? d.pairs.filter(function (p) { return Array.isArray(p) && p.length === 2; }) : [];
       S.balanceSex = !!d.balanceSex; S.balanceClass = !!d.balanceClass; S.fillMin = !!d.fillMin;
@@ -2278,9 +2322,11 @@ function findIssues(committees, students, assign, rules) {
     $("rosterText").value = MAN.kids.map(function (k) { return [k.grade, k.cls, k.no, k.name, k.sex].join("\t"); }).join("\n");
     S.forceComms = MAN.comms.map(function (c) { return { key: normCommittee(c), label: c }; });
     S.k = MAN.k;
-    startMapping(toTable(rows));
+    startMapping(toTable(rows), true);
     $("fileName").textContent = "手で入力した希望（" + done + "人）";
     importRows();
+    $("mapArea").style.display = "none";
+    $("mapToggleRow").style.display = "none";
     $("step3").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
@@ -2350,30 +2396,30 @@ function findIssues(committees, students, assign, rules) {
       for (i = 0; i < comms.length; i++) { if (excl.indexOf(i) >= 0) continue; x -= weight[i]; if (x < 0) return i; }
       return comms.length - 1;
     }
-    var rows = [["ID", "開始時刻", "完了時刻", "メール", "名前", "学年", "組", "出席番号", "なまえ", "第1希望", "第2希望", "第3希望"]];
-    var roster = [], id = 1;
-    for (var g = 5; g <= 6; g++) for (var c = 1; c <= 2; c++) for (var no = 1; no <= 15; no++) {
+    var rows = [["ID", "開始時刻", "完了時刻", "メール", "名前", "組", "出席番号", "なまえ", "第1希望", "第2希望", "第3希望"]];
+    var roster = [], id = 1, g = 6;
+    for (var c = 1; c <= 2; c++) for (var no = 1; no <= 30; no++) {
       var gi = Math.floor(rng() * given.length);
       var name = fam[Math.floor(rng() * fam.length)] + " " + given[gi];
       roster.push([g, c, no, name, no % 2 ? "男" : "女"].join("\t"));
-      if (g === 5 && c === 2 && no === 15) continue; // 未提出の子
+      if (c === 2 && no === 30) continue; // 未提出の子
       var p1 = pick([]), p2 = pick([p1]), p3 = pick([p1, p2]);
       var short = function (i) { return rng() < 0.15 ? comms[i].replace("委員会", "") : comms[i]; }; // 書き方のゆれ
-      var row = [id, "", 46340 + id / 1000, "", "anonymous", g + "年", c + "組", no, name, short(p1), short(p2), short(p3)];
-      if (g === 6 && c === 1 && no === 4) row[11] = row[9]; // 同じ委員会を2回
+      var row = [id, "", 46340 + id / 1000, "", "anonymous", c + "組", no, name, short(p1), short(p2), short(p3)];
+      if (c === 1 && no === 4) row[10] = row[8]; // 同じ委員会を2回
       rows.push(row); id++;
-      if (g === 5 && c === 1 && no === 7) { // 二重回答（あとの回答を使う）
-        var again = row.slice(); again[0] = id; again[2] = 46340 + id / 1000; again[9] = comms[2]; rows.push(again); id++;
+      if (c === 1 && no === 7) { // 二重回答（あとの回答を使う）
+        var again = row.slice(); again[0] = id; again[2] = 46340 + id / 1000; again[8] = comms[2]; rows.push(again); id++;
       }
     }
     S.seedBase = ""; S.seedN = 1; S.sixthFirst = false; S.pairs = []; S.classCap = 0; S.useQuota = false;
     S.balanceSex = S.balanceClass = S.fillMin = false; S.prevLoaded = 0; S.method = "a";
     document.querySelector('input[name=method][value=a]').checked = true;
     $("rosterText").value = roster.join("\n");
-    $("rosterBox").open = true;
+    showMethod();
+    setStatus("status2", "見本データ（Formsから保存したファイルと同じ形）を読み込みました。");
     startMapping(toTable(rows));
-    $("fileName").textContent = "見本データ（架空の60人・8委員会）";
-    setStatus("status2", "見本データを入れました。列の対応を確かめて「この対応で読み込む」を押してください。");
+    $("fileName").textContent = "見本データ（架空の6年1組・2組 60人・8委員会）";
   });
 })();
 </script>
