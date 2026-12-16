@@ -99,7 +99,9 @@ rt{font-size:.5em;line-height:1;font-weight:400}
 @media(min-width:560px){ .kgrid{grid-template-columns:repeat(5,1fr)} }
 .kbtn{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:2px;position:relative;aspect-ratio:1;min-height:56px;display:block;width:100%}
 .kbtn svg{width:100%;height:100%;display:block}
-.kbtn.off{opacity:.35;background:#F1EBE0}
+.kbtn.off{border-style:dashed;border-color:#B9B2A8;background:#FBF8F1}
+.kbtn.on{border-color:var(--star);border-width:3px}
+.kbtn .st{position:absolute;left:3px;top:0;color:var(--star);font-size:.95rem;text-shadow:0 0 2px #fff}
 .kbtn.sel{border-color:var(--pc);box-shadow:0 0 0 3px var(--ps)}
 .kbtn .gr{position:absolute;right:2px;bottom:1px;font-size:.62rem;font-weight:800;background:#fff;border:1px solid var(--line);border-radius:6px;padding:0 3px;line-height:1.3}
 .kdetail{background:var(--ps);border-radius:14px;padding:10px;margin-top:10px;display:flex;gap:12px;align-items:center}
@@ -279,7 +281,7 @@ label.lb{display:block;font-weight:800;font-size:.88rem;margin:10px 0 4px;color:
   #print .sheet:last-child{break-after:auto;page-break-after:auto}
   body.pm-q #print .sheet.a{display:none}
   body.pm-a #print .sheet.q{display:none}
-  body.pm-q #print .sheet.q:last-of-type,body.pm-a #print .sheet.a:last-of-type{break-after:auto;page-break-after:auto}
+  body.pm-q #print .sheet.q,body.pm-a #print .sheet.a{break-after:auto;page-break-after:auto}
   .sheet,.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -415,7 +417,11 @@ function dueList(D,g,t){
 function starOf(D,id){ return (D.st[id]&&D.st[id].s)||0; }
 
 function buildRound(D,r){
-  r=r||Math.random; var g=D.grade, lv=D.lv, t=today();
+  r=r||Math.random; var best=null,bv=99;
+  for(var tr=0;tr<40;tr++){ var rd=buildRound1(D,r); if(!rd) continue; var v=0; for(var k=1;k<5;k++) if(rd.qs[k].fmt===rd.qs[k-1].fmt) v++; if(v<bv){ best=rd; bv=v; } if(v===0) break; }
+  return best;
+}
+function buildRound1(D,r){ var g=D.grade, lv=D.lv, t=today();
   var used={b:{},c:{}}, qs=[];
   var av=B.filter(function(b){ return avail(b,g,'hit'); });
   if(!av.length) return null;
@@ -588,6 +594,27 @@ function save(D){
   try{ root.localStorage.setItem(KEY,JSON.stringify(D)); return true; }catch(e){ return false; }
 }
 
+/* ---- ふりがな（選んだ学年より上の漢字に付ける） ---- */
+var YOMI={'関係':'かんけい','働':'はたら','種類':'しゅるい','段':'だん','税':'ぜい','改':'あらた','救':'すく','芽':'め','建物':'たてもの','熱':'あつ','片方':'かたほう','街':'まち'};
+var YKEYS=Object.keys(YOMI).sort(function(a,b){ return b.length-a.length; });
+function needRuby(c,g){ return !G[c]||G[c][0]>g; }
+function isKanji(c){ return /[\u4e00-\u9fff]/.test(c); }
+function escH(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var fuMiss=[];
+function fu(text,g){
+  var out='', i=0; text=String(text);
+  while(i<text.length){
+    var c=text.charAt(i);
+    if(!isKanji(c)){ out+=escH(c); i++; continue; }
+    var hit=null;
+    for(var k=0;k<YKEYS.length;k++){ if(text.substr(i,YKEYS[k].length)===YKEYS[k]){ hit=YKEYS[k]; break; } }
+    if(hit){ var need=hit.split('').some(function(x){ return needRuby(x,g); }); out+=need?'<ruby>'+escH(hit)+'<rt>'+YOMI[hit]+'</rt></ruby>':escH(hit); i+=hit.length; }
+    else{ if(needRuby(c,g)) fuMiss.push(c); out+=escH(c); i++; }
+  }
+  return out;
+}
+function firstG(b){ var m=9; b.all.forEach(function(o){ if(o.q&&o.g<m) m=o.g; }); return m; }
+
 /* ---- 問題プリント ---- */
 function scopeOK(b,sc){
   if(!sc||sc==='auto') return true;
@@ -597,14 +624,29 @@ function scopeOK(b,sc){
 }
 var PTYPE={name:'部首の名前を書く',nuru:'部首をぬる・かこむ',nakama:'なかまあつめ',line:'線でつなぐ',place:'部首の場所'};
 var PCOUNT={name:[6,10,14],nuru:[6,12,15],place:[6,10,12],nakama:[2,3,4],line:[4,5,6]};
+var MSG_SHORT='この学年では、えらんだ部首の漢字がたりません。部首をふやすか、学年を上げてください。';
+function okFor(c,ids){ return !(S[c].x||[]).some(function(i){ return ids.indexOf(i)>=0; }); }
+function validChars(b,g,ids){ return chars(b,g).filter(function(c){ return okFor(c,ids); }); }
+function pickBushuSet(list,r,g,need,maxN){
+  var chosen=[];
+  shuffle(list,r).forEach(function(b){
+    if(chosen.length>=maxN) return;
+    if(!chosen.every(function(p){ return !clash(p,b); })) return;
+    var t=chosen.concat([b]), ids=t.map(function(x){ return x.id; });
+    if(t.every(function(x){ return validChars(x,g,ids).length>=need; })) chosen.push(b);
+  });
+  return chosen;
+}
 function makeSheet(o){
   var seed=o.seed|0; if(seed<1) seed=1;
   var r=mulberry(seed*7919+13), g=(o.prev&&o.grade>3)?o.grade-1:o.grade; var size=o.size==null?1:o.size;
-  var list=B.filter(function(b){ return chars(b,g).length>0&&scopeOK(b,o.scope); });
-  if(o.type==='place') list=list.filter(function(b){ return b.id!=='gyougamae'&&(g>3||POS4.indexOf(b.pos)>=0); });
+  function placeOK(b){ return b.id!=='gyougamae'&&(g>3||POS4.indexOf(b.pos)>=0); }
+  var list=B.filter(function(b){ return chars(b,g).length>0&&scopeOK(b,o.scope)&&(o.type!=='place'||placeOK(b)); });
   var note='';
-  if(!list.length){ list=B.filter(function(b){ return chars(b,g).length>0&&(o.type!=='place'||(b.id!=='gyougamae'&&(g>3||POS4.indexOf(b.pos)>=0))); }); note='えらんだ部首がこの学年に足りないので、ほかの部首も使いました。'; }
-  var res={type:o.type,grade:o.grade,g:g,prev:!!o.prev,size:size,seed:seed,no:('0000'+seed).slice(-4),note:note,items:[],total:0};
+  if(o.type==='line'&&list.length<2){
+    list=B.filter(function(b){ return chars(b,g).length>0; }); note='選んだ部首が足りないので、ほかの部首も使いました。';
+  }
+  var res={type:o.type,grade:o.grade,g:g,prev:!!o.prev,size:size,seed:seed,no:('0000'+seed).slice(-4),note:note,items:[],total:0,ok:false,msg:''};
   var n=PCOUNT[o.type][size];
   function strict(b,usedC){ var p=poolOf(b,g,{c:usedC}).filter(function(c){ return !usedC[c]; }); return p.length?pick(p,r):null; }
   if(o.type==='name'||o.type==='nuru'||o.type==='place'){
@@ -614,35 +656,37 @@ function makeSheet(o){
       for(var i=0;i<order.length&&res.items.length<n;i++){ var c=strict(order[i],usedC); if(c){ usedC[c]=1; res.items.push({b:order[i].id,c:c}); prog=true; } }
       if(!prog) break;
     }
-    res.total=res.items.length;
+    res.total=res.items.length; res.ok=res.total>=3;
   }else if(o.type==='nakama'){
-    var cand=shuffle(list.filter(function(b){ return chars(b,g).length>=3; }),r), chosen=[];
-    cand.forEach(function(b){ if(chosen.length<n&&chosen.every(function(p){ return !clash(p,b); })) chosen.push(b); });
-    if(chosen.length<2){ note=note||'この学年では、なかま集めに使える部首が少ないため、問題が少なくなっています。'; }
-    var bank=[];
+    var chosen=pickBushuSet(list.filter(function(b){ return chars(b,g).length>=3; }),r,g,3,n);
+    var ids=chosen.map(function(b){ return b.id; }), bank=[];
     chosen.forEach(function(b){
-      var k=Math.min(4,chars(b,g).length); var pl=poolOf(b,g,null); if(pl.length<k) pl=chars(b,g);
-      var cs=shuffle(pl,r).slice(0,k); cs.forEach(function(c){ bank.push(c); }); res.items.push({b:b.id,cs:cs});
+      var v=validChars(b,g,ids), nx=v.filter(function(c){ return !S[c].x; }); var pl=nx.length>=4?nx:v;
+      var cs=shuffle(pl,r).slice(0,Math.min(4,pl.length)); cs.forEach(function(c){ bank.push(c); }); res.items.push({b:b.id,cs:cs});
     });
-    res.bank=shuffle(bank,r); res.total=bank.length;
+    res.bank=shuffle(bank,r); res.total=bank.length; res.ok=chosen.length>=2;
   }else if(o.type==='line'){
-    res.sets=[]; var used2={}; var per=n;
+    res.sets=[]; var used2={};
     for(var s=0;s<2;s++){
-      var pool=shuffle(list.filter(function(b){ return !used2[b.id]; }),r); if(pool.length<per) pool=shuffle(list,r);
-      var ch=[]; pool.forEach(function(b){ if(ch.length<per&&ch.every(function(p){ return !clash(p,b); })) ch.push(b); });
-      var uc={}; var pairs=ch.map(function(b){ used2[b.id]=1; var c=strict(b,uc)||pick(poolOf(b,g,null),r); uc[c]=1; return {b:b.id,c:c}; });
-      var perm=shuffle(pairs.map(function(x,i){ return i; }),r);   // perm[k]=右の k 番めに来る左の番号
+      var pool=list.filter(function(b){ return !used2[b.id]; }); if(pool.length<2) pool=list;
+      var ch=pickBushuSet(pool,r,g,1,n);
+      if(ch.length<2) continue;
+      var cids=ch.map(function(b){ return b.id; }), uc={};
+      var pairs=ch.map(function(b){ used2[b.id]=1; var v=validChars(b,g,cids), nx=v.filter(function(c){ return !S[c].x&&!uc[c]; }); var pl=nx.length?nx:v.filter(function(c){ return !uc[c]; }); var c=pick(pl.length?pl:v,r); uc[c]=1; return {b:b.id,c:c}; });
+      var perm=shuffle(pairs.map(function(x,i){ return i; }),r);
+      if(perm.every(function(v,i){ return v===i; })) perm=perm.slice(1).concat(perm.slice(0,1));
       res.sets.push({pairs:pairs,perm:perm});
     }
-    res.total=res.sets.reduce(function(a,s){ return a+s.pairs.length; },0);
+    res.total=res.sets.reduce(function(a,s){ return a+s.pairs.length; },0); res.ok=res.sets.length>=1;
   }
+  if(!res.ok) res.msg=MSG_SHORT;
   return res;
 }
 
 root.BM={KEY:KEY,B:B,BY:BY,S:S,G:G,CH:CH,POSL:POSL,POSNAME:POSNAME,POS4:POS4,FMTS:FMTS,FMTNAME:FMTNAME,CARDS:CARDS,PTYPE:PTYPE,PCOUNT:PCOUNT,
   mulberry:mulberry,shuffle:shuffle,pick:pick,today:today,setToday:function(n){ todayFix=n; },chars:chars,clash:clash,avail:avail,poolOf:poolOf,
   makeQ:makeQ,buildRound:buildRound,evalAnswer:evalAnswer,applyResult:applyResult,summary:summary,defaults:defaults,clean:clean,validQ:validQ,
-  load:load,save:save,makeSheet:makeSheet,starOf:starOf,dueList:dueList,isStoreBroken:function(){ return storeBroken; },
+  fu:fu,fuMissing:function(){ return fuMiss; },firstG:firstG,load:load,save:save,makeSheet:makeSheet,starOf:starOf,dueList:dueList,isStoreBroken:function(){ return storeBroken; },
   markBroken:function(v){ storeBroken=v; }};
 })(window);
 </script>
@@ -666,6 +710,7 @@ var T={grade:D.grade||3,prev:false,type:'name',scope:'auto',size:1,seed:1+Math.f
 if(location.hash==='#review') V.screen='review';
 
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function FU(t){ return BM.fu(t,D.grade||3); }
 function RB(a,b){ return '<ruby>'+a+'<rt>'+b+'</rt></ruby>'; }
 function BS(){ return RB('部首','ぶしゅ'); }
 function pst(p){ return '--pc:'+POSC[p]+';--ps:'+POSS[p]+';'; }
@@ -744,8 +789,8 @@ function pictureHtml(b){
   }
   var st='--ac:'+(P.ac||POSC[b.pos])+';--ac-soft:'+(P.soft||POSS[b.pos])+';';
   return '<h3>'+ttl+(obo?' <span class="tag">おぼえるための 絵</span>':'')+'</h3><div class="koma3" style="'+st+'">'+
-    '<figure class="koma"><svg viewBox="0 0 200 150" role="img" aria-label="'+esc(P.a1||P.c1||'')+'">'+P.f1+'</svg><figcaption><span class="no">1</span>'+esc(P.c1||'')+'</figcaption></figure>'+
-    '<figure class="koma"><svg class="f2" viewBox="0 0 200 150" role="img" aria-label="'+esc(P.a2||P.c2||'')+'">'+P.f2+'</svg><figcaption><span class="no">2</span>'+esc(P.c2||'')+'<br><small class="muted">イメージ図（むかしの文字そのものでは ないよ）</small></figcaption></figure>'+
+    '<figure class="koma"><svg viewBox="0 0 200 150" role="img" aria-label="'+esc(P.a1||P.c1||'')+'">'+P.f1+'</svg><figcaption><span class="no">1</span>'+FU(P.c1||'')+'</figcaption></figure>'+
+    '<figure class="koma"><svg class="f2" viewBox="0 0 200 150" role="img" aria-label="'+esc(P.a2||P.c2||'')+'">'+P.f2+'</svg><figcaption><span class="no">2</span>'+FU(P.c2||'')+'<br><small class="muted">イメージ図（むかしの文字そのものでは ないよ）</small></figcaption></figure>'+
     '<figure class="koma">'+koma3(b)+'<figcaption><span class="no">3</span>いまの 形（'+POSNAME[b.pos]+'）</figcaption></figure></div>';
 }
 
@@ -779,6 +824,7 @@ function vHome(){
   h+='<p style="margin:2px 0">'+BS()+'の 星 ☆1　<b>'+s.s1+'</b> / '+s.nb+' こ</p>';
   if(s.next) h+='<p class="muted" style="margin:6px 0 0">つぎの 級まで あと '+(s.next.b>0?BS()+' '+s.next.b+'こ':'')+(s.next.b>0&&s.next.k>0?'・':'')+(s.next.k>0?'漢字 '+s.next.k+'こ':'')+(s.next.b<=0&&s.next.k<=0?'もうすこし':'')+'</p>';
   h+='</div>';
+  if(BM.isStoreBroken()) h+='<p class="warn" style="font-size:.82rem">きろくを よみこめませんでした。先生に 知らせてね。</p>';
   var resume=D.round&&D.round.g===D.grade;
   h+='<button class="bigbtn" data-act="startq"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#DCE9F7" stroke="#2F6FB5" stroke-width="3"/><path d="M16 12l14 8-14 8z" fill="#2F6FB5"/></svg><span><b>クイズ'+(resume?'（つづきから）':'')+'</b><span class="d">5もん・ぜんぶで 1〜2分</span></span></button>';
   h+='<button class="bigbtn" style="border-left-color:#C8631B" data-act="go" data-to="zukan"><svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="5" fill="#FBE6D3" stroke="#C8631B" stroke-width="3"/><path d="M12 14h16M12 20h16M12 26h10" stroke="#C8631B" stroke-width="3" stroke-linecap="round"/></svg><span><b>'+BS()+'ずかん</b><span class="d">'+BS()+'の 形と なかまを 見よう</span></span></button>';
@@ -812,23 +858,24 @@ function vZukan(){
   h+=posIntro(p);
   h+='<div class="tiles" style="'+pst(p)+'">'+B.filter(function(b){ return b.pos===p; }).map(function(b){
     var c=counts(b), st=BM.starOf(D,b.id), n=BM.chars(b,gEff()).length;
-    return '<button class="btile'+(n===0?' dim':'')+'" data-act="card" data-v="'+b.id+'">'+shape(b)+'<span class="nm">'+esc(b.name)+'</span>'+stars(st)+'<span class="cnt">なかま '+c.f+'/'+c.n+'</span></button>'; }).join('')+'</div>';
+    return '<button class="btile'+(n===0?' dim':'')+'" data-act="card" data-v="'+b.id+'">'+shape(b)+'<span class="nm">'+esc(b.name)+'</span>'+stars(st)+'<span class="cnt">'+(n===0?BM.firstG(b)+'年生から 出てくるよ':'なかま '+c.f+'/'+c.n)+'</span></button>'; }).join('')+'</div>';
   h+='<p class="noteline">じしょに よって、分け方が ちがう 字も あるよ。</p>';
   return h;
 }
 function cardBody(b,compact){
   var al=(b.alias&&b.alias.length)?'<div class="al">ほかの よび方：'+b.alias.map(esc).join('、')+'</div>':'';
-  var h='<div class="card" style="'+pst(b.pos)+'"><div class="hd"><div class="shape">'+shape(b)+'</div><div><h2>'+esc(b.name)+'</h2>'+al+'<div style="margin-top:4px"><span class="tag" style="background:var(--ps);color:#222">'+POSNAME[b.pos]+'</span> '+stars(BM.starOf(D,b.id))+'</div></div></div><p style="margin:10px 0 0"><b>いみ</b>　'+esc(b.meaning)+'</p></div>';
+  var h='<div class="card" style="'+pst(b.pos)+'"><div class="hd"><div class="shape">'+shape(b)+'</div><div><h2>'+esc(b.name)+'</h2>'+al+'<div style="margin-top:4px"><span class="tag" style="background:var(--ps);color:#222">'+POSNAME[b.pos]+'</span> '+stars(BM.starOf(D,b.id))+'</div></div></div><p style="margin:10px 0 0"><b>いみ</b>　'+FU(b.meaning)+'</p></div>';
   h+='<div class="card" style="'+pst(b.pos)+'">'+pictureHtml(b)+'</div>';
   if(compact) return h;
+  if(BM.chars(b,gEff()).length===0) h+='<div class="card"><p style="margin:0">この '+BS()+'は '+BM.firstG(b)+'年生から クイズに 出てくるよ。いまは 見るだけ。</p></div>';
   var cs=b.all; var cur=V.sel&&CH_OK(V.sel,b)?V.sel:null;
-  h+='<div class="card" style="'+pst(b.pos)+'"><h3>なかまの 漢字</h3><p class="muted" style="margin:0 0 6px">'+BS()+'だけ 色が ついているよ。タップで ことばを 見よう。</p><div class="kgrid">'+cs.map(function(o){
+  h+='<div class="card" style="'+pst(b.pos)+'"><h3>なかまの 漢字</h3><p class="muted" style="margin:0 0 6px">'+BS()+'だけ 色が ついているよ。タップで ことばを 見よう。</p>'+(b.goodHint?'<p style="margin:0 0 8px;font-size:.92rem"><b>ヒント</b>　'+FU(b.goodHint)+'</p>':'')+'<div class="kgrid">'+cs.map(function(o){
     var found=!!D.kj[o.c]; var up=o.g>D.grade;
-    return '<button class="kbtn'+(found?'':' off')+(cur===o.c?' sel':'')+'" data-act="kj" data-v="'+o.c+'" aria-label="'+o.c+'">'+glyph(o.c,'color',{bg:true})+'<span class="gr">'+o.g+'年</span></button>'; }).join('')+'</div>';
+    return '<button class="kbtn'+(found?' on':' off')+(cur===o.c?' sel':'')+'" data-act="kj" data-v="'+o.c+'" aria-label="'+o.c+'">'+glyph(o.c,'color',{bg:true})+'<span class="gr">'+o.g+'年</span>'+(found?'<span class="st">★</span>':'')+'</button>'; }).join('')+'</div>';
   if(cur){ var gg=G[cur], o2=b.all.filter(function(o){ return o.c===cur; })[0];
     h+='<div class="kdetail">'+glyph(cur,'color',{bg:true})+'<div><b style="font-size:1.1rem">'+esc(gg[1])+'</b>（'+esc(gg[2])+'）<br><span class="muted">'+gg[0]+'年生で ならう 漢字'+(gg[0]>D.grade?'（まだ ならって ないよ）':'')+(o2&&!o2.q?'<br>この字は クイズには でないよ。':'')+'</span></div></div>'; }
-  h+='<p class="noteline">明るい 字は、クイズで 見つけた 字。うすい 字は まだだよ。</p></div>';
-  if(b.others){ h+='<div class="card"><h3>場所が ちがう なかま</h3><p class="others" style="margin:4px 0">'+esc(b.others)+'</p><p class="noteline">形や 場所が かわるけれど、おなじ なかまの 字だよ。</p></div>'; }
+  h+='<p class="noteline">★の ついた 字は、クイズで 見つけた 字。点線の 字は まだだよ。</p></div>';
+  if(b.others){ h+='<div class="card"><h3>場所が ちがう なかま</h3><p class="others" style="margin:4px 0;line-height:2.2">'+b.others.split('').map(function(c){ var g=G[c]?G[c][0]:0; return '<span style="margin-right:10px;white-space:nowrap">'+esc(c)+((!g||g>D.grade)?'<small class="muted" style="margin-left:1px">'+(g?g+'年':'上の学年')+'</small>':'')+'</span>'; }).join('')+'</p><p class="noteline">形や 場所が かわるけれど、おなじ なかまの 字だよ。</p></div>'; }
   h+='<p class="noteline">じしょに よって、分け方が ちがう 字も あるよ。</p>';
   return h;
 }
@@ -854,7 +901,8 @@ function optName(id){ var o=BY[id]; return esc(o.name)+(id==='hihen'?'（にち�
 function vQuiz(){
   var z=V.quiz; if(!z) return vHome();
   if(z.idx>=5) return vResult();
-  var q=qNow(), b=BY[q.b]; var h=top('クイズ','home')+dots();
+  var q=qNow(), b=BY[q.b]; var key=z.idx+'|'+((q.intro&&!z.introSeen[z.idx])?'i':'a'); if(z.key!==key){ z.key=key; z.t0=Date.now(); }
+  var h=top('クイズ','home')+dots();
   if(q.intro&&!z.introSeen[z.idx]){
     h+='<div class="intro"><div class="card" style="text-align:center"><span class="fmt">あたらしい '+BS()+'！</span><p class="prompt" style="margin:4px 0">まず 見てから もんだいに すすもう。</p></div>'+posIntro(b.pos)+cardBody(b,true)+'<div class="dock"><button class="btn good" data-act="introok">おぼえた！ もんだいへ</button></div></div>';
     return h;
@@ -875,7 +923,7 @@ function askName(q,b,ev){
   var h='<p class="prompt">この 漢字の '+BS()+'の 名前は どれ？</p>'+glyph(q.c,ev?'color':'plain',{bg:!!ev,cls:'qglyph sm'})+exLine(q.c)+'<div class="choices">';
   q.o.forEach(function(id){
     var cl='choice'+(ev?(id===q.b?' correct':(id===V.quiz.a.id?' wrong':' dim')):'');
-    h+='<button class="'+cl+(ev?'':' wait')+'" data-act="name" data-v="'+id+'" style="'+pst(BY[id].pos)+'">'+(id==='hihen'?'<span style="width:34px;height:34px">'+shape(BY[id])+'</span>':'')+optName(id)+'</button>';
+    h+='<button class="'+cl+(ev||armed()?'':' wait')+'" data-act="name" data-v="'+id+'" style="'+pst(BY[id].pos)+'">'+(id==='hihen'?'<span style="width:34px;height:34px">'+shape(BY[id])+'</span>':'')+optName(id)+'</button>';
   });
   return h+'</div>';
 }
@@ -884,7 +932,7 @@ function askPlace(q,b,ev){
     '<div style="--ps:#FFF3C4">'+glyph(q.c,'ink',{bg:true,cls:'qglyph sm'})+'</div>'+exLine(q.c)+'<div class="choices two">';
   q.o.forEach(function(p){
     var cl='choice'+(ev?(p===b.pos?' correct':(p===V.quiz.a.pos?' wrong':' dim')):'');
-    h+='<button class="'+cl+(ev?'':' wait')+'" data-act="place" data-v="'+p+'">'+posIcon(p)+POSNAME[p]+'</button>';
+    h+='<button class="'+cl+(ev||armed()?'':' wait')+'" data-act="place" data-v="'+p+'">'+posIcon(p)+POSNAME[p]+'</button>';
   });
   return h+'</div>';
 }
@@ -892,19 +940,19 @@ function askNakama(q,b,ev){
   var z=V.quiz, n=q.cards.length, cols=n<=6?'c3':n<=8?'c4':'c5';
   var h='<p class="prompt">この '+BS()+'の なかまを ぜんぶ えらぼう。</p><div class="center" style="display:flex;align-items:center;justify-content:center;gap:10px"><div class="shape" style="width:84px;height:84px;'+pst(b.pos)+'">'+shape(b)+'</div><b style="font-size:1.3rem">'+esc(b.name)+'</b></div><p class="muted center" style="margin:2px 0">なかまは 2〜4まい あるよ</p><div class="cardgrid '+cols+'">';
   q.cards.forEach(function(c){
-    var mem=q.mem.indexOf(c)>=0, pk=z.picks.indexOf(c)>=0, cl='kc wait', lab='', mode='plain';
+    var mem=q.mem.indexOf(c)>=0, pk=z.picks.indexOf(c)>=0, cl='kc'+(armed()?'':' wait'), lab='', mode='plain';
     if(ev){ cl='kc'; mode='plain';
       if(mem&&pk){ cl+=' hit'; mode='color'; lab='みつけた'; }
       else if(mem){ cl+=' miss'; mode='color'; lab='ここにも'; }
       else if(pk){ cl+=' no'; lab='ちがうよ'; } }
     else if(pk) cl+=' pick';
-    h+='<button class="'+cl+'" data-act="nak" data-v="'+c+'" style="'+pst(b.pos)+'" aria-label="'+c+'">'+glyph(c,mode,{bg:mode==='color'})+'<span class="rd kr">'+esc(G[c][2])+'</span>'+(lab?'<span class="lab">'+lab+'</span>':'')+'</button>';
+    h+='<button class="'+cl+'" data-act="nak" data-v="'+c+'" style="'+pst(b.pos)+'" aria-label="'+c+'">'+glyph(c,mode,{bg:mode==='color'})+'<span class="rd kr">'+(ev&&mem?ex(c):'')+'</span>'+(lab?'<span class="lab">'+lab+'</span>':'')+'</button>';
   });
   return h+'</div>';
 }
 function feedback(q,b,ev){
   var nm='「'+esc(b.name)+'」', h='<div class="fb '+(ev.ok?'ok':'')+'">';
-  var mean='<p>'+esc(b.name)+'は、'+esc(b.meaning)+'</p>';
+  var mean='<p>'+esc(b.name)+'は、'+FU(b.meaning)+'</p>';
   if(q.fmt==='hit') h+='<p class="w">'+(ev.ok?'せいかい！':'おしい！')+' ここが '+BS()+'の '+nm+' だよ。</p>'+mean;
   else if(q.fmt==='name') h+='<p class="w">'+(ev.ok?'せいかい！':'おしい！')+' この 字の '+BS()+'は '+nm+' だよ。</p>'+mean;
   else if(q.fmt==='place') h+='<p class="w">'+(ev.ok?'せいかい！':'おしい！')+' '+nm+'は、'+POSNAME[b.pos]+'。漢字の '+POSD[b.pos]+'に あるよ。</p>'+mean;
@@ -919,8 +967,7 @@ function feedback(q,b,ev){
 function armed(){ return V.quiz&&Date.now()-V.quiz.t0>=600; }
 function afterQuizRender(){
   var z=V.quiz; if(!z||V.screen!=='quiz') return;
-  z.t0=z.ev?0:Date.now();
-  if(!z.ev) setTimeout(function(){ [].forEach.call($app.querySelectorAll('.wait'),function(e){ e.classList.remove('wait'); }); },620);
+  if(!z.ev) setTimeout(function(){ [].forEach.call($app.querySelectorAll('.wait'),function(e){ e.classList.remove('wait'); }); },Math.max(0,600-(Date.now()-z.t0))+30);
 }
 function answer(a){
   var z=V.quiz; if(!z||z.ev||!armed()) return; var q=qNow();
@@ -928,7 +975,7 @@ function answer(a){
   z.r=BM.applyResult(D,q,ev); z.rd.res.push({ok:ev.ok,frac:ev.frac});
   z.rd.nk=z.rd.nk.concat(z.r.newK); if(z.r.s1>z.r.s0) z.rd.sg+=z.r.s1-z.r.s0;
   D.round=z.rd; save();
-  if(ev.ok){ beep('ok'); var m=document.getElementById('mark'); m.classList.remove('show'); void m.offsetWidth; m.classList.add('show'); } else beep('x');
+  if(ev.ok){ beep('ok'); var m=document.getElementById('mark'); m.classList.remove('show'); void m.offsetWidth; m.classList.add('show'); }
   render(true);
 }
 function hitSide(svg,e){
@@ -991,10 +1038,10 @@ function sheetHtml(s,ans){
     aim='太い線の ぶぶん（部首）の 名前を 書けるように なろう。'; ins='太い線の ぶぶんは 部首です。その 名前を 書きましょう。';
     body='<ol class="nm">'+s.items.map(function(it,i){ return '<li><span class="n">('+(i+1)+')</span>'+glP(it.c,'pbold')+'<div class="ln2"><i>部首の名前</i>'+(ans?esc(BY[it.b].name):'')+'</div></li>'; }).join('')+'</ol>';
   }else if(t==='nuru'){
-    aim='漢字の 中から 部首を 見つけて、ぬったり かこんだり しよう。'; ins='文字の 中から、書いてある 部首を 見つけて、○○の とおりに しましょう。';
+    aim='漢字の 中から 部首を 見つけて、ぬったり かこんだり しよう。'; ins='文字の 中の 部首を 見つけて、書いてある とおりに ぬったり かこんだり しましょう。';
     body='<ol class="nu">'+s.items.map(function(it,i){ return '<li><div class="lbl">('+(i+1)+')「'+esc(BY[it.b].name)+'」を '+(i%2===0?'ぬろう':'かこもう')+'</div>'+glP(it.c,ans?'pans':'pbag')+'</li>'; }).join('')+'</ol>';
   }else if(t==='nakama'){
-    aim='同じ 部首の 漢字を あつめて 書こう。'; ins='下の ことばぐんから、それぞれの 部首の なかまの 漢字を えらんで、□に 書きましょう。';
+    aim='同じ 部首の 漢字を あつめて 書こう。'; ins='下の 漢字ぐんから、それぞれの 部首の なかまの 漢字を えらんで、□に 書きましょう。';
     body='<div class="bank">'+s.bank.map(function(c){ return '<span>'+c+'</span>'; }).join('')+'</div>'+s.items.map(function(it){ var b=BY[it.b]; return '<div class="grp"><div class="gl2">'+glyph(rep(b),'pshape',{fit:true})+'<span>'+esc(b.name)+'</span></div><div class="boxes">'+it.cs.map(function(c){ return '<b>'+(ans?c:'')+'</b>'; }).join('')+'</div></div>'; }).join('');
   }else if(t==='line'){
     aim='部首と、その 部首を もつ 漢字を 線で つなごう。'; ins='左の 部首と、その 部首を もつ 右の 漢字を、線で つなぎましょう。'; usesG=true;
@@ -1022,6 +1069,9 @@ function buildPreview(){
   var pvin=document.getElementById('pvin'); if(!pvin) return;
   var s=BM.makeSheet({grade:T.grade,prev:T.prev&&T.grade>3,type:T.type,size:T.size,scope:T.scope,seed:T.seed});
   pvin.style.zoom=1; pvin.className='pv-inner';
+  var pb=document.querySelectorAll('[data-act="tprint"]');
+  if(!s.ok){ pvin.innerHTML='<div class="warn">'+esc(s.msg)+'</div>'; document.getElementById('pvinfo').textContent=''; document.getElementById('print').innerHTML=''; [].forEach.call(pb,function(b){ b.disabled=true; }); return; }
+  [].forEach.call(pb,function(b){ b.disabled=false; });
   pvin.innerHTML=sheetHtml(s,false)+sheetHtml(s,true);
   post(pvin);
   var mm=96/25.4, info=[];
@@ -1030,7 +1080,7 @@ function buildPreview(){
     var over=used>273; sh.setAttribute('data-used',used.toFixed(0));
     info.push((sh.className.indexOf(' a')>0?'解答':'問題')+'：'+used.toFixed(0)+'mm / 273mm'+(over?'（はみ出し）':''));
   });
-  document.getElementById('pvinfo').innerHTML='A4に 入る 高さ（余白12mm）：'+info.join('　')+(s.note?'<br>'+esc(s.note):'')+(s.total?'':'<br>この 条件では 問題が 作れませんでした。');
+  document.getElementById('pvinfo').innerHTML='A4に 入る 高さ（余白12mm）：'+info.join('　')+(s.note?'<br>'+esc(s.note):'');
   var print=document.getElementById('print'); print.innerHTML=pvin.innerHTML;
   pvin.className='pv-inner v-'+T.view;
   [].forEach.call(pvin.querySelectorAll('.sheet'),function(sh){ sh.style.display=(sh.className.indexOf(' '+T.view)>0)?'':'none'; });

@@ -20,6 +20,8 @@ for (const b of B) {
     if (!s) { errs.push(`${b.name} ${c}: 形のデータがない（build を回す）`); continue; }
     if (s.b !== b.id) errs.push(`${b.name} ${c}: 形のデータの部首がちがう`);
     if (!s.r.length || s.r.length >= s.p.length) errs.push(`${b.name} ${c}: 部首の画の範囲がおかしい`);
+    // 線の形の書式：命令のあとに数字が「,」区切りで決まった数だけ並んでいること
+    for (const d of s.p) if (!/^M-?\d+(\.\d)?,-?\d+(\.\d)?([cCsSlLqQ](-?\d+(\.\d)?,)*-?\d+(\.\d)?)+$/.test(d)) { errs.push(`${b.name} ${c}: 線の形の書式がおかしい ${d.slice(0, 40)}`); break; }
     if (s.r.some(i => i < 0 || i >= s.p.length)) errs.push(`${b.name} ${c}: 画の番号が範囲の外`);
   }
   const all = Object.values(b.kanji).join('');

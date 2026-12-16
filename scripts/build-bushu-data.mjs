@@ -121,7 +121,19 @@ function posScore(pos, bb, restBB) {
 
 const out = {};          // 漢字 → { p:[パス], r:[部首の画の番号], b:部首id, x:[ほかにふくむ部首id] }
 const problems = [];
-const r1 = s => s.replace(/-?\d*\.\d+/g, n => String(Math.round(parseFloat(n) * 10) / 10));
+// 座標を小数第1位に丸める。数字どうしがくっつかないよう、命令と数字に分けてから「,」でつなぎ直す
+const r1 = s => {
+  const toks = s.match(/[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g) || [];
+  let o = "", prevNum = false;
+  for (const k of toks) {
+    if (/[a-zA-Z]/.test(k)) { o += k; prevNum = false; continue; }
+    let v = Math.round(parseFloat(k) * 10) / 10; if (Object.is(v, -0)) v = 0;
+    o += (prevNum ? "," : "") + String(v); prevNum = true;
+  }
+  return o;
+};
+// 形データの部品情報では拾えない「ほかの部首に見える形」を手で足す（チェック担当の指摘）
+const EXTRA_X = { 捨: ["tsuchihen"], 借: ["kusakanmuri"], 散: ["kusakanmuri"], 横: ["kusakanmuri"], 供: ["kusakanmuri"], 港: ["kusakanmuri"], 選: ["kusakanmuri"] };
 
 for (const B of BUSHU) {
   const members = Object.values(B.kanji).join('');
@@ -165,6 +177,7 @@ for (const B of BUSHU) {
     }
     // 行（ぎょうがまえ）の中の彳は、同じ部首の一部なので数えない
     const xx = x.filter(id => !(B.id === 'gyougamae' && id === 'gyouninben'));
+    for (const e of EXTRA_X[ch] || []) if (!xx.includes(e) && e !== B.id) xx.push(e);
     out[ch] = { p: k.strokes.map(r1), r: best, b: B.id, x: xx };
   }
 }
