@@ -204,6 +204,34 @@ for (const [label, sc] of big) {
 }
 check("性別のゆれ", L.sexOf("男子") === "m" && L.sexOf("Ｆ") === "f" && L.sexOf("") === "");
 
+// (b)で席が足りないとき：優先する子・くじ番号の小さい子が入る（2026-12-16 に見つかった不具合の再発防止）
+{
+  const mk = (key, extra = {}) => ({ key, grade: "6", cls: "1", no: key, name: "児童" + key, prefs: ["a", "x"], answered: true, fixed: null, priority: false, prev: null, ...extra });
+  const comms2 = [{ key: "a", label: "A", min: 0, max: 0 }, { key: "x", label: "X", min: 0, max: 1 }];
+  let wrongTicket = 0, wrongPri = 0, wrongPriA = 0, beaten = 0, beatenCases = 0;
+  for (let i = 0; i < 100; i++) {
+    const st = [mk("1"), mk("2")];
+    const r = L.allocB(comms2, st, { seed: "t" + i, k: 2 });
+    const inKey = Object.keys(r.assign)[0], outKey = inKey === "1" ? "2" : "1";
+    if (!(Object.keys(r.assign).length === 1 && r.tickets[inKey] < r.tickets[outKey])) wrongTicket++;
+    const st2 = [mk("1", { priority: true }), mk("2")];
+    const r2 = L.allocB(comms2, st2, { seed: "t" + i, k: 2 });
+    if (!r2.assign["1"]) wrongPri++;
+    // (a)：優先する子が先に決まり、くじ番号で勝っていた子には「優先する子が先」の記録が付く
+    const comms3 = [{ key: "a", label: "A", min: 0, max: 1 }, { key: "x", label: "X", min: 0, max: 0 }];
+    const r3 = L.allocA(comms3, st2, { seed: "t" + i, k: 2 });
+    if (!r3.assign["1"]) wrongPriA++;
+    if (r3.tickets["2"] < r3.tickets["1"]) {
+      beatenCases++;
+      if ((r3.rejected["2"] || []).some((x) => x.beatenBy === "priority")) beaten++;
+    } else if ((r3.rejected["2"] || []).some((x) => x.beatenBy)) beaten = -999;
+  }
+  check("(b) 席が足りないとき、くじ番号の小さい子が入る", wrongTicket === 0, `ちがう回 ${wrongTicket}`);
+  check("(b) 席が足りないとき、優先する子が入る", wrongPri === 0, `ちがう回 ${wrongPri}`);
+  check("(a) 優先する子が入る", wrongPriA === 0);
+  check("(a) 優先に先を越された子に、その記録が付く", beatenCases > 0 && beaten === beatenCases, `${beaten}/${beatenCases}`);
+}
+
 // 委員会名のゆれ
 check("名前のゆれ: 放送委員会=放送", L.normCommittee("放送委員会") === L.normCommittee(" 放送 "));
 check("名前のゆれ: 全角=半角", L.normCommittee("ＰＣクラブ") === L.normCommittee("PC"));
