@@ -471,6 +471,7 @@
           <option value="4">4年</option>
           <option value="5">5年</option>
           <option value="6">6年</option>
+          <option value="0">学年をまたぐ（1年のたし算 → 3年のたし算 など）</option>
         </select>
       </label>
       <label>内容：
@@ -482,7 +483,7 @@
       <label>おわりのステップ：
         <select id="step-owari" onchange="stepHanIKousin('owari')"></select>
       </label>
-      <div class="setsumei">※とちゅうのステップだけを練習したいときは、はじめとおわりをせばめてください（同じステップをえらぶと、そのステップだけのプリントになります）。学年は、学習指導要領（平成29年告示）でその計算を習う学年です。</div>
+      <div class="setsumei">※とちゅうのステップだけを練習したいときは、はじめとおわりをせばめてください（同じステップをえらぶと、そのステップだけのプリントになります）。学年は、学習指導要領（平成29年告示）でその計算を習う学年です。<br>※学年で「学年をまたぐ」をえらぶと、同じ計算を学年をこえてつなげた1まいが作れます（たし算なら1年→2年→3年）。ステップの名前の【 】が、その計算を習う学年です。はじめとおわりをせばめれば、「2年のくり上がりから3年の3けたまで」のようにもできます。</div>
       <div class="step-nagare" id="step-nagare"></div>
     </div>
     <div id="tani-settings" style="display:none;">
@@ -3517,6 +3518,37 @@
           ]
         }
       ];
+    })();
+
+    /*
+     * 学年をまたぐ内容。同じ計算を、学年の順につなげて1つの内容にする。
+     * ステップは元の内容のものをそのまま使い、名前のあたまに【学年】をつける。
+     * 学年は 0 としておく（学年のえらびで「学年をまたぐ」にしたときだけ出す）
+     */
+    (function () {
+      let keitou = [
+        { id: "x-tasu", mei: "たし算（1年 → 3年）", naka: [["g1-tasu", "1年"], ["g2-tasu", "2年"], ["g3-tasu", "3年"]] },
+        { id: "x-hiku", mei: "ひき算（1年 → 3年）", naka: [["g1-hiku", "1年"], ["g2-hiku", "2年"], ["g3-hiku", "3年"]] },
+        { id: "x-kake", mei: "かけ算（2年 → 3年）", naka: [["g2-kuku", "2年"], ["g3-kake", "3年"]] },
+        { id: "x-wari", mei: "わり算（3年 → 4年）", naka: [["g3-wari", "3年"], ["g4-wari1", "4年・1けたでわる"], ["g4-wari2", "4年・2けたでわる"]] },
+        { id: "x-shousuu-th", mei: "小数のたし算・ひき算（3年 → 4年）", naka: [["g3-shousuu", "3年"], ["g4-shousuu", "4年"]] },
+        { id: "x-shousuu-kw", mei: "小数のかけ算・わり算（4年 → 5年）", naka: [["g4-shousuu-kw", "4年"], ["g5-shousuu-kake", "5年・かけ算"], ["g5-shousuu-wari", "5年・わり算"]] },
+        { id: "x-bunsuu-th", mei: "分数のたし算・ひき算（3年 → 5年）", naka: [["g3-bunsuu", "3年"], ["g4-bunsuu", "4年"], ["g5-bunsuu-tasu", "5年・たし算"], ["g5-bunsuu-hiku", "5年・ひき算"]] },
+        { id: "x-bunsuu-kw", mei: "分数のかけ算・わり算（6年の3つの内容を通して）", naka: [["g6-bunsuu-seisuu", "6年・整数と"], ["g6-bunsuu-kake", "6年・かけ算"], ["g6-bunsuu-wari", "6年・わり算"]] }
+      ];
+      keitou.forEach(function (k) {
+        let step = [];
+        k.naka.forEach(function (naka) {
+          let moto = stepCourseSagasu(naka[0]);
+          if (moto === null) {
+            return;
+          }
+          moto.step.forEach(function (st) {
+            step.push({ mei: "【" + naka[1] + "】" + st.mei, tsukuru: st.tsukuru });
+          });
+        });
+        STEP_COURSE.push({ id: k.id, gakunen: 0, mei: k.mei, step: step });
+      });
     })();
 
     function stepCourseSagasu(id) {
