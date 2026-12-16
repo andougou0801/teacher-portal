@@ -29,20 +29,29 @@ export const TRACE_CHARS = { ...HIRAGANA_STROKES, ...KATAKANA_STROKES };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** 点を なめらかに つないだ線（お手本に つかう） */
+/**
+ * 点を なめらかに つないだ線（お手本に つかう）。
+ * ★線は **どの 点も かならず 通る**（決定206）。
+ *   むかしは 点と 点の まん中を 通る 曲線で、点そのものは 曲線の「引っぱり役」だった。
+ *   だから 角の 点（「く」の まがりかど、「ん」の 左下）が **線から 外れて いた**。
+ *   子どもは 点を なぞるのに、お手本の 線は そこを 通って いない。角も 丸く つぶれる。
+ *   いまは となりの 点の 向きから 曲がりぐあいを きめる 曲線（Catmull-Rom）。
+ */
 function smoothPath(points) {
   if (!points.length) return "";
-  if (points.length === 1) return `M${points[0].x} ${points[0].y}`;
   let d = `M${points[0].x} ${points[0].y}`;
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1];
-    const p = points[i];
-    const mx = (prev.x + p.x) / 2;
-    const my = (prev.y + p.y) / 2;
-    d += `Q${prev.x} ${prev.y} ${mx} ${my}`;
+  const T = 0.5 / 3;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i - 1] || points[i];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[i + 2] || p2;
+    const c1x = p1.x + (p2.x - p0.x) * T;
+    const c1y = p1.y + (p2.y - p0.y) * T;
+    const c2x = p2.x - (p3.x - p1.x) * T;
+    const c2y = p2.y - (p3.y - p1.y) * T;
+    d += `C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2.x} ${p2.y}`;
   }
-  const last = points[points.length - 1];
-  d += `L${last.x} ${last.y}`;
   return d;
 }
 
