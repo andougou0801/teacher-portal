@@ -1,0 +1,2427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<!-- 外部と通信できないようにする設定。名簿や希望がどこにも送られないことを、仕組みとして保証する -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>希望組み分けメーカー</title>
+<style>
+  :root{
+    --accent:#2d6cdf;
+    --accent-dark:#1f54b8;
+    --good:#2f8f5b;
+    --warn:#c0392b;
+    --badge:#f5a623;
+    --line:#d8dfea;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    background:#f4f8ff;
+    color:#2a2a2a;
+    padding:20px 16px 80px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+  h1{text-align:center;font-size:22px;color:var(--accent-dark);margin:6px 0 4px;}
+  .lead{text-align:center;font-size:13px;color:#667;margin:0 0 12px;}
+  .privacy{
+    background:#eefaf2;border:1px solid #bfe6cf;color:#226844;border-radius:14px;
+    padding:10px 14px;font-size:13px;line-height:1.7;margin:0 auto 18px;max-width:820px;
+  }
+  .privacy b{color:#1b5a39;}
+  .card{
+    background:#fff;border-radius:18px;padding:18px 20px;
+    box-shadow:0 4px 14px rgba(30,50,90,0.08);margin-bottom:16px;
+    transition:opacity .2s;
+  }
+  .card.locked{opacity:.42;pointer-events:none;}
+  .card h2{
+    font-size:15px;margin:0 0 12px;color:#333;
+    border-left:4px solid var(--accent);padding-left:8px;
+  }
+  .card h3{font-size:13px;margin:16px 0 8px;color:#444;}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+  .row + .row{margin-top:10px;}
+  label{font-size:13px;color:#555;font-weight:700;}
+  input[type=number]{width:62px;padding:7px;border-radius:10px;border:1px solid var(--line);font-size:14px;text-align:center;}
+  input[type=text], select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-size:14px;font-family:inherit;background:#fff;max-width:100%;}
+  textarea{
+    width:100%;min-height:90px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    font-size:13px;font-family:inherit;line-height:1.6;resize:vertical;
+  }
+  button{font-family:inherit;border:none;border-radius:12px;cursor:pointer;font-weight:700;}
+  button:disabled{opacity:.45;cursor:default;}
+  .btn{background:#eef1f6;color:#3a4152;font-size:13px;padding:9px 15px;display:inline-block;cursor:pointer;font-weight:700;border-radius:12px;}
+  .btn:hover{background:#e3e8f0;}
+  .btn-primary{background:var(--accent);color:#fff;font-size:13px;padding:9px 16px;}
+  .btn-primary:hover{background:var(--accent-dark);}
+  .btn-danger{background:#fdecea;color:var(--warn);font-size:13px;padding:9px 15px;}
+  .btn-big{background:var(--accent);color:#fff;font-size:16px;padding:14px 30px;box-shadow:0 3px 8px rgba(45,108,223,0.3);display:inline-block;cursor:pointer;font-weight:700;border-radius:12px;}
+  .btn-big:hover{background:var(--accent-dark);}
+  .btn-small{font-size:12px;padding:5px 10px;border-radius:9px;}
+  input[type=file]{display:none;}
+  .hint{font-size:12px;color:#7a8393;margin:6px 0 0;line-height:1.7;}
+  .status{margin-top:10px;font-size:13px;color:var(--accent-dark);min-height:18px;}
+  .status.warn{color:var(--warn);}
+
+  details.sub{border:1px solid var(--line);border-radius:12px;padding:2px 14px;margin-top:12px;background:#fbfcff;}
+  details.sub summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent-dark);padding:10px 0;}
+  details.sub p, details.sub li{font-size:13px;color:#4a5260;line-height:1.8;}
+  details.sub ol, details.sub ul{padding-left:22px;margin:4px 0 10px;}
+
+  .report{margin-top:14px;font-size:13px;border-radius:12px;padding:12px 14px;line-height:1.7;}
+  .report.ok{background:#eefaf2;border:1px solid #bfe6cf;color:#226844;}
+  .report.ng{background:#fff6ec;border:1px solid #f3d5ab;color:#8a5a12;}
+  .report ul{margin:6px 0 0;padding-left:20px;}
+  .report li{margin:2px 0;}
+  .report .names{color:#5a4a2a;font-weight:400;}
+
+  /* 列の対応 */
+  .map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px;}
+  .map-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;}
+  .map-grid select{width:100%;}
+  .map-grid label.need span::after{content:" （必須）";color:var(--warn);font-weight:400;}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px;-webkit-overflow-scrolling:touch;}
+  table.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+  table.tbl th, table.tbl td{padding:6px 8px;border-bottom:1px solid #eef1f6;text-align:left;white-space:nowrap;}
+  table.tbl th{background:#f7f9fd;color:#5a6472;font-size:12px;position:sticky;top:0;}
+  table.tbl tr:last-child td{border-bottom:none;}
+  table.tbl td.num{text-align:center;}
+  table.tbl td.wrap{white-space:normal;min-width:16em;}
+  .tbl-scroll{max-height:420px;overflow-y:auto;}
+
+  /* 固定・優先のチップ */
+  .chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .rule-chip{
+    background:#f2f6ff;border:1px solid #c9d8f5;color:#24448a;
+    font-size:12px;font-weight:700;padding:5px 10px;border-radius:14px;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .rule-chip.pri{background:#fff8e6;border-color:#f2d98a;color:#7a5a00;}
+  .rule-chip button{background:none;color:inherit;font-size:14px;padding:0 2px;line-height:1;}
+
+  /* 結果 */
+  .summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+  .sum-box{background:#f7f9fd;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13px;text-align:center;min-width:92px;}
+  .sum-box b{display:block;font-size:20px;color:var(--accent-dark);}
+  .sum-box.none b{color:var(--warn);}
+  .stale{background:#fff6ec;border:1px solid #f3d5ab;color:#8a5a12;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:10px;}
+  .seed-line{font-size:12px;color:#5a6472;margin:8px 0 0;}
+  .unassigned{
+    background:#fffbe6;border:2px solid #f2d26b;border-radius:14px;padding:12px 14px;margin-bottom:14px;
+  }
+  .unassigned h3{margin:0 0 8px;font-size:14px;color:#7a5a00;}
+  .ua-item{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px dashed #efdc9a;}
+  .ua-item:first-of-type{border-top:none;}
+  .ua-item .why{font-size:11px;color:#8a7440;flex-basis:100%;}
+  .sug{background:#fff;border:1px solid #e3c766;color:#6b5000;font-size:12px;padding:5px 10px;border-radius:10px;}
+  .sug:hover{background:#fff3c4;}
+  .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;}
+  .group{
+    border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;
+    min-height:90px;transition:border-color .12s, background .12s;
+  }
+  .group.ok{border-color:#bfe6cf;}
+  .group.over{border-color:var(--warn);background:#fff7f6;}
+  .group.under{border-color:var(--badge);background:#fffaf0;}
+  .group.dragover, .unassigned.dragover{box-shadow:0 0 0 4px rgba(47,143,91,.3);}
+  .group.target{cursor:pointer;}
+  .group.target:hover{background:#eefaf2;}
+  .g-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;}
+  .g-name{font-size:15px;font-weight:700;color:#2a3550;}
+  .g-count{font-size:12px;font-weight:700;color:var(--good);white-space:nowrap;}
+  .group.over .g-count{color:var(--warn);}
+  .group.under .g-count{color:#b07000;}
+  .g-note{font-size:11px;color:#7a8393;margin:3px 0 6px;line-height:1.5;}
+  .g-hint{display:none;font-size:12px;font-weight:700;color:#fff;background:var(--good);border-radius:8px;padding:2px 8px;margin:4px 0;}
+  .g-hint.out{background:#8a93a3;}
+  .g-hint.show{display:inline-block;}
+  .members{display:flex;flex-wrap:wrap;gap:5px;}
+  .kid{
+    display:inline-flex;align-items:center;gap:4px;background:#f4f7fc;border:1px solid #dbe3f0;
+    border-radius:10px;padding:4px 8px;font-size:13px;cursor:grab;user-select:none;-webkit-user-select:none;
+  }
+  .kid:hover{border-color:var(--accent);}
+  .kid.sel{background:#e3edff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,108,223,.25);}
+  .kid .cl{font-size:10px;color:#7a8393;}
+  .rank{display:inline-block;min-width:18px;text-align:center;font-size:11px;font-weight:700;border-radius:8px;padding:0 4px;color:#fff;}
+  .rank.r1{background:var(--good);}
+  .rank.r2{background:#4f8fd8;}
+  .rank.r3{background:#8a6fd1;}
+  .rank.rx{background:#9aa3b2;}
+  .tag{font-size:10px;font-weight:700;border-radius:6px;padding:0 4px;}
+  .tag.fix{background:#e3ebff;color:#24448a;}
+  .tag.man{background:#fff0d6;color:#8a5a00;}
+  .tag.pri{background:#fff8e6;color:#7a5a00;border:1px solid #f2d98a;}
+  .tag.nores{background:#fdecea;color:var(--warn);}
+  .legend{font-size:12px;color:#5a6472;margin:10px 0 0;line-height:1.9;}
+  .tag.warn{background:#fdecea;color:var(--warn);}
+  .kid.bad{border-color:var(--warn);background:#fff3f1;}
+  .g-break{font-size:11px;color:#5a6472;margin:2px 0 4px;}
+  .group.issue{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn) inset;}
+  .g-issue{font-size:12px;color:var(--warn);font-weight:700;margin:2px 0 4px;line-height:1.5;}
+  .rule-chip.pair{background:#fff4f2;border-color:#f5c6c0;color:#a3382c;}
+
+  /* 手入力 */
+  .man-legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
+  .man-legend span{background:#eef3ff;border:1px solid #c9d8f5;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700;color:#24448a;}
+  table.man td input{width:7em;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);letter-spacing:.15em;font-family:inherit;}
+  table.man td input.ng{border-color:var(--warn);background:#fff6f5;}
+  table.man td.parsed{white-space:normal;min-width:14em;font-size:12px;color:#4a5260;}
+  table.man td.parsed.ng{color:var(--warn);font-weight:700;}
+
+  /* 印刷 */
+  #printArea{display:none;}
+  @media print{
+    @page{size:A4;margin:12mm;}
+    body{background:#fff;padding:0;}
+    .wrap{display:none !important;}
+    #printArea{display:block;}
+    .p-page{page-break-after:always;break-after:page;}
+    .p-page:last-child{page-break-after:auto;break-after:auto;}
+    .p-block{page-break-inside:avoid;break-inside:avoid;margin-bottom:8mm;}
+  }
+  #printArea h1{font-size:18pt;margin:0 0 4mm;}
+  #printArea h2{font-size:14pt;margin:0 0 2mm;border-bottom:2px solid #333;padding-bottom:1mm;}
+  #printArea table{width:100%;border-collapse:collapse;font-size:11pt;}
+  #printArea th, #printArea td{border:1px solid #888;padding:1.5mm 2mm;text-align:left;}
+  #printArea th{background:#eee;}
+  #printArea td.n{text-align:center;width:12mm;}
+  #printArea .p-sub{font-size:10pt;color:#444;margin:0 0 3mm;}
+  #printArea .big-title{font-size:40pt;font-weight:700;text-align:center;margin:6mm 0 8mm;}
+  #printArea .big-names{display:grid;grid-template-columns:1fr 1fr;gap:4mm 8mm;}
+  #printArea .big-names div{font-size:24pt;font-weight:700;border-bottom:1px dashed #999;padding:1mm 0;}
+  #printArea .big-names small{font-size:12pt;font-weight:400;color:#555;margin-right:3mm;}
+
+  footer{text-align:center;font-size:11px;color:#9aa3b2;margin-top:24px;}
+
+  @media (max-width:640px){
+    body{padding:14px 10px 60px;}
+    .card{padding:14px 13px;border-radius:14px;}
+    h1{font-size:19px;}
+    .groups{grid-template-columns:1fr;}
+    /* ③の表は、スマホでも「削除」まで見えるように詰める */
+    #commTbl th, #commTbl td{padding:5px 3px;}
+    #commTbl input[data-k=label]{width:6.5em !important;font-size:13px;padding:6px;}
+    #commTbl input[type=number]{width:44px;padding:6px 2px;}
+    .btn, .btn-primary, .btn-danger{font-size:12px;padding:8px 12px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧩 希望組み分けメーカー</h1>
+  <p class="lead">委員会・クラブの希望（第1〜第3希望など）から、メンバーを自動で振り分けます。</p>
+  <div class="privacy">
+    🔒 <b>名前や希望は、インターネットに送りません。</b>
+    読み込んだデータは、このパソコンのブラウザの中だけで処理します（外部と通信しない作りです）。
+    ページを閉じるとデータは消えます。続きをしたいときは、⑥の「途中保存」でこのパソコンにファイルとして保存してください。
+  </div>
+
+  <!-- ① はじめに -->
+  <section class="card" id="step1">
+    <h2>① はじめに</h2>
+    <div class="row">
+      <button class="btn-primary" id="btnSample">見本データで試す（架空の1学年60人）</button>
+      <label class="btn" for="fileResume">途中保存したファイルから続ける</label>
+      <input type="file" id="fileResume" accept=".json,application/json">
+    </div>
+    <p class="hint">はじめての方は「見本データで試す」を押すと、②〜⑥の流れをそのまま体験できます。</p>
+    <details class="sub">
+      <summary>💻 学校のきまりで名簿をインターネットのページに入れられないとき（ネットなしで使う）</summary>
+      <p>このツールは1つのファイルだけでできています。下のボタンでパソコンに保存し、そのファイルをダブルクリックして開くと、<b>インターネットにつながっていなくても</b>全部の機能が使えます。</p>
+      <div class="row" style="margin-bottom:10px;"><button class="btn" id="btnOffline">⬇ このツールをファイルとして保存する</button></div>
+      <p>USBメモリなどで校内のパソコンに移して使えます。保存したファイルも、データを外部に送りません。</p>
+    </details>
+    <details class="sub">
+      <summary>📝 Microsoft Forms で希望を集めるときの質問の見本</summary>
+      <p>質問はこれだけで足ります（学級で取るとき）。</p>
+      <ol>
+        <li><b>出席番号</b>（数字）</li>
+        <li><b>名前</b>（テキスト）</li>
+        <li><b>第1希望</b>（選択肢：委員会・クラブの名前を並べる）</li>
+        <li><b>第2希望</b>（第1希望と同じ選択肢）</li>
+        <li><b>第3希望</b>（第1希望と同じ選択肢）</li>
+      </ol>
+      <p>学年で取るときは、出席番号の前に<b>「組」</b>（選択肢：1組／2組 など）を足してください。質問の名前は、このとおりでなくても読み込めます。</p>
+      <ul>
+        <li>希望は<b>「選択肢」形式</b>にしてください。手で書かせると「放送」「ほうそう」のような書き方のちがいが出ます。</li>
+        <li>すべての質問を<b>「必須」</b>にしておくと、書き忘れが防げます。</li>
+        <li>同じ委員会を2回選んだ子がいても、このツールが見つけて知らせます。</li>
+        <li>回答が集まったら、Forms の「応答」タブにある<b>「Excel で開く」</b>からファイルを保存し、②でそのファイルを選ぶだけです。</li>
+        <li>紙で集めた場合は、②の「紙で集めた希望を、手で入力する」を使うと、番号を打つだけで速く入力できます。</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ② 読み込み -->
+  <section class="card" id="step2">
+    <h2>② 希望を読み込む</h2>
+    <div class="row">
+      <label class="btn-big" for="fileData">📂 Excel・CSVファイルを選ぶ</label>
+      <input type="file" id="fileData" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+      <span class="hint" id="fileName"></span>
+    </div>
+    <p class="hint">Formsからダウンロードしたファイルを選ぶと、名前や希望の列を自動で見つけて、すぐ③に進みます。</p>
+      <details class="sub" id="rosterBox">
+        <summary>👥 名簿と照らし合わせる（まだ出していない子を見つける）※なくてもOK</summary>
+        <p>Excelの名簿から「学年・組・番号・名前」の4列をコピーして貼り付けてください（名前だけの1列でもかまいません。5列目に性別があれば、男女のバランスに使います）。名簿にいて回答がない子は「未提出」として、振り分けのあとに知らせます。</p>
+        <p>ファイルを読み込んだあとに貼った場合は、下のボタンを押してください。</p>
+        <textarea id="rosterText" placeholder="6	1	1	（名前）&#10;6	1	2	（名前）"></textarea>
+        <div class="row" style="margin-top:8px;"><button class="btn" id="btnRoster">名簿と照らし合わせる</button></div>
+      </details>
+
+    <details class="sub" id="pasteBox">
+      <summary>📋 Excelからコピーして貼り付ける</summary>
+      <p>Excelで、<b>見出しの行もふくめて</b>表を選んでコピーし、下に貼り付けてください。</p>
+      <textarea id="pasteText" placeholder="学年	組	番号	名前	第1希望	第2希望	第3希望&#10;6	1	1	（名前）	放送	図書	保健"></textarea>
+      <div class="row" style="margin-top:8px;"><button class="btn-primary" id="btnPaste">貼り付けた内容を使う</button></div>
+    </details>
+    <details class="sub" id="manualBox">
+      <summary>✏️ 紙で集めた希望を、手で入力する</summary>
+      <p><b>1.</b> 委員会・クラブの名前を、1行に1つずつ書きます（上から 1, 2, 3… の番号がつきます）。</p>
+      <textarea id="manComms" style="min-height:120px;" placeholder="放送&#10;図書&#10;保健&#10;給食"></textarea>
+      <p><b>2.</b> 名簿を貼り付けます。Excelから「学年・組・番号・名前」の4列（性別があれば5列目）をコピーしてください。</p>
+      <textarea id="manRoster" placeholder="6	1	1	（名前）	男&#10;6	1	2	（名前）	女"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <label for="manK">希望の数</label>
+        <select id="manK"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+        <button class="btn-primary" id="btnManStart">入力表を作る</button>
+      </div>
+      <div id="manArea"></div>
+    </details>
+
+    <div id="mapArea" style="display:none;">
+      <h3>列の対応を確かめる</h3>
+      <p class="hint" style="margin-top:0;">列の名前から自動で選んであります。ちがっていたら直してください。</p>
+      <div class="row" style="margin-bottom:10px;">
+        <label for="prefCount">希望の数</label>
+        <select id="prefCount"></select>
+      </div>
+      <div class="map-grid" id="mapGrid"></div>
+      <div class="tbl-wrap"><table class="tbl" id="previewTbl"></table></div>
+      <p class="hint">↑ 最初の3人分を、上の対応で読んだときの見え方です。</p>
+
+
+      <div class="row" style="margin-top:14px;">
+        <button class="btn-big" id="btnImport">この対応で読み込む</button>
+      </div>
+    </div>
+    <div class="row" id="mapToggleRow" style="display:none;margin-top:10px;"><button class="btn btn-small" id="btnShowMap">列の対応を確かめる・直す</button></div>
+    <div id="importReport"></div>
+    <div class="status" id="status2"></div>
+  </section>
+
+  <!-- ③ 委員会と定員 -->
+  <section class="card locked" id="step3">
+    <h2>③ 委員会・クラブと定員</h2>
+    <p class="hint" style="margin-top:0;">希望に出てきた名前から一覧を作りました。「放送委員会」と「放送」のような書き方のちがいは、同じものとしてまとめています。</p>
+    <div class="tbl-wrap"><table class="tbl" id="commTbl"></table></div>
+    <div class="row" style="margin-top:10px;">
+      <input type="text" id="newComm" placeholder="追加する名前" style="width:12em;">
+      <button class="btn" id="btnAddComm">＋ 追加</button>
+      <button class="btn" id="btnEven">定員を人数で自動調整</button>
+    </div>
+    <p class="hint" id="capInfo"></p>
+    <p class="hint" id="quotaHint" style="display:none;">「〇年まで」の欄に、その学年から入れる人数の上限を入れます（例：放送は5年2人・6年3人）。空らんは上限なしです。</p>
+
+    <details class="sub" id="advBox">
+    <summary>⚙ くわしい設定（先に決まっている子、別々にしたい2人、前期と同じ委員会にしない、学年の枠 など）※なくてもOK</summary>
+    <h3>先に決まっている子・優先する子</h3>
+    <div class="row">
+      <select id="ruleKid" style="min-width:14em;"></select>
+      <select id="ruleComm"></select>
+      <button class="btn" id="btnFix">この委員会に固定</button>
+      <button class="btn" id="btnPri">抽選で優先する</button>
+    </div>
+    <p class="hint">「固定」は委員長など、先に決まっている子です。「優先」は、定員より希望が多いときに、くじより先に入れる子です（理由は先生の判断）。</p>
+    <div class="chip-list" id="ruleChips"></div>
+
+    <h3>別々にしたい2人</h3>
+    <div class="row">
+      <select id="pairA" style="min-width:12em;"></select>
+      <select id="pairB" style="min-width:12em;"></select>
+      <button class="btn" id="btnPair">この2人を別々にする</button>
+    </div>
+    <p class="hint">同じ委員会に入らないようにします。どちらかが入れないときは、その子を「未決定」にして知らせます。</p>
+    <div class="chip-list" id="pairChips"></div>
+
+    <h3>前期と同じ委員会にしない</h3>
+    <div class="row">
+      <label class="btn" for="filePrev">📂 前期の結果を読み込む</label>
+      <input type="file" id="filePrev" accept=".xlsx,.csv,.txt">
+      <button class="btn-danger btn-small" id="btnPrevClear" style="display:none;">前期の結果を外す</button>
+    </div>
+    <p class="hint">このツールで前期に書き出したExcel（「全員一覧」のシート）をそのまま読み込めます。ほかの名簿でも「名前」と「委員会」の列があれば使えます。前期と同じ委員会を書いた希望は使いません（固定の子は除く）。</p>
+    <div class="status" id="prevStatus"></div>
+
+    <h3>そのほかの条件</h3>
+    <div class="row">
+      <label><input type="checkbox" id="sixthFirst"> 抽選のとき6年生を優先する</label>
+    </div>
+    <div class="row">
+      <label for="classCap">1つの委員会に、同じ学級からは</label>
+      <input type="number" id="classCap" min="0" placeholder="－">
+      <span style="font-size:13px;">人まで（空らんは制限なし）</span>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="balanceSex"> 男女のバランスをとる</label>
+      <label><input type="checkbox" id="balanceClass"> 学年・組がかたよらないようにする</label>
+      <label><input type="checkbox" id="fillMin"> 最小の人数をなるべく満たす</label>
+    </div>
+    <p class="hint" id="softHint">この3つは、④で (b) を選んだときに使います（(a) は抽選の決まりを変えないため、使いません）。結果の画面には、どちらの方法でも委員会ごとの学年・男女の人数が出ます。</p>
+    <div class="row">
+      <label for="seedBase">抽選の合言葉</label>
+      <input type="text" id="seedBase" style="width:14em;">
+    </div>
+    <p class="hint">くじ番号は、この合言葉から決まります。同じ合言葉なら何度やっても同じ結果になるので、あとから「公平に決めた」ことを確かめられます。</p>
+    <div class="row"><label><input type="checkbox" id="useQuota"> 学年ごとの枠を決める（③の表に学年ごとの列が出ます）</label></div>
+    </details>
+  </section>
+
+  <!-- ④ 振り分け -->
+  <section class="card locked" id="step4">
+    <h2>④ 振り分ける</h2>
+    <p style="margin:0 0 10px;">第1希望から順に決め、定員より多いときは<b>くじ引き</b>で決めます。外れた子は第2希望、第3希望へ進みます。</p>
+    <details class="sub" id="methodBox">
+    <summary>⚙ 振り分け方を変える（どこにも入れない子を減らしたいとき）</summary>
+    <div class="row">
+      <label><input type="radio" name="method" value="a" checked> (a) 学校でよくある方法</label>
+      <label><input type="radio" name="method" value="b"> (b) 全体ができるだけ上位の希望に入る方法</label>
+    </div>
+    <div class="report ok" style="margin-top:10px;">
+      <b>どちらを選べばいい？</b>
+      <ul>
+        <li><b>(a)</b> は第1希望を出した子が強い、なじみのある方法です。第1希望で外れると、第2希望もすでに埋まっていることがあります。<b>子どもや同僚への説明しやすさ</b>を重視するときに。</li>
+        <li><b>(b)</b> は全体の満足度がいちばん高くなるように計算します。第1希望の子が少し減ることがありますが、<b>どこにも入れない子や第3希望以下になる子が減ります</b>。男女・学年組のバランスや最小人数も考えられます。</li>
+      </ul>
+    </div>
+    <details class="sub">
+      <summary>(a) はどうやって決めるの？</summary>
+      <ol>
+        <li>先に決まっている子（固定）を入れます。</li>
+        <li>第1希望を見て、定員内ならそのまま決定します。</li>
+        <li>定員より多いときは「優先する子 →（設定していれば）6年生 → くじ番号の小さい順」で決めます。</li>
+        <li>入れなかった子は、第2希望の<b>残りの空き</b>へ。第3希望まで同じようにくり返します。</li>
+        <li>それでも決まらない子は「未決定」として⑤で知らせ、空きのある委員会を提案します。</li>
+      </ol>
+      <p>「学年ごとの枠」「同じ学級からの上限」「別々にしたい2人」「前期と同じ委員会」にあたる子は、その委員会をとばして次の希望へ進みます。</p>
+    </details>
+    <details class="sub">
+      <summary>(b) はどうやって決めるの？</summary>
+      <ol>
+        <li>先に決まっている子（固定）を入れます。</li>
+        <li>まず、<b>希望の中で入れる子の数がいちばん多くなる</b>組み合わせを探します。</li>
+        <li>その中で、「がっかり度」（第1希望＝0点、第2希望＝1点、第3希望＝4点…）の合計がいちばん小さくなるように決めます。第3希望に1人回すより、第2希望に2人回すほうを選びます。</li>
+        <li>同じ点数になるときは、<b>くじ番号の小さい子</b>ほど上の希望に入ります。優先する子・6年生優先も、この点数で考えます。</li>
+        <li>男女・学年組のバランス、最小の人数、別々にしたい2人は、入れかえで整えます。</li>
+      </ol>
+      <p>同じ合言葉・同じ条件なら、何度やっても同じ結果になります。</p>
+    </details>
+    </details>
+    <div class="row" style="margin-top:14px;justify-content:center;">
+      <button class="btn-big" id="btnRun">▶ 振り分ける</button>
+    </div>
+    <p class="hint" id="methodNow" style="text-align:center;"></p>
+  </section>
+
+  <!-- ⑤ 結果 -->
+  <section class="card locked" id="step5">
+    <h2>⑤ 結果を確かめる・直す</h2>
+    <div id="staleNote" class="stale" style="display:none;">③の条件が変わりました。もう一度「振り分ける」を押すと反映されます（手で直した分は消えます）。</div>
+    <div class="summary" id="summary"></div>
+    <div class="row">
+      <button class="btn" id="btnUndo" disabled>↩ 元に戻す</button>
+      <button class="btn" id="btnRedraw">🎲 抽選をやり直す</button>
+    </div>
+    <p class="seed-line" id="seedLine"></p>
+    <div id="uaArea"></div>
+    <div class="groups" id="groups"></div>
+    <p class="legend">
+      <span class="rank r1">1</span> 第1希望　<span class="rank r2">2</span> 第2希望　<span class="rank r3">3</span> 第3希望　<span class="rank rx">外</span> 希望外
+      <span class="tag fix">固定</span> 先に決定　<span class="tag pri">優先</span> 優先する子　<span class="tag man">手</span> 先生が移した子　<span class="tag warn">⚠</span> ルールに合っていない<br>
+      <b>移し方：</b>名前をドラッグして、移したい委員会に落とします。タブレットでは、名前をタップしてから、移したい委員会をタップします。
+      名前を選ぶと、それぞれの委員会が「その子の第何希望か」が表示されます。
+    </p>
+  </section>
+
+  <!-- ⑥ 書き出し -->
+  <section class="card locked" id="step6">
+    <h2>⑥ 書き出す・保存する</h2>
+    <div class="row">
+      <button class="btn-big" id="btnExcel">📊 Excelに書き出す</button>
+      <button class="btn" id="btnSave">💾 途中保存（ファイル）</button>
+    </div>
+    <h3>印刷する</h3>
+    <div class="row">
+      <button class="btn-primary" id="btnPrintComm">🖨 委員会ごとの名簿</button>
+      <button class="btn-primary" id="btnPrintBig">🖨 掲示用（大きな文字）</button>
+      <button class="btn-primary" id="btnPrintClass">🖨 学級ごとの一覧</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="printRank" checked> 学級ごとの一覧に「第何希望」を入れる（担任の先生用）</label>
+    </div>
+    <p class="hint">委員会ごとの名簿は、委員会担当の先生が初回の集まりで使う形です。掲示用は1つの委員会を1枚に大きく出し、第何希望は載せません。学級ごとの一覧は1学級1枚で、そのまま担任の先生に配れます。</p>
+    <p class="hint">Excelには「全員一覧」「委員会ごとの名簿」「抽選の記録」のシートが入ります。全員一覧の「決まり方」の列は先生用です（子どもに配る前に列を消してください）。<br>
+    途中保存のファイルには名前と希望が入ります。学校のきまりに従って、校内のパソコンに保存してください。</p>
+    <details class="sub" id="reasonBox">
+      <summary>🔍 なぜこの結果になったか（先生用の一覧）</summary>
+      <div class="tbl-wrap tbl-scroll"><table class="tbl" id="reasonTbl"></table></div>
+    </details>
+  </section>
+
+  <footer>希望組み分けメーカー｜データは外部に送信されません</footer>
+</div>
+<div id="printArea"></div>
+
+<script>
+/*ALLOC-BEGIN*/
+// ===== 振り分けの中心部分（画面に関係しない計算だけ。テスト用スクリプトからも読み込む） =====
+
+// 文字のゆれをそろえる（全角英数→半角、空白を除く）
+function normText(s) {
+  return String(s == null ? "" : s).normalize("NFKC").replace(/\s+/g, "").trim();
+}
+// 委員会名のゆれをそろえる（「放送委員会」「放送委員」「放送」を同じにする）
+function normCommittee(s) {
+  return normText(s).replace(/(委員会|委員|クラブ|部)$/, "");
+}
+// 性別の書き方をそろえる（m / f / ""）
+function sexOf(v) {
+  var t = normText(v).toLowerCase();
+  if (/^(男|男子|m|male|おとこ|♂)$/.test(t)) return "m";
+  if (/^(女|女子|f|female|おんな|♀)$/.test(t)) return "f";
+  return "";
+}
+function classKeyOf(s) { return (s.grade || "") + "-" + (s.cls || ""); }
+// 合言葉を数字に変える（FNV-1a）
+function fnv1a(str) {
+  var h = 0x811c9dc5;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+// 決まった種から同じ順番で数を出す乱数（mulberry32）
+function mulberry32(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// 子どもを並べる決まった順番（読み込んだ順に左右されないようにする）
+function stableCompare(a, b) {
+  var ga = Number(a.grade) || 0, gb = Number(b.grade) || 0;
+  if (ga !== gb) return ga - gb;
+  var ca = String(a.cls || ""), cb = String(b.cls || "");
+  if (ca !== cb) return ca < cb ? -1 : 1;
+  var na = Number(a.no) || 0, nb = Number(b.no) || 0;
+  if (na !== nb) return na - nb;
+  var ka = String(a.key), kb = String(b.key);
+  return ka < kb ? -1 : ka > kb ? 1 : 0;
+}
+// 合言葉から全員のくじ番号（1〜人数）を決める
+function makeTickets(students, seedText) {
+  var list = students.slice().sort(stableCompare);
+  var rng = mulberry32(fnv1a(String(seedText)));
+  for (var i = list.length - 1; i > 0; i--) { // フィッシャー–イェーツの並べ替え
+    var j = Math.floor(rng() * (i + 1));
+    var t = list[i]; list[i] = list[j]; list[j] = t;
+  }
+  var tickets = {};
+  list.forEach(function (s, i) { tickets[s.key] = i + 1; });
+  return tickets;
+}
+// 前期と同じ委員会を除いた希望（順位の番号は繰り上げない）
+function effPrefs(s) {
+  return s.prefs.map(function (p) { return p && !s.fixed && s.prev && p === s.prev ? null : p; });
+}
+function pairMap(pairs) {
+  var m = {};
+  (pairs || []).forEach(function (p) {
+    if (!p || p.length < 2 || p[0] === p[1]) return;
+    (m[p[0]] = m[p[0]] || []).push(p[1]);
+    (m[p[1]] = m[p[1]] || []).push(p[0]);
+  });
+  return m;
+}
+function quotaOf(c, grade) {
+  if (!c.quota) return null;
+  var q = c.quota[grade];
+  return q === "" || q == null || isNaN(Number(q)) ? null : Number(q);
+}
+// 委員会ごとの人数を数える入れ物
+function newCounts(committees) {
+  var cnt = {};
+  committees.forEach(function (c) { cnt[c.key] = { n: 0, grade: {}, cls: {} }; });
+  return cnt;
+}
+function addCount(cnt, cKey, s, d) {
+  var x = cnt[cKey];
+  if (!x) return;
+  x.n += d;
+  x.grade[s.grade] = (x.grade[s.grade] || 0) + d;
+  var ck = classKeyOf(s);
+  x.cls[ck] = (x.cls[ck] || 0) + d;
+}
+// この子がこの委員会に入れるか。入れないときは理由を返す
+function blockReason(c, s, cnt, rules, assign, partners) {
+  var x = cnt[c.key];
+  if (x.n >= (Number(c.max) || 0)) return "full";
+  var q = quotaOf(c, s.grade);
+  if (q != null && (x.grade[s.grade] || 0) >= q) return "grade_quota";
+  if (rules.classCap > 0 && (x.cls[classKeyOf(s)] || 0) >= rules.classCap) return "class_cap";
+  var ps = partners[s.key] || [];
+  for (var i = 0; i < ps.length; i++) if (assign[ps[i]] && assign[ps[i]].c === c.key) return "pair";
+  return null;
+}
+function placeFixed(committees, students, cnt, assign, tickets) {
+  var has = {};
+  committees.forEach(function (c) { has[c.key] = true; });
+  students.forEach(function (s) {
+    if (s.fixed && has[s.fixed]) {
+      assign[s.key] = { c: s.fixed, rank: s.prefs.indexOf(s.fixed), how: "fixed", ticket: tickets[s.key], rejected: [] };
+      addCount(cnt, s.fixed, s, 1);
+    }
+  });
+}
+function prefCount(students, k) {
+  return k || students.reduce(function (m, s) { return Math.max(m, s.prefs.length); }, 0);
+}
+
+/**
+ * 方法(a)：第1希望から順に、定員内なら決定・多ければ「優先→6年(任意)→くじ番号」で決める。
+ * committees: [{key, max, min, quota:{学年:人数}|null}]
+ * students: [{key, grade, cls, prefs:[委員会key|null], fixed, priority, prev}]
+ * opt: {seed, sixthFirst, k, rules:{classCap, pairs:[[key,key]]}}
+ * 戻り値: {assign:{子key: 記録}, rejected:{子key:[外れた記録]}, log:[回ごとの記録], tickets, method:"a"}
+ */
+function allocA(committees, students, opt) {
+  opt = opt || {};
+  var rules = opt.rules || {}, partners = pairMap(rules.pairs);
+  var k = prefCount(students, opt.k);
+  var tickets = makeTickets(students, opt.seed == null ? "" : opt.seed);
+  var cnt = newCounts(committees), assign = {}, rejected = {}, log = [];
+  students.forEach(function (s) { rejected[s.key] = []; });
+  placeFixed(committees, students, cnt, assign, tickets);
+  var eff = {};
+  students.forEach(function (s) {
+    eff[s.key] = effPrefs(s);
+    if (!assign[s.key]) s.prefs.forEach(function (p, r) {
+      if (p && eff[s.key][r] === null) rejected[s.key].push({ c: p, round: r, reason: "prev" });
+    });
+  });
+  function tier(s) { return s.priority ? 0 : (opt.sixthFirst && Number(s.grade) === 6 ? 1 : 2); }
+
+  for (var r = 0; r < k; r++) {
+    committees.forEach(function (c) {
+      var apps = students.filter(function (s) { return !assign[s.key] && eff[s.key][r] === c.key; });
+      if (!apps.length) return;
+      apps.sort(function (a, b) { return tier(a) - tier(b) || tickets[a.key] - tickets[b.key]; });
+      var room = Math.max(0, (Number(c.max) || 0) - cnt[c.key].n);
+      var lottery = apps.length > room;
+      var win = [], lose = [];
+      apps.forEach(function (s) {
+        var why = blockReason(c, s, cnt, rules, assign, partners);
+        if (!why) {
+          assign[s.key] = {
+            c: c.key, rank: r, how: lottery ? "lottery" : "direct", round: r,
+            applicants: apps.length, room: room, ticket: tickets[s.key], tier: tier(s),
+            rejected: rejected[s.key].slice()
+          };
+          addCount(cnt, c.key, s, 1);
+          win.push(s.key);
+        } else {
+          if (why === "full") why = room === 0 ? "full" : "lottery";
+          rejected[s.key].push({ c: c.key, round: r, applicants: apps.length, room: room, reason: why });
+          lose.push(s.key);
+        }
+      });
+      log.push({ round: r, c: c.key, applicants: apps.length, room: room, lottery: lottery, win: win, lose: lose });
+    });
+  }
+  return { assign: assign, rejected: rejected, log: log, tickets: tickets, method: "a" };
+}
+
+// ---- 最小費用流（方法(b)で使う）----
+function MinCostFlow(n) {
+  this.n = n; this.head = new Int32Array(n).fill(-1);
+  this.to = []; this.cap = []; this.cost = []; this.nxt = [];
+}
+MinCostFlow.prototype.add = function (u, v, cap, cost) {
+  var e = this.to.length;
+  this.to.push(v, u); this.cap.push(cap, 0); this.cost.push(cost, -cost);
+  this.nxt.push(this.head[u], this.head[v]);
+  this.head[u] = e; this.head[v] = e + 1;
+  return e;
+};
+MinCostFlow.prototype.run = function (s, t) {
+  var n = this.n, head = this.head, to = this.to, cap = this.cap, cost = this.cost, nxt = this.nxt;
+  var INF = 1e300, flow = 0;
+  for (;;) {
+    var dist = new Float64Array(n).fill(INF), inq = new Uint8Array(n), pe = new Int32Array(n).fill(-1);
+    var q = [s], qi = 0;
+    dist[s] = 0; inq[s] = 1;
+    while (qi < q.length) {
+      var u = q[qi++]; inq[u] = 0;
+      for (var e = head[u]; e !== -1; e = nxt[e]) {
+        if (cap[e] > 0) {
+          var v = to[e], nd = dist[u] + cost[e];
+          if (nd < dist[v]) { dist[v] = nd; pe[v] = e; if (!inq[v]) { inq[v] = 1; q.push(v); } }
+        }
+      }
+    }
+    if (dist[t] >= INF) break;
+    var f = Infinity, x;
+    for (x = t; x !== s; x = to[pe[x] ^ 1]) f = Math.min(f, cap[pe[x]]);
+    for (x = t; x !== s; x = to[pe[x] ^ 1]) { cap[pe[x]] -= f; cap[pe[x] ^ 1] += f; }
+    flow += f;
+  }
+  return flow;
+};
+
+var RANK_COST = [0, 1, 4, 9, 16, 25, 36, 49];
+/**
+ * 方法(b)：全体として、できるだけ上位の希望に入るように決める。
+ * 1) 希望の中で入れる人数をいちばん多くする  2) その中で「がっかり度」（第1=0, 第2=1, 第3=4…）の合計を小さくする
+ * 同じ条件なら、くじ番号の小さい子ほど上位の希望に入りやすい。
+ * opt: allocA と同じ ＋ {fillMin, balanceSex, balanceClass}
+ */
+function allocB(committees, students, opt) {
+  opt = opt || {};
+  var rules = opt.rules || {}, partners = pairMap(rules.pairs);
+  var tickets = makeTickets(students, opt.seed == null ? "" : opt.seed);
+  var N = students.length, W = 100000, BIG = W * 1000, CAPINF = 1e9;
+  var cnt = newCounts(committees), assign = {};
+  placeFixed(committees, students, cnt, assign, tickets);
+  var C = {};
+  committees.forEach(function (c) { C[c.key] = c; });
+  var eff = {};
+  students.forEach(function (s) { eff[s.key] = effPrefs(s); });
+  function mult(s) { return s.priority ? 3 : (opt.sixthFirst && Number(s.grade) === 6 ? 2 : 1); }
+  function costOf(s, r) { return RANK_COST[r] * W * mult(s) + (N + 1 - tickets[s.key]) * r; }
+
+  var free = students.filter(function (s) { return !assign[s.key]; }).sort(stableCompare);
+  var nodes = 2, S = 0, T = 1, cNode = {}, gNode = {}, ccNode = {};
+  committees.forEach(function (c) { cNode[c.key] = nodes++; });
+  var sNode = free.map(function () { return nodes++; });
+  var edgesToAdd = [], studentEdges = [];
+  function gN(cKey, g) {
+    var id = cKey + "|" + g;
+    if (gNode[id] == null) {
+      gNode[id] = nodes++;
+      var q = quotaOf(C[cKey], g);
+      edgesToAdd.push([gNode[id], cNode[cKey], q == null ? CAPINF : Math.max(0, q - (cnt[cKey].grade[g] || 0)), 0]);
+    }
+    return gNode[id];
+  }
+  function ccN(cKey, s) {
+    var ck = classKeyOf(s), id = cKey + "|" + ck;
+    if (ccNode[id] == null) {
+      ccNode[id] = nodes++;
+      var cap = rules.classCap > 0 ? Math.max(0, rules.classCap - (cnt[cKey].cls[ck] || 0)) : CAPINF;
+      edgesToAdd.push([ccNode[id], gN(cKey, s.grade), cap, 0]);
+    }
+    return ccNode[id];
+  }
+  free.forEach(function (s, i) {
+    eff[s.key].forEach(function (p, r) {
+      if (!p || !C[p]) return;
+      studentEdges.push({ i: i, s: s, c: p, r: r, from: sNode[i], to: ccN(p, s), cost: costOf(s, r) });
+    });
+  });
+  var net = new MinCostFlow(nodes);
+  free.forEach(function (s, i) { net.add(S, sNode[i], 1, 0); });
+  studentEdges.forEach(function (e) { e.id = net.add(e.from, e.to, 1, e.cost); });
+  edgesToAdd.forEach(function (e) { net.add(e[0], e[1], e[2], e[3]); });
+  committees.forEach(function (c) {
+    var cap = Math.max(0, (Number(c.max) || 0) - cnt[c.key].n);
+    var lo = opt.fillMin ? Math.min(cap, Math.max(0, (Number(c.min) || 0) - cnt[c.key].n)) : 0;
+    if (lo > 0) net.add(cNode[c.key], T, lo, -BIG);
+    if (cap - lo > 0) net.add(cNode[c.key], T, cap - lo, 0);
+  });
+  net.run(S, T);
+  var where = {};
+  studentEdges.forEach(function (e) { if (net.cap[e.id] === 0) where[e.s.key] = e.c; });
+
+  // ---- 入れ替えで、別々にしたい2人・男女・かたより・最小人数をととのえる ----
+  var members = {};
+  committees.forEach(function (c) { members[c.key] = []; });
+  students.forEach(function (s) {
+    var c = assign[s.key] ? assign[s.key].c : where[s.key];
+    if (c && members[c]) members[c].push(s);
+  });
+  var share = { cls: {}, grade: {} };
+  students.forEach(function (s) {
+    share.cls[classKeyOf(s)] = (share.cls[classKeyOf(s)] || 0) + 1 / N;
+    share.grade[s.grade] = (share.grade[s.grade] || 0) + 1 / N;
+  });
+  var SW = W * (opt.softWeight == null ? 0.3 : opt.softWeight), PW = 1e13;
+  function pen(cKey, mem) {
+    var p = 0, i, size = mem.length, c = C[cKey];
+    if (opt.balanceSex) {
+      var m = 0, f = 0;
+      for (i = 0; i < size; i++) { if (mem[i].sex === "m") m++; else if (mem[i].sex === "f") f++; }
+      p += Math.max(0, Math.abs(m - f) - 1) * SW;
+    }
+    if (opt.balanceClass) {
+      var cc = {}, gg = {};
+      for (i = 0; i < size; i++) {
+        var a = classKeyOf(mem[i]); cc[a] = (cc[a] || 0) + 1;
+        gg[mem[i].grade] = (gg[mem[i].grade] || 0) + 1;
+      }
+      Object.keys(cc).forEach(function (x) { p += Math.max(0, cc[x] - (Math.ceil(size * share.cls[x]) + 1)) * SW; });
+      Object.keys(gg).forEach(function (x) { p += Math.max(0, gg[x] - (Math.ceil(size * share.grade[x]) + 1)) * SW; });
+    }
+    if (opt.fillMin) p += Math.max(0, (Number(c.min) || 0) - size) * BIG;
+    var keys = {};
+    for (i = 0; i < size; i++) keys[mem[i].key] = true;
+    for (i = 0; i < size; i++) {
+      var ps = partners[mem[i].key] || [];
+      for (var j = 0; j < ps.length; j++) if (keys[ps[j]] && mem[i].key < ps[j]) p += PW;
+    }
+    return p;
+  }
+  function fits(cKey, mem) {
+    var c = C[cKey];
+    if (mem.length > (Number(c.max) || 0)) return false;
+    var g = {}, cl = {};
+    for (var i = 0; i < mem.length; i++) {
+      var s = mem[i];
+      g[s.grade] = (g[s.grade] || 0) + 1;
+      var q = quotaOf(c, s.grade);
+      if (q != null && g[s.grade] > q && !s.fixed) return false;
+      var ck = classKeyOf(s);
+      cl[ck] = (cl[ck] || 0) + 1;
+      if (rules.classCap > 0 && cl[ck] > rules.classCap && !s.fixed) return false;
+    }
+    return true;
+  }
+  var needSearch = opt.balanceSex || opt.balanceClass || opt.fillMin || Object.keys(partners).length > 0;
+  if (needSearch) {
+    var cur = {};
+    committees.forEach(function (c) { cur[c.key] = pen(c.key, members[c.key]); });
+    var movable = free.filter(function (s) { return where[s.key]; }).sort(function (a, b) { return tickets[a.key] - tickets[b.key]; });
+    var without = function (arr, s) { return arr.filter(function (x) { return x !== s; }); };
+    for (var pass = 0, improved = true; improved && pass < 40; pass++) {
+      improved = false;
+      for (var mi = 0; mi < movable.length; mi++) {
+        var A = movable[mi], ca = where[A.key];
+        var rA = eff[A.key].indexOf(ca), done = false;
+        for (var r = 0; r < eff[A.key].length && !done; r++) {
+          var cb = eff[A.key][r];
+          if (!cb || cb === ca || !C[cb]) continue;
+          // 移すだけ
+          var memA = without(members[ca], A), memB = members[cb].concat([A]);
+          if (fits(cb, memB)) {
+            var pa = pen(ca, memA), pb = pen(cb, memB);
+            var d = costOf(A, r) - costOf(A, rA) + pa + pb - cur[ca] - cur[cb];
+            if (d < -0.5) {
+              members[ca] = memA; members[cb] = memB; cur[ca] = pa; cur[cb] = pb; where[A.key] = cb;
+              improved = done = true; break;
+            }
+          }
+          // 入れかえる
+          for (var bi = 0; bi < members[cb].length; bi++) {
+            var B = members[cb][bi];
+            if (assign[B.key]) continue; // 固定の子は動かさない
+            var rB = eff[B.key].indexOf(ca);
+            if (rB < 0) continue;
+            var nA = without(members[ca], A).concat([B]), nB = without(members[cb], B).concat([A]);
+            if (!fits(ca, nA) || !fits(cb, nB)) continue;
+            var qa = pen(ca, nA), qb = pen(cb, nB);
+            var d2 = costOf(A, r) - costOf(A, rA) + costOf(B, rB) - costOf(B, eff[B.key].indexOf(cb)) + qa + qb - cur[ca] - cur[cb];
+            if (d2 < -0.5) {
+              members[ca] = nA; members[cb] = nB; cur[ca] = qa; cur[cb] = qb;
+              where[A.key] = cb; where[B.key] = ca;
+              improved = done = true; break;
+            }
+          }
+        }
+      }
+    }
+  }
+  // それでも同じ委員会にいる「別々にしたい2人」は、くじ番号の大きい子を未決定にする
+  var notes = {};
+  committees.forEach(function (c) {
+    var keys = {};
+    members[c.key].forEach(function (s) { keys[s.key] = s; });
+    members[c.key].slice().sort(function (a, b) { return tickets[a.key] - tickets[b.key]; }).forEach(function (s) {
+      if (!keys[s.key] || assign[s.key]) return;
+      var clash = (partners[s.key] || []).some(function (p) { return keys[p] && (assign[p] || tickets[p] < tickets[s.key]); });
+      if (clash) { delete keys[s.key]; delete where[s.key]; notes[s.key] = "pair"; }
+    });
+  });
+
+  var demand = {};
+  committees.forEach(function (c) { demand[c.key] = 0; });
+  students.forEach(function (s) { var p = eff[s.key][0]; if (p && demand[p] != null) demand[p]++; });
+  free.forEach(function (s) {
+    if (where[s.key]) {
+      var r = eff[s.key].indexOf(where[s.key]);
+      assign[s.key] = { c: where[s.key], rank: r, how: "opt", ticket: tickets[s.key], demand: demand[where[s.key]], room: Number(C[where[s.key]].max) || 0 };
+    } else if (!notes[s.key]) notes[s.key] = eff[s.key].some(Boolean) ? "nospace" : "noprefs";
+  });
+  var rejected = {};
+  students.forEach(function (s) {
+    rejected[s.key] = [];
+    s.prefs.forEach(function (p, r) { if (p && eff[s.key][r] === null) rejected[s.key].push({ c: p, round: r, reason: "prev" }); });
+  });
+  return { assign: assign, rejected: rejected, log: [], tickets: tickets, method: "b", demand: demand, notes: notes };
+}
+
+// 結果の中で、ルールに合っていないところを探す（手で移したあとの確認にも使う）
+function findIssues(committees, students, assign, rules) {
+  rules = rules || {};
+  var partners = pairMap(rules.pairs), out = {};
+  committees.forEach(function (c) {
+    var mem = students.filter(function (s) { return assign[s.key] && assign[s.key].c === c.key; });
+    var list = [], g = {}, cl = {}, keys = {};
+    mem.forEach(function (s) {
+      g[s.grade] = (g[s.grade] || 0) + 1;
+      cl[classKeyOf(s)] = (cl[classKeyOf(s)] || 0) + 1;
+      keys[s.key] = s;
+    });
+    Object.keys(g).forEach(function (gr) {
+      var q = quotaOf(c, gr);
+      if (q != null && g[gr] > q) list.push({ type: "grade_quota", grade: gr, over: g[gr] - q });
+    });
+    if (rules.classCap > 0) Object.keys(cl).forEach(function (ck) {
+      if (cl[ck] > rules.classCap) list.push({ type: "class_cap", cls: ck, over: cl[ck] - rules.classCap });
+    });
+    mem.forEach(function (s) {
+      (partners[s.key] || []).forEach(function (p) { if (keys[p] && s.key < p) list.push({ type: "pair", a: s.key, b: p }); });
+      if (s.prev && s.prev === c.key && !s.fixed) list.push({ type: "prev", a: s.key });
+    });
+    out[c.key] = list;
+  });
+  return out;
+}
+/*ALLOC-END*/
+
+// ===== ここから画面の処理 =====
+(function () {
+  "use strict";
+
+  // ネットなしで使う版として保存するため、読み込んだときのページをそのまま覚えておく（データは入っていない）
+  var PAGE_SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+  var S = {
+    table: null,        // 読み込んだ表 {headers:[], rows:[[]]}
+    map: null,          // 列の対応 {grade, cls, no, name, sex, time, prefs:[]}
+    k: 3,
+    students: [],       // {key, grade, cls, no, name, sex, prefs, answered, fixed, priority, prev}
+    committees: [],     // {key, label, min, max, quota:{学年:人数}}
+    sixthFirst: false,
+    seedBase: "",
+    seedN: 1,
+    method: "a",
+    useQuota: false,
+    classCap: 0,
+    pairs: [],          // [[子key, 子key]]
+    balanceSex: false,
+    balanceClass: false,
+    fillMin: false,
+    prevLoaded: 0,      // 前期の結果を読んだ人数
+    result: null,       // {assign, rejected, log, tickets, seed, at, method, notes}
+    history: [],
+    stale: false,
+    dirty: false,
+    sel: null
+  };
+  function rulesNow() { return { classCap: Number(S.classCap) || 0, pairs: S.pairs }; }
+  function committeesNow() {
+    return S.committees.map(function (c) {
+      return { key: c.key, label: c.label, min: c.min, max: c.max, quota: S.useQuota ? (c.quota || null) : null };
+    });
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function setStatus(id, msg, warn) {
+    var el = $(id); el.textContent = msg || ""; el.className = "status" + (warn ? " warn" : "");
+  }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function seedText() { return (S.seedBase || "組み分け") + "-" + S.seedN; }
+
+  // ---------- ファイルの読み込み（ZIP・Excel・CSV） ----------
+  async function unzip(buffer) {
+    var view = new DataView(buffer), bytes = new Uint8Array(buffer), eocd = -1;
+    for (var i = bytes.length - 22; i >= Math.max(0, bytes.length - 66000); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("Excelファイルとして読めませんでした");
+    var count = view.getUint16(eocd + 10, true), p = view.getUint32(eocd + 16, true), files = {};
+    for (var n = 0; n < count; n++) {
+      if (view.getUint32(p, true) !== 0x02014b50) break;
+      var method = view.getUint16(p + 10, true);
+      var compSize = view.getUint32(p + 20, true);
+      var nameLen = view.getUint16(p + 28, true);
+      var extraLen = view.getUint16(p + 30, true);
+      var commentLen = view.getUint16(p + 32, true);
+      var localOffset = view.getUint32(p + 42, true);
+      var name = new TextDecoder("utf-8").decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      p += 46 + nameLen + extraLen + commentLen;
+      var dataStart = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
+      var raw = bytes.subarray(dataStart, dataStart + compSize);
+      if (method === 0) {
+        files[name] = raw.slice();
+      } else if (method === 8) {
+        if (typeof DecompressionStream === "undefined") {
+          throw new Error("このブラウザはExcelファイルの読み込みに対応していません。ExcelでCSV形式に保存して読み込むか、貼り付けを使ってください");
+        }
+        var stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        files[name] = new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+    }
+    return files;
+  }
+  function xmlOf(files, name) {
+    if (!files[name]) return null;
+    return new DOMParser().parseFromString(new TextDecoder("utf-8").decode(files[name]), "application/xml");
+  }
+  function tags(node, name) { return node ? Array.from(node.getElementsByTagNameNS("*", name)) : []; }
+  function colIndexOf(ref) {
+    var m = /^([A-Z]+)/.exec(ref || ""), n = 0;
+    if (!m) return -1;
+    for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64);
+    return n - 1;
+  }
+  async function readXlsx(buffer) {
+    var files = await unzip(buffer);
+    var shared = [];
+    var ss = xmlOf(files, "xl/sharedStrings.xml");
+    tags(ss, "si").forEach(function (si) {
+      var s = "";
+      tags(si, "t").forEach(function (t) {
+        // ふりがな（rPh）は本文ではないので除く
+        var par = t.parentNode;
+        if (par && par.localName === "rPh") return;
+        s += t.textContent;
+      });
+      shared.push(s);
+    });
+    // 1枚目のシートを探す
+    var path = null;
+    var wb = xmlOf(files, "xl/workbook.xml"), rels = xmlOf(files, "xl/_rels/workbook.xml.rels");
+    var first = tags(wb, "sheet")[0];
+    if (first && rels) {
+      var rid = first.getAttribute("r:id") || first.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+      tags(rels, "Relationship").forEach(function (r) {
+        if (r.getAttribute("Id") === rid) {
+          var t = r.getAttribute("Target") || "";
+          path = t.charAt(0) === "/" ? t.slice(1) : "xl/" + t.replace(/^\.\//, "");
+        }
+      });
+    }
+    if (!path || !files[path]) {
+      path = Object.keys(files).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); }).sort()[0];
+    }
+    var doc = xmlOf(files, path);
+    if (!doc) throw new Error("シートが見つかりませんでした");
+    var rows = [];
+    tags(doc, "row").forEach(function (rowEl) {
+      var rIdx = Number(rowEl.getAttribute("r")) - 1;
+      if (!(rIdx >= 0)) rIdx = rows.length;
+      var arr = [];
+      var auto = 0;
+      tags(rowEl, "c").forEach(function (c) {
+        var ci = colIndexOf(c.getAttribute("r"));
+        if (ci < 0) ci = auto;
+        auto = ci + 1;
+        var t = c.getAttribute("t"), v = tags(c, "v")[0], val = "";
+        if (t === "s") val = v ? (shared[Number(v.textContent)] || "") : "";
+        else if (t === "inlineStr") val = tags(c, "t").map(function (x) { return x.textContent; }).join("");
+        else if (t === "b") val = v && v.textContent === "1" ? "TRUE" : "FALSE";
+        else val = v ? v.textContent : "";
+        arr[ci] = val;
+      });
+      for (var i = 0; i < arr.length; i++) if (arr[i] == null) arr[i] = "";
+      rows[rIdx] = arr;
+    });
+    return rows.filter(function (r) { return r; });
+  }
+  function decodeText(buffer) {
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(buffer).replace(/^﻿/, ""); }
+    catch (e) { return new TextDecoder("shift_jis").decode(buffer); }
+  }
+  function parseDelimited(text) {
+    text = text.replace(/^﻿/, "");
+    var firstLine = text.split(/\r?\n/)[0] || "";
+    var delim = (firstLine.split("\t").length > firstLine.split(",").length) ? "\t" : ",";
+    var rows = [], row = [], cell = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"' && cell === "") q = true;
+      else if (ch === delim) { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  function toTable(rows) {
+    rows = rows.map(function (r) { return r.map(function (v) { return String(v == null ? "" : v).trim(); }); })
+      .filter(function (r) { return r.some(function (v) { return v !== ""; }); });
+    if (rows.length < 2) throw new Error("見出しの行と、1人分以上の回答が必要です");
+    var width = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+    var headers = [];
+    for (var i = 0; i < width; i++) headers.push(rows[0][i] || ("（" + (i + 1) + "列目）"));
+    return { headers: headers, rows: rows.slice(1) };
+  }
+
+  // ---------- 列の対応を推測する ----------
+  var KANJI_NUM = { "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6 };
+  function prefRankOf(h) {
+    var t = normText(h);
+    var m = /第([0-9一二三四五六])希望/.exec(t) || /希望([0-9一二三四五六])/.exec(t);
+    if (!m) return 0;
+    return KANJI_NUM[m[1]] || Number(m[1]) || 0;
+  }
+  function guessMap(headers) {
+    function last(re, ex) {
+      var idx = -1;
+      headers.forEach(function (h, i) { var t = normText(h); if (re.test(t) && !(ex && ex.test(t))) idx = i; });
+      return idx;
+    }
+    function firstOf(re, ex) {
+      for (var i = 0; i < headers.length; i++) { var t = normText(headers[i]); if (re.test(t) && !(ex && ex.test(t))) return i; }
+      return -1;
+    }
+    var prefs = [], maxRank = 0;
+    headers.forEach(function (h, i) {
+      var r = prefRankOf(h);
+      if (r > 0 && prefs[r - 1] == null) { prefs[r - 1] = i; maxRank = Math.max(maxRank, r); }
+    });
+    var time = firstOf(/完了時刻/);
+    if (time < 0) time = firstOf(/タイムスタンプ|最終変更時刻|日時|時刻/);
+    var map = {
+      grade: firstOf(/学年/),
+      cls: firstOf(/組|クラス|学級/, /学年|希望/),
+      no: firstOf(/番号|出席/, /電話|希望|ID/i),
+      name: last(/名前|氏名|なまえ/, /ふりがな|フリガナ|よみ|かな|メール/),
+      sex: firstOf(/性別|男女/),
+      time: time,
+      prefs: []
+    };
+    var k = maxRank || 3;
+    for (var j = 0; j < k; j++) map.prefs[j] = prefs[j] == null ? -1 : prefs[j];
+    return { map: map, k: k };
+  }
+
+  // ---------- 列の対応の画面 ----------
+  function colOptions(selected) {
+    var html = '<option value="-1">（なし）</option>';
+    S.table.headers.forEach(function (h, i) {
+      html += '<option value="' + i + '"' + (i === selected ? " selected" : "") + ">" + esc(h) + "</option>";
+    });
+    return html;
+  }
+  function renderMap() {
+    var pc = $("prefCount"), opts = "";
+    for (var i = 1; i <= 6; i++) opts += '<option value="' + i + '"' + (i === S.k ? " selected" : "") + ">第" + i + "希望まで</option>";
+    pc.innerHTML = opts;
+    var fields = [
+      ["grade", "学年", false], ["cls", "組", false], ["no", "出席番号", false],
+      ["name", "名前", true], ["sex", "性別（なくてもよい）", false], ["time", "回答した時刻（二重回答の判定に使う）", false]
+    ];
+    var html = "";
+    fields.forEach(function (f) {
+      html += '<label class="' + (f[2] ? "need" : "") + '"><span>' + f[1] + '</span><select data-f="' + f[0] + '">' + colOptions(S.map[f[0]]) + "</select></label>";
+    });
+    for (var r = 0; r < S.k; r++) {
+      html += '<label class="' + (r === 0 ? "need" : "") + '"><span>第' + (r + 1) + '希望</span><select data-p="' + r + '">' + colOptions(S.map.prefs[r]) + "</select></label>";
+    }
+    $("mapGrid").innerHTML = html;
+    renderPreview();
+  }
+  $("mapGrid").addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.dataset.f) S.map[t.dataset.f] = Number(t.value);
+    if (t.dataset.p) S.map.prefs[Number(t.dataset.p)] = Number(t.value);
+    renderPreview();
+  });
+  $("prefCount").addEventListener("change", function () {
+    var k = Number($("prefCount").value);
+    var guess = guessMap(S.table.headers).map.prefs;
+    for (var r = 0; r < k; r++) if (S.map.prefs[r] == null) S.map.prefs[r] = guess[r] == null ? -1 : guess[r];
+    S.map.prefs.length = k;
+    S.k = k;
+    renderMap();
+  });
+  function cellOf(row, idx) { return idx >= 0 ? (row[idx] == null ? "" : String(row[idx])) : ""; }
+  function renderPreview() {
+    var cols = [["学年", S.map.grade], ["組", S.map.cls], ["番号", S.map.no], ["名前", S.map.name]];
+    for (var r = 0; r < S.k; r++) cols.push(["第" + (r + 1) + "希望", S.map.prefs[r]]);
+    var html = "<tr>" + cols.map(function (c) { return "<th>" + c[0] + "</th>"; }).join("") + "</tr>";
+    S.table.rows.slice(0, 3).forEach(function (row) {
+      html += "<tr>" + cols.map(function (c) { return "<td>" + esc(cellOf(row, c[1])) + "</td>"; }).join("") + "</tr>";
+    });
+    $("previewTbl").innerHTML = html;
+  }
+
+  async function loadFile(file) {
+    setStatus("status2", "読み込んでいます…");
+    try {
+      var buf = await file.arrayBuffer();
+      var bytes = new Uint8Array(buf);
+      var isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+      var rows = isZip ? await readXlsx(buf) : parseDelimited(decodeText(buf));
+      setStatus("status2", "");
+      $("fileName").textContent = file.name;
+      startMapping(toTable(rows));
+    } catch (err) {
+      setStatus("status2", "読み込めませんでした：" + err.message, true);
+    }
+  }
+  function startMapping(table, noAuto) {
+    // 新しい表を読んだら、前の表の委員会・設定・結果は引き継がない
+    S.table = table;
+    S.students = []; S.committees = []; S.result = null; S.history = []; S.stale = false; S.sel = null; S.prevLoaded = 0;
+    $("staleNote").style.display = "none";
+    unlockFrom(2);
+    renderResult();
+    var g = guessMap(table.headers);
+    S.map = g.map; S.k = g.k;
+    $("importReport").innerHTML = "";
+    renderMap();
+    var sure = S.map.name >= 0 && S.map.prefs[0] >= 0;
+    if (sure && !noAuto) {
+      // 名前と第1希望の列が見つかったら、確認画面をとばして読み込む
+      $("mapArea").style.display = "none";
+      $("mapToggleRow").style.display = "";
+      importRows();
+      $("step3").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      $("mapArea").style.display = "";
+      $("mapToggleRow").style.display = "none";
+      if (!noAuto) setStatus("status2", "名前や希望の列が自動で見つかりませんでした。下で、どの列かを選んでください。", true);
+      $("mapArea").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+  $("btnShowMap").addEventListener("click", function () {
+    $("mapArea").style.display = "";
+    $("mapToggleRow").style.display = "none";
+    $("mapArea").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("btnRoster").addEventListener("click", function () {
+    if (!S.table) { alert("先に②で希望のファイルを読み込んでください（名簿は、読み込むときにも使われます）"); return; }
+    importRows();
+  });
+  $("fileData").addEventListener("change", function (e) {
+    var f = e.target.files[0];
+    if (f) loadFile(f);
+    e.target.value = "";
+  });
+  $("btnPaste").addEventListener("click", function () {
+    try {
+      setStatus("status2", "");
+      startMapping(toTable(parseDelimited($("pasteText").value)));
+    } catch (err) { setStatus("status2", err.message, true); }
+  });
+
+  // ---------- 取り込み（子どもの一覧を作る） ----------
+  function digits(s) { var m = /([0-9]+)/.exec(normText(s)); return m ? String(Number(m[1])) : ""; }
+  function clsOf(s) {
+    var t = normText(s);
+    if (!t) return "";
+    var m = /([0-9A-Za-z一-龠ぁ-んァ-ン]+)組/.exec(t.replace(/^.*年/, ""));
+    if (m) return m[1];
+    return t.replace(/^.*年/, "").replace(/組$/, "");
+  }
+  function cleanName(s) { return String(s == null ? "" : s).normalize("NFKC").replace(/\s+/g, " ").trim(); }
+  function kidLabel(s) {
+    var head = "";
+    if (s.grade) head += s.grade + "年";
+    if (s.cls) head += s.cls + "組";
+    if (s.no) head += s.no + "番";
+    return (head ? head + " " : "") + s.name;
+  }
+  function makeKey(grade, cls, no, name) {
+    if (no) return grade + "-" + cls + "-" + no;
+    return "n:" + normText(name);
+  }
+  function timeVal(v) { var n = Number(v); return v !== "" && !isNaN(n) ? n : v; }
+
+  function importRows() {
+    var m = S.map;
+    if (m.name < 0) { setStatus("status2", "「名前」の列を選んでください", true); return; }
+    if (m.prefs[0] == null || m.prefs[0] < 0) { setStatus("status2", "「第1希望」の列を選んでください", true); return; }
+    var W = { dup: [], sameNo: [], dupPref: [], noName: 0, notOnRoster: [], unanswered: [], nameDiff: [], emptyPref: [] };
+    var byKey = {}, order = [];
+    var labelCount = {}; // 委員会名ごとの書き方の回数（いちばん多い書き方を表示に使う）
+    S.table.rows.forEach(function (row, idx) {
+      var name = cleanName(cellOf(row, m.name));
+      var grade = digits(cellOf(row, m.grade)), cls = clsOf(cellOf(row, m.cls)), no = digits(cellOf(row, m.no));
+      if (!name) { W.noName++; return; }
+      var key = makeKey(grade, cls, no, name);
+      var rec = { key: key, grade: grade, cls: cls, no: no, name: name, sex: sexOf(cellOf(row, m.sex)), prefs: [], rawPrefs: [], answered: true, fixed: null, priority: false, prev: null, t: timeVal(cellOf(row, m.time)), idx: idx };
+      var seen = {};
+      for (var r = 0; r < S.k; r++) {
+        var raw = cleanName(cellOf(row, m.prefs[r]));
+        var ck = raw ? normCommittee(raw) : "";
+        rec.rawPrefs.push(raw);
+        if (!ck) { rec.prefs.push(null); continue; }
+        if (seen[ck]) { rec.prefs.push(null); W.dupPref.push(kidLabel(rec) + "（" + raw + "）"); continue; }
+        seen[ck] = true;
+        rec.prefs.push(ck);
+        labelCount[ck] = labelCount[ck] || {};
+        labelCount[ck][raw] = (labelCount[ck][raw] || 0) + 1;
+      }
+      if (!rec.prefs.some(function (p) { return p; })) W.emptyPref.push(name);
+      var old = byKey[key];
+      if (old && normText(old.name) !== normText(name)) {
+        // 番号は同じでも名前がちがうときは、別の子として扱う（番号の打ちまちがいで上書きしない）
+        W.sameNo.push(kidLabel(rec) + " ／ " + old.name);
+        key = rec.key = key + "|" + normText(name);
+        old = byKey[key];
+      }
+      if (old) {
+        W.dup.push(kidLabel(rec));
+        var newer = (m.time >= 0 && old.t !== "" && rec.t !== "") ? (rec.t >= old.t) : true;
+        if (newer) byKey[key] = rec;
+      } else { byKey[key] = rec; order.push(key); }
+    });
+    var students = order.map(function (k) { return byKey[k]; });
+
+    // 名簿と照らし合わせる
+    var rosterTxt = $("rosterText").value.trim();
+    if (rosterTxt) {
+      var rosterRows = parseDelimited(rosterTxt).filter(function (r) { return r.some(function (v) { return String(v).trim(); }); });
+      var byName = {};
+      students.forEach(function (s) { byName[normText(s.name)] = s; });
+      var matched = {};
+      rosterRows.forEach(function (r) {
+        var cells = r.map(function (v) { return String(v).trim(); }).filter(function (v) { return v !== ""; });
+        if (!cells.length || /名前|氏名/.test(cells.join(""))) return; // 見出しの行
+        var grade = "", cls = "", no = "", name, sex = "";
+        if (cells.length >= 4) { grade = digits(cells[0]); cls = clsOf(cells[1]); no = digits(cells[2]); name = cleanName(cells[3]); sex = sexOf(cells[4]); }
+        else name = cleanName(cells[cells.length - 1]);
+        var key = makeKey(grade, cls, no, name);
+        var hit = byKey[key] || byKey["-" + cls + "-" + no] || (no ? byKey["--" + no] : null) || byName[normText(name)] || null;
+        if (hit) {
+          matched[hit.key] = true;
+          if (normText(hit.name) !== normText(name)) W.nameDiff.push(kidLabel(hit) + " ／ 名簿：" + name);
+          if (!hit.grade && grade) { hit.grade = grade; hit.cls = cls; hit.no = no; }
+          if (!hit.sex && sex) hit.sex = sex;
+        } else {
+          var s = { key: key, grade: grade, cls: cls, no: no, name: name, sex: sex, prefs: [], rawPrefs: [], answered: false, fixed: null, priority: false, prev: null };
+          for (var i = 0; i < S.k; i++) s.prefs.push(null);
+          students.push(s); byKey[key] = s; matched[key] = true;
+          W.unanswered.push(kidLabel(s));
+        }
+      });
+      students.forEach(function (s) { if (s.answered && !matched[s.key]) W.notOnRoster.push(kidLabel(s)); });
+    }
+
+    // 前の設定（固定・優先・定員）を引き継ぐ
+    var oldStudents = {};
+    S.students.forEach(function (s) { oldStudents[s.key] = s; });
+    students.forEach(function (s) {
+      var o = oldStudents[s.key];
+      if (o) { s.fixed = o.fixed; s.priority = o.priority; }
+      delete s.t; delete s.idx;
+    });
+    var oldComm = {};
+    S.committees.forEach(function (c) { oldComm[c.key] = c; });
+    // 第1希望で多く出てきた順ではなく、最初に出てきた順に並べる
+    var firstSeen = [];
+    if (S.forceComms) S.forceComms.forEach(function (c) { // 手入力のときは、書いた順に並べる
+      firstSeen.push(c.key);
+      labelCount[c.key] = {}; labelCount[c.key][c.label] = 1;
+    });
+    students.forEach(function (s) { s.prefs.forEach(function (p) { if (p && firstSeen.indexOf(p) < 0) firstSeen.push(p); }); });
+    S.committees.forEach(function (c) { if (firstSeen.indexOf(c.key) < 0) firstSeen.push(c.key); });
+    var n = students.length, mm = firstSeen.length || 1;
+    var defMax = Math.ceil(n / mm) + 1, defMin = Math.max(1, Math.floor(n / mm) - 1);
+    S.committees = firstSeen.map(function (k) {
+      if (oldComm[k]) return oldComm[k];
+      var lc = labelCount[k] || {}, best = k, bc = -1;
+      Object.keys(lc).forEach(function (l) { if (lc[l] > bc) { bc = lc[l]; best = l; } });
+      return { key: k, label: best, min: defMin, max: defMax, quota: {} };
+    });
+    S.forceComms = null;
+    S.students = students;
+    S.pairs = S.pairs.filter(function (p) { return byKey[p[0]] && byKey[p[1]]; });
+    S.result = null; S.history = []; S.stale = false; S.sel = null;
+    if (!S.seedBase) S.seedBase = "組み分け" + today();
+    S.dirty = true;
+    showImportReport(W);
+    unlockFrom(3);
+    renderStep3();
+    renderResult();
+  }
+  $("btnImport").addEventListener("click", importRows);
+
+  function listItem(title, arr) {
+    if (!arr.length) return "";
+    var shown = arr.slice(0, 30).map(esc).join("、") + (arr.length > 30 ? " ほか" + (arr.length - 30) + "件" : "");
+    return "<li><b>" + title + "：" + arr.length + "件</b><br><span class=\"names\">" + shown + "</span></li>";
+  }
+  function showImportReport(W) {
+    var answered = S.students.filter(function (s) { return s.answered; }).length;
+    var items = listItem("同じ子の二重回答（あとの回答を使いました）", W.dup) +
+      listItem("同じ委員会を2回書いた子（2回目は使いません）", W.dupPref) +
+      listItem("出席番号が同じで、名前がちがう回答（別の子として読みました。番号の打ちまちがいかもしれません）", W.sameNo) +
+      listItem("希望が1つも書かれていない子", W.emptyPref) +
+      listItem("名簿にいて、回答がない子（未提出）", W.unanswered) +
+      listItem("回答はあるが、名簿にない子", W.notOnRoster) +
+      listItem("番号は同じで、名前の書き方がちがう子", W.nameDiff) +
+      (W.noName ? "<li><b>名前が空の行：" + W.noName + "件</b>（読み飛ばしました）</li>" : "");
+    var head = "<b>" + answered + "人分の回答を読み込みました。</b>" +
+      (W.unanswered.length ? "（名簿とあわせて " + S.students.length + "人）" : "") +
+      " 委員会・クラブは " + S.committees.length + "つ見つかりました。";
+    $("importReport").innerHTML = items
+      ? '<div class="report ng">' + head + "<br>次のことに気をつけてください。<ul>" + items + "</ul></div>"
+      : '<div class="report ok">' + head + " 気になる点はありませんでした。③に進んでください。</div>";
+  }
+  function unlockFrom(n) {
+    for (var i = 3; i <= 6; i++) {
+      var on = i <= n || (i <= 4 && S.students.length) || (i >= 5 && S.result);
+      $("step" + i).classList.toggle("locked", !on);
+    }
+  }
+
+  // ---------- ③ 委員会と定員 ----------
+  function commLabel(key) {
+    for (var i = 0; i < S.committees.length; i++) if (S.committees[i].key === key) return S.committees[i].label;
+    return key;
+  }
+  function firstChoiceCount(key) {
+    return S.students.filter(function (s) { return s.prefs[0] === key; }).length;
+  }
+  function gradesPresent() {
+    var g = [];
+    S.students.forEach(function (s) { if (s.grade && g.indexOf(s.grade) < 0) g.push(s.grade); });
+    return g.sort(function (a, b) { return Number(a) - Number(b); });
+  }
+  function renderStep3() {
+    var grades = S.useQuota ? gradesPresent() : [];
+    var html = "<tr><th>名前</th><th>最小</th><th>最大</th>" +
+      grades.map(function (g) { return "<th>" + esc(g) + "年まで</th>"; }).join("") + "<th>第1希望の人数</th><th></th></tr>";
+    S.committees.forEach(function (c, i) {
+      var fc = firstChoiceCount(c.key);
+      c.quota = c.quota || {};
+      html += "<tr><td><input type=\"text\" data-i=\"" + i + "\" data-k=\"label\" value=\"" + esc(c.label) + "\" style=\"width:11em;\"></td>" +
+        "<td class=\"num\"><input type=\"number\" min=\"0\" data-i=\"" + i + "\" data-k=\"min\" value=\"" + c.min + "\"></td>" +
+        "<td class=\"num\"><input type=\"number\" min=\"0\" data-i=\"" + i + "\" data-k=\"max\" value=\"" + c.max + "\"></td>" +
+        grades.map(function (g) {
+          var v = c.quota[g] == null ? "" : c.quota[g];
+          return "<td class=\"num\"><input type=\"number\" min=\"0\" placeholder=\"－\" data-i=\"" + i + "\" data-k=\"q:" + esc(g) + "\" value=\"" + esc(v) + "\"></td>";
+        }).join("") +
+        "<td class=\"num\">" + fc + "人" + (fc > c.max ? ' <span style="color:var(--warn);font-size:11px;">（定員より多い）</span>' : "") + "</td>" +
+        "<td><button class=\"btn-danger btn-small\" data-del=\"" + i + "\">削除</button></td></tr>";
+    });
+    $("commTbl").innerHTML = html;
+    $("useQuota").checked = S.useQuota;
+    $("quotaHint").style.display = S.useQuota ? "" : "none";
+    var totalMax = S.committees.reduce(function (a, c) { return a + (Number(c.max) || 0); }, 0);
+    var totalMin = S.committees.reduce(function (a, c) { return a + (Number(c.min) || 0); }, 0);
+    var n = S.students.length;
+    var msg = "子ども " + n + "人／定員の合計 最小" + totalMin + "人・最大" + totalMax + "人。";
+    if (totalMax < n) msg += " ⚠ 最大の合計が人数より少ないので、" + (n - totalMax) + "人以上が入れません。";
+    else if (totalMin > n) msg += " ⚠ 最小の合計が人数より多いので、人数が足りない委員会が出ます。";
+    msg += "（目安：1つあたり約" + (S.committees.length ? Math.round(n / S.committees.length * 10) / 10 : 0) + "人）";
+    $("capInfo").textContent = msg;
+    $("capInfo").style.color = (totalMax < n || totalMin > n) ? "var(--warn)" : "";
+
+    var kids = S.students.slice().sort(stableCompare);
+    $("ruleKid").innerHTML = '<option value="">子どもを選ぶ</option>' + kids.map(function (s) {
+      return '<option value="' + esc(s.key) + '">' + esc(kidLabel(s)) + "</option>";
+    }).join("");
+    $("ruleComm").innerHTML = S.committees.map(function (c) { return '<option value="' + esc(c.key) + '">' + esc(c.label) + "</option>"; }).join("");
+    var kidOpts = kids.map(function (s) { return '<option value="' + esc(s.key) + '">' + esc(kidLabel(s)) + "</option>"; }).join("");
+    $("pairA").innerHTML = '<option value="">1人目を選ぶ</option>' + kidOpts;
+    $("pairB").innerHTML = '<option value="">2人目を選ぶ</option>' + kidOpts;
+    renderRuleChips();
+    $("sixthFirst").checked = S.sixthFirst;
+    $("seedBase").value = S.seedBase;
+    $("classCap").value = S.classCap > 0 ? S.classCap : "";
+    $("balanceSex").checked = S.balanceSex;
+    $("balanceClass").checked = S.balanceClass;
+    $("fillMin").checked = S.fillMin;
+    var hasSex = S.students.some(function (s) { return s.sex; });
+    $("balanceSex").disabled = !hasSex;
+    $("balanceSex").parentNode.title = hasSex ? "" : "性別の列がないため使えません（②の列の対応か、名簿の5列目で性別を入れてください）";
+    $("btnPrevClear").style.display = S.prevLoaded ? "" : "none";
+    if (!S.prevLoaded) setStatus("prevStatus", "");
+  }
+  function byKeyOf(key) {
+    for (var i = 0; i < S.students.length; i++) if (S.students[i].key === key) return S.students[i];
+    return null;
+  }
+  function renderPairChips() {
+    var html = S.pairs.map(function (p, i) {
+      var a = byKeyOf(p[0]), b = byKeyOf(p[1]);
+      if (!a || !b) return "";
+      return '<span class="rule-chip pair">↔ ' + esc(kidLabel(a)) + " と " + esc(kidLabel(b)) + ' <button data-unpair="' + i + '" title="やめる">×</button></span>';
+    }).join("");
+    $("pairChips").innerHTML = html || '<span class="hint">まだありません。</span>';
+  }
+  function renderRuleChips() {
+    var html = "";
+    S.students.slice().sort(stableCompare).forEach(function (s) {
+      if (s.fixed) html += '<span class="rule-chip">📌 ' + esc(kidLabel(s)) + " → " + esc(commLabel(s.fixed)) + ' <button data-unfix="' + esc(s.key) + '" title="やめる">×</button></span>';
+      if (s.priority) html += '<span class="rule-chip pri">⭐ 優先：' + esc(kidLabel(s)) + ' <button data-unpri="' + esc(s.key) + '" title="やめる">×</button></span>';
+    });
+    $("ruleChips").innerHTML = html || '<span class="hint">まだありません。</span>';
+    renderPairChips();
+  }
+  function markStale() {
+    S.dirty = true;
+    if (S.result) { S.stale = true; $("staleNote").style.display = ""; }
+  }
+  $("commTbl").addEventListener("change", function (e) {
+    var t = e.target, i = Number(t.dataset.i), k = t.dataset.k;
+    if (!k) return;
+    var c = S.committees[i];
+    if (k === "label") { c.label = t.value.trim() || c.label; }
+    else if (k.indexOf("q:") === 0) {
+      c.quota = c.quota || {};
+      var g = k.slice(2);
+      if (t.value === "") delete c.quota[g];
+      else c.quota[g] = Math.max(0, Math.floor(Number(t.value) || 0));
+    } else {
+      var v = Math.max(0, Math.floor(Number(t.value) || 0));
+      c[k] = v;
+      if (k === "min" && c.min > c.max) c.max = c.min;
+      if (k === "max" && c.max < c.min) c.min = c.max;
+    }
+    markStale(); renderStep3(); if (S.result) renderResult();
+  });
+  $("commTbl").addEventListener("click", function (e) {
+    var d = e.target.dataset.del;
+    if (d == null) return;
+    var c = S.committees[Number(d)];
+    var n = S.students.filter(function (s) { return s.prefs.indexOf(c.key) >= 0; }).length;
+    if (!confirm("「" + c.label + "」を削除しますか？" + (n ? "\nこの委員会を希望している" + n + "人の希望は、使われなくなります。" : ""))) return;
+    S.committees.splice(Number(d), 1);
+    S.students.forEach(function (s) { if (s.fixed === c.key) s.fixed = null; });
+    markStale(); renderStep3();
+  });
+  $("btnAddComm").addEventListener("click", function () {
+    var label = $("newComm").value.trim();
+    if (!label) return;
+    var key = normCommittee(label);
+    if (S.committees.some(function (c) { return c.key === key; })) { alert("同じ名前がすでにあります"); return; }
+    S.committees.push({ key: key, label: label, min: 1, max: Math.ceil(S.students.length / (S.committees.length + 1)) + 1, quota: {} });
+    $("newComm").value = "";
+    markStale(); renderStep3();
+  });
+  $("btnEven").addEventListener("click", function () {
+    var n = S.students.length, m = S.committees.length;
+    if (!m) return;
+    var base = Math.floor(n / m), extra = n % m;
+    // 第1希望が多い委員会から、余りの1人ずつを足す
+    var order = S.committees.map(function (c, i) { return { i: i, f: firstChoiceCount(c.key) }; }).sort(function (a, b) { return b.f - a.f; });
+    order.forEach(function (o, j) {
+      var c = S.committees[o.i];
+      c.max = base + (j < extra ? 1 : 0) + 1;
+      c.min = Math.max(1, base - 1);
+    });
+    markStale(); renderStep3();
+  });
+  $("btnFix").addEventListener("click", function () {
+    var key = $("ruleKid").value, c = $("ruleComm").value;
+    if (!key || !c) { alert("子どもと委員会を選んでください"); return; }
+    S.students.forEach(function (s) { if (s.key === key) s.fixed = c; });
+    markStale(); renderRuleChips();
+  });
+  $("btnPri").addEventListener("click", function () {
+    var key = $("ruleKid").value;
+    if (!key) { alert("子どもを選んでください"); return; }
+    S.students.forEach(function (s) { if (s.key === key) s.priority = true; });
+    markStale(); renderRuleChips();
+  });
+  $("ruleChips").addEventListener("click", function (e) {
+    var u = e.target.dataset.unfix, p = e.target.dataset.unpri;
+    S.students.forEach(function (s) {
+      if (u && s.key === u) s.fixed = null;
+      if (p && s.key === p) s.priority = false;
+    });
+    if (u || p) { markStale(); renderRuleChips(); }
+  });
+  $("sixthFirst").addEventListener("change", function () { S.sixthFirst = $("sixthFirst").checked; markStale(); });
+  $("useQuota").addEventListener("change", function () { S.useQuota = $("useQuota").checked; markStale(); renderStep3(); if (S.result) renderResult(); });
+  $("classCap").addEventListener("change", function () {
+    S.classCap = Math.max(0, Math.floor(Number($("classCap").value) || 0));
+    markStale(); if (S.result) renderResult();
+  });
+  ["balanceSex", "balanceClass", "fillMin"].forEach(function (id) {
+    $(id).addEventListener("change", function () {
+      S[id] = $(id).checked;
+      if (S[id] && S.method !== "b") {
+        S.method = "b";
+        document.querySelector('input[name=method][value=b]').checked = true;
+        showMethod();
+        $("softHint").textContent = "この条件は (b) で使うので、④の方法を (b) に切りかえました。(a) にもどすこともできます（そのときはこの条件は使いません）。";
+      }
+      markStale();
+    });
+  });
+  $("btnPair").addEventListener("click", function () {
+    var a = $("pairA").value, b = $("pairB").value;
+    if (!a || !b || a === b) { alert("ちがう2人を選んでください"); return; }
+    if (S.pairs.some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); })) return;
+    S.pairs.push([a, b]);
+    markStale(); renderPairChips(); if (S.result) renderResult();
+  });
+  $("pairChips").addEventListener("click", function (e) {
+    var i = e.target.dataset.unpair;
+    if (i == null) return;
+    S.pairs.splice(Number(i), 1);
+    markStale(); renderPairChips(); if (S.result) renderResult();
+  });
+  function showMethod() {
+    $("methodNow").textContent = S.method === "b" ? "いまの振り分け方：(b) 全体ができるだけ上位の希望に入る方法（④の「振り分け方を変える」で変えられます）" : "";
+  }
+  document.querySelectorAll("input[name=method]").forEach(function (r) {
+    r.addEventListener("change", function () { if (r.checked) { S.method = r.value; markStale(); showMethod(); } });
+  });
+
+  // 前期の結果を読み込む
+  $("filePrev").addEventListener("change", async function (e) {
+    var f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      var buf = await f.arrayBuffer(), bytes = new Uint8Array(buf);
+      var rows = (bytes[0] === 0x50 && bytes[1] === 0x4b) ? await readXlsx(buf) : parseDelimited(decodeText(buf));
+      var t = toTable(rows), h = t.headers.map(normText);
+      function col(re, ex) { for (var i = 0; i < h.length; i++) if (re.test(h[i]) && !(ex && ex.test(h[i]))) return i; return -1; }
+      var ci = { grade: col(/学年/), cls: col(/組|クラス|学級/, /学年|希望/), no: col(/番号|出席/, /希望|ID/i),
+        name: col(/名前|氏名|なまえ/), comm: col(/決まったところ|委員会|クラブ|所属/, /希望|人数/) };
+      if (ci.name < 0 || ci.comm < 0) throw new Error("「名前」と「委員会（決まったところ）」の列が見つかりませんでした");
+      var byName = {};
+      S.students.forEach(function (s) { byName[normText(s.name)] = s; });
+      var hit = 0, miss = [];
+      S.students.forEach(function (s) { s.prev = null; });
+      t.rows.forEach(function (r) {
+        var name = cleanName(cellOf(r, ci.name)), comm = normCommittee(cellOf(r, ci.comm));
+        if (!name || !comm || comm === "未決定") return;
+        var key = makeKey(digits(cellOf(r, ci.grade)), clsOf(cellOf(r, ci.cls)), digits(cellOf(r, ci.no)), name);
+        var s = byKeyOf(key) || byName[normText(name)];
+        if (s) { s.prev = comm; hit++; } else miss.push(name);
+      });
+      S.prevLoaded = hit;
+      var banned = S.students.filter(function (s) { return s.prev && !s.fixed && s.prefs.indexOf(s.prev) >= 0; }).length;
+      setStatus("prevStatus", "前期の結果を " + hit + "人分 読み込みました。前期と同じ委員会を希望に書いていた子が " + banned + "人います（その希望は使いません）。" +
+        (miss.length ? "　今回の名簿に見つからなかった名前：" + miss.length + "人" : ""), false);
+      markStale(); renderStep3();
+      setStatus("prevStatus", $("prevStatus").textContent, false);
+    } catch (err) {
+      setStatus("prevStatus", "読み込めませんでした：" + err.message, true);
+    }
+  });
+  $("btnPrevClear").addEventListener("click", function () {
+    S.students.forEach(function (s) { s.prev = null; });
+    S.prevLoaded = 0;
+    markStale(); renderStep3();
+  });
+  $("seedBase").addEventListener("change", function () { S.seedBase = $("seedBase").value.trim() || "組み分け"; S.seedN = 1; markStale(); });
+
+  // ---------- ④ 振り分け ----------
+  function hasManual() {
+    if (!S.result) return false;
+    return Object.keys(S.result.assign).some(function (k) { return S.result.assign[k].how === "manual"; }) ||
+      Object.keys(S.result.manualOut || {}).length > 0;
+  }
+  function runAlloc() {
+    var opt = { seed: seedText(), sixthFirst: S.sixthFirst, k: S.k, rules: rulesNow() };
+    var res;
+    if (S.method === "b") {
+      opt.balanceSex = S.balanceSex; opt.balanceClass = S.balanceClass; opt.fillMin = S.fillMin;
+      res = allocB(committeesNow(), S.students, opt);
+    } else {
+      res = allocA(committeesNow(), S.students, opt);
+    }
+    S.result = { assign: res.assign, rejected: res.rejected, log: res.log, tickets: res.tickets, method: res.method, notes: res.notes || {}, demand: res.demand || {},
+      seed: seedText(), at: new Date().toLocaleString("ja-JP"), manualCount: 0,
+      options: { sixthFirst: S.sixthFirst, classCap: S.classCap, useQuota: S.useQuota, pairs: S.pairs.length, balanceSex: S.balanceSex, balanceClass: S.balanceClass, fillMin: S.fillMin, prev: S.prevLoaded } };
+    S.history = []; S.stale = false; S.sel = null; S.dirty = true;
+    $("staleNote").style.display = "none";
+    unlockFrom(6);
+    renderResult();
+  }
+  $("btnRun").addEventListener("click", function () {
+    if (!S.committees.length) { alert("委員会・クラブが1つもありません"); return; }
+    if (hasManual() && !confirm("手で直した分は消えて、最初から振り分け直します。よろしいですか？")) return;
+    runAlloc();
+    $("step5").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("btnRedraw").addEventListener("click", function () {
+    if (!S.result) return;
+    if (!confirm("合言葉を「" + (S.seedBase || "組み分け") + "-" + (S.seedN + 1) + "」に変えて、" + (S.method === "b" ? "くじ番号を引き直して振り分け直します。" : "抽選をやり直します。") + (hasManual() ? "\n手で直した分は消えます。" : "") + "\nよろしいですか？")) return;
+    S.seedN++;
+    runAlloc();
+  });
+
+  // ---------- ⑤ 結果 ----------
+  function membersOf(key) {
+    return S.students.filter(function (s) { var a = S.result.assign[s.key]; return a && a.c === key; }).sort(stableCompare);
+  }
+  function unassigned() {
+    return S.students.filter(function (s) { return !S.result.assign[s.key]; }).sort(stableCompare);
+  }
+  function rankBadge(s, a) {
+    var r = a ? a.rank : -1;
+    if (a && r < 0) r = s.prefs.indexOf(a.c);
+    if (r === 0) return '<span class="rank r1">1</span>';
+    if (r === 1) return '<span class="rank r2">2</span>';
+    if (r >= 2) return '<span class="rank r3">' + (r + 1) + "</span>";
+    return '<span class="rank rx">外</span>';
+  }
+  var ISSUE_KIDS = {}; // ルールに合っていない子（描くたびに作り直す）
+  function kidChip(s) {
+    var a = S.result.assign[s.key];
+    var tagsHtml = ISSUE_KIDS[s.key] ? '<span class="tag warn">⚠</span>' : "";
+    if (a && a.how === "fixed") tagsHtml += '<span class="tag fix">固定</span>';
+    if (s.priority) tagsHtml += '<span class="tag pri">優先</span>';
+    if (a && a.how === "manual") tagsHtml += '<span class="tag man">手</span>';
+    if (!s.answered) tagsHtml += '<span class="tag nores">未提出</span>';
+    var cl = (s.grade ? s.grade + "-" : "") + (s.cls || "");
+    return '<span class="kid' + (S.sel === s.key ? " sel" : "") + (ISSUE_KIDS[s.key] ? " bad" : "") + '" draggable="true" data-kid="' + esc(s.key) + '" title="' + esc(kidLabel(s) + "\n" + reasonText(s)) + '">' +
+      (a ? rankBadge(s, a) : "") + (cl ? '<span class="cl">' + esc(cl) + "</span>" : "") + esc(s.name) + tagsHtml + "</span>";
+  }
+  function rankOfIn(s, key) { return s.prefs.indexOf(key); }
+  function rankWord(r) { return r >= 0 ? "第" + (r + 1) + "希望" : "希望外"; }
+  // 手で入れるとルールに合わなくなるか（提案から外すため）
+  function ruleBlocked(s, c) {
+    if (s.prev && s.prev === c.key && !s.fixed) return true;
+    var mem = membersOf(c.key);
+    if (S.useQuota) {
+      var q = quotaOf(c, s.grade);
+      if (q != null && mem.filter(function (x) { return x.grade === s.grade; }).length >= q) return true;
+    }
+    if (S.classCap > 0 && mem.filter(function (x) { return classKeyOf(x) === classKeyOf(s); }).length >= S.classCap) return true;
+    return S.pairs.some(function (p) {
+      var other = p[0] === s.key ? p[1] : p[1] === s.key ? p[0] : null;
+      return other && mem.some(function (x) { return x.key === other; });
+    });
+  }
+  function suggestions(s) {
+    var counts = {};
+    S.committees.forEach(function (c) { counts[c.key] = membersOf(c.key).length; });
+    return S.committees.filter(function (c) { return counts[c.key] < c.max && !ruleBlocked(s, c); })
+      .map(function (c) {
+        var r = rankOfIn(s, c.key);
+        return { c: c, r: r, under: counts[c.key] < c.min, room: c.max - counts[c.key] };
+      })
+      .sort(function (a, b) {
+        var ra = a.r < 0 ? 99 : a.r, rb = b.r < 0 ? 99 : b.r;
+        return ra - rb || (b.under - a.under) || (b.room - a.room);
+      }).slice(0, 4);
+  }
+  function renderResult() {
+    if (!S.result) {
+      $("summary").innerHTML = ""; $("groups").innerHTML = ""; $("uaArea").innerHTML = ""; $("seedLine").textContent = "";
+      $("reasonTbl").innerHTML = "";
+      return;
+    }
+    // ルールに合っていないところ（手で移したあとも確かめる）
+    var issues = findIssues(committeesNow(), S.students, S.result.assign, rulesNow());
+    ISSUE_KIDS = {};
+    Object.keys(issues).forEach(function (ck) {
+      issues[ck].forEach(function (it) {
+        if (it.a) ISSUE_KIDS[it.a] = true;
+        if (it.b) ISSUE_KIDS[it.b] = true;
+        if (it.type === "grade_quota" || it.type === "class_cap") {
+          S.students.forEach(function (s) {
+            var a = S.result.assign[s.key];
+            if (a && a.c === ck && a.how === "manual" && (it.type === "grade_quota" ? s.grade === it.grade : classKeyOf(s) === it.cls)) ISSUE_KIDS[s.key] = true;
+          });
+        }
+      });
+    });
+    // 集計
+    var cnt = [], out = 0, none = 0;
+    for (var i = 0; i < S.k; i++) cnt[i] = 0;
+    S.students.forEach(function (s) {
+      var a = S.result.assign[s.key];
+      if (!a) { none++; return; }
+      var r = s.prefs.indexOf(a.c);
+      if (r >= 0) cnt[r]++; else out++;
+    });
+    var sum = "";
+    cnt.forEach(function (n, i) { sum += '<div class="sum-box"><b>' + n + "</b>第" + (i + 1) + "希望</div>"; });
+    if (out) sum += '<div class="sum-box"><b>' + out + "</b>希望外</div>";
+    sum += '<div class="sum-box' + (none ? " none" : "") + '"><b>' + none + "</b>未決定</div>";
+    $("summary").innerHTML = sum;
+    $("seedLine").textContent = "方法" + (S.result.method === "b" ? "(b) 全体ができるだけ上位の希望に入る方法" : "(a) 学校でよくある方法") +
+      "｜抽選の合言葉：「" + S.result.seed + "」（" + S.result.at + "に振り分け）。同じ合言葉・同じ条件なら、何度やっても同じ結果になります。";
+    $("btnRedraw").textContent = S.result.method === "b" ? "🎲 くじ番号を引き直す" : "🎲 抽選をやり直す";
+    $("btnUndo").disabled = !S.history.length;
+
+    // 未決定の子
+    var ua = unassigned(), sel = S.sel ? S.students.find(function (s) { return s.key === S.sel; }) : null;
+    var uaHtml = "";
+    if (ua.length || sel) {
+      uaHtml = '<div class="unassigned' + (sel ? " target" : "") + '" data-drop="">' +
+        "<h3>⚠ まだ決まっていない子：" + ua.length + "人</h3>";
+      if (!ua.length) uaHtml += '<p class="hint" style="margin:0;">ここに落とすと「未決定」に戻せます。</p>';
+      ua.forEach(function (s) {
+        uaHtml += '<div class="ua-item">' + kidChip(s) + " ";
+        suggestions(s).forEach(function (g) {
+          uaHtml += '<button class="sug" data-put="' + esc(s.key) + '" data-to="' + esc(g.c.key) + '">' + esc(g.c.label) +
+            "（" + (g.r >= 0 ? rankWord(g.r) : "希望していない") + "・空き" + g.room + (g.under ? "・人数不足" : "") + "）に入れる</button>";
+        });
+        uaHtml += '<span class="why">' + esc(reasonText(s)) + "</span></div>";
+      });
+      uaHtml += "</div>";
+    }
+    $("uaArea").innerHTML = uaHtml;
+
+    // 委員会ごと
+    var html = "";
+    S.committees.forEach(function (c) {
+      var mem = membersOf(c.key), n = mem.length;
+      var st = n > c.max ? "over" : n < c.min ? "under" : "ok";
+      var countText = n + "人（" + c.min + "〜" + c.max + "）" + (st === "over" ? " 多すぎ" : st === "under" ? " 足りない" : "");
+      var notes = S.result.log.filter(function (l) { return l.c === c.key && l.lottery; }).map(function (l) {
+        return "第" + (l.round + 1) + "希望：" + l.applicants + "人→空き" + l.room + "人で抽選";
+      });
+      var noteText = S.result.method === "b"
+        ? "第1希望 " + (S.result.demand[c.key] || 0) + "人（定員" + c.max + "）"
+        : (notes.length ? notes.join("／") : "抽選なし");
+      // 学年・組・男女の内訳
+      var gb = {}, m = 0, f = 0;
+      mem.forEach(function (s) { gb[s.grade || "?"] = (gb[s.grade || "?"] || 0) + 1; if (s.sex === "m") m++; else if (s.sex === "f") f++; });
+      var brk = Object.keys(gb).sort().map(function (g) { return (g === "?" ? "学年なし" : g + "年") + gb[g]; }).join("・");
+      if (m + f) brk += "／男" + m + "・女" + f;
+      var iss = (issues[c.key] || []).map(function (it) {
+        if (it.type === "grade_quota") return it.grade + "年が枠より" + it.over + "人多い";
+        if (it.type === "class_cap") return it.cls.replace("-", "年") + "組が上限より" + it.over + "人多い";
+        if (it.type === "pair") return "別々にしたい " + (byKeyOf(it.a) || {}).name + "さんと" + (byKeyOf(it.b) || {}).name + "さんが同じ";
+        if (it.type === "prev") return (byKeyOf(it.a) || {}).name + "さんは前期と同じ";
+        return "";
+      });
+      var hint = "";
+      if (sel) {
+        var r = rankOfIn(sel, c.key);
+        hint = '<span class="g-hint show' + (r < 0 ? " out" : "") + '">' + esc(sel.name) + "さんの" + rankWord(r) + "</span>";
+      }
+      html += '<div class="group ' + st + (iss.length ? " issue" : "") + (sel ? " target" : "") + '" data-drop="' + esc(c.key) + '">' +
+        '<div class="g-head"><span class="g-name">' + esc(c.label) + '</span><span class="g-count">' + countText + "</span></div>" +
+        hint +
+        '<div class="g-note">' + esc(noteText) + "</div>" +
+        (brk ? '<div class="g-break">' + esc(brk) + "</div>" : "") +
+        (iss.length ? '<div class="g-issue">⚠ ' + esc(iss.join("／")) + "</div>" : "") +
+        '<div class="members">' + mem.map(kidChip).join("") + "</div></div>";
+    });
+    $("groups").innerHTML = html;
+    renderReasons();
+  }
+
+  function fmtReject(s, r) {
+    var head = "第" + (r.round + 1) + "希望 " + commLabel(r.c) + "：";
+    if (r.reason === "prev") return head + "前期と同じなので使わない";
+    if (r.reason === "grade_quota") return head + s.grade + "年の枠がいっぱい";
+    if (r.reason === "class_cap") return head + "同じ学級からの上限に達していた";
+    if (r.reason === "pair") return head + "別々にしたい子がすでに入っていた";
+    if (r.room === 0) return head + "すでに定員いっぱい";
+    return head + "希望" + r.applicants + "人・空き" + r.room + "人で外れ（くじ番号" + S.result.tickets[s.key] + "番）";
+  }
+  function autoReasonB(s, a) {
+    var pre = (S.result.rejected[s.key] || []).map(function (r) { return fmtReject(s, r); });
+    if (!a) {
+      if (!s.answered) return "希望の提出がありません（未提出）";
+      var note = (S.result.notes || {})[s.key];
+      var t = note === "pair" ? "別々にしたい子と同じ委員会にしか入れなかったため、未決定にしました"
+        : note === "noprefs" ? "使える希望がありません"
+        : "希望したどの委員会にも、全体の調整で空きがありませんでした";
+      return pre.concat([t]).join(" → ");
+    }
+    if (a.how === "fixed") return "先に決定（固定）";
+    var cur = "全体の調整で 第" + (a.rank + 1) + "希望 " + commLabel(a.c) + " に決定（くじ番号" + a.ticket + "番）";
+    if (a.rank > 0) {
+      var p1 = effPrefs(s)[0];
+      if (p1) cur += "。第1希望 " + commLabel(p1) + " は、第1希望の人数" + (S.result.demand[p1] || 0) + "人・定員" + (S.committees.filter(function (c) { return c.key === p1; })[0] || {}).max + "人";
+    }
+    return pre.concat([cur]).join(" → ");
+  }
+  function autoReason(s, a) {
+    if (S.result.method === "b") return autoReasonB(s, a);
+    if (!a) {
+      if (!s.answered) return "希望の提出がありません（未提出）";
+      var rj = (S.result.rejected[s.key] || []).map(function (r) { return fmtReject(s, r); });
+      if (!s.prefs.some(function (p) { return p; })) rj = ["希望が書かれていません"];
+      return rj.concat(["どの希望にも入れませんでした"]).join(" → ");
+    }
+    if (a.how === "fixed") return "先に決定（固定）";
+    var cur = "第" + (a.rank + 1) + "希望 " + commLabel(a.c) + "：希望" + a.applicants + "人・空き" + a.room + "人";
+    if (a.how === "direct") cur += "で抽選なし";
+    else if (a.tier === 0) cur += "、優先する子として決定";
+    else if (a.tier === 1) cur += "、6年生優先（くじ番号" + a.ticket + "番）で決定";
+    else cur += "、くじ番号" + a.ticket + "番で当選";
+    return (a.rejected || []).map(function (r) { return fmtReject(s, r); }).concat([cur]).join(" → ");
+  }
+  function reasonText(s) {
+    if (!S.result) return "";
+    var a = S.result.assign[s.key];
+    if (a && a.how === "manual") {
+      var r = s.prefs.indexOf(a.c);
+      return "先生が手で決定（" + rankWord(r) + "）。自動では：" + autoReason(s, a.auto);
+    }
+    if (!a && S.result.manualOut && S.result.manualOut[s.key]) return "先生が未決定に戻しました。自動では：" + autoReason(s, S.result.manualOut[s.key]);
+    return autoReason(s, a);
+  }
+  function renderReasons() {
+    var html = "<tr><th>学年</th><th>組</th><th>番号</th><th>名前</th><th>決まったところ</th><th>第何希望</th><th>くじ番号</th><th>決まり方</th></tr>";
+    S.students.slice().sort(stableCompare).forEach(function (s) {
+      var a = S.result.assign[s.key];
+      html += "<tr><td class=\"num\">" + esc(s.grade) + "</td><td class=\"num\">" + esc(s.cls) + "</td><td class=\"num\">" + esc(s.no) + "</td><td>" + esc(s.name) + "</td>" +
+        "<td>" + (a ? esc(commLabel(a.c)) : "<b style=\"color:var(--warn)\">未決定</b>") + "</td>" +
+        "<td class=\"num\">" + (a ? rankWord(s.prefs.indexOf(a.c)) : "") + "</td>" +
+        "<td class=\"num\">" + (S.result.tickets[s.key] || "") + "</td>" +
+        "<td class=\"wrap\">" + esc(reasonText(s)) + "</td></tr>";
+    });
+    $("reasonTbl").innerHTML = html;
+  }
+
+  // ---------- 手で移す ----------
+  function snapshot() { return JSON.stringify({ assign: S.result.assign, manualOut: S.result.manualOut || {} }); }
+  function moveKid(key, toKey) {
+    var cur = S.result.assign[key];
+    if ((cur ? cur.c : "") === (toKey || "")) { S.sel = null; renderResult(); return; }
+    S.history.push(snapshot());
+    if (S.history.length > 50) S.history.shift();
+    var auto = cur ? (cur.how === "manual" ? cur.auto : cur) : (S.result.manualOut && S.result.manualOut[key]) || null;
+    if (toKey) {
+      var s = S.students.find(function (x) { return x.key === key; });
+      S.result.assign[key] = { c: toKey, rank: s.prefs.indexOf(toKey), how: "manual", auto: auto };
+      if (S.result.manualOut) delete S.result.manualOut[key];
+    } else {
+      delete S.result.assign[key];
+      S.result.manualOut = S.result.manualOut || {};
+      if (auto) S.result.manualOut[key] = auto;
+    }
+    S.result.manualCount = (S.result.manualCount || 0) + 1;
+    S.sel = null; S.dirty = true;
+    renderResult();
+  }
+  $("btnUndo").addEventListener("click", function () {
+    var last = S.history.pop();
+    if (!last) return;
+    var o = JSON.parse(last);
+    S.result.assign = o.assign; S.result.manualOut = o.manualOut;
+    S.sel = null; S.dirty = true;
+    renderResult();
+  });
+  var step5 = $("step5");
+  step5.addEventListener("click", function (e) {
+    var put = e.target.closest("[data-put]");
+    if (put) { moveKid(put.dataset.put, put.dataset.to); return; }
+    var kid = e.target.closest("[data-kid]");
+    if (kid) {
+      S.sel = S.sel === kid.dataset.kid ? null : kid.dataset.kid;
+      renderResult();
+      return;
+    }
+    var drop = e.target.closest("[data-drop]");
+    if (drop && S.sel) moveKid(S.sel, drop.dataset.drop || null);
+  });
+  step5.addEventListener("dragstart", function (e) {
+    var kid = e.target.closest && e.target.closest("[data-kid]");
+    if (!kid) return;
+    e.dataTransfer.setData("text/plain", kid.dataset.kid);
+    e.dataTransfer.effectAllowed = "move";
+    if (S.sel !== kid.dataset.kid) {
+      S.sel = kid.dataset.kid;
+      // 描き直すとドラッグが止まるので、表示だけ更新する
+      setTimeout(function () { showTargetHints(kid.dataset.kid); }, 0);
+    }
+  });
+  function showTargetHints(key) {
+    var s = S.students.find(function (x) { return x.key === key; });
+    if (!s) return;
+    document.querySelectorAll("#groups .group").forEach(function (g) {
+      var r = rankOfIn(s, g.dataset.drop);
+      var h = g.querySelector(".g-hint");
+      if (!h) { h = document.createElement("span"); g.insertBefore(h, g.children[1]); }
+      h.className = "g-hint show" + (r < 0 ? " out" : "");
+      h.textContent = s.name + "さんの" + rankWord(r);
+    });
+  }
+  step5.addEventListener("dragover", function (e) {
+    var drop = e.target.closest("[data-drop]");
+    if (!drop) return;
+    e.preventDefault();
+    document.querySelectorAll(".dragover").forEach(function (d) { if (d !== drop) d.classList.remove("dragover"); });
+    drop.classList.add("dragover");
+  });
+  step5.addEventListener("dragleave", function (e) {
+    var drop = e.target.closest("[data-drop]");
+    if (drop && !drop.contains(e.relatedTarget)) drop.classList.remove("dragover");
+  });
+  step5.addEventListener("drop", function (e) {
+    var drop = e.target.closest("[data-drop]");
+    if (!drop) return;
+    e.preventDefault();
+    var key = e.dataTransfer.getData("text/plain");
+    if (key) moveKid(key, drop.dataset.drop || null);
+  });
+  step5.addEventListener("dragend", function () {
+    document.querySelectorAll(".dragover").forEach(function (d) { d.classList.remove("dragover"); });
+    setTimeout(renderResult, 0); // 落とさずにやめたときも、選んだ状態の表示をそろえる
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && S.sel) { S.sel = null; renderResult(); }
+  });
+
+  // ---------- ⑥ Excelに書き出す（無圧縮のZIPを自分で組み立てる） ----------
+  var CRC_TABLE = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipBuild(files) {
+    var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var nameBytes = enc.encode(f.name);
+      var data = typeof f.data === "string" ? enc.encode(f.data) : f.data;
+      var crc = crc32(data);
+      var lh = new Uint8Array(30 + nameBytes.length), dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true);
+      dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameBytes.length, true);
+      lh.set(nameBytes, 30);
+      parts.push(lh, data);
+      var ch = new Uint8Array(46 + nameBytes.length), cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+      cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true); cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      central.push(ch);
+      offset += lh.length + data.length;
+    });
+    var centralSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+    var all = parts.concat(central, [eocd]);
+    var out = new Uint8Array(all.reduce(function (a, b) { return a + b.length; }, 0)), p = 0;
+    all.forEach(function (b) { out.set(b, p); p += b.length; });
+    return out;
+  }
+  function xmlEsc(s) {
+    return String(s == null ? "" : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  }
+  function colName(n) {
+    var s = ""; n = n + 1;
+    while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+  // rows: [[値]]。1行目は見出し（太字）。数字だけの値は数として書く
+  function sheetXML(rows, widths) {
+    var cols = widths && widths.length ? "<cols>" + widths.map(function (w, i) {
+      return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+    }).join("") + "</cols>" : "";
+    var body = rows.map(function (row, ri) {
+      return '<row r="' + (ri + 1) + '">' + row.map(function (v, ci) {
+        var ref = colName(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : "";
+        if (v == null || v === "") return '<c r="' + ref + '"' + st + "/>";
+        if (ri > 0 && /^[0-9]{1,9}$/.test(String(v))) return '<c r="' + ref + '"' + st + "><v>" + Number(v) + "</v></c>";
+        return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + "</t></is></c>";
+      }).join("") + "</row>";
+    }).join("");
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      cols + "<sheetData>" + body + "</sheetData></worksheet>";
+  }
+  function buildXlsx(sheets) {
+    var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    var files = [
+      { name: "[Content_Types].xml", data: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { name: "_rels/.rels", data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: "xl/workbook.xml", data: X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+        sheets.map(function (s, i) { return '<sheet name="' + xmlEsc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets></workbook>" },
+      { name: "xl/_rels/workbook.xml.rels", data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: "xl/styles.xml", data: X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<fonts count="2"><font><sz val="11"/><name val="Yu Gothic"/></font><font><b/><sz val="11"/><name val="Yu Gothic"/></font></fonts>' +
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFEEF3FB"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>' +
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' }
+    ];
+    sheets.forEach(function (s, i) { files.push({ name: "xl/worksheets/sheet" + (i + 1) + ".xml", data: sheetXML(s.rows, s.widths) }); });
+    return zipBuild(files);
+  }
+  function sheetName(label, used) {
+    var base = String(label).replace(/[\\\/\?\*\[\]:]/g, "").slice(0, 28) || "シート";
+    var n = base, i = 2;
+    while (used[n]) { n = base.slice(0, 26) + "(" + i + ")"; i++; }
+    used[n] = true;
+    return n;
+  }
+  function download(bytes, name, type) {
+    var url = URL.createObjectURL(new Blob([bytes], { type: type }));
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+  function stamp() { return today().replace(/-/g, ""); }
+
+  $("btnExcel").addEventListener("click", function () {
+    if (!S.result) return;
+    var used = {}, sheets = [];
+    var hasSex = S.students.some(function (s) { return s.sex; }), hasPrev = S.students.some(function (s) { return s.prev; });
+    var head = ["学年", "組", "番号", "名前"];
+    if (hasSex) head.push("性別");
+    head.push("決まったところ", "第何希望");
+    for (var r = 0; r < S.k; r++) head.push("第" + (r + 1) + "希望");
+    if (hasPrev) head.push("前期");
+    head.push("くじ番号", "決まり方（先生用）");
+    var all = [head];
+    S.students.slice().sort(stableCompare).forEach(function (s) {
+      var a = S.result.assign[s.key];
+      var row = [s.grade, s.cls, s.no, s.name];
+      if (hasSex) row.push(s.sex === "m" ? "男" : s.sex === "f" ? "女" : "");
+      row.push(a ? commLabel(a.c) : "未決定", a ? rankWord(s.prefs.indexOf(a.c)) : "");
+      for (var r = 0; r < S.k; r++) row.push(s.prefs[r] ? commLabel(s.prefs[r]) : (s.rawPrefs && s.rawPrefs[r]) || "");
+      if (hasPrev) row.push(s.prev ? commLabel(s.prev) : "");
+      row.push(S.result.tickets[s.key] || "", reasonText(s));
+      all.push(row);
+    });
+    var w = [6, 6, 6, 16];
+    if (hasSex) w.push(6);
+    w.push(14, 10);
+    for (var r2 = 0; r2 < S.k; r2++) w.push(12);
+    if (hasPrev) w.push(12);
+    w.push(9, 70);
+    sheets.push({ name: sheetName("全員一覧", used), rows: all, widths: w });
+    S.committees.forEach(function (c) {
+      var rows = [["学年", "組", "番号", "名前", "第何希望"]];
+      membersOf(c.key).forEach(function (s) {
+        rows.push([s.grade, s.cls, s.no, s.name, rankWord(s.prefs.indexOf(c.key))]);
+      });
+      sheets.push({ name: sheetName(c.label, used), rows: rows, widths: [6, 6, 6, 16, 10] });
+    });
+    var ua = unassigned();
+    if (ua.length) {
+      var urows = [["学年", "組", "番号", "名前", "理由"]];
+      ua.forEach(function (s) { urows.push([s.grade, s.cls, s.no, s.name, reasonText(s)]); });
+      sheets.push({ name: sheetName("未決定", used), rows: urows, widths: [6, 6, 6, 16, 70] });
+    }
+    var lrows;
+    if (S.result.method === "b") {
+      lrows = [["委員会・クラブ", "第1希望の人数", "定員（最小〜最大）", "決まった人数"]];
+      S.committees.forEach(function (c) {
+        lrows.push([c.label, S.result.demand[c.key] || 0, c.min + "〜" + c.max, membersOf(c.key).length]);
+      });
+    } else {
+      lrows = [["回", "委員会・クラブ", "希望した人数", "空き", "抽選", "決まった人数"]];
+      S.result.log.forEach(function (l) {
+        lrows.push(["第" + (l.round + 1) + "希望", commLabel(l.c), l.applicants, l.room, l.lottery ? "あり" : "なし", l.win.length]);
+      });
+    }
+    var o = S.result.options || {};
+    lrows.push([], ["方法", S.result.method === "b" ? "(b) 全体ができるだけ上位の希望に入る方法" : "(a) 学校でよくある方法"],
+      ["抽選の合言葉", S.result.seed], ["振り分けた日時", S.result.at],
+      ["6年生優先", o.sixthFirst ? "する" : "しない"],
+      ["学年ごとの枠", o.useQuota ? "使う" : "使わない"],
+      ["同じ学級からの上限", o.classCap > 0 ? o.classCap + "人" : "なし"],
+      ["別々にしたい2人", (o.pairs || 0) + "組"],
+      ["前期と同じ委員会にしない", o.prev ? "する（" + o.prev + "人分）" : "しない"]);
+    if (S.result.method === "b") lrows.push(["男女のバランス", o.balanceSex ? "とる" : "とらない"], ["学年・組のかたより", o.balanceClass ? "ふせぐ" : "ふせがない"], ["最小の人数", o.fillMin ? "なるべく満たす" : "考えない"]);
+    lrows.push(["手で直した回数", String(S.result.manualCount || 0)]);
+    sheets.push({ name: sheetName("抽選の記録", used), rows: lrows, widths: [12, 18, 12, 8, 8, 12] });
+    download(buildXlsx(sheets), "組み分け結果_" + stamp() + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    S.dirty = false;
+  });
+
+  // ---------- 途中保存・続きから ----------
+  $("btnSave").addEventListener("click", function () {
+    var data = {
+      app: "group-maker", version: 1, savedAt: new Date().toISOString(),
+      k: S.k, students: S.students, committees: S.committees, sixthFirst: S.sixthFirst,
+      seedBase: S.seedBase, seedN: S.seedN, result: S.result,
+      method: S.method, useQuota: S.useQuota, classCap: S.classCap, pairs: S.pairs,
+      balanceSex: S.balanceSex, balanceClass: S.balanceClass, fillMin: S.fillMin, prevLoaded: S.prevLoaded
+    };
+    download(new TextEncoder().encode(JSON.stringify(data, null, 1)), "組み分け_途中保存_" + stamp() + ".json", "application/json");
+    S.dirty = false;
+  });
+  $("fileResume").addEventListener("change", async function (e) {
+    var f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      var d = JSON.parse(await f.text());
+      if (!d || d.app !== "group-maker" || !Array.isArray(d.students) || !Array.isArray(d.committees)) throw new Error("このツールの途中保存ファイルではありません");
+      d.students.forEach(function (s) { if (!s || typeof s.key !== "string" || !Array.isArray(s.prefs)) throw new Error("ファイルの中身が正しくありません"); });
+      S.k = Number(d.k) || 3;
+      S.students = d.students; S.committees = d.committees;
+      S.sixthFirst = !!d.sixthFirst; S.seedBase = d.seedBase || ("組み分け" + today()); S.seedN = Number(d.seedN) || 1;
+      S.result = d.result && d.result.assign ? d.result : null;
+      if (S.result) { S.result.method = S.result.method || "a"; S.result.notes = S.result.notes || {}; S.result.demand = S.result.demand || {}; S.result.log = S.result.log || []; S.result.rejected = S.result.rejected || {}; }
+      S.method = d.method === "b" ? "b" : "a";
+      document.querySelector('input[name=method][value=' + S.method + ']').checked = true;
+      showMethod();
+      S.useQuota = !!d.useQuota; S.classCap = Number(d.classCap) || 0;
+      S.pairs = Array.isArray(d.pairs) ? d.pairs.filter(function (p) { return Array.isArray(p) && p.length === 2; }) : [];
+      S.balanceSex = !!d.balanceSex; S.balanceClass = !!d.balanceClass; S.fillMin = !!d.fillMin;
+      S.prevLoaded = Number(d.prevLoaded) || 0;
+      S.committees.forEach(function (c) { c.quota = c.quota || {}; });
+      S.history = []; S.stale = false; S.sel = null; S.dirty = false;
+      $("staleNote").style.display = "none";
+      unlockFrom(S.result ? 6 : 4);
+      renderStep3(); renderResult();
+      setStatus("status2", "途中保存したファイルを読み込みました（" + S.students.length + "人）。");
+      $(S.result ? "step5" : "step3").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      alert("読み込めませんでした：" + err.message);
+    }
+  });
+
+  // 閉じる前の確認
+  window.addEventListener("beforeunload", function (e) {
+    if (S.dirty && S.students.length) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  // ---------- ネットなしで使う版 ----------
+  $("btnOffline").addEventListener("click", function () {
+    download(new TextEncoder().encode(PAGE_SOURCE), "希望組み分けメーカー.html", "text/html");
+  });
+
+  // ---------- 紙で集めた希望を手で入力する ----------
+  var MAN = { comms: [], kids: [], k: 3 };
+  function manLines(id) {
+    return $(id).value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l; });
+  }
+  function manParse(text) {
+    var t = normText(text).replace(/[^0-9]+/g, " ").trim();
+    if (!t) return [];
+    var parts = t.split(" ");
+    if (MAN.comms.length <= 9 && parts.length === 1) parts = parts[0].split("");
+    return parts.map(Number);
+  }
+  function manCheck(nums) {
+    var names = [], bad = "", seen = {};
+    if (nums.length > MAN.k) bad = "希望の数が多すぎます（第" + MAN.k + "希望まで）";
+    nums.slice(0, MAN.k).forEach(function (n) {
+      if (!n || n > MAN.comms.length) { bad = bad || n + " という番号はありません"; return; }
+      if (seen[n]) { bad = bad || "同じ番号が2回あります"; return; }
+      seen[n] = true; names.push(MAN.comms[n - 1]);
+    });
+    return { names: names, bad: bad };
+  }
+  $("btnManStart").addEventListener("click", function () {
+    MAN.comms = manLines("manComms");
+    MAN.k = Number($("manK").value) || 3;
+    var roster = manLines("manRoster");
+    if (!MAN.comms.length) { alert("委員会・クラブの名前を1行に1つずつ書いてください"); return; }
+    if (!roster.length) { alert("名簿を貼り付けてください"); return; }
+    MAN.kids = [];
+    roster.forEach(function (line) {
+      var cells = parseDelimited(line)[0].map(function (v) { return String(v).trim(); }).filter(function (v) { return v !== ""; });
+      if (cells.length === 1) { // 空白で区切って打った名簿（例：6 1 1 青空 たろう 男）
+        var tk = line.normalize("NFKC").trim().split(/\s+/);
+        if (tk.length >= 4 && /^[0-9]+/.test(tk[0]) && /^[0-9]+$/.test(tk[2])) {
+          var sx = /^(男|女)$/.test(tk[tk.length - 1]) ? tk.pop() : "";
+          cells = [tk[0], tk[1], tk[2], tk.slice(3).join(" "), sx];
+        }
+      }
+      if (!cells.length || /名前|氏名/.test(cells.join(""))) return;
+      var k = { grade: "", cls: "", no: "", name: "", sex: "" };
+      if (cells.length >= 4) { k.grade = cells[0]; k.cls = cells[1]; k.no = cells[2]; k.name = cells[3]; k.sex = cells[4] || ""; }
+      else k.name = cells[cells.length - 1];
+      MAN.kids.push(k);
+    });
+    var legend = '<div class="man-legend">' + MAN.comms.map(function (c, i) { return "<span>" + (i + 1) + " " + esc(c) + "</span>"; }).join("") + "</div>";
+    var tip = MAN.comms.length <= 9
+      ? "希望の番号を続けて打ちます（例：第1希望が3、第2希望が1、第3希望が5なら「315」）。打ち終わると次の子へ進みます。"
+      : "希望の番号を、空白かカンマで区切って打ちます（例：「12 3 7」）。Enterで次の子へ進みます。";
+    var rows = MAN.kids.map(function (k, i) {
+      return "<tr><td>" + esc(kidLabel({ grade: digits(k.grade), cls: clsOf(k.cls), no: digits(k.no), name: k.name })) + "</td>" +
+        '<td><input type="text" inputmode="numeric" autocomplete="off" data-m="' + i + '"></td><td class="parsed" id="manP' + i + '">－</td></tr>';
+    }).join("");
+    $("manArea").innerHTML = legend + '<p class="hint">' + tip + "空らんのままの子は「未提出」になります。</p>" +
+      '<div class="tbl-wrap"><table class="man"><tr><th>子ども</th><th>希望の番号</th><th>読み取った希望</th></tr>' + rows + "</table></div>" +
+      '<div class="row" style="margin-top:10px;"><button class="btn-primary" id="btnManLoad">入力した希望で読み込む</button><span class="status" id="manStatus"></span></div>';
+    var first = $("manArea").querySelector("input[data-m]");
+    if (first) first.focus();
+  });
+  $("manArea").addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.dataset.m == null) return;
+    var i = Number(t.dataset.m), nums = manParse(t.value), r = manCheck(nums), p = $("manP" + i);
+    p.textContent = t.value.trim() ? (r.bad ? "⚠ " + r.bad : r.names.map(function (n, j) { return (j + 1) + "：" + n; }).join("　")) : "－";
+    p.className = "parsed" + (r.bad ? " ng" : "");
+    t.classList.toggle("ng", !!r.bad);
+    // 9つ以下なら、希望の数だけ打ったら次の子へ
+    if (MAN.comms.length <= 9 && !r.bad && nums.length === MAN.k && /^[0-9０-９]+$/.test(t.value.trim())) {
+      var next = $("manArea").querySelector('input[data-m="' + (i + 1) + '"]');
+      if (next) next.focus();
+    }
+  });
+  $("manArea").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.target.dataset.m == null) return;
+    e.preventDefault();
+    var next = $("manArea").querySelector('input[data-m="' + (Number(e.target.dataset.m) + 1) + '"]');
+    if (next) next.focus();
+  });
+  $("manArea").addEventListener("click", function (e) {
+    if (e.target.id !== "btnManLoad") return;
+    var head = ["学年", "組", "番号", "名前", "性別"];
+    for (var r = 0; r < MAN.k; r++) head.push("第" + (r + 1) + "希望");
+    var rows = [head], bad = 0, done = 0;
+    MAN.kids.forEach(function (k, i) {
+      var inp = $("manArea").querySelector('input[data-m="' + i + '"]');
+      var res = manCheck(manParse(inp ? inp.value : ""));
+      if (res.bad) bad++;
+      if (!inp || !inp.value.trim() || res.bad) return;
+      done++;
+      var row = [k.grade, k.cls, k.no, k.name, k.sex];
+      for (var j = 0; j < MAN.k; j++) row.push(res.names[j] || "");
+      rows.push(row);
+    });
+    if (bad && !confirm("番号がまちがっている子が " + bad + "人います（その子は「未提出」として扱います）。このまま読み込みますか？")) return;
+    if (!done) { alert("まだ1人も入力されていません"); return; }
+    if (S.students.length && !confirm("いまのデータを、入力した希望に入れかえます。よろしいですか？")) return;
+    // 名簿の照合に使い、入力していない子を「未提出」として出す
+    $("rosterText").value = MAN.kids.map(function (k) { return [k.grade, k.cls, k.no, k.name, k.sex].join("\t"); }).join("\n");
+    S.forceComms = MAN.comms.map(function (c) { return { key: normCommittee(c), label: c }; });
+    S.k = MAN.k;
+    startMapping(toTable(rows), true);
+    $("fileName").textContent = "手で入力した希望（" + done + "人）";
+    importRows();
+    $("mapArea").style.display = "none";
+    $("mapToggleRow").style.display = "none";
+    $("step3").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  // ---------- 印刷 ----------
+  function printNow(html) {
+    $("printArea").innerHTML = html;
+    window.print();
+  }
+  function sortedCls(list) { return list.slice().sort(stableCompare); }
+  $("btnPrintComm").addEventListener("click", function () {
+    if (!S.result) return;
+    var html = S.committees.map(function (c) {
+      var mem = membersOf(c.key);
+      return '<div class="p-page"><h1>' + esc(c.label) + '</h1><p class="p-sub">' + mem.length + "人</p>" +
+        "<table><tr><th>No.</th><th>学年</th><th>組</th><th>番号</th><th>名前</th><th>めも</th></tr>" +
+        mem.map(function (s, i) {
+          return '<tr><td class="n">' + (i + 1) + '</td><td class="n">' + esc(s.grade) + '</td><td class="n">' + esc(s.cls) + '</td><td class="n">' + esc(s.no) + "</td><td>" + esc(s.name) + '</td><td style="width:40%;"></td></tr>';
+        }).join("") + "</table></div>";
+    }).join("");
+    printNow(html);
+  });
+  $("btnPrintBig").addEventListener("click", function () {
+    if (!S.result) return;
+    var html = S.committees.map(function (c) {
+      var mem = membersOf(c.key);
+      return '<div class="p-page"><div class="big-title">' + esc(c.label) + '</div><div class="big-names">' +
+        mem.map(function (s) {
+          var cl = (s.grade ? s.grade + "年" : "") + (s.cls ? s.cls + "組" : "");
+          return "<div>" + (cl ? "<small>" + esc(cl) + "</small>" : "") + esc(s.name) + "</div>";
+        }).join("") + "</div></div>";
+    }).join("");
+    printNow(html);
+  });
+  $("btnPrintClass").addEventListener("click", function () {
+    if (!S.result) return;
+    var withRank = $("printRank").checked, groups = {}, order = [];
+    sortedCls(S.students).forEach(function (s) {
+      var g = (s.grade ? s.grade + "年" : "") + (s.cls ? s.cls + "組" : "") || "学級なし";
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(s);
+    });
+    var html = order.map(function (g) {
+      return '<div class="p-page"><h1>' + esc(g) + "　委員会・クラブ一覧</h1>" +
+        "<table><tr><th>番号</th><th>名前</th><th>決まったところ</th>" + (withRank ? "<th>第何希望</th>" : "") + "</tr>" +
+        groups[g].map(function (s) {
+          var a = S.result.assign[s.key];
+          return '<tr><td class="n">' + esc(s.no) + "</td><td>" + esc(s.name) + "</td><td>" + (a ? esc(commLabel(a.c)) : "<b>未決定</b>") + "</td>" +
+            (withRank ? '<td class="n" style="width:22mm;">' + (a ? rankWord(s.prefs.indexOf(a.c)) : "") + "</td>" : "") + "</tr>";
+        }).join("") + "</table></div>";
+    }).join("");
+    printNow(html);
+  });
+  window.addEventListener("afterprint", function () { $("printArea").innerHTML = ""; });
+
+  // ---------- 見本データ（すべて架空の名前） ----------
+  $("btnSample").addEventListener("click", function () {
+    if (S.students.length && !confirm("いまのデータを消して、見本データに入れかえます。よろしいですか？")) return;
+    var rng = mulberry32(20261214);
+    var fam = ["青山", "石田", "上野", "大木", "小川", "加藤", "川村", "木下", "小松", "坂井", "清水", "杉本", "高木", "田村", "中島", "西川", "野村", "原田", "平野", "福田", "前田", "松井", "宮本", "村上", "森田", "山口", "吉川", "和田"];
+    var given = ["あおい", "はると", "ゆい", "そうた", "めい", "りく", "さくら", "ゆうと", "ひなた", "こはる", "れん", "みお", "かいと", "あかり", "たいが", "ことね", "そら", "いろは", "けんと", "なな"];
+    var comms = ["放送委員会", "図書委員会", "保健委員会", "給食委員会", "運動委員会", "飼育委員会", "環境委員会", "集会委員会"];
+    var weight = [5, 4, 2, 3, 5, 2, 1, 2]; // 人気のかたより（放送・運動に集まる）
+    function pick(excl) {
+      var tot = 0, i;
+      for (i = 0; i < comms.length; i++) if (excl.indexOf(i) < 0) tot += weight[i];
+      var x = rng() * tot;
+      for (i = 0; i < comms.length; i++) { if (excl.indexOf(i) >= 0) continue; x -= weight[i]; if (x < 0) return i; }
+      return comms.length - 1;
+    }
+    var rows = [["ID", "開始時刻", "完了時刻", "メール", "名前", "組", "出席番号", "なまえ", "第1希望", "第2希望", "第3希望"]];
+    var roster = [], id = 1, g = 6;
+    for (var c = 1; c <= 2; c++) for (var no = 1; no <= 30; no++) {
+      var gi = Math.floor(rng() * given.length);
+      var name = fam[Math.floor(rng() * fam.length)] + " " + given[gi];
+      roster.push([g, c, no, name, no % 2 ? "男" : "女"].join("\t"));
+      if (c === 2 && no === 30) continue; // 未提出の子
+      var p1 = pick([]), p2 = pick([p1]), p3 = pick([p1, p2]);
+      var short = function (i) { return rng() < 0.15 ? comms[i].replace("委員会", "") : comms[i]; }; // 書き方のゆれ
+      var row = [id, "", 46340 + id / 1000, "", "anonymous", c + "組", no, name, short(p1), short(p2), short(p3)];
+      if (c === 1 && no === 4) row[10] = row[8]; // 同じ委員会を2回
+      rows.push(row); id++;
+      if (c === 1 && no === 7) { // 二重回答（あとの回答を使う）
+        var again = row.slice(); again[0] = id; again[2] = 46340 + id / 1000; again[8] = comms[2]; rows.push(again); id++;
+      }
+    }
+    S.seedBase = ""; S.seedN = 1; S.sixthFirst = false; S.pairs = []; S.classCap = 0; S.useQuota = false;
+    S.balanceSex = S.balanceClass = S.fillMin = false; S.prevLoaded = 0; S.method = "a";
+    document.querySelector('input[name=method][value=a]').checked = true;
+    $("rosterText").value = roster.join("\n");
+    showMethod();
+    setStatus("status2", "見本データ（Formsから保存したファイルと同じ形）を読み込みました。");
+    startMapping(toTable(rows));
+    $("fileName").textContent = "見本データ（架空の6年1組・2組 60人・8委員会）";
+  });
+})();
+</script>
+</body>
+</html>
