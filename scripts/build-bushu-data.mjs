@@ -135,7 +135,7 @@ for (const B of BUSHU) {
     // 候補：部品の字が合うグループ。part があるものは同じ字の part をまとめる
     const cands = [];
     const seen = new Set();
-    k.groups.forEach((g, gi) => {
+    k.groups.forEach((g) => {
       if (!(forms.includes(g.element) || forms.includes(g.original))) return;
       if (g.strokes.length === k.strokes.length) return; // 字ぜんたい
       let st = g.strokes;
