@@ -2,6 +2,7 @@
 // ★点数・正答率・順位は 出さない。「できるようになったこと」で見せる。
 import { $, el, clear, toast } from "../util.js";
 import { moya, MOYA_NAMES, hanamaru } from "../icons.js";
+import { weaponArt } from "../weapon-art.js";
 import { MATERIALS } from "../content.js";
 import { state, save } from "../store.js";
 import { skillMeta, unitMeta } from "../data.js";
@@ -82,7 +83,8 @@ export function enterResult(params = {}) {
   // 武器をもらった（単元を ぜんぶ ばっちりに したとき）
   if (params.newWeapon) {
     const box = el("div", "weapon-get");
-    box.innerHTML = `<div class="wg-name">${params.newWeapon.name}を てにいれた！</div>
+    box.innerHTML = `<div class="wg-art">${weaponArt(params.newWeapon, 96)}</div>
+      <div class="wg-name">${params.newWeapon.name}を てにいれた！</div>
       <div class="wg-note">${params.newWeapon.note}を ぜんぶ おぼえた しるし</div>`;
     wrap.appendChild(box);
     sfx.levelup();

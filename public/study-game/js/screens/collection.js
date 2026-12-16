@@ -6,11 +6,13 @@ import { BUILDINGS, WEARS, TITLES, POWERS, starsFor } from "../content.js";
 import { state, save, myGrade } from "../store.js";
 import { units, unitMeta, skillMeta, availableSubjects, allUnits } from "../data.js";
 import { masteredByPower, masteredCount, isMastered, totalByPower, isKept } from "../srs.js";
-import { WEAPONS, equipped, atk, level, nextWeapon, fixedBonus } from "../rpg.js";
+import { WEAPONS, equipped, atk, level, nextWeapon, fixedBonus, pruneUnearnedWeapons } from "../rpg.js";
+import { weaponArt } from "../weapon-art.js";
 import { sfx } from "../audio.js";
 import { go } from "../app.js";
 
 export function enterAvatar() {
+  pruneUnearnedWeapons(); // 決定204
   if (!state.slot) {
     go("start");
     return;
@@ -69,9 +71,10 @@ export function enterAvatar() {
   const fb = fixedBonus();
   // ★「なおした もんだい」が こうげきりょくに なって いる ことを 見せる（決定191）。
   //   出さないと、くりかえし やった ぶんが どこにも 見えない。
-  atkCard.innerHTML = `いまの ぶき：<b>${now.name}</b><br>こうげきりょく：<b>${atk()}</b>　レベル：<b>${level()}</b>${
+  // ★ぶきは 名前だけで なく 絵で 見せる（決定204）
+  atkCard.innerHTML = `<span class="atk-art">${weaponArt(now, 64)}</span><span>いまの ぶき：<b>${now.name}</b><br>こうげきりょく：<b>${atk()}</b>　レベル：<b>${level()}</b>${
     fb > 0 ? `<br>そのうち <b>+${fb}</b> は、まちがいを なおした ぶん` : ""
-  }`;
+  }</span>`;
   body.appendChild(atkCard);
   const wgrid = el("div", "wear-grid");
   // ★ならべるのは **もって いる ぶき ＋ つぎの 1本だけ**（決定201）。
@@ -93,7 +96,7 @@ export function enterAvatar() {
     const cell = el("button", "zukan-cell");
     cell.type = "button";
     cell.setAttribute("aria-pressed", String(now.id === w.id));
-    cell.innerHTML = `<span class="w-mark">⚔</span><span>${w.name}</span>`;
+    cell.innerHTML = `${weaponArt(w, 56)}<span>${w.name}</span>`;
     cell.addEventListener("click", () => {
       p.weapon = w.id;
       save("progress");

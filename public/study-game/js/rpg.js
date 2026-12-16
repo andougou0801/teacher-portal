@@ -11,7 +11,7 @@
 // 第3段で入れる予定：つえのきたえ・なかまのどうぐ
 import { state, save, myGrade } from "./store.js";
 import { masteredCount, unitProgress } from "./srs.js";
-import { units, availableSubjects } from "./data.js";
+import { units, availableSubjects, unitMeta } from "./data.js";
 export { WEAPONS } from "./weapons.js";
 import { WEAPONS } from "./weapons.js";
 
@@ -88,6 +88,39 @@ export function grantWeaponIfCleared(unitId) {
   if (w.atk >= equipped().atk) p.weapon = w.id;
   save("progress");
   return w;
+}
+
+/**
+ * もらう 条件を みたして いない ぶきを 外す（決定204）。
+ * ★むかしの start.js が 2年いじょうの 子に 264本 ぜんぶ わたして いた。
+ *   その 子の 記録に のこって いる ぶんを、まちに 入る たびに 片づける。
+ * ★「もらって いない」の 見分け方は **その 単元の スキルに 1問も 記録が ない** こと。
+ *   ほんとうに もらった ぶきは 単元を ぜんぶ ばっちりに して いるので、
+ *   どの スキルにも 記録が ある。段が 下がって unitProgress が 1を 割っても 消さない
+ *   （もらった ものを あとから 取り上げるのは 約束やぶり）。
+ * @returns {number} 外した 本数
+ */
+export function pruneUnearnedWeapons() {
+  const p = state.progress;
+  if (!p || !Array.isArray(p.weapons) || !p.weapons.length) return 0;
+  const srs = state.srs || {};
+  const keep = p.weapons.filter((id) => {
+    const w = weaponById(id);
+    if (!w || !w.unit) return id === "kinobo";
+    const skills = unitMeta(w.unit)?.skills || [];
+    if (!skills.length) return true;
+    return skills.some((s) => (srs[s.id]?.seen || 0) > 0);
+  });
+  const removed = p.weapons.length - keep.length;
+  if (!removed) return 0;
+  p.weapons = keep;
+  if (p.weapon && p.weapon !== "kinobo" && !keep.includes(p.weapon)) {
+    // つけて いた ものが 消えたら、もって いる 中で いちばん 強い ものに
+    const best = keep.map(weaponById).filter(Boolean).sort((a, b) => b.atk - a.atk)[0];
+    p.weapon = best ? best.id : "kinobo";
+  }
+  save("progress");
+  return removed;
 }
 
 /** まだ もっていない武器のうち、つぎに もらえるもの（地図の予告に つかう） */

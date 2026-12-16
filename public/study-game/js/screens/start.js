@@ -11,14 +11,12 @@ import {
   deviceDay,
   saveSettings,
   myGrade,
-  save,
 } from "../store.js";
 import { limitSec } from "../session.js";
 import { todaySubject, townName, forceSubject, SUBJECTS } from "../subject.js";
 import { availableSubjects, grades as availableGrades } from "../data.js";
 import { isDebug } from "../debug.js";
 import { refreshUnlocks } from "../srs.js";
-import { WEAPONS } from "../rpg.js";
 import { go, applySettings } from "../app.js";
 import { sfx } from "../audio.js";
 
@@ -232,16 +230,14 @@ function confirmWho() {
     }
     forceSubject("");
     openSlot(slot);
-    // ★2年いじょうから はじめる 子に、**下の 学年ぶんの ぶきを 先に わたす**（決定61・183）。
-    //   ぶきは 1年算数の u01〜u08 にしか ひもづいて いない。
-    //   わたさないと じぶん画面に
-    //   「つぎの ぶきは かずのつえ。10までの かずを ばっちりに すると もらえるよ」
-    //   と 出て、ゲームの ほうから「1年の 単元を やれ」と 言う ことに なる。
-    //   ★わたすのは **ぶきだけ**。ざいりょうも 建物も わたさない。
-    if (pickedGrade > 1) {
-      state.progress.weapons = WEAPONS.filter((w) => w.unit).map((w) => w.id);
-      save("progress");
-    }
+    // ★ここで ぶきを 先に わたす ことは **しない**（決定204）。
+    //   むかしは 2年いじょうの 子に「下の 学年ぶん」の つもりで わたして いたが、
+    //   ぶきが 264本に なった あとも `WEAPONS.filter((w) => w.unit)` の ままで、
+    //   **5年で はじめた 子に 264本 ぜんぶ** 入って いた。棚は 全部 ひらき、？？？が 消える。
+    //   わたす 理由も もう ない：つぎの ぶきは その子の 学年の 単元から えらぶし（決定183）、
+    //   こうげきりょくが 低くても 1体に かかる 問題数は かわらない（rpg.js の 先頭）。
+    //   みんな きのぼう 1本から。すでに 入って しまった ぶんは rpg.js の
+    //   pruneUnearnedWeapons() が まちに 入る ときに 片づける。
     refreshUnlocks();
     sfx.levelup();
     go("town");

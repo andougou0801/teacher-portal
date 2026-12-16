@@ -6,6 +6,7 @@ import { BUILDINGS, MATERIALS, MAT_ORDER, WEARS, TITLES } from "../content.js";
 import { state, save, myGrade } from "../store.js";
 import { unitMeta } from "../data.js";
 import { unitProgress, masteredCount, refreshUnlocks } from "../srs.js";
+import { pruneUnearnedWeapons } from "../rpg.js";
 import {
   todaySubject,
   subjectOfUnit,
@@ -72,6 +73,7 @@ function tree(x, y) {
 }
 
 export function enter() {
+  pruneUnearnedWeapons(); // 決定204：むかし ぜんぶ わたして しまった ぶきを 片づける
   // 子どもを えらんでいないのに ひらかれたら、はじめの画面へ もどす
   // （先生モードの セットアップ直後などに ここへ 来ることがある）
   if (!state.slot) {
