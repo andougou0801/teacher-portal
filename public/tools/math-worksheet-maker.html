@@ -77,6 +77,18 @@
       font-weight: bold;
       margin-top: 10px;
     }
+    .no-print .step-nagare {
+      margin: 6px 0 10px;
+      padding: 8px 12px;
+      border: 1px solid #c8d6e5;
+      border-radius: 6px;
+      background: #f4f8fc;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .no-print .step-nagare-midashi { font-weight: bold; }
+    .no-print .step-nagare-list { margin: 2px 0 2px; padding-left: 2em; }
+    .no-print .step-nagare-tobashi { color: #999; }
     .no-print .jidou-shirase {
       color: #1f54b8;
       font-weight: bold;
@@ -445,9 +457,34 @@
       <select id="settei-mode" onchange="setteiModeHenkou()">
         <option value="kantan" selected>簡単設定</option>
         <option value="kodawari">こだわり設定</option>
+        <option value="step">ステップアップ設定（少しずつむずかしくなる）</option>
         <option value="tani">単位設定（単位のなおし方だけ）</option>
       </select>
     </label>
+    <div id="step-settings" style="display:none;">
+      <div class="setsumei">※1まいのプリントの中で、問題が少しずつむずかしくなります。学年と内容をえらぶと、その内容を「ステップ」に分けて、やさしい順に出します。問題数は、ステップごとに同じくらいずつ割りあてます。</div>
+      <label>学年：
+        <select id="step-gakunen" onchange="stepHyoujiKousin()">
+          <option value="1">1年</option>
+          <option value="2" selected>2年</option>
+          <option value="3">3年</option>
+          <option value="4">4年</option>
+          <option value="5">5年</option>
+          <option value="6">6年</option>
+        </select>
+      </label>
+      <label>内容：
+        <select id="step-course" onchange="stepHyoujiKousin()"></select>
+      </label>
+      <label>はじめのステップ：
+        <select id="step-hajime" onchange="stepHanIKousin('hajime')"></select>
+      </label>
+      <label>おわりのステップ：
+        <select id="step-owari" onchange="stepHanIKousin('owari')"></select>
+      </label>
+      <div class="setsumei">※とちゅうのステップだけを練習したいときは、はじめとおわりをせばめてください（同じステップをえらぶと、そのステップだけのプリントになります）。学年は、学習指導要領（平成29年告示）でその計算を習う学年です。</div>
+      <div class="step-nagare" id="step-nagare"></div>
+    </div>
     <div id="tani-settings" style="display:none;">
       <div class="setsumei">※単位をなおす練習だけのプリントを作ります（3km ＝ 3000m など）。計算の種類や数の設定は使いません。</div>
       <label>学年：
@@ -710,6 +747,8 @@
       document.getElementById("kodawari-settings").style.display = (mode === "kodawari") ? "block" : "none";
       document.getElementById("kantan-setsumei").style.display = (mode === "kantan") ? "block" : "none";
       document.getElementById("tani-settings").style.display = (mode === "tani") ? "block" : "none";
+      document.getElementById("step-settings").style.display = (mode === "step") ? "block" : "none";
+      stepHyoujiKousin();
       // 筆算で自動的に大きくした文字が、筆算を使わないモードに持ち越されると
       // 理由が分からないまま紙からはみ出すので、既定にもどす
       let hissan = document.getElementById("hissan-hyouji");
@@ -833,8 +872,21 @@
       }
       // 単位設定のときは、計算の種類そのものを使わない
       let taniMode = document.getElementById("settei-mode").value === "tani";
-      miseru("keisan-shurui-label", !taniMode);
-      miseru("keisan-shurui-row", !taniMode, "flex");
+      // ステップアップ設定は、学年と内容で問題が決まる。計算の種類や数の個数は使わないが、
+      // 空欄の場所と筆算は使える
+      let stepMode = document.getElementById("settei-mode").value === "step";
+      miseru("keisan-shurui-label", !taniMode && !stepMode);
+      miseru("keisan-shurui-row", !taniMode && !stepMode, "flex");
+      if (stepMode) {
+        ["naosu-label", "naosu-setsumei", "naosu-yakubun-label",
+          "kou-suu-label", "kou-suu-setsumei"].forEach(function (id) {
+            miseru(id, false);
+          });
+        miseru("ana-basho-label", true);
+        miseru("hissan-label", true);
+        miseru("hissan-setsumei", true);
+        return;
+      }
       if (taniMode) {
         ["naosu-label", "naosu-setsumei", "naosu-yakubun-label", "ana-basho-label",
           "hissan-label", "hissan-setsumei", "kou-suu-label", "kou-suu-setsumei"].forEach(function (id) {
@@ -2026,6 +2078,7 @@
      * 3つ以上の数の問題を1つ作ってみる。作れなければ null。
      * settei = {
      *   kosuu: 数の個数,
+     *   ops: 記号のならび（決まっているときだけ。無ければ下の2つから作る）,
      *   saishoNoOp: 1つ目の記号, opKouho: 2つ目からあとの記号の候補,
      *   taipu(i): i番目の数の種類, hanI(i, ops): i番目の数の範囲 { min, max },
      *   shouSaidai: わり算の商の上限（無ければ null）,
@@ -2035,8 +2088,9 @@
      */
     function fukusuuMondaiTsukuru(settei) {
       let kosuu = settei.kosuu;
-      let ops = [settei.saishoNoOp];
-      for (let i = 1; i < kosuu - 1; i++) {
+      // settei.ops があれば、記号のならびをそのまま使う（ステップアップ設定）
+      let ops = settei.ops ? settei.ops.slice() : [settei.saishoNoOp];
+      for (let i = ops.length; i < kosuu - 1; i++) {
         ops.push(settei.opKouho[Math.floor(Math.random() * settei.opKouho.length)]);
       }
       let taipu = [];
@@ -2401,6 +2455,1272 @@
         && mondai.kou.every(function (v) { return typeof v === "number"; });
     }
 
+    /* =========================================================
+       ステップアップ設定（1まいの中で、少しずつむずかしくなるプリント）
+
+       学年と内容をえらぶと、その内容を「ステップ」に分けて、やさしい順に出す。
+       たとえば 2年のたし算なら
+         くり上がりなし → 一の位がくり上がる → 百の位にくり上がる → くり上がり2回
+       のように進む。問題数は、ステップごとに同じくらいずつ割りあてる。
+
+       学年は学習指導要領（平成29年告示）で、その計算を習う学年に合わせた。
+       ステップの順番は、教科書でよくある進み方をめやすにしている。
+       ========================================================= */
+
+    /** 条件に合う問題ができるまで作りなおす。どうしても作れなければ null */
+    function suTameshi(tsukuru, jouken) {
+      // 条件のきびしいステップ（分母のちがうひき算で、答えを約分するもの）は
+      // 400回では足りないことがあった（200回に1回ほど失敗）
+      for (let t = 0; t < 3000; t++) {
+        let m = tsukuru();
+        if (m !== null && m !== undefined && (!jouken || jouken(m))) {
+          return m;
+        }
+      }
+      return null;
+    }
+
+    function suErabu(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    /** たし算で、くり上がりが何回あるか */
+    function suKuriagari(a, b) {
+      let kaisuu = 0;
+      let kuriagari = 0;
+      while (a > 0 || b > 0) {
+        kuriagari = (a % 10 + b % 10 + kuriagari >= 10) ? 1 : 0;
+        kaisuu += kuriagari;
+        a = Math.floor(a / 10);
+        b = Math.floor(b / 10);
+      }
+      return kaisuu;
+    }
+
+    /** ひき算で、くり下がりが何回あるか */
+    function suKurisagari(a, b) {
+      let kaisuu = 0;
+      let kurisagari = 0;
+      while (a > 0 || b > 0) {
+        kurisagari = (a % 10 - b % 10 - kurisagari < 0) ? 1 : 0;
+        kaisuu += kurisagari;
+        a = Math.floor(a / 10);
+        b = Math.floor(b / 10);
+      }
+      return kaisuu;
+    }
+
+    function suKouyakusuu(a, b) {
+      while (b) {
+        let amari = a % b;
+        a = b;
+        b = amari;
+      }
+      return a;
+    }
+
+    /** 整数どうしの問題 */
+    function suSeisuu(a, op, b) {
+      let kotae = (op === "+") ? a + b : (op === "-") ? a - b : (op === "×") ? a * b : a / b;
+      return { a: a, b: b, op: op, kotae: kotae };
+    }
+
+    /** 整数のわり算。あまりが出るときは「商 あまり 〇」の答えにする */
+    function suWari(a, b) {
+      let shou = Math.floor(a / b);
+      let amari = a % b;
+      return { a: a, b: b, op: "÷", kotae: (amari === 0) ? shou : { quotient: shou, remainder: amari } };
+    }
+
+    /**
+     * 小数の問題。数は「何倍かした整数」と「その倍率」でわたす（2.4 なら 24 と 10）。
+     * 小数のまま計算すると 0.1＋0.2 が 0.30000000000000004 になるため
+     */
+    function suShou(aSei, aBai, op, bSei, bBai) {
+      let kotae;
+      if (op === "+") {
+        kotae = (aSei * bBai + bSei * aBai) / (aBai * bBai);
+      } else if (op === "-") {
+        kotae = (aSei * bBai - bSei * aBai) / (aBai * bBai);
+      } else if (op === "×") {
+        kotae = (aSei * bSei) / (aBai * bBai);
+      } else {
+        kotae = (aSei * bBai) / (aBai * bSei);
+      }
+      return {
+        a: Number((aSei / aBai).toFixed(4)), b: Number((bSei / bBai).toFixed(4)),
+        op: op, kotae: Number(kotae.toFixed(4))
+      };
+    }
+
+    function suBun(num, den, whole) {
+      return { whole: whole || 0, num: num, den: den };
+    }
+
+    /**
+     * 分数の答え。
+     * yakubun … 約分するか（約分は5年で習うので、3・4年の内容ではしない）
+     * tai … 1より大きい答えを帯分数にするか
+     */
+    function suBunKotae(num, den, yakubun, tai) {
+      if (yakubun) {
+        let g = suKouyakusuu(num, den);
+        num = num / g;
+        den = den / g;
+      }
+      if (num % den === 0) {
+        return { whole: 0, num: num / den, den: 1 };
+      }
+      if (tai && num > den) {
+        return { whole: Math.floor(num / den), num: num % den, den: den };
+      }
+      return { whole: 0, num: num, den: den };
+    }
+
+    /** ＋−だけの、3つの数の式（1年） */
+    function suMittsu(kou, ops) {
+      let kotae = kou[0];
+      for (let i = 0; i < ops.length; i++) {
+        kotae = (ops[i] === "+") ? kotae + kou[i + 1] : kotae - kou[i + 1];
+        if (kotae < 0) {
+          return null;
+        }
+      }
+      return { a: kou[0], b: kou[1], op: "multi", kou: kou, ops: ops, kotae: kotae };
+    }
+
+    /** ＋−×÷のまじった式（4年）で、それぞれの数の大きさを決める */
+    function suShikiHanI(i, ops) {
+      let kakeWari = function (op) { return op === "×" || op === "÷"; };
+      let mae = ops[i - 1];
+      let ato = ops[i];
+      // わられる数（九九の答えの範囲）
+      if (ato === "÷" && !kakeWari(mae)) {
+        return { min: 2, max: 81 };
+      }
+      // かけ算・わり算に入る数は九九の範囲
+      if (kakeWari(mae) || kakeWari(ato)) {
+        return { min: 2, max: 9 };
+      }
+      // たし算・ひき算だけにかかわる数
+      if (i === 0 && ato === "-") {
+        return { min: 20, max: 99 };
+      }
+      return { min: 2, max: 49 };
+    }
+
+    /** 記号のならびを決めて、式を作る */
+    function suShiki(opsKouho) {
+      return suTameshi(function () {
+        let m = suShikiIkkai(opsKouho);
+        if (m === null) {
+          return null;
+        }
+        // かけた数でそのままわる式（3×9÷9）は、計算しなくても答えが分かってしまう
+        for (let i = 0; i + 1 < m.ops.length; i++) {
+          if (m.ops[i] === "×" && m.ops[i + 1] === "÷" && (m.kou[i + 2] === m.kou[i] || m.kou[i + 2] === m.kou[i + 1])) {
+            return null;
+          }
+        }
+        return m;
+      });
+    }
+
+    function suShikiIkkai(opsKouho) {
+      return (function () {
+        let ops = suErabu(opsKouho);
+        let m = fukusuuMondaiTsukuru({
+          kosuu: ops.length + 1,
+          ops: ops,
+          saishoNoOp: ops[0],
+          opKouho: ops,
+          taipu: function () { return "seisuu"; },
+          hanI: suShikiHanI,
+          waruKazuHanI: { min: 2, max: 9 },
+          shouSaidai: 9,
+          bunboShurui: "chigau", bunboSaidai: 10, bunshiSaidai: 10,
+          kotaeSaishou: 0, kotaeSaidai: 100000
+        });
+        if (m) {
+          m.op = "multi";
+        }
+        return m;
+      })();
+    }
+
+    /**
+     * 分母のちがう分数のたし算・ひき算（5年）。
+     * bunboJouken … 2つの分母の関係（片方が倍数、など）
+     * yakubunAri … 答えに約分がいるか（null ならどちらでも）
+     * tai … 帯分数どうしにするか
+     */
+    function suIbunbo(op, bunboMin, bunboMax, bunboJouken, yakubunAri, tai) {
+      return suTameshi(function () {
+        let d1 = randomSeisuu(bunboMin, bunboMax);
+        let d2 = randomSeisuu(bunboMin, bunboMax);
+        if (d1 === d2 || !bunboJouken(d1, d2)) {
+          return null;
+        }
+        let n1 = randomSeisuu(1, d1 - 1);
+        let n2 = randomSeisuu(1, d2 - 1);
+        if (suKouyakusuu(n1, d1) !== 1 || suKouyakusuu(n2, d2) !== 1) {
+          return null;
+        }
+        let w1 = tai ? randomSeisuu(1, 3) : 0;
+        let w2 = tai ? randomSeisuu(1, 3) : 0;
+        let kyoutsuu = d1 * d2 / suKouyakusuu(d1, d2);
+        if (kyoutsuu > 45) {
+          return null;
+        }
+        let b1 = (w1 * d1 + n1) * (kyoutsuu / d1);
+        let b2 = (w2 * d2 + n2) * (kyoutsuu / d2);
+        let bunshi = (op === "+") ? b1 + b2 : b1 - b2;
+        if (bunshi <= 0) {
+          return null;
+        }
+        if (yakubunAri !== null && (suKouyakusuu(bunshi, kyoutsuu) > 1) !== yakubunAri) {
+          return null;
+        }
+        return {
+          a: suBun(n1, d1, w1), b: suBun(n2, d2, w2), op: op,
+          kotae: suBunKotae(bunshi, kyoutsuu, true, tai)
+        };
+      });
+    }
+
+    /**
+     * 分数のかけ算・わり算（6年）。
+     * katachi … "shin"（真分数どうし）・"seisuu"（整数と分数）・"tai"（帯分数）
+     * yakubunAri … とちゅうで約分できるか（null ならどちらでも）
+     */
+    function suBunKakeWari(op, katachi, yakubunAri) {
+      return suTameshi(function () {
+        let d1 = randomSeisuu(2, 9);
+        let d2 = randomSeisuu(2, 9);
+        let n1 = randomSeisuu(1, d1 - 1);
+        let n2 = randomSeisuu(1, d2 - 1);
+        if (suKouyakusuu(n1, d1) !== 1 || suKouyakusuu(n2, d2) !== 1) {
+          return null;
+        }
+        let a;
+        let b = suBun(n2, d2, 0);
+        // 計算に使う分子・分母（a）
+        let aBunshi;
+        let aBunbo;
+        if (katachi === "seisuu") {
+          a = randomSeisuu(2, 9);
+          aBunshi = a;
+          aBunbo = 1;
+        } else {
+          let w1 = (katachi === "tai") ? randomSeisuu(1, 3) : 0;
+          a = suBun(n1, d1, w1);
+          aBunshi = w1 * d1 + n1;
+          aBunbo = d1;
+        }
+        let bBunshi = n2;
+        if (katachi === "tai" && Math.random() < 0.5) {
+          let w2 = randomSeisuu(1, 2);
+          b = suBun(n2, d2, w2);
+          bBunshi = w2 * d2 + n2;
+        }
+        let bunshi = (op === "×") ? aBunshi * bBunshi : aBunshi * d2;
+        let bunbo = (op === "×") ? aBunbo * d2 : aBunbo * bBunshi;
+        if (op === "÷" && bunshi === bunbo) {
+          return null;
+        }
+        if (yakubunAri !== null && (suKouyakusuu(bunshi, bunbo) > 1) !== yakubunAri) {
+          return null;
+        }
+        return { a: a, b: b, op: op, kotae: suBunKotae(bunshi, bunbo, true, katachi === "tai") };
+      });
+    }
+
+    /** 学年・内容・ステップの一覧 */
+    const STEP_COURSE = (function () {
+      let R = randomSeisuu;
+      let T = suTameshi;
+      let S = suSeisuu;
+      let E = suErabu;
+      let ichi = function (n) { return n % 10; };
+      let juu = function (n) { return Math.floor(n / 10) % 10; };
+      let hyaku = function (n) { return Math.floor(n / 100); };
+      let hanbun = function () { return Math.random() < 0.5; };
+      // 一の位が0でない数
+      let hashitaAri = function (min, max) {
+        return T(function () { return R(min, max); }, function (n) { return n % 10 !== 0; });
+      };
+      let tasu = function (aMin, aMax, bMin, bMax, jouken) {
+        return T(function () { return S(R(aMin, aMax), "+", R(bMin, bMax)); }, jouken);
+      };
+      let hiku = function (aMin, aMax, bMin, bMax, jouken) {
+        return T(function () {
+          let a = R(aMin, aMax);
+          let b = R(bMin, bMax);
+          return (a > b) ? S(a, "-", b) : null;
+        }, jouken);
+      };
+      let kuku = function (danList) {
+        return function () { return S(E(danList), "×", R(1, 9)); };
+      };
+      // 位ごとにわりきれる 2けた÷1けた（69÷3 など）
+      let kuraiGotoWari = function () {
+        let b = R(2, 4);
+        let ue = Math.floor(9 / b);
+        return suWari(b * R(1, ue) * 10 + b * R(1, ue), b);
+      };
+      let baisuu = function (d1, d2) { return d1 % d2 === 0 || d2 % d1 === 0; };
+      let tagaiNiSo = function (d1, d2) { return suKouyakusuu(d1, d2) === 1; };
+      let kouBaisuu = function (d1, d2) { return suKouyakusuu(d1, d2) > 1 && !baisuu(d1, d2); };
+      let docchiDemo = function () { return true; };
+      // 同じ分母の分数（3・4年）。約分はしない
+      let doubunbo = function (tsukuru) {
+        return function () {
+          return T(function () { return tsukuru(R(3, 9)); });
+        };
+      };
+
+      return [
+        /* ---------- 1年 ---------- */
+        {
+          id: "g1-tasu", gakunen: 1, mei: "たし算",
+          step: [
+            { mei: "たして5まで（2＋3）", tsukuru: function () { let a = R(1, 4); return S(a, "+", R(1, 5 - a)); } },
+            { mei: "たして10まで（4＋5）", tsukuru: function () { return tasu(1, 9, 1, 9, function (m) { return m.kotae >= 6 && m.kotae <= 10; }); } },
+            { mei: "10といくつ（10＋3）", tsukuru: function () { return hanbun() ? S(10, "+", R(1, 9)) : S(R(1, 9), "+", 10); } },
+            { mei: "十いくつ＋1けた・くり上がりなし（12＋3）", tsukuru: function () { let a = R(11, 18); return S(a, "+", R(1, 9 - ichi(a))); } },
+            { mei: "くり上がり・たされる数が9、8、7（9＋4）", tsukuru: function () { let a = R(7, 9); return S(a, "+", R(11 - a, 9)); } },
+            { mei: "くり上がり・いろいろ（6＋8）", tsukuru: function () { return tasu(2, 9, 2, 9, function (m) { return m.kotae >= 11; }); } },
+            {
+              mei: "何十＋何十、2けた＋1けた（30＋40、32＋5）", tsukuru: function () {
+                if (hanbun()) {
+                  let a = R(1, 8);
+                  return S(a * 10, "+", R(1, 10 - a) * 10);
+                }
+                let a = T(function () { return R(21, 98); }, function (n) { return ichi(n) >= 1 && ichi(n) <= 8; });
+                return S(a, "+", R(1, 9 - ichi(a)));
+              }
+            }
+          ]
+        },
+        {
+          id: "g1-hiku", gakunen: 1, mei: "ひき算",
+          step: [
+            { mei: "5までの数からひく（5−2）", tsukuru: function () { let a = R(2, 5); return S(a, "-", R(1, a - 1)); } },
+            { mei: "10までの数からひく（9−4）", tsukuru: function () { let a = R(6, 10); return S(a, "-", R(1, a - 1)); } },
+            { mei: "十いくつから、はしたか10をひく（13−3、13−10）", tsukuru: function () { let a = R(11, 19); return S(a, "-", E([ichi(a), 10])); } },
+            { mei: "十いくつ−1けた・くり下がりなし（15−3）", tsukuru: function () { let a = R(12, 19); return S(a, "-", R(1, ichi(a) - 1)); } },
+            { mei: "くり下がり・ひく数が9、8、7（13−9）", tsukuru: function () { let b = R(7, 9); return S(R(11, 9 + b), "-", b); } },
+            { mei: "くり下がり・いろいろ（12−5）", tsukuru: function () { let b = R(2, 9); return S(R(11, 9 + b), "-", b); } },
+            {
+              mei: "何十−何十、2けた−1けた（70−30、38−5）", tsukuru: function () {
+                if (hanbun()) {
+                  let a = R(2, 10);
+                  return S(a * 10, "-", R(1, a - 1) * 10);
+                }
+                let a = hashitaAri(21, 99);
+                return S(a, "-", R(1, ichi(a)));
+              }
+            }
+          ]
+        },
+        {
+          id: "g1-mittsu", gakunen: 1, mei: "3つの数の計算",
+          step: [
+            { mei: "たし算だけ（3＋2＋4）", tsukuru: function () { return T(function () { return suMittsu([R(1, 6), R(1, 6), R(1, 6)], ["+", "+"]); }, function (m) { return m.kotae <= 10; }); } },
+            { mei: "ひき算だけ（9−3−2）", tsukuru: function () { return T(function () { return suMittsu([R(5, 10), R(1, 5), R(1, 5)], ["-", "-"]); }); } },
+            {
+              mei: "たし算とひき算（5＋3−4、8−5＋2）", tsukuru: function () {
+                return T(function () {
+                  let ops = E([["+", "-"], ["-", "+"]]);
+                  let kou = [R(2, 9), R(1, 8), R(1, 8)];
+                  if (ops[0] === "+" && kou[0] + kou[1] > 10) {
+                    return null;
+                  }
+                  return suMittsu(kou, ops);
+                }, function (m) { return m.kotae <= 10; });
+              }
+            },
+            {
+              mei: "10をつくって計算（9＋1＋5、13−3−4）", tsukuru: function () {
+                if (hanbun()) {
+                  let a = R(1, 9);
+                  return suMittsu([a, 10 - a, R(1, 9)], ["+", "+"]);
+                }
+                let a = R(11, 19);
+                return suMittsu([a, ichi(a), R(1, 9)], ["-", "-"]);
+              }
+            }
+          ]
+        },
+
+        /* ---------- 2年 ---------- */
+        {
+          id: "g2-tasu", gakunen: 2, mei: "たし算（2けた・3けた）",
+          step: [
+            { mei: "2けた＋1けた・くり上がりなし（32＋5）", tsukuru: function () { let a = T(function () { return R(11, 98); }, function (n) { return ichi(n) >= 1 && ichi(n) <= 8; }); return S(a, "+", R(1, 9 - ichi(a))); } },
+            { mei: "2けた＋2けた・くり上がりなし（23＋45）", tsukuru: function () { return tasu(11, 88, 11, 88, function (m) { return suKuriagari(m.a, m.b) === 0 && m.kotae < 100; }); } },
+            { mei: "2けた＋1けた・くり上がりあり（28＋5）", tsukuru: function () { return tasu(12, 89, 2, 9, function (m) { return ichi(m.a) + m.b >= 10 && m.kotae < 100; }); } },
+            { mei: "2けた＋2けた・一の位がくり上がる（38＋25）", tsukuru: function () { return tasu(12, 88, 12, 88, function (m) { return ichi(m.a) + ichi(m.b) >= 10 && m.kotae < 100; }); } },
+            { mei: "百の位にくり上がる（73＋52）", tsukuru: function () { return tasu(21, 98, 21, 98, function (m) { return ichi(m.a) + ichi(m.b) < 10 && m.kotae >= 100; }); } },
+            { mei: "くり上がり2回（78＋56）", tsukuru: function () { return tasu(13, 99, 13, 99, function (m) { return suKuriagari(m.a, m.b) === 2; }); } },
+            {
+              mei: "3けたの数のたし算（300＋500、328＋45）", tsukuru: function () {
+                if (Math.random() < 0.34) {
+                  let a = R(1, 8);
+                  return S(a * 100, "+", R(1, 9 - a) * 100);
+                }
+                return tasu(101, 899, 2, 99, function (m) { return hyaku(m.kotae) === hyaku(m.a) && ichi(m.a) !== 0; });
+              }
+            }
+          ]
+        },
+        {
+          id: "g2-hiku", gakunen: 2, mei: "ひき算（2けた・3けた）",
+          step: [
+            { mei: "2けた−1けた・くり下がりなし（38−5）", tsukuru: function () { return hiku(12, 99, 1, 9, function (m) { return ichi(m.a) >= m.b; }); } },
+            { mei: "2けた−2けた・くり下がりなし（67−23）", tsukuru: function () { return hiku(22, 99, 11, 98, function (m) { return suKurisagari(m.a, m.b) === 0; }); } },
+            { mei: "2けた−1けた・くり下がりあり（32−5）", tsukuru: function () { return hiku(21, 98, 2, 9, function (m) { return ichi(m.a) < m.b; }); } },
+            { mei: "2けた−2けた・くり下がりあり（52−27）", tsukuru: function () { return hiku(31, 98, 12, 97, function (m) { return suKurisagari(m.a, m.b) === 1; }); } },
+            { mei: "百いくつ−2けた・百の位からくり下がる（125−43）", tsukuru: function () { return hiku(101, 189, 20, 99, function (m) { return ichi(m.a) >= ichi(m.b) && juu(m.a) < juu(m.b); }); } },
+            { mei: "くり下がり2回（132−58）", tsukuru: function () { return hiku(111, 188, 12, 99, function (m) { return suKurisagari(m.a, m.b) === 2 && juu(m.a) !== 0; }); } },
+            { mei: "十の位が0の数からひく（102−45、100−36）", tsukuru: function () { return hiku(100, 109, 2, 99, function (m) { return suKurisagari(m.a, m.b) === 2; }); } },
+            { mei: "3けた−1けた・2けた（345−27）", tsukuru: function () { return hiku(211, 999, 2, 99, function (m) { return suKurisagari(m.a, m.b) <= 1 && hyaku(m.kotae) === hyaku(m.a); }); } }
+          ]
+        },
+        {
+          id: "g2-kuku", gakunen: 2, mei: "かけ算（九九）",
+          step: [
+            { mei: "5の段・2の段", tsukuru: kuku([5, 2]) },
+            { mei: "3の段・4の段", tsukuru: kuku([3, 4]) },
+            { mei: "2〜5の段をまぜて", tsukuru: kuku([2, 3, 4, 5]) },
+            { mei: "6の段・7の段", tsukuru: kuku([6, 7]) },
+            { mei: "8の段・9の段・1の段", tsukuru: kuku([8, 9, 8, 9, 1]) },
+            { mei: "6〜9の段をまぜて", tsukuru: kuku([6, 7, 8, 9]) },
+            { mei: "九九ぜんぶ", tsukuru: kuku([1, 2, 3, 4, 5, 6, 7, 8, 9]) }
+          ]
+        },
+
+        /* ---------- 3年 ---------- */
+        {
+          id: "g3-tasu", gakunen: 3, mei: "たし算（3けた・4けた）",
+          step: [
+            { mei: "3けた＋3けた・くり上がりなし（234＋152）", tsukuru: function () { return tasu(101, 888, 101, 888, function (m) { return suKuriagari(m.a, m.b) === 0 && m.kotae < 1000; }); } },
+            { mei: "くり上がり1回（247＋136）", tsukuru: function () { return tasu(101, 888, 101, 888, function (m) { return suKuriagari(m.a, m.b) === 1 && m.kotae < 1000; }); } },
+            { mei: "くり上がり2回（378＋256）", tsukuru: function () { return tasu(101, 888, 101, 888, function (m) { return suKuriagari(m.a, m.b) === 2 && m.kotae < 1000; }); } },
+            { mei: "千の位にくり上がる（685＋547）", tsukuru: function () { return tasu(101, 999, 101, 999, function (m) { return m.kotae >= 1000; }); } },
+            { mei: "4けた＋4けた（3528＋2794）", tsukuru: function () { return tasu(1001, 8999, 1001, 8999, function (m) { return m.kotae < 10000; }); } }
+          ]
+        },
+        {
+          id: "g3-hiku", gakunen: 3, mei: "ひき算（3けた・4けた）",
+          step: [
+            { mei: "3けた−3けた・くり下がりなし（586−234）", tsukuru: function () { return hiku(201, 999, 101, 899, function (m) { return suKurisagari(m.a, m.b) === 0 && m.kotae >= 100; }); } },
+            { mei: "くり下がり1回（572−238）", tsukuru: function () { return hiku(201, 999, 101, 899, function (m) { return suKurisagari(m.a, m.b) === 1 && m.kotae >= 100; }); } },
+            { mei: "くり下がり2回（623−357）", tsukuru: function () { return hiku(211, 999, 101, 899, function (m) { return suKurisagari(m.a, m.b) === 2 && juu(m.a) !== 0 && m.kotae >= 100; }); } },
+            {
+              mei: "十の位が0の数からひく（402−157、500−238）", tsukuru: function () {
+                return T(function () {
+                  let a = R(3, 9) * 100 + R(0, 9);
+                  return S(a, "-", R(101, a - 1));
+                }, function (m) { return suKurisagari(m.a, m.b) === 2; });
+              }
+            },
+            { mei: "1000からひく（1000−463）", tsukuru: function () { return S(1000, "-", hashitaAri(101, 999)); } },
+            { mei: "4けた−4けた（5234−2768）", tsukuru: function () { return hiku(2001, 9999, 1001, 8999, function (m) { return m.kotae >= 1000; }); } }
+          ]
+        },
+        {
+          id: "g3-kake", gakunen: 3, mei: "かけ算の筆算",
+          step: [
+            { mei: "何十・何百×1けた（20×3、300×4）", tsukuru: function () { return S(R(1, 9) * (hanbun() ? 10 : 100), "×", R(2, 9)); } },
+            { mei: "2けた×1けた・くり上がりなし（23×3）", tsukuru: function () { return T(function () { return S(R(11, 44), "×", R(2, 9)); }, function (m) { return ichi(m.a) !== 0 && ichi(m.a) * m.b < 10 && juu(m.a) * m.b < 10; }); } },
+            { mei: "2けた×1けた・くり上がりあり（47×6）", tsukuru: function () { return T(function () { return S(R(12, 99), "×", R(2, 9)); }, function (m) { return ichi(m.a) !== 0 && (ichi(m.a) * m.b >= 10 || juu(m.a) * m.b >= 10); }); } },
+            { mei: "3けた×1けた（236×4）", tsukuru: function () { return S(T(function () { return R(111, 999); }, function (n) { return ichi(n) !== 0 && juu(n) !== 0; }), "×", R(2, 9)); } },
+            { mei: "何十をかける（4×30、12×30）", tsukuru: function () { return S(hanbun() ? R(2, 9) : R(11, 49), "×", R(2, 9) * 10); } },
+            { mei: "2けた×2けた（34×27）", tsukuru: function () { return S(hashitaAri(11, 99), "×", hashitaAri(11, 99)); } },
+            { mei: "3けた×2けた（326×47）", tsukuru: function () { return S(hashitaAri(101, 999), "×", hashitaAri(11, 99)); } }
+          ]
+        },
+        {
+          id: "g3-wari", gakunen: 3, mei: "わり算",
+          step: [
+            { mei: "2〜5の段の九九でわる（15÷3）", tsukuru: function () { let b = R(2, 5); return suWari(b * R(1, 9), b); } },
+            { mei: "6〜9の段の九九でわる（56÷7）", tsukuru: function () { let b = R(6, 9); return suWari(b * R(1, 9), b); } },
+            {
+              mei: "答えが1や0、1でわる（6÷6、0÷4、7÷1）", tsukuru: function () {
+                let kata = R(1, 3);
+                if (kata === 1) {
+                  let a = R(2, 9);
+                  return suWari(a, a);
+                }
+                return (kata === 2) ? suWari(0, R(2, 9)) : suWari(R(2, 9), 1);
+              }
+            },
+            { mei: "あまりのあるわり算・わる数2〜5（17÷3）", tsukuru: function () { let b = R(2, 5); return suWari(b * R(1, 9) + R(1, b - 1), b); } },
+            { mei: "あまりのあるわり算・わる数6〜9（50÷7）", tsukuru: function () { let b = R(6, 9); return suWari(b * R(1, 9) + R(1, b - 1), b); } },
+            {
+              mei: "何十÷1けた、答えが2けた（80÷4、69÷3）", tsukuru: function () {
+                if (hanbun()) {
+                  return T(function () {
+                    // 70÷7 のような「答えが10」は、やさしすぎるので入れない
+                    let b = R(2, 4);
+                    let k = R(2, 4);
+                    return (b * k <= 9) ? suWari(b * k * 10, b) : null;
+                  });
+                }
+                return kuraiGotoWari();
+              }
+            }
+          ]
+        },
+        {
+          id: "g3-shousuu", gakunen: 3, mei: "小数のたし算・ひき算（小数第一位）",
+          step: [
+            { mei: "0.□＋0.□・1より小さい（0.3＋0.4）", tsukuru: function () { let a = R(1, 8); return suShou(a, 10, "+", R(1, 9 - a), 10); } },
+            { mei: "0.□＋0.□・1以上になる（0.8＋0.5）", tsukuru: function () { return T(function () { return suShou(R(1, 9), 10, "+", R(1, 9), 10); }, function (m) { return m.kotae >= 1; }); } },
+            {
+              mei: "□.□＋□.□・くり上がりなし（1.3＋2.4）", tsukuru: function () {
+                return T(function () {
+                  let a = hashitaAri(11, 88);
+                  let b = hashitaAri(11, 88);
+                  return (suKuriagari(a, b) === 0) ? suShou(a, 10, "+", b, 10) : null;
+                });
+              }
+            },
+            {
+              mei: "□.□＋□.□・くり上がりあり（2.7＋1.5）", tsukuru: function () {
+                return T(function () {
+                  let a = hashitaAri(11, 88);
+                  let b = hashitaAri(11, 88);
+                  return (suKuriagari(a, b) === 1 && ichi(a) + ichi(b) >= 10) ? suShou(a, 10, "+", b, 10) : null;
+                });
+              }
+            },
+            {
+              mei: "ひき算・くり下がりなし（0.7−0.3、3.6−1.2）", tsukuru: function () {
+                if (hanbun()) {
+                  let a = R(2, 9);
+                  return suShou(a, 10, "-", R(1, a - 1), 10);
+                }
+                return T(function () {
+                  let a = hashitaAri(22, 99);
+                  let b = hashitaAri(11, a - 1);
+                  return (ichi(a) >= ichi(b)) ? suShou(a, 10, "-", b, 10) : null;
+                });
+              }
+            },
+            {
+              mei: "ひき算・くり下がりあり（3.2−1.5、1.3−0.8）", tsukuru: function () {
+                return T(function () {
+                  let a = hashitaAri(11, 99);
+                  let b = R(2, a - 1);
+                  return (ichi(a) < ichi(b)) ? suShou(a, 10, "-", b, 10) : null;
+                });
+              }
+            },
+            {
+              mei: "整数と小数（2＋0.6、3−0.4）", tsukuru: function () {
+                let a = R(1, 9) * 10;
+                if (hanbun()) {
+                  return suShou(a, 10, "+", R(1, 9), 10);
+                }
+                return suShou(a, 10, "-", hashitaAri(1, a - 1), 10);
+              }
+            }
+          ]
+        },
+        {
+          id: "g3-bunsuu", gakunen: 3, mei: "分数のたし算・ひき算（分母が同じ）",
+          step: [
+            {
+              mei: "たし算・1より小さい（1/5＋2/5）", tsukuru: doubunbo(function (den) {
+                let n1 = R(1, den - 2);
+                let n2 = R(1, den - 1 - n1);
+                return { a: suBun(n1, den), b: suBun(n2, den), op: "+", kotae: suBunKotae(n1 + n2, den, false, false) };
+              })
+            },
+            {
+              mei: "たして1になる（2/5＋3/5）", tsukuru: doubunbo(function (den) {
+                let n1 = R(1, den - 1);
+                return { a: suBun(n1, den), b: suBun(den - n1, den), op: "+", kotae: suBunKotae(den, den, false, false) };
+              })
+            },
+            {
+              mei: "ひき算（4/5−1/5）", tsukuru: doubunbo(function (den) {
+                let n1 = R(2, den - 1);
+                let n2 = R(1, n1 - 1);
+                return { a: suBun(n1, den), b: suBun(n2, den), op: "-", kotae: suBunKotae(n1 - n2, den, false, false) };
+              })
+            },
+            {
+              mei: "1からひく（1−2/5）", tsukuru: doubunbo(function (den) {
+                let n = R(1, den - 1);
+                return { a: 1, b: suBun(n, den), op: "-", kotae: suBunKotae(den - n, den, false, false) };
+              })
+            }
+          ]
+        },
+
+        /* ---------- 4年 ---------- */
+        {
+          id: "g4-wari1", gakunen: 4, mei: "わり算の筆算（1けたでわる）",
+          step: [
+            {
+              mei: "何十・何百÷1けた（80÷4、600÷3）", tsukuru: function () {
+                return T(function () {
+                  let b = R(2, 9);
+                  let a = b * R(1, 9) * E([10, 100]);
+                  return (a >= 40 && a <= 900) ? suWari(a, b) : null;
+                });
+              }
+            },
+            { mei: "2けた÷1けた・位ごとにわりきれる（69÷3）", tsukuru: kuraiGotoWari },
+            {
+              mei: "2けた÷1けた・十の位であまりが出る（72÷3）", tsukuru: function () {
+                return T(function () {
+                  let b = R(2, 8);
+                  let a = b * R(12, 49);
+                  return (a <= 99 && juu(a) % b !== 0) ? suWari(a, b) : null;
+                });
+              }
+            },
+            {
+              mei: "2けた÷1けた・あまりあり（76÷3）", tsukuru: function () {
+                return T(function () {
+                  let b = R(2, 9);
+                  let a = R(21, 99);
+                  return (a % b !== 0 && a / b >= 10) ? suWari(a, b) : null;
+                });
+              }
+            },
+            {
+              mei: "3けた÷1けた・答えが3けた（736÷4）", tsukuru: function () {
+                return T(function () {
+                  let b = R(2, 9);
+                  let shou = R(111, 499);
+                  let a = b * shou + (hanbun() ? 0 : R(0, b - 1));
+                  return (a <= 999 && juu(shou) !== 0 && ichi(shou) !== 0) ? suWari(a, b) : null;
+                });
+              }
+            },
+            {
+              mei: "3けた÷1けた・答えが2けた（256÷4）", tsukuru: function () {
+                return T(function () {
+                  let b = R(3, 9);
+                  let shou = R(11, 99);
+                  let a = b * shou + (hanbun() ? 0 : R(0, b - 1));
+                  return (a >= 100 && a <= 999 && hyaku(a) < b && ichi(shou) !== 0) ? suWari(a, b) : null;
+                });
+              }
+            },
+            {
+              mei: "答えに0がある（612÷3、840÷4）", tsukuru: function () {
+                return T(function () {
+                  let b = R(2, 9);
+                  let shou = E([R(1, 4) * 100 + R(1, 9), R(11, 49) * 10, R(2, 9) * 10]);
+                  let a = b * shou + (hanbun() ? 0 : R(0, b - 1));
+                  return (a >= 100 && a <= 999) ? suWari(a, b) : null;
+                });
+              }
+            }
+          ]
+        },
+        {
+          id: "g4-wari2", gakunen: 4, mei: "わり算の筆算（2けたでわる）",
+          step: [
+            {
+              mei: "何十でわる（80÷20、140÷30）", tsukuru: function () {
+                let b = R(2, 9) * 10;
+                let amari = hanbun() ? 0 : R(1, b / 10 - 1) * 10;
+                return suWari(b * R(1, 9) + amari, b);
+              }
+            },
+            {
+              mei: "2けた÷2けた・あまりなし（84÷21）", tsukuru: function () {
+                return T(function () {
+                  let b = R(11, 49);
+                  let a = b * R(2, 8);
+                  return (a <= 99) ? suWari(a, b) : null;
+                });
+              }
+            },
+            {
+              mei: "2けた÷2けた・あまりあり（89÷21）", tsukuru: function () {
+                return T(function () {
+                  let b = R(11, 49);
+                  let a = b * R(1, 8) + R(1, b - 1);
+                  return (a <= 99) ? suWari(a, b) : null;
+                });
+              }
+            },
+            {
+              mei: "3けた÷2けた・答えが1けた（144÷24）", tsukuru: function () {
+                return T(function () {
+                  let b = R(12, 99);
+                  let a = b * R(2, 9) + (hanbun() ? 0 : R(1, b - 1));
+                  return (a >= 100 && a <= 999 && Math.floor(a / 10) < b) ? suWari(a, b) : null;
+                });
+              }
+            },
+            {
+              mei: "3けた÷2けた・答えが2けた・あまりなし（552÷24）", tsukuru: function () {
+                return T(function () {
+                  let b = R(11, 89);
+                  let a = b * R(11, 89);
+                  return (a <= 999) ? suWari(a, b) : null;
+                });
+              }
+            },
+            {
+              mei: "3けた÷2けた・答えが2けた・あまりあり（560÷24）", tsukuru: function () {
+                return T(function () {
+                  let b = R(11, 89);
+                  let a = b * R(11, 89) + R(1, b - 1);
+                  return (a <= 999) ? suWari(a, b) : null;
+                });
+              }
+            }
+          ]
+        },
+        {
+          id: "g4-shousuu", gakunen: 4, mei: "小数のたし算・ひき算（小数第二位まで）",
+          step: [
+            { mei: "たし算・小数第二位どうし（1.25＋2.48）", tsukuru: function () { return suShou(hashitaAri(101, 899), 100, "+", hashitaAri(101, 899), 100); } },
+            {
+              mei: "たし算・けた数がちがう（3.2＋1.45）", tsukuru: function () {
+                let x = hashitaAri(11, 89) * 10;
+                let y = hashitaAri(101, 899);
+                return hanbun() ? suShou(x, 100, "+", y, 100) : suShou(y, 100, "+", x, 100);
+              }
+            },
+            {
+              mei: "ひき算・小数第二位どうし（5.63−2.18）", tsukuru: function () {
+                let a = hashitaAri(201, 999);
+                return suShou(a, 100, "-", hashitaAri(101, a - 1), 100);
+              }
+            },
+            {
+              mei: "ひき算・けた数がちがう（3.2−1.45、4.56−1.3）", tsukuru: function () {
+                if (hanbun()) {
+                  let a = hashitaAri(21, 99) * 10;
+                  return suShou(a, 100, "-", hashitaAri(101, a - 1), 100);
+                }
+                let a = hashitaAri(221, 999);
+                return suShou(a, 100, "-", hashitaAri(11, Math.floor((a - 1) / 10)) * 10, 100);
+              }
+            },
+            {
+              mei: "整数と小数（5−2.37、4＋1.26）", tsukuru: function () {
+                if (hanbun()) {
+                  let a = R(2, 9) * 100;
+                  return suShou(a, 100, "-", hashitaAri(101, a - 1), 100);
+                }
+                return suShou(R(1, 9) * 100, 100, "+", hashitaAri(101, 899), 100);
+              }
+            }
+          ]
+        },
+        {
+          id: "g4-shousuu-kw", gakunen: 4, mei: "小数×整数、小数÷整数",
+          step: [
+            { mei: "0.□×1けた（0.3×4）", tsukuru: function () { return suShou(R(1, 9), 10, "×", R(2, 9), 1); } },
+            { mei: "□.□×1けた（2.4×3）", tsukuru: function () { return suShou(hashitaAri(11, 99), 10, "×", R(2, 9), 1); } },
+            { mei: "□.□×2けた（1.2×34）", tsukuru: function () { return suShou(hashitaAri(11, 49), 10, "×", hashitaAri(11, 49), 1); } },
+            { mei: "小数第二位×1けた（1.25×4）", tsukuru: function () { return suShou(hashitaAri(101, 999), 100, "×", R(2, 9), 1); } },
+            {
+              mei: "小数÷1けた・わりきれる（7.2÷3）", tsukuru: function () {
+                return T(function () {
+                  let b = R(2, 9);
+                  let a = hashitaAri(11, 99) * b;
+                  return (a <= 999 && a % 10 !== 0) ? suShou(a, 10, "÷", b, 1) : null;
+                });
+              }
+            },
+            {
+              mei: "答えが1より小さい（1.8÷3、0.84÷4）", tsukuru: function () {
+                return T(function () {
+                  let b = R(2, 9);
+                  let a = E([R(1, 9) * 10, R(11, 99)]) * b;
+                  return (a % 100 !== 0) ? suShou(a, 100, "÷", b, 1) : null;
+                });
+              }
+            },
+            {
+              mei: "2けたでわる（8.4÷12）", tsukuru: function () {
+                return T(function () {
+                  let b = R(11, 29);
+                  let a = R(2, 49) * b;
+                  return (a <= 999 && a % 10 !== 0) ? suShou(a, 10, "÷", b, 1) : null;
+                });
+              }
+            }
+          ]
+        },
+        {
+          id: "g4-bunsuu", gakunen: 4, mei: "分数のたし算・ひき算（仮分数・帯分数）",
+          step: [
+            {
+              mei: "真分数＋真分数・1より大きくなる（4/5＋3/5）", tsukuru: doubunbo(function (den) {
+                let n1 = R(2, den - 1);
+                let n2 = R(den - n1 + 1, den - 1);
+                return { a: suBun(n1, den), b: suBun(n2, den), op: "+", kotae: suBunKotae(n1 + n2, den, false, false) };
+              })
+            },
+            {
+              mei: "帯分数＋真分数・くり上がりなし（1と1/5＋2/5）", tsukuru: doubunbo(function (den) {
+                let w = R(1, 4);
+                let n1 = R(1, den - 2);
+                let n2 = R(1, den - 1 - n1);
+                return { a: suBun(n1, den, w), b: suBun(n2, den), op: "+", kotae: suBunKotae(w * den + n1 + n2, den, false, true) };
+              })
+            },
+            {
+              mei: "帯分数＋帯分数・くり上がりなし（1と1/5＋2と2/5）", tsukuru: doubunbo(function (den) {
+                let w1 = R(1, 4);
+                let w2 = R(1, 4);
+                let n1 = R(1, den - 2);
+                let n2 = R(1, den - 1 - n1);
+                return { a: suBun(n1, den, w1), b: suBun(n2, den, w2), op: "+", kotae: suBunKotae((w1 + w2) * den + n1 + n2, den, false, true) };
+              })
+            },
+            {
+              mei: "帯分数＋帯分数・くり上がりあり（1と3/5＋2と4/5）", tsukuru: doubunbo(function (den) {
+                let w1 = R(1, 4);
+                let w2 = R(1, 4);
+                let n1 = R(1, den - 1);
+                let n2 = R(den - n1, den - 1);
+                return { a: suBun(n1, den, w1), b: suBun(n2, den, w2), op: "+", kotae: suBunKotae((w1 + w2) * den + n1 + n2, den, false, true) };
+              })
+            },
+            {
+              mei: "帯分数のひき算・くり下がりなし（3と4/5−1と1/5）", tsukuru: doubunbo(function (den) {
+                let w1 = R(2, 5);
+                let w2 = R(0, w1 - 1);
+                let n1 = R(2, den - 1);
+                let n2 = R(1, n1 - 1);
+                return { a: suBun(n1, den, w1), b: suBun(n2, den, w2), op: "-", kotae: suBunKotae((w1 - w2) * den + n1 - n2, den, false, true) };
+              })
+            },
+            {
+              mei: "帯分数のひき算・くり下がりあり（3と1/5−1と4/5）", tsukuru: doubunbo(function (den) {
+                let w1 = R(2, 5);
+                let w2 = R(0, w1 - 1);
+                let n1 = R(1, den - 2);
+                let n2 = R(n1 + 1, den - 1);
+                return { a: suBun(n1, den, w1), b: suBun(n2, den, w2), op: "-", kotae: suBunKotae((w1 - w2) * den + n1 - n2, den, false, true) };
+              })
+            },
+            {
+              mei: "整数−分数（3−1と2/5）", tsukuru: doubunbo(function (den) {
+                let w1 = R(2, 5);
+                let w2 = R(0, w1 - 1);
+                let n = R(1, den - 1);
+                return { a: w1, b: suBun(n, den, w2), op: "-", kotae: suBunKotae((w1 - w2) * den - n, den, false, true) };
+              })
+            }
+          ]
+        },
+        {
+          id: "g4-junjo", gakunen: 4, mei: "計算のじゅんじょ（＋−×÷のまじった式）",
+          step: [
+            { mei: "たし算とひき算・左から順に（45−18＋26）", tsukuru: function () { return suShiki([["+", "-"], ["-", "+"], ["-", "-"]]); } },
+            { mei: "かけ算とわり算・左から順に（6×4÷3）", tsukuru: function () { return suShiki([["×", "÷"], ["÷", "×"]]); } },
+            { mei: "かけ算を先に（2＋3×4、30−4×6）", tsukuru: function () { return suShiki([["+", "×"], ["-", "×"], ["×", "+"], ["×", "-"]]); } },
+            { mei: "わり算を先に（20−12÷4、36÷6＋5）", tsukuru: function () { return suShiki([["+", "÷"], ["-", "÷"], ["÷", "+"], ["÷", "-"]]); } },
+            {
+              mei: "4つの数の式（3×4＋2×5、40−6×3＋8）", tsukuru: function () {
+                return suShiki([
+                  ["×", "+", "×"], ["×", "-", "×"], ["×", "+", "÷"], ["÷", "+", "×"],
+                  ["×", "-", "÷"], ["÷", "-", "÷"], ["-", "×", "+"], ["+", "÷", "-"], ["-", "÷", "+"]
+                ]);
+              }
+            }
+          ]
+        },
+
+        /* ---------- 5年 ---------- */
+        {
+          id: "g5-shousuu-kake", gakunen: 5, mei: "小数のかけ算（小数をかける）",
+          step: [
+            {
+              mei: "整数×小数（4×0.3、20×1.5）", tsukuru: function () {
+                let kata = R(1, 3);
+                if (kata === 1) {
+                  return suShou(R(2, 9), 1, "×", R(2, 9), 10);
+                }
+                if (kata === 2) {
+                  return suShou(R(1, 9) * 10, 1, "×", hashitaAri(11, 29), 10);
+                }
+                return suShou(R(11, 49), 1, "×", R(2, 9), 10);
+              }
+            },
+            { mei: "□.□×□.□（2.4×1.3）", tsukuru: function () { return suShou(hashitaAri(11, 99), 10, "×", hashitaAri(11, 49), 10); } },
+            {
+              mei: "0.□をかける・積がもとより小さくなる（2.4×0.3、0.6×0.4）", tsukuru: function () {
+                return hanbun()
+                  ? suShou(hashitaAri(11, 99), 10, "×", R(2, 9), 10)
+                  : suShou(R(2, 9), 10, "×", R(2, 9), 10);
+              }
+            },
+            { mei: "小数第二位×小数第一位（1.25×2.4）", tsukuru: function () { return suShou(hashitaAri(101, 499), 100, "×", hashitaAri(11, 49), 10); } },
+            {
+              mei: "積のおわりの0を消す（2.5×0.4、1.6×3.5）", tsukuru: function () {
+                return T(function () {
+                  let a = hashitaAri(11, 99);
+                  let b = hanbun() ? R(2, 9) : hashitaAri(11, 49);
+                  return (a * b % 10 === 0) ? suShou(a, 10, "×", b, 10) : null;
+                });
+              }
+            }
+          ]
+        },
+        {
+          id: "g5-shousuu-wari", gakunen: 5, mei: "小数のわり算（小数でわる）",
+          step: [
+            {
+              mei: "整数÷小数（6÷1.2、8÷0.5）", tsukuru: function () {
+                return T(function () {
+                  let b = hashitaAri(2, 25);
+                  let a = b * R(2, 9);
+                  return (a % 10 === 0) ? suShou(a, 10, "÷", b, 10) : null;
+                });
+              }
+            },
+            {
+              mei: "小数÷小数・答えが整数（7.2÷2.4）", tsukuru: function () {
+                return T(function () {
+                  let b = hashitaAri(11, 49);
+                  let a = b * R(2, 9);
+                  return (a % 10 !== 0) ? suShou(a, 10, "÷", b, 10) : null;
+                });
+              }
+            },
+            { mei: "0.□でわる・答えがもとより大きくなる（4.2÷0.7）", tsukuru: function () { let b = R(2, 9); return suShou(b * R(2, 12), 10, "÷", b, 10); } },
+            {
+              mei: "答えが小数になる（3.6÷2.4）", tsukuru: function () {
+                return T(function () {
+                  let b = hashitaAri(11, 49);
+                  let a = b * hashitaAri(11, 49);
+                  return (a % 10 === 0 && a % 100 !== 0) ? suShou(a, 100, "÷", b, 10) : null;
+                });
+              }
+            },
+            {
+              mei: "小数第二位÷小数第一位（3.36÷1.4）", tsukuru: function () {
+                return T(function () {
+                  let b = hashitaAri(11, 49);
+                  let a = b * hashitaAri(11, 49);
+                  return (a % 10 !== 0 && a <= 999) ? suShou(a, 100, "÷", b, 10) : null;
+                });
+              }
+            }
+          ]
+        },
+        {
+          id: "g5-bunsuu-tasu", gakunen: 5, mei: "分数のたし算（分母がちがう）",
+          step: [
+            { mei: "片方の分母にそろえる（1/2＋1/4）", tsukuru: function () { return suIbunbo("+", 2, 12, baisuu, false, false); } },
+            { mei: "分母どうしをかけてそろえる（1/2＋1/3）", tsukuru: function () { return suIbunbo("+", 2, 7, tagaiNiSo, false, false); } },
+            { mei: "最小公倍数でそろえる（1/4＋1/6）", tsukuru: function () { return suIbunbo("+", 4, 12, kouBaisuu, false, false); } },
+            { mei: "答えを約分する（1/6＋1/3）", tsukuru: function () { return suIbunbo("+", 2, 10, docchiDemo, true, false); } },
+            { mei: "帯分数のたし算（1と1/2＋2と1/3）", tsukuru: function () { return suIbunbo("+", 2, 8, docchiDemo, null, true); } }
+          ]
+        },
+        {
+          id: "g5-bunsuu-hiku", gakunen: 5, mei: "分数のひき算（分母がちがう）",
+          step: [
+            { mei: "片方の分母にそろえる（3/4−1/2）", tsukuru: function () { return suIbunbo("-", 2, 12, baisuu, false, false); } },
+            { mei: "分母どうしをかけてそろえる（1/2−1/3）", tsukuru: function () { return suIbunbo("-", 2, 7, tagaiNiSo, false, false); } },
+            { mei: "最小公倍数でそろえる（5/6−1/4）", tsukuru: function () { return suIbunbo("-", 4, 12, kouBaisuu, false, false); } },
+            { mei: "答えを約分する（5/6−1/3）", tsukuru: function () { return suIbunbo("-", 2, 10, docchiDemo, true, false); } },
+            { mei: "帯分数のひき算（3と1/2−1と1/3）", tsukuru: function () { return suIbunbo("-", 2, 8, docchiDemo, null, true); } }
+          ]
+        },
+
+        /* ---------- 6年 ---------- */
+        {
+          id: "g6-bunsuu-seisuu", gakunen: 6, mei: "分数×整数、分数÷整数",
+          step: [
+            {
+              mei: "分数×整数・約分なし（2/7×3）", tsukuru: function () {
+                return T(function () {
+                  let d = R(3, 9);
+                  let n = R(1, d - 1);
+                  let k = R(2, 9);
+                  return (suKouyakusuu(n, d) === 1 && suKouyakusuu(k, d) === 1)
+                    ? { a: suBun(n, d), b: k, op: "×", kotae: suBunKotae(n * k, d, true, false) } : null;
+                });
+              }
+            },
+            {
+              mei: "分数×整数・約分あり（5/6×4）", tsukuru: function () {
+                return T(function () {
+                  let d = R(4, 9);
+                  let n = R(1, d - 1);
+                  let k = R(2, 9);
+                  return (suKouyakusuu(n, d) === 1 && suKouyakusuu(k, d) > 1)
+                    ? { a: suBun(n, d), b: k, op: "×", kotae: suBunKotae(n * k, d, true, false) } : null;
+                });
+              }
+            },
+            {
+              mei: "分数÷整数・分子がわりきれる（4/5÷2）", tsukuru: function () {
+                return T(function () {
+                  let d = R(3, 11);
+                  let k = R(2, 5);
+                  let n = k * R(1, 4);
+                  return (n < d && suKouyakusuu(n, d) === 1)
+                    ? { a: suBun(n, d), b: k, op: "÷", kotae: suBunKotae(n, d * k, true, false) } : null;
+                });
+              }
+            },
+            {
+              mei: "分数÷整数・分母にかける（3/5÷2）", tsukuru: function () {
+                return T(function () {
+                  let d = R(2, 9);
+                  let n = R(1, d - 1);
+                  let k = R(2, 9);
+                  return (suKouyakusuu(n, d) === 1 && suKouyakusuu(n, k) === 1)
+                    ? { a: suBun(n, d), b: k, op: "÷", kotae: suBunKotae(n, d * k, true, false) } : null;
+                });
+              }
+            },
+            {
+              mei: "分数÷整数・約分あり（4/7÷6）", tsukuru: function () {
+                return T(function () {
+                  let d = R(3, 9);
+                  let n = R(2, d - 1);
+                  let k = R(2, 9);
+                  return (suKouyakusuu(n, d) === 1 && suKouyakusuu(n, k) > 1 && n % k !== 0)
+                    ? { a: suBun(n, d), b: k, op: "÷", kotae: suBunKotae(n, d * k, true, false) } : null;
+                });
+              }
+            }
+          ]
+        },
+        {
+          id: "g6-bunsuu-kake", gakunen: 6, mei: "分数のかけ算（分数×分数）",
+          step: [
+            { mei: "真分数×真分数・約分なし（2/3×4/5）", tsukuru: function () { return suBunKakeWari("×", "shin", false); } },
+            { mei: "真分数×真分数・約分あり（3/4×2/9）", tsukuru: function () { return suBunKakeWari("×", "shin", true); } },
+            { mei: "整数×分数（6×2/3）", tsukuru: function () { return suBunKakeWari("×", "seisuu", null); } },
+            { mei: "帯分数のかけ算（1と1/2×2/3）", tsukuru: function () { return suBunKakeWari("×", "tai", null); } }
+          ]
+        },
+        {
+          id: "g6-bunsuu-wari", gakunen: 6, mei: "分数のわり算（分数÷分数）",
+          step: [
+            { mei: "真分数÷真分数・約分なし（2/3÷5/7）", tsukuru: function () { return suBunKakeWari("÷", "shin", false); } },
+            { mei: "真分数÷真分数・約分あり（3/4÷9/8）", tsukuru: function () { return suBunKakeWari("÷", "shin", true); } },
+            { mei: "整数÷分数（4÷2/3）", tsukuru: function () { return suBunKakeWari("÷", "seisuu", null); } },
+            { mei: "帯分数のわり算（1と1/2÷3/4）", tsukuru: function () { return suBunKakeWari("÷", "tai", null); } }
+          ]
+        }
+      ];
+    })();
+
+    function stepCourseSagasu(id) {
+      for (let i = 0; i < STEP_COURSE.length; i++) {
+        if (STEP_COURSE[i].id === id) {
+          return STEP_COURSE[i];
+        }
+      }
+      return null;
+    }
+
+    /** いま選んでいる内容と、ステップの範囲（はじめ・おわり） */
+    function stepSentaku() {
+      let course = stepCourseSagasu(document.getElementById("step-course").value);
+      if (course === null) {
+        return null;
+      }
+      let saigo = course.step.length - 1;
+      let hajime = Math.min(Math.max(Number(document.getElementById("step-hajime").value) || 0, 0), saigo);
+      let owari = Math.min(Math.max(Number(document.getElementById("step-owari").value), hajime), saigo);
+      if (isNaN(owari)) {
+        owari = saigo;
+      }
+      return { course: course, hajime: hajime, owari: owari };
+    }
+
+    /**
+     * ステップアップ設定の画面を作りなおす。
+     * 学年を変えたら内容の一覧を、内容を変えたらステップの一覧を入れかえる
+     */
+    function stepHyoujiKousin() {
+      let gakunenSel = document.getElementById("step-gakunen");
+      let courseSel = document.getElementById("step-course");
+      let hajimeSel = document.getElementById("step-hajime");
+      let owariSel = document.getElementById("step-owari");
+      if (!gakunenSel || !courseSel || !hajimeSel || !owariSel) {
+        return;
+      }
+      let gakunen = gakunenSel.value;
+      if (courseSel.dataset.gakunen !== gakunen) {
+        courseSel.innerHTML = "";
+        STEP_COURSE.forEach(function (course) {
+          if (String(course.gakunen) === gakunen) {
+            let opt = document.createElement("option");
+            opt.value = course.id;
+            opt.textContent = course.mei;
+            courseSel.appendChild(opt);
+          }
+        });
+        courseSel.dataset.gakunen = gakunen;
+      }
+      let course = stepCourseSagasu(courseSel.value);
+      if (course !== null && hajimeSel.dataset.course !== course.id) {
+        hajimeSel.innerHTML = "";
+        owariSel.innerHTML = "";
+        course.step.forEach(function (step, ban) {
+          [hajimeSel, owariSel].forEach(function (sel) {
+            let opt = document.createElement("option");
+            opt.value = ban;
+            opt.textContent = "ステップ" + (ban + 1) + "：" + step.mei;
+            sel.appendChild(opt);
+          });
+        });
+        hajimeSel.value = 0;
+        owariSel.value = course.step.length - 1;
+        hajimeSel.dataset.course = course.id;
+      }
+      stepNagareHyouji(null);
+    }
+
+    /** はじめのステップを、おわりより後ろにしたときは、おわりを合わせる */
+    function stepHanIKousin(ugokashita) {
+      let hajimeSel = document.getElementById("step-hajime");
+      let owariSel = document.getElementById("step-owari");
+      if (Number(hajimeSel.value) > Number(owariSel.value)) {
+        if (ugokashita === "owari") {
+          hajimeSel.value = owariSel.value;
+        } else {
+          owariSel.value = hajimeSel.value;
+        }
+      }
+      stepNagareHyouji(null);
+    }
+
+    /**
+     * 問題を、ステップに同じくらいずつ割りあてる。
+     * 返り値は、問題ごとのステップ番号（やさしい順にならぶ）。
+     * 問題数がステップの数より少ないときは、はじめとおわりを残して間をとばす
+     */
+    function stepWariate(kaisu, hajime, owari) {
+      let kazu = owari - hajime + 1;
+      let wariate = [];
+      for (let i = 0; i < kaisu; i++) {
+        let ban;
+        if (kaisu >= kazu) {
+          ban = Math.floor(i * kazu / kaisu);
+        } else if (kaisu === 1) {
+          ban = 0;
+        } else {
+          ban = Math.round(i * (kazu - 1) / (kaisu - 1));
+        }
+        wariate.push(hajime + ban);
+      }
+      return wariate;
+    }
+
+    /**
+     * 「このプリントの流れ」を設定らんに出す（紙には出ない）。
+     * wariate があれば、何番の問題がどのステップかも書く
+     */
+    function stepNagareHyouji(wariate) {
+      let el = document.getElementById("step-nagare");
+      let sentaku = stepSentaku();
+      if (!el || sentaku === null) {
+        return;
+      }
+      el.innerHTML = "";
+      let midashi = document.createElement("div");
+      midashi.className = "step-nagare-midashi";
+      midashi.textContent = wariate
+        ? "いま作ったプリントの流れ（上から順にむずかしくなります）"
+        : "このプリントの流れ（上から順にむずかしくなります）";
+      el.appendChild(midashi);
+      let list = document.createElement("ol");
+      list.className = "step-nagare-list";
+      let tobashita = 0;
+      for (let ban = sentaku.hajime; ban <= sentaku.owari; ban++) {
+        let li = document.createElement("li");
+        li.value = ban + 1;
+        let moji = sentaku.course.step[ban].mei;
+        if (wariate) {
+          let saisho = wariate.indexOf(ban);
+          let saigo = wariate.lastIndexOf(ban);
+          if (saisho < 0) {
+            moji += " … 問題数が少ないので、とばしました";
+            li.className = "step-nagare-tobashi";
+            tobashita++;
+          } else if (saisho === saigo) {
+            moji += " … " + (saisho + 1) + "番";
+          } else {
+            moji += " … " + (saisho + 1) + "〜" + (saigo + 1) + "番";
+          }
+        }
+        li.textContent = moji;
+        list.appendChild(li);
+      }
+      el.appendChild(list);
+      if (tobashita > 0) {
+        let chuui = document.createElement("div");
+        chuui.textContent = "※ステップをぜんぶ入れるには、問題数を " + (sentaku.owari - sentaku.hajime + 1) + " 問以上にしてください。";
+        el.appendChild(chuui);
+      }
+    }
+
+    /** ステップアップ設定で問題を作る。作れなかったら false */
+    function stepMondaiTsukuru(kaisu, anaBashoSentaku) {
+      let sentaku = stepSentaku();
+      if (sentaku === null) {
+        alert("学年と内容を選んでください");
+        return false;
+      }
+      let wariate = stepWariate(kaisu, sentaku.hajime, sentaku.owari);
+      let dasitaFuda = new Set();
+      let mondaiList = [];
+      for (let i = 0; i < kaisu; i++) {
+        let step = sentaku.course.step[wariate[i]];
+        // まだ出していない問題が見つかるまで作りなおす。やさしいステップは
+        // 作れる問題の種類が少ない（たして5まで、は10通り）ので、
+        // 見つからなければ同じ問題でもそのまま使う
+        let mondai = null;
+        let yobi = null;
+        for (let t = 0; t < 60; t++) {
+          let kouho = step.tsukuru();
+          if (kouho === null || kouho === undefined) {
+            continue;
+          }
+          if (yobi === null) {
+            yobi = kouho;
+          }
+          if (!dasitaFuda.has(mondaiNoFuda(kouho, kouho.op))) {
+            mondai = kouho;
+            break;
+          }
+        }
+        if (mondai === null) {
+          mondai = yobi;
+        }
+        if (mondai === null) {
+          alert("「" + step.mei + "」の問題が作れませんでした。もう一度「問題を作る」を押してください。");
+          return false;
+        }
+        dasitaFuda.add(mondaiNoFuda(mondai, mondai.op));
+        let ana = anaBashoKimeru(anaBashoSentaku, mondai);
+        mondaiList.push({
+          a: mondai.a, b: mondai.b, op: mondai.op, kotae: mondai.kotae,
+          anaBasho: ana.anaBasho, anaBan: ana.anaBan, naosu: null,
+          kou: mondai.kou || null, ops: mondai.ops || null, step: wariate[i]
+        });
+      }
+      genzaiNoMondai = mondaiList;
+      stepNagareHyouji(wariate);
+      return true;
+    }
+
     function kasanariShirase(hyouji, tsukureruKazu) {
       let el = document.getElementById("kasanari-warning");
       if (!el) {
@@ -2482,6 +3802,15 @@
 
         document.getElementById("title-hyouji").textContent = title;
         kasanariShirase(kasanariAri, dasitaFuda.size);
+        hyouji();
+        return;
+      }
+
+      if (setteiMode === "step") {
+        if (!stepMondaiTsukuru(kaisu, anaBashoSentaku)) {
+          return;
+        }
+        document.getElementById("title-hyouji").textContent = title;
         hyouji();
         return;
       }
