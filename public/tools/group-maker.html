@@ -182,7 +182,10 @@
   /* 手入力 */
   .man-legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
   .man-legend span{background:#eef3ff;border:1px solid #c9d8f5;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700;color:#24448a;}
-  table.man td input{width:7em;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);letter-spacing:.15em;font-family:inherit;}
+  table.man td input{width:3.4em;font-size:18px;font-weight:700;text-align:center;padding:6px 4px;border-radius:8px;border:1px solid var(--line);font-family:inherit;}
+  table.man td input:focus{outline:3px solid rgba(59,111,212,.35);border-color:#3b6fd4;}
+  table.man th{white-space:nowrap;}
+  table.man td:first-child{min-width:7.5em;}
   table.man td input.ng{border-color:var(--warn);background:#fff6f5;}
   table.man td.parsed{white-space:normal;min-width:14em;font-size:12px;color:#4a5260;}
   table.man td.parsed.ng{color:var(--warn);font-weight:700;}
@@ -301,14 +304,14 @@
       <div class="row" style="margin-top:8px;"><button class="btn-primary" id="btnPaste">貼り付けた内容を使う</button></div>
     </details>
     <details class="sub" id="manualBox">
-      <summary>✏️ 紙で集めた希望を、手で入力する</summary>
+      <summary>✏️ 紙で集めた希望を、手で入力する（第1〜第3希望など）</summary>
       <p><b>1.</b> 委員会・クラブの名前を、1行に1つずつ書きます（上から 1, 2, 3… の番号がつきます）。</p>
       <textarea id="manComms" style="min-height:120px;" placeholder="放送&#10;図書&#10;保健&#10;給食"></textarea>
       <p><b>2.</b> 名簿を貼り付けます。Excelから「学年・組・番号・名前」の4列（性別があれば5列目）をコピーしてください。</p>
       <textarea id="manRoster" placeholder="6	1	1	（名前）	男&#10;6	1	2	（名前）	女"></textarea>
       <div class="row" style="margin-top:8px;">
-        <label for="manK">希望の数</label>
-        <select id="manK"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+        <label for="manK">第何希望まで入れますか</label>
+        <select id="manK"><option value="1">第1希望だけ</option><option value="2">第2希望まで</option><option value="3" selected>第3希望まで</option><option value="4">第4希望まで</option><option value="5">第5希望まで</option></select>
         <button class="btn-primary" id="btnManStart">入力表を作る</button>
       </div>
       <div id="manArea"></div>
@@ -2376,24 +2379,46 @@ function findIssues(committees, students, assign, rules) {
   function manLines(id) {
     return $(id).value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l; });
   }
-  function manParse(text) {
-    var t = normText(text).replace(/[^0-9]+/g, " ").trim();
-    if (!t) return [];
-    var parts = t.split(" ");
-    if (MAN.comms.length <= 9 && parts.length === 1) parts = parts[0].split("");
-    return parts.map(Number);
-  }
-  function manCheck(nums) {
-    var names = [], bad = "", seen = {};
-    if (nums.length > MAN.k) bad = "希望の数が多すぎます（第" + MAN.k + "希望まで）";
-    nums.slice(0, MAN.k).forEach(function (n) {
-      if (!n || n > MAN.comms.length) { bad = bad || n + " という番号はありません"; return; }
-      if (seen[n]) { bad = bad || "同じ番号が2回あります"; return; }
+  function manBox(i, j) { return $("manArea").querySelector('input[data-m="' + i + '"][data-j="' + j + '"]'); }
+  function manDigits(v) { return String(v == null ? "" : v).normalize("NFKC").replace(/[^0-9]/g, ""); }
+  // 1人分の欄を読む：{names:[第1,第2,…（空らんは""）], bad:まちがいの説明, badAt:[まちがいのある欄], any:1つでも入っているか}
+  function manRead(i) {
+    var names = [], bad = "", badAt = [], seen = {}, any = false;
+    for (var j = 0; j < MAN.k; j++) {
+      var box = manBox(i, j), d = box ? manDigits(box.value) : "";
+      if (!d) { names.push(""); continue; }
+      any = true;
+      var n = Number(d);
+      if (!n || n > MAN.comms.length) { bad = bad || d + " という番号はありません"; badAt.push(j); names.push(""); continue; }
+      if (seen[n]) { bad = bad || "同じ番号が2回あります"; badAt.push(j); names.push(""); continue; }
       seen[n] = true; names.push(MAN.comms[n - 1]);
-    });
-    return { names: names, bad: bad };
+    }
+    if (!bad) {
+      var gap = -1, last = -1;
+      names.forEach(function (n, j) { if (n) last = j; });
+      for (var g = 0; g < last; g++) { if (!names[g]) { gap = g; break; } }
+      if (gap >= 0) { bad = "第" + (gap + 1) + "希望が空らんです"; badAt.push(gap); }
+    }
+    return { names: names, bad: bad, badAt: badAt, any: any };
+  }
+  function manShow(i) {
+    var r = manRead(i), p = $("manP" + i);
+    p.textContent = !r.any ? "－" : (r.bad ? "⚠ " + r.bad : r.names.map(function (n, j) { return n ? "第" + (j + 1) + "：" + n : ""; }).filter(function (t) { return t; }).join("　"));
+    p.className = "parsed" + (r.bad ? " ng" : "");
+    for (var j = 0; j < MAN.k; j++) { var b = manBox(i, j); if (b) b.classList.toggle("ng", r.badAt.indexOf(j) >= 0); }
+    return r;
+  }
+  function manNext(i, j) { // 次の欄（その子の次の希望 → 次の子の第1希望）
+    var n = j + 1 < MAN.k ? manBox(i, j + 1) : manBox(i + 1, 0);
+    if (n) { n.focus(); n.select(); }
+  }
+  function manPrev(i, j) {
+    var n = j > 0 ? manBox(i, j - 1) : (i > 0 ? manBox(i - 1, MAN.k - 1) : null);
+    if (n) { n.focus(); n.select(); }
   }
   $("btnManStart").addEventListener("click", function () {
+    var typed = [].some.call($("manArea").querySelectorAll("input[data-m]"), function (b) { return b.value !== ""; });
+    if (typed && !confirm("入力表を作り直すと、いま打ちこんだ番号は消えます。よろしいですか？")) return;
     MAN.comms = manLines("manComms");
     MAN.k = Number($("manK").value) || 3;
     var roster = manLines("manRoster");
@@ -2416,37 +2441,66 @@ function findIssues(committees, students, assign, rules) {
       MAN.kids.push(k);
     });
     var legend = '<div class="man-legend">' + MAN.comms.map(function (c, i) { return "<span>" + (i + 1) + " " + esc(c) + "</span>"; }).join("") + "</div>";
-    var tip = MAN.comms.length <= 9
-      ? "希望の番号を続けて打ちます（例：第1希望が3、第2希望が1、第3希望が5なら「315」）。打ち終わると次の子へ進みます。"
-      : "希望の番号を、空白かカンマで区切って打ちます（例：「12 3 7」）。Enterで次の子へ進みます。";
+    var tip = "第1希望・第2希望…の欄に、上の<b>番号</b>を1つずつ打ちます。" +
+      (MAN.comms.length <= 9 ? "数字を1つ打つと、自動で次の欄へ進みます。" : "1けたの番号は、打ったあと Enter か Tab で次の欄へ進みます（2けたは自動で進みます）。") +
+      "Enter・Tab でも次の欄へ、<b>↓キーで次の子</b>へ進みます（第1希望だけの子は、打ったあと ↓）。空らんで Backspace を押すと前の欄へもどります。";
+    var head = "<tr><th>子ども</th>";
+    for (var h = 0; h < MAN.k; h++) head += "<th>第" + (h + 1) + "希望</th>";
+    head += "<th>読み取った希望</th></tr>";
     var rows = MAN.kids.map(function (k, i) {
-      return "<tr><td>" + esc(kidLabel({ grade: digits(k.grade), cls: clsOf(k.cls), no: digits(k.no), name: k.name })) + "</td>" +
-        '<td><input type="text" inputmode="numeric" autocomplete="off" data-m="' + i + '"></td><td class="parsed" id="manP' + i + '">－</td></tr>';
+      var label = kidLabel({ grade: digits(k.grade), cls: clsOf(k.cls), no: digits(k.no), name: k.name });
+      var cells = "";
+      for (var j = 0; j < MAN.k; j++) {
+        // type="tel"：日本語入力がオンでも、半角の数字がそのまま入る
+        cells += '<td><input type="tel" inputmode="numeric" autocomplete="off" data-m="' + i + '" data-j="' + j + '" aria-label="' + esc(label) + " 第" + (j + 1) + '希望"></td>';
+      }
+      return "<tr><td>" + esc(label) + "</td>" + cells + '<td class="parsed" id="manP' + i + '">－</td></tr>';
     }).join("");
-    $("manArea").innerHTML = legend + '<p class="hint">' + tip + "空らんのままの子は「未提出」になります。</p>" +
-      '<div class="tbl-wrap"><table class="man"><tr><th>子ども</th><th>希望の番号</th><th>読み取った希望</th></tr>' + rows + "</table></div>" +
+    $("manArea").innerHTML = legend + '<p class="hint">' + tip + "<br>何も打たなかった子は「未提出」になります。第2・第3希望が空らんでもかまいません。</p>" +
+      '<div class="tbl-wrap"><table class="man">' + head + rows + "</table></div>" +
       '<div class="row" style="margin-top:10px;"><button class="btn-primary" id="btnManLoad">入力した希望で読み込む</button><span class="status" id="manStatus"></span></div>';
-    var first = $("manArea").querySelector("input[data-m]");
+    var first = manBox(0, 0);
     if (first) first.focus();
   });
   $("manArea").addEventListener("input", function (e) {
     var t = e.target;
-    if (t.dataset.m == null) return;
-    var i = Number(t.dataset.m), nums = manParse(t.value), r = manCheck(nums), p = $("manP" + i);
-    p.textContent = t.value.trim() ? (r.bad ? "⚠ " + r.bad : r.names.map(function (n, j) { return (j + 1) + "：" + n; }).join("　")) : "－";
-    p.className = "parsed" + (r.bad ? " ng" : "");
-    t.classList.toggle("ng", !!r.bad);
-    // 9つ以下なら、希望の数だけ打ったら次の子へ
-    if (MAN.comms.length <= 9 && !r.bad && nums.length === MAN.k && /^[0-9０-９]+$/.test(t.value.trim())) {
-      var next = $("manArea").querySelector('input[data-m="' + (i + 1) + '"]');
-      if (next) next.focus();
+    if (t.dataset.m == null || e.isComposing) return;
+    var i = Number(t.dataset.m), j = Number(t.dataset.j), d = manDigits(t.value);
+    var one = MAN.comms.length <= 9; // 番号が1けただけ
+    // 続けて打った数字（例：315）や貼り付けは、うしろの欄へ順に分ける
+    var parts = [];
+    if (one) parts = d.split("");
+    else { for (var x = 0; x < d.length; x += 2) parts.push(d.slice(x, x + 2)); }
+    if (parts.length <= 1) {
+      if (t.value !== d) t.value = d;
+    } else {
+      for (var q = 0; q < parts.length && j + q < MAN.k; q++) manBox(i, j + q).value = parts[q];
+      j = Math.min(MAN.k - 1, j + parts.length - 1);
+      t = manBox(i, j); d = t.value;
     }
+    var r = manShow(i);
+    // その欄の番号が決まったら次へ（2けたの番号がありうるときは、2けた目を待つ）
+    var done = d.length >= (one ? 1 : 2) || (d.length === 1 && Number(d) * 10 > MAN.comms.length);
+    if (r.badAt.indexOf(j) >= 0 && d) { t.focus(); t.select(); }
+    else if (done) manNext(i, j);
+  });
+  $("manArea").addEventListener("focusin", function (e) {
+    // 欄に入ったら中身を選んでおく（打つだけで入れかわる）
+    if (e.target.dataset.m != null) e.target.select();
+  });
+  $("manArea").addEventListener("compositionend", function (e) {
+    // 日本語入力で打ってしまったときも、確定した時点で同じように読む
+    if (e.target.dataset.m != null) e.target.dispatchEvent(new Event("input", { bubbles: true }));
   });
   $("manArea").addEventListener("keydown", function (e) {
-    if (e.key !== "Enter" || e.target.dataset.m == null) return;
-    e.preventDefault();
-    var next = $("manArea").querySelector('input[data-m="' + (Number(e.target.dataset.m) + 1) + '"]');
-    if (next) next.focus();
+    var t = e.target;
+    if (t.dataset.m == null) return;
+    if (e.isComposing || e.keyCode === 229) return; // 日本語入力の確定のEnterでは進まない
+    var i = Number(t.dataset.m), j = Number(t.dataset.j);
+    if (e.key === "Enter" || e.key === " " || e.key === ",") { e.preventDefault(); manNext(i, j); }
+    else if (e.key === "Backspace" && t.value === "") { e.preventDefault(); manPrev(i, j); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); var dn = manBox(i + 1, j); if (dn) { dn.focus(); dn.select(); } }
+    else if (e.key === "ArrowUp") { e.preventDefault(); var up = manBox(i - 1, j); if (up) { up.focus(); up.select(); } }
   });
   $("manArea").addEventListener("click", function (e) {
     if (e.target.id !== "btnManLoad") return;
@@ -2454,10 +2508,9 @@ function findIssues(committees, students, assign, rules) {
     for (var r = 0; r < MAN.k; r++) head.push("第" + (r + 1) + "希望");
     var rows = [head], bad = 0, done = 0;
     MAN.kids.forEach(function (k, i) {
-      var inp = $("manArea").querySelector('input[data-m="' + i + '"]');
-      var res = manCheck(manParse(inp ? inp.value : ""));
+      var res = manRead(i);
       if (res.bad) bad++;
-      if (!inp || !inp.value.trim() || res.bad) return;
+      if (!res.any || res.bad) return;
       done++;
       var row = [k.grade, k.cls, k.no, k.name, k.sex];
       for (var j = 0; j < MAN.k; j++) row.push(res.names[j] || "");
