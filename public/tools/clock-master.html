@@ -406,8 +406,18 @@
   .hl.m i{background:var(--min);height:4px;}
   .num-input.act{border-color:var(--accent);background:#f7faff;box-shadow:0 0 0 3px #dbe8ff;}
   .num-input:disabled{background:#eef2f7;color:#8a97a8;}
-  .numpad button.hint{border-color:#f07c10;background:#fff3e6;color:#a84e00;animation:keyhint 1s ease-in-out infinite;}
-  @keyframes keyhint{0%,100%{box-shadow:0 0 0 0 rgba(240,124,16,.0);}50%{box-shadow:0 0 0 5px rgba(240,124,16,.28);}}
+  /* 「じ」は 1〜12 の ボタンで えらぶ */
+  .hourpad{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:12px;}
+  .hourpad button{border:3px solid #cfe0ff;background:#f7faff;border-radius:13px;padding:0;font-size:22px;font-weight:800;color:var(--accent-dark);cursor:pointer;font-family:inherit;min-height:52px;}
+  .hourpad button:active{transform:scale(0.95);background:#dbe8ff;}
+  .hourpad button.on{border-color:var(--accent);background:#dbe8ff;}
+  /* よこに ひろい 画面（タブレットの よこむき・パソコン）では、とけいを 左、こたえを 右に ならべて 1画面に おさめる */
+  @media (min-width:900px) and (orientation:landscape){
+    body.playing .wrap{max-width:1080px;}
+    .q-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start;}
+    .q-left{position:sticky;top:8px;}
+    .q-left .clock-svg{max-width:min(400px,50vh);}
+  }
   .move-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px;}
   .move-grid button{border:3px solid #d8dfea;background:#fff;border-radius:13px;padding:8px 2px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;min-height:56px;line-height:1.35;}
   .move-grid button:active{transform:scale(0.95);}
@@ -492,40 +502,46 @@
       <div class="q-text" id="qText"></div>
       <div class="q-sub" id="qSub"></div>
 
-      <div class="clock-box">
-        <svg class="clock-svg" id="clockSvg" viewBox="0 0 220 220" role="img" aria-label="とけい"></svg>
-      </div>
-      <div class="hand-label">
-        <span class="hl h"><i></i>みじかい はり＝じ</span>
-        <span class="hl m"><i></i>ながい はり＝ふん</span>
-      </div>
-
-      <!-- こたえを 入れる（よむ・けいさん） -->
-      <div id="ansArea">
-        <div class="ans-row">
-          <input class="num-input" id="inH" type="text" inputmode="none" readonly autocomplete="off" aria-label="じ">
-          <span class="num-unit" id="unitH">じ</span>
-          <input class="num-input" id="inM" type="text" inputmode="none" readonly autocomplete="off" aria-label="ふん">
-          <span class="num-unit" id="unitM">ふん</span>
+      <div class="q-cols">
+        <div class="q-left">
+          <div class="clock-box">
+            <svg class="clock-svg" id="clockSvg" viewBox="0 0 220 220" role="img" aria-label="とけい"></svg>
+          </div>
+          <div class="hand-label">
+            <span class="hl h"><i></i>みじかい はり＝じ</span>
+            <span class="hl m"><i></i>ながい はり＝ふん</span>
+          </div>
         </div>
-        <div class="numpad" id="numpad"></div>
-        <p class="mini-note" id="padHint" style="margin:-4px 0 10px;min-height:1.6em;color:#b3261e;font-weight:800;"></p>
+        <div class="q-right">
+          <!-- こたえを 入れる（よむ・けいさん） -->
+          <div id="ansArea">
+            <div class="ans-row">
+              <input class="num-input" id="inH" type="text" inputmode="none" readonly autocomplete="off" aria-label="じ">
+              <span class="num-unit" id="unitH">じ</span>
+              <input class="num-input" id="inM" type="text" inputmode="none" readonly autocomplete="off" aria-label="ふん">
+              <span class="num-unit" id="unitM">ふん</span>
+            </div>
+            <p class="mini-note" id="padHint" style="margin:-4px 0 8px;min-height:1.7em;font-weight:800;"></p>
+            <div class="hourpad hidden" id="hourpad"></div>
+            <div class="numpad" id="numpad"></div>
+          </div>
+
+          <!-- はりを うごかす -->
+          <div id="moveArea" class="hidden">
+            <div class="now-time" id="nowTime"></div>
+            <div class="move-grid" id="moveGrid"></div>
+            <p class="mini-note" id="moveHint" style="margin-top:0;"></p>
+          </div>
+
+          <div class="feedback" id="feedback" aria-live="polite"></div>
+          <div id="explainArea"></div>
+
+          <button class="main-btn" id="checkBtn" data-act="check">こたえあわせ</button>
+          <button class="main-btn green hidden" id="nextBtn" data-act="next">つぎの もんだい</button>
+          <button class="sub-btn hidden" id="showExplainBtn" data-act="explain">かんがえかたを 見る</button>
+          <button class="sub-btn" id="quitQuizBtn" data-act="quit">やめる</button>
+        </div>
       </div>
-
-      <!-- はりを うごかす -->
-      <div id="moveArea" class="hidden">
-        <div class="now-time" id="nowTime"></div>
-        <div class="move-grid" id="moveGrid"></div>
-        <p class="mini-note" id="moveHint" style="margin-top:0;"></p>
-      </div>
-
-      <div class="feedback" id="feedback" aria-live="polite"></div>
-      <div id="explainArea"></div>
-
-      <button class="main-btn" id="checkBtn" data-act="check">こたえあわせ</button>
-      <button class="main-btn green hidden" id="nextBtn" data-act="next">つぎの もんだい</button>
-      <button class="sub-btn hidden" id="showExplainBtn" data-act="explain">かんがえかたを 見る</button>
-      <button class="sub-btn" id="quitQuizBtn" data-act="quit">やめる</button>
     </div>
   </div>
 
@@ -1008,7 +1024,21 @@ function buildList(specs, n){
     miss = 0; seen[k] = true;
     out.push(q);
   }
-  return shuffle(out);
+  out = shuffle(out);
+  /* まぜた あとで、同じ もんだいが つづいた ところを 入れかえて なおす */
+  for(var i = 1; i < out.length; i++){
+    var ki = weakKey(out[i]);
+    if(ki !== weakKey(out[i - 1])) continue;
+    for(var j = 0; j < out.length; j++){
+      if(j === i || j === i - 1) continue;
+      var kj = weakKey(out[j]);
+      if(kj === ki) continue;
+      var okJ = (j === 0 || j - 1 === i || weakKey(out[j - 1]) !== ki) && (j === out.length - 1 || j + 1 === i || weakKey(out[j + 1]) !== ki);
+      var okI = (i === out.length - 1 || i + 1 === j || weakKey(out[i + 1]) !== kj);
+      if(okJ && okI){ var t = out[i]; out[i] = out[j]; out[j] = t; break; }
+    }
+  }
+  return out;
 }
 
 /* ---------- けんてい（学年べつの テスト） ---------- */
@@ -1021,7 +1051,7 @@ var KYU = [
   { k:9,  g:'1ねん', name:'5ふんごとの とけいを よむ', specs:[['read','l3']] },
   { k:8,  g:'1ねん', name:'1ぷんごとの とけいを よむ', specs:[['read','l4']] },
   { k:7,  g:'1ねん', name:'はりを あわせる', specs:[['set','l3'],['set','l4']] },
-  { k:6,  g:'2ねん', name:'なんじかん・30ぷんの あと・まえ', specs:[['calc','l1'],['calc','l2']] },
+  { k:6,  g:'2ねん', name:'なんじかん・30ぷんの あと・まえ', specs:[['calc','l1'],['calc','l2',{ cross:false }]] },
   { k:5,  g:'2ねん', name:'なんぷん あと・まえ（おなじ「じ」の なか）', specs:[['calc','l3',X_SAME]] },
   { k:4,  g:'3ねん', name:'なんぷん あと・まえ（「じ」を またぐ）', specs:[['calc','l3',X_OVER]] },
   { k:3,  g:'3ねん', name:'なんぷんかん（〜から 〜まで）', specs:[['calc','l3',X_BETW],['calc','l4',X_BETW]] },
@@ -1169,6 +1199,9 @@ function validQ(it){
   if(it.t !== 'read' && it.t !== 'set' && it.t !== 'calc') return null;
   if(!LEVELS[it.l]) return null;
   if(!isInt(it.h, 1, 12) || !isInt(it.m, 0, 59)) return null;
+  /* だんかいに 合わない ふん（「なんじ」なのに 30ぷん など）は、こたえを 入れられないので うけつけない */
+  var stp = LEVELS[it.l].step;
+  if(stp === 0 ? it.m !== 0 : it.m % stp !== 0) return null;
   if(it.t !== 'calc') return { t:it.t, l:it.l, h:it.h, m:it.m };
   if(it.k !== 'after' && it.k !== 'before' && it.k !== 'between') return null;
   if(!isInt(it.d, 1, 719)) return null;
@@ -1189,7 +1222,8 @@ function fixClock(t){
   if(!SG.isObj(t.pass)) t.pass = {};
   for(k in t.pass){
     var p = t.pass[k];
-    if(!kyuOf(Number(k)) || !SG.isObj(p)){ delete t.pass[k]; continue; }
+    if(!kyuOf(Number(k))) continue;                 /* 知らない級（あとの版で ふえた分）は さわらずに のこす */
+    if(!SG.isObj(p)){ delete t.pass[k]; continue; }
     p.best = Math.min(TEST_N, nonNeg(p.best)); p.n = nonNeg(p.n);
     if(typeof p.date !== 'string') p.date = '';
   }
@@ -1200,7 +1234,8 @@ function fixClock(t){
   if(typeof t.st.day !== 'string') t.st.day = '';
   if(!SG.isObj(t.st.mode)) t.st.mode = {};
   for(k in t.st.mode){
-    if(!MODES[k] || !SG.isObj(t.st.mode[k])){ delete t.st.mode[k]; continue; }
+    if(!MODES[k]) continue;                         /* 知らない しゅるいは さわらずに のこす */
+    if(!SG.isObj(t.st.mode[k])){ delete t.st.mode[k]; continue; }
     t.st.mode[k].c = nonNeg(t.st.mode[k].c); t.st.mode[k].t = nonNeg(t.st.mode[k].t);
   }
   if(!SG.isObj(t.opt)) t.opt = d.opt;
@@ -1214,6 +1249,7 @@ function fixClock(t){
 /* 前の版（2026年12月まで）の きろくを、はじめて えらばれた どうぶつに 引きつぐ。
    古い保存（clock_master_score / clock_master_weak / clock_master_opt）は 消さずに のこす。 */
 function importLegacyOnce(){
+  if(SG.isBroken()) return false;                   /* 保存できない ときは 引きつがない（つぎに ひらいた ときに やる） */
   if(SG.legacyDone('clock')) return false;
   SG.markLegacy('clock');
   var got = false;
@@ -1256,12 +1292,16 @@ var T = null;              /* いまの人の とけいマスターの きろく
 var S = { screen:'who', mode:'practice', list:[], idx:0, correct:0, miss:[], results:[], gain:0, startMin:0, answered:false, cur:null, kyu:null, vsAv:null };
 var curH = 12, curM = 0;      /* 「はりを うごかす」で 子どもが あわせている じかん */
 var activeBox = 'inH';
+var fresh = false;            /* はこを えらびなおした すぐあと。つぎの すうじは「おきかえ」に する */
+var dragBase = 0, lastRaw = 0;
+var tapHourAng = null;        /* すうじの わを おした ときの かくど（うごかすまでは その すうじの じ に する） */
 var dragging = null;
 var dynEl = $('screen-dyn');
 
 function show(name){
   dynEl.classList.toggle('hidden', name !== 'dyn');
   $('screen-quiz').classList.toggle('hidden', name !== 'quiz');
+  document.body.classList.toggle('playing', name === 'quiz');
   window.scrollTo(0, 0);
 }
 function dyn(html, screen){
@@ -1399,14 +1439,17 @@ function picWrap(svg, cap){ return '<div class="pic">' + svg + '<p class="cap">'
 /* とけいの よみかた：あおい おうぎ＝「じ」、あかい おび＝「ふん」 */
 function facePic(q){
   var h = q.h, m = q.m, nh = (h % 12) + 1, under = '';
-  var a0 = (h % 12) * 30, p0 = polar(102, a0), p1 = polar(102, a0 + 30);
+  var a0 = (h % 12) * 30, p0 = polar(102, m === 0 ? a0 - 8 : a0), p1 = polar(102, m === 0 ? a0 + 8 : a0 + 30);
   under += '<path d="M110 110 L' + f1(p0.x) + ' ' + f1(p0.y) + ' A102 102 0 0 1 ' + f1(p1.x) + ' ' + f1(p1.y) + ' Z" fill="#d6e5ff"/>';
   if(m > 0){
     var ps = polar(96, 0), pe = polar(96, m * 6);
     under += '<path d="M' + f1(ps.x) + ' ' + f1(ps.y) + ' A96 96 0 ' + (m > 30 ? 1 : 0) + ' 1 ' + f1(pe.x) + ' ' + f1(pe.y) + '" fill="none" stroke="#ffc2bd" stroke-width="13"/>';
   }
-  var cap = '<span class="hl-h">あおい ところ</span>：みじかい はりは ' + h + ' と ' + nh + ' の あいだ → <b>' + h + 'じ</b>。' +
-            (m > 0 ? '<br><span class="hl-m">あかい おび</span>：ながい はりが 12から すすんだ ぶん → <b>' + jmin(m) + '</b>。' : '<br>ながい はりは 12 → <b>ちょうど</b>。');
+  var cap = (m > 0)
+    ? '<span class="hl-h">あおい ところ</span>：みじかい はりは ' + h + ' と ' + nh + ' の あいだ → <b>' + h + 'じ</b>。' +
+      '<br><span class="hl-m">あかい おび</span>：ながい はりが 12から すすんだ ぶん → <b>' + jmin(m) + '</b>。'
+    : '<span class="hl-h">あおい ところ</span>：みじかい はりは ちょうど ' + h + ' → <b>' + h + 'じ</b>。' +
+      '<br>ながい はりは 12 → <b>ちょうど</b>。';
   return picWrap(clockSVG(h, m, { minNums:true, under:under, cls:'small' }), cap);
 }
 /* じかんの けいさんを、せんの 上の「ジャンプ」で あらわす */
@@ -1489,51 +1532,63 @@ function explainFace(q){
 }
 function explainCalc(q){
   var a = answerOf(q), s = '<div class="explain"><h4>👀 え で 見てみよう</h4>' + linePic(q) + '<h4>📋 かんがえかた</h4>';
-  /* 「3じかん あと」のように じ ちょうどの ぶんは、ふんに なおさず
-     みじかい はりだけ うごかして かんがえる。 */
-  var dh = Math.floor(q.d / 60), dm = q.d % 60, midH = q.h;
+  /* 「3じかん あと」のように じ ちょうどの ぶんは、みじかい はりだけ うごかして かんがえる。
+     ふんが「じ」を またぐ ときは、え と 同じように「ちょうどの じかん」で ひとやすみ する
+     （60を かりる・61ぷん いじょうの 数は 出さない）。 */
+  var dh = Math.floor(q.d / 60), dm = q.d % 60, midH = q.h, rest;
   if(q.k === 'after'){
     if(dh > 0){
-      var sumH = q.h + dh;
-      midH = clockHour(sumH);
-      s += '<p><b>' + dh + 'じかん</b>ぶんは、みじかい はりだけ すすむ。<b>' + q.h + '＋' + dh + '＝' + sumH + '</b>' +
-           (sumH > 12 ? '。とけいは 12の つぎが 1 なので、<b>' + hourWalk(q.h, dh, 1) + '</b> と すすんで <b>' + midH + 'じ</b>' : ' → <b>' + midH + 'じ</b>') + '。</p>';
+      midH = clockHour(q.h + dh);
+      s += '<p><b>' + dh + 'じかん</b>ぶんは、みじかい はりだけ すすむ。' +
+           (q.h + dh > 12
+             ? 'とけいは 12の つぎが 1 なので、<b>' + hourWalk(q.h, dh, 1) + '</b> と すすんで <b>' + midH + 'じ</b>'
+             : '<b>' + q.h + '＋' + dh + '＝' + (q.h + dh) + '</b> → <b>' + midH + 'じ</b>') + '。</p>';
     }
-    if(dm > 0){
-      var tm = q.m + dm, rest = tm % 60;
-      s += '<p>ふんを たす： <b>' + q.m + '＋' + dm + '＝' + tm + '</b>' + fun(tm) + '。</p>';
-      if(tm < 60){
-        s += '<p>60より すくないので、じは <b>' + midH + 'じ</b>の まま。</p>';
-      }else{
-        s += '<p>60ぷんで 1じかんに くりあがる。<b>' + tm + '－60＝' + rest + '</b>' + fun(rest) + '、じは 1つ すすんで <b>' + a.h + 'じ</b>。</p>';
-      }
+    if(dm === 0){
+      s += '<p>ふんは かわらないので <b>' + (q.m === 0 ? 'ちょうど' : jmin(q.m)) + '</b>。</p>';
+    }else if(q.m === 0){
+      s += '<p>ちょうどの <b>' + midH + 'じ</b> から <b>' + jmin(dm) + '</b> すすむ。じは <b>' + midH + 'じ</b>の まま。</p>';
+    }else if(q.m + dm < 60){
+      s += '<p>ふんを たす： <b>' + q.m + '＋' + dm + '＝' + (q.m + dm) + '</b>' + fun(q.m + dm) + '。じは <b>' + midH + 'じ</b>の まま。</p>';
+    }else if(q.m + dm === 60){
+      s += '<p>あと <b>' + jmin(dm) + '</b> すすむと、ながい はりが ちょうど 12 に つく。じは 1つ すすんで <b>' + a.h + 'じ</b>（ちょうど）。</p>';
     }else{
-      s += '<p>ふんは かわらないので <b>' + (q.m === 0 ? '0ふん（ちょうど）' : jmin(q.m)) + '</b>。</p>';
+      var toH = 60 - q.m;
+      rest = dm - toH;
+      s += '<p>まず、ちょうどの <b>' + a.h + 'じ</b> まで <b>' + jmin(toH) + '</b> すすむ。</p>';
+      s += '<p>のこりは <b>' + dm + '－' + toH + '＝' + rest + '</b>' + fun(rest) + '。</p>';
+      s += '<p><b>' + a.h + 'じ</b> から <b>' + jmin(rest) + '</b> すすんで <b>' + jm(a.h, a.m) + '</b>。</p>';
     }
   }else if(q.k === 'before'){
     if(dh > 0){
-      var subH = q.h - dh;
-      midH = clockHour(subH);
+      midH = clockHour(q.h - dh);
       s += '<p><b>' + dh + 'じかん</b>ぶんは、みじかい はりだけ もどる。' +
-           (subH >= 1
-             ? '<b>' + q.h + '－' + dh + '＝' + subH + '</b> → <b>' + midH + 'じ</b>'
+           (q.h - dh >= 1
+             ? '<b>' + q.h + '－' + dh + '＝' + (q.h - dh) + '</b> → <b>' + midH + 'じ</b>'
              : 'とけいは 1の まえが 12 なので、<b>' + hourWalk(q.h, dh, -1) + '</b> と もどって <b>' + midH + 'じ</b>') + '。</p>';
     }
-    if(dm > 0){
-      if(q.m >= dm){
-        s += '<p>ふんを ひく： <b>' + q.m + '－' + dm + '＝' + (q.m - dm) + '</b>' + fun(q.m - dm) + '。</p>';
-        s += '<p>ひけるので、じは <b>' + midH + 'じ</b>の まま。</p>';
-      }else{
-        s += '<p>ふんが たりない。さきに 1じかんを 60ぷんに して かりてくる：<b>' + q.m + '＋60＝' + (q.m + 60) + '</b>' + fun(q.m + 60) + '。</p>';
-        s += '<p>そこから ひく： <b>' + (q.m + 60) + '－' + dm + '＝' + (q.m + 60 - dm) + '</b>' + fun(q.m + 60 - dm) + '。</p>';
-        s += '<p>1じかん かりたので、じは 1つ もどって <b>' + a.h + 'じ</b>。</p>';
-      }
+    if(dm === 0){
+      s += '<p>ふんは かわらないので <b>' + (q.m === 0 ? 'ちょうど' : jmin(q.m)) + '</b>。</p>';
+    }else if(q.m > dm){
+      s += '<p>ふんを ひく： <b>' + q.m + '－' + dm + '＝' + (q.m - dm) + '</b>' + fun(q.m - dm) + '。じは <b>' + midH + 'じ</b>の まま。</p>';
+    }else if(q.m === dm){
+      s += '<p><b>' + jmin(dm) + '</b> もどると、ながい はりが ちょうど 12 に もどる。<b>' + midH + 'じ</b>（ちょうど）。</p>';
     }else{
-      s += '<p>ふんは かわらないので <b>' + (q.m === 0 ? '0ふん（ちょうど）' : jmin(q.m)) + '</b>。</p>';
+      rest = dm - q.m;
+      if(q.m > 0){
+        s += '<p>まず、ちょうどの <b>' + midH + 'じ</b> まで <b>' + jmin(q.m) + '</b> もどる。</p>';
+        s += '<p>のこりは <b>' + dm + '－' + q.m + '＝' + rest + '</b>' + fun(rest) + '。</p>';
+      }
+      s += '<p>ちょうどの <b>' + midH + 'じ</b> から <b>' + jmin(rest) + '</b> もどると、1つ まえの <b>' + a.h + 'じ</b>の なか。' +
+           '1じかんは 60ぷん なので <b>60－' + rest + '＝' + a.m + '</b>' + fun(a.m) + '。</p>';
     }
   }else{
     var e = endOf(q);
-    if(q.m + q.d < 60){
+    if(q.m === 0 && q.d === 60){
+      s += '<p><b>' + q.h + 'じ</b> から <b>' + e.h + 'じ</b> までは、ちょうど 1じかん。1じかんは <b>60ぷん</b>。</p>';
+    }else if(q.m === 0){
+      s += '<p>ちょうどの <b>' + q.h + 'じ</b> から、ながい はりが すすんだ ぶんを 見る。<b>' + jmin(q.d) + '</b>。</p>';
+    }else if(q.m + q.d < 60){
       s += '<p>どちらも <b>' + q.h + 'じ</b>の 中。ふんの ちがいを 見る。</p>';
       s += '<p><b>' + e.m + '－' + q.m + '＝' + q.d + '</b>' + fun(q.d) + '。</p>';
     }else{
@@ -1617,7 +1672,10 @@ function renderQuestion(){
   if(isTest) $('qSub').textContent += '　（ヒントは でません。こたえあわせは さいごに まとめて します）';
 
   /* とけいの え */
-  if(q.t === 'set'){ curH = 12; curM = 0; }
+  /* はりは 12じ から はじめる（こたえが 12じ の ときだけ 6じ から） */
+  if(q.t === 'set'){ curH = (q.h === 12 && q.m === 0) ? 6 : 12; curM = 0; }
+  S.moved = false;
+  S.shownAt = Date.now();
   $('clockSvg').innerHTML = clockInner(q.t === 'set' ? curH : q.h, q.t === 'set' ? curM : q.m, { minNums:showMinNums(), ids:true });
   $('clockSvg').style.cursor = (q.t === 'set') ? 'pointer' : '';
 
@@ -1632,6 +1690,7 @@ function renderQuestion(){
 }
 function setupAnsArea(){
   var q = S.cur, L = q.l;
+  fresh = false;
   if(q.t === 'set'){
     $('ansArea').classList.add('hidden');
     $('moveArea').classList.remove('hidden');
@@ -1663,71 +1722,88 @@ function markActive(){
   $('inH').classList.remove('act'); $('inM').classList.remove('act');
   var el = $(activeBox);
   if(el && !el.disabled && !el.classList.contains('hidden') && !S.answered) el.classList.add('act');
-  padHint();
+  padMode();
 }
-/* 「1」だけ 入っている ときは、1じ なのか 10・11・12じ なのか まだ わからない。
-   1じ の ときは「つぎの はこへ」を おす、と しらせる。 */
 function canSwitchBox(){
   return !!S.cur && S.cur.t !== 'set' && !S.answered && !$('inH').classList.contains('hidden') && !$('inM').disabled;
 }
-function padHint(){
-  var kn = $('keyNext'), hint = $('padHint');
-  if(!kn || !hint) return;
-  kn.disabled = !canSwitchBox();
-  var one = canSwitchBox() && activeBox === 'inH' && $('inH').value === '1';
-  kn.classList.toggle('hint', one);
-  hint.textContent = one ? '「1じ」の ときは「つぎの はこへ」を おしてね。10じ・11じ・12じ の ときは、つづけて すうじを おします。' : '';
+function setBox(id){ activeBox = id; fresh = true; markActive(); }
+/* 「じ」は 1〜12 の ボタンで えらぶ（「1」「1」と つづけて おしたとき、1じ1… なのか 11じ なのか
+   まぎれないように）。「ふん」は すうじの キーで 入れる。 */
+function padMode(){
+  var hp = $('hourpad'), np = $('numpad'), hint = $('padHint');
+  if(!hp || !np || !hint) return;
+  var hourTurn = (activeBox === 'inH') && !$('inH').classList.contains('hidden');
+  hp.classList.toggle('hidden', !hourTurn || S.answered);
+  np.classList.toggle('hidden', hourTurn || S.answered);
+  var kn = $('keyNext');
+  if(kn) kn.disabled = !canSwitchBox();
+  var v = $('inH').value;
+  [].forEach.call(hp.children, function(b){ b.classList.toggle('on', b.getAttribute('data-arg') === v); });
+  hint.textContent = S.answered ? '' : (hourTurn ? '「じ」の すうじを えらんでね。' : (canSwitchBox() ? '「ふん」の すうじを いれてね。' : ''));
 }
 function renderNumpad(){
   var wrap = $('numpad');
   if(wrap.getAttribute('data-built') === '1') return;
-  var s = '', i;
+  var s = '', h = '', i;
   for(i = 1; i <= 9; i++) s += '<button type="button" data-act="key" data-arg="' + i + '">' + i + '</button>';
   s += '<button type="button" data-act="key" data-arg="0">0</button>';
   s += '<button type="button" class="util" data-act="key" data-arg="B" style="grid-column:span 2;">← けす</button>';
-  s += '<button type="button" class="util" id="keyNext" data-act="key" data-arg="N" style="grid-column:span 3;">つぎの はこへ ⇄</button>';
+  s += '<button type="button" class="util" id="keyNext" data-act="key" data-arg="N" style="grid-column:span 3;">「じ」を なおす</button>';
   wrap.innerHTML = s;
   wrap.setAttribute('data-built', '1');
+  for(i = 1; i <= 12; i++) h += '<button type="button" data-act="hour" data-arg="' + i + '">' + i + '</button>';
+  $('hourpad').innerHTML = h;
 }
 function toMinBox(){
-  if(!$('inM').disabled){ activeBox = 'inM'; markActive(); }
+  if(!$('inM').disabled){ activeBox = 'inM'; fresh = true; }
+  markActive();
 }
-/* すうじを 入れる。「じ」が 入ったら、じぶんで「ふん」の はこに うつる。 */
+function canType(){ return S.screen === 'quiz' && !S.answered && !!S.cur && S.cur.t !== 'set'; }
+/* 「じ」の ボタン（1〜12）を おした */
+function pickHour(h){
+  if(!canType() || $('inH').classList.contains('hidden')) return;
+  SG.snd('tap');
+  $('inH').value = String(h);
+  toMinBox();
+}
+/* すうじの キー（画面の キーと、キーボード） */
 function pressKey(k){
-  if(S.screen !== 'quiz' || S.answered || !S.cur || S.cur.t === 'set') return;
+  if(!canType()) return;
   var el = $(activeBox);
   if(!el || el.disabled) return;
   SG.snd('tap');
   if(k === 'N'){
-    if(canSwitchBox()){ activeBox = (activeBox === 'inH') ? 'inM' : 'inH'; markActive(); }
+    if(canSwitchBox()) setBox(activeBox === 'inH' ? 'inM' : 'inH');
     return;
   }
   if(k === 'B'){
-    if(el.value === '' && activeBox === 'inM' && !$('inH').classList.contains('hidden')){
-      activeBox = 'inH';
-      $('inH').value = $('inH').value.slice(0, -1);
-    }else{
-      el.value = el.value.slice(0, -1);
-    }
+    if(el.value === '' && activeBox === 'inM' && canSwitchBox()){ setBox('inH'); return; }
+    el.value = el.value.slice(0, -1);
+    fresh = false;
     markActive();
     return;
   }
-  if(activeBox === 'inH'){
-    var v = el.value;
-    if(v === '1'){
-      if(k === '0' || k === '1' || k === '2'){ el.value = '1' + k; toMinBox(); }
-      else if(!$('inM').disabled){ toMinBox(); $('inM').value = k; }   /* 「1」「5」→ 1じ 5… */
-      else { el.value = k; }
-    }else{
-      if(k === '0') return;            /* 0じ は ない */
-      el.value = k;
-      if(k !== '1') toMinBox();
-    }
-    markActive();
-    return;
-  }
-  if(el.value.length >= 2) el.value = '';
+  if(activeBox === 'inH'){ keyHour(k); return; }
+  if(fresh || el.value.length >= 2) el.value = '';
+  fresh = false;
   el.value += k;
+}
+/* キーボードで「じ」を 入れる とき（画面では 1〜12 の ボタンを つかう） */
+function keyHour(k){
+  var el = $('inH'), v = fresh ? '' : el.value;
+  if(v === '1' && (k === '0' || k === '1' || k === '2')){ el.value = '1' + k; toMinBox(); return; }
+  /* 「1」の あとに 3〜9 → 1じ と きまるので、その すうじは「ふん」に 入れる */
+  if(v === '1' && !$('inM').disabled){ toMinBox(); $('inM').value = k; fresh = false; return; }
+  if(k === '0') return;            /* 0じ は ない */
+  el.value = k;
+  fresh = false;
+  if(k !== '1') toMinBox();
+  else{
+    markActive();
+    var hint = $('padHint');
+    if(hint && !$('inM').disabled) hint.textContent = '1じ の ときは「→」キーで「ふん」へ。10・11・12じ は つづけて うってね。';
+  }
 }
 function renderMoveGrid(){
   var L = S.cur.l, s = '';
@@ -1749,7 +1825,7 @@ function renderMoveGrid(){
   $('moveGrid').classList.remove('hidden');
   $('moveHint').textContent = (L === 'l1')
     ? 'この だんかいは「ちょうどの じかん」なので、ながい はりは 12の ままです。'
-    : 'とけいの 中がわを さわると みじかい はり、そとがわを さわると ながい はりが うごきます。';
+    : '1〜12の すうじを おすと みじかい はり、そとがわの めもりを おすと ながい はりが うごきます。はりを つかんで まわす ことも できます。';
   renderNow();
 }
 function renderNow(){
@@ -1764,8 +1840,11 @@ function readBox(id){
 }
 function checkAnswer(){
   if(S.answered) return;
+  /* もんだいが 出た すぐあとの おしまちがい（2かい おし）は うけつけない */
+  if(Date.now() - (S.shownAt || 0) < 450) return;
   var q = S.cur, a = answerOf(q), ok = false, got = '', fb = $('feedback');
   if(q.t === 'set'){
+    if(!S.moved){ fb.className = 'feedback ng'; fb.textContent = 'はりを うごかして、とけいを あわせてね'; return; }
     ok = (curH === a.h && curM === a.m);
     got = jm(curH, curM);
   }else if(q.t === 'calc' && q.k === 'between'){
@@ -1781,6 +1860,7 @@ function checkAnswer(){
   }
 
   S.answered = true;
+  S.answeredAt = Date.now();
   var st = T.st, isTest = (S.mode === 'test'), before = T.min, gained = 0;
   touchDay();
   st.totalT++;
@@ -1830,7 +1910,9 @@ function nextQuestion(){
   S.idx++;
   if(S.idx >= S.list.length){ showResult(); return; }
   renderQuestion();
-  window.scrollTo(0, 0);
+  /* いちばん上の みだしを とばして、もんだいの カードの 先頭に もどす */
+  var y = $('screen-quiz').getBoundingClientRect().top + window.scrollY - 6;
+  window.scrollTo(0, Math.max(0, y));
 }
 function addWeak(q){
   var k = weakKey(q), v = validQ(q);
@@ -1989,7 +2071,8 @@ function choicesFor(q){
   seen[tKey(q)] = 1;
   function add(h, m){
     h = clockHour(h); m = ((m % 60) + 60) % 60;
-    if((L === 'l1' || L === 'l2') && m !== 0 && m !== 30) return;
+    if(L === 'l1' && m !== 0) return;
+    if(L === 'l2' && m !== 0 && m !== 30) return;
     if(L === 'l3' && m % 5 !== 0) return;
     var k = h + ':' + m;
     if(seen[k]) return;
@@ -1999,7 +2082,7 @@ function choicesFor(q){
   add(mh, (q.h % 12) * 5);                 /* ながい はりと みじかい はりを とりちがえた */
   add(q.h + 1, q.m);                       /* みじかい はりが ちかい ほうの すうじを よんだ */
   var rest = [];
-  if(L === 'l1'){ rest = [[q.h, 30], [q.h - 1, 0], [q.h + 6, 0], [q.h + 2, 0]]; }
+  if(L === 'l1'){ rest = [[q.h - 1, 0], [q.h + 6, 0], [q.h + 2, 0], [q.h + 3, 0]]; }
   else if(L === 'l2'){ rest = [[q.h, q.m === 0 ? 30 : 0], [q.h - 1, q.m], [q.h + 1, q.m === 0 ? 30 : 0]]; }
   else {
     rest = [[q.h - 1, q.m], [q.h, q.m + 5], [q.h, q.m - 5]];
@@ -2207,12 +2290,6 @@ function loadCode(){
 /* ============================================================
    はりを うごかす（ボタン・さわる）
    ============================================================ */
-function setMinute(m){
-  var step = LEVELS[S.cur.l].step;
-  if(step === 0){ curM = 0; return; }
-  m = ((m % 60) + 60) % 60;
-  curM = Math.round(m / step) * step % 60;
-}
 function moveBy(code){
   if(S.answered || !S.cur || S.cur.t !== 'set') return;
   var L = S.cur.l;
@@ -2232,9 +2309,11 @@ function moveBy(code){
     }
     curM = nm;
   }
+  S.moved = true;
   SG.snd('tap');
   renderNow();
 }
+function angDiff(a, b){ var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
 function onClockPointer(ev, isDown){
   if(S.screen !== 'quiz' || !S.cur || S.cur.t !== 'set' || S.answered) return;
   var sv = $('clockSvg'), r = sv.getBoundingClientRect();
@@ -2246,28 +2325,53 @@ function onClockPointer(ev, isDown){
   if(isDown && dist > 108) return;
   var ang = Math.atan2(dx, -dy) * 180 / Math.PI;
   if(ang < 0) ang += 360;
+  var step = LEVELS[S.cur.l].step;
 
-  /* どちらの はりを うごかすか。すうじ（中心から 62）より 内がわは みじかい はり、
-     そとがわは ながい はり、と 分ける。 */
-  if(dragging === null) dragging = (dist <= 67) ? 'h' : 'm';
+  if(dragging === null){
+    /* どちらの はりを うごかすか。
+       ・「なんじ」の だんかいは みじかい はりだけ。
+       ・ながい はりの 先より そとがわ（めもり・ふんの すうじ）は ながい はり。
+       ・うちがわでは、おした ところが ながい はりの 上なら ながい はり、
+         そうでなければ みじかい はり（1〜12の すうじを おすと「〇じ」に なる）。 */
+    if(step === 0) dragging = 'h';
+    else if(dist > 76) dragging = 'm';
+    else{
+      var dM = angDiff(ang, curM * 6), dH = angDiff(ang, (curH % 12) * 30 + curM * 0.5);
+      dragging = (dM <= 14 && (dist > 46 || dM < dH)) ? 'm' : 'h';
+    }
+    tapHourAng = (dragging === 'h' && isDown && dist > 48) ? ang : null;
+    if(dragging === 'm'){
+      /* ながい はりは「いまの じ から なんぷん」を つづきの 数で おぼえて、指が うごいた ぶんだけ 足し引きする。
+         こうすると、12を こえたときに じが すすみ、もどったときに じも もどる（どの だんかいでも）。 */
+      var raw0 = ang / 6;
+      dragBase = (curH % 12) * 60 + raw0;
+      if(raw0 >= 60 - step / 2) dragBase -= 60;      /* 12の すぐ 手前を おした ときは「ちょうど」に よせる */
+      lastRaw = raw0;
+    }
+  }
   if(dragging === 'h'){
     /* みじかい はりは、ふんの ぶんだけ すうじの 先に すすんで かかれている。
        その ぶんを 引いてから「なんじ」を きめる（引かないと、はんの ときに
        はりを さわっただけで つぎの じかんへ とんでしまう）。 */
-    var hh = Math.round((ang - curM * 0.5) / 30);
+    /* すうじの わを おした ときは、おした すうじを そのまま「なんじ」に する
+       （ながい はりを 先に 45ふん に あわせて「2」を おしたら、2じ45ふん）。
+       そこから 指を うごかしたら、ふつうの はりの うごかし方に もどす。 */
+    if(tapHourAng !== null && angDiff(ang, tapHourAng) > 10) tapHourAng = null;
+    var hh = (tapHourAng !== null) ? Math.round(tapHourAng / 30) : Math.round((ang - curM * 0.5) / 30);
     hh = ((hh % 12) + 12) % 12;
     curH = (hh === 0 ? 12 : hh);
   }else{
-    if(LEVELS[S.cur.l].step === 0) return;
-    var prevM = curM;
-    setMinute(ang / 6);
-    /* ながい はりを 指で まわして 12を こえたときも、みじかい はりが つぎへ すすむ。
-       さいしょに さわった ときは、まだ まわして いないので すすめない。 */
-    if(!isDown){
-      if(prevM >= 45 && curM <= 15)      curH = (curH % 12) + 1;
-      else if(prevM <= 15 && curM >= 45) curH = (curH + 10) % 12 + 1;
-    }
+    var raw = ang / 6, d = raw - lastRaw;
+    if(d > 30) d -= 60; else if(d < -30) d += 60;
+    dragBase += d;
+    lastRaw = raw;
+    var tot = Math.round(dragBase / step) * step;
+    tot = ((tot % 720) + 720) % 720;
+    var h2 = Math.floor(tot / 60);
+    curH = (h2 === 0 ? 12 : h2);
+    curM = tot % 60;
   }
+  S.moved = true;
   markHand();
   renderNow();
   if(ev.preventDefault) ev.preventDefault();
@@ -2286,7 +2390,7 @@ function markHand(){
   window.addEventListener('pointerup', function(){ dragging = null; markHand(); });
   window.addEventListener('pointercancel', function(){ dragging = null; markHand(); });
   function focusBox(id){
-    return function(){ if(!$(id).disabled && !S.answered){ activeBox = id; markActive(); } };
+    return function(){ if(!$(id).disabled && !S.answered) setBox(id); };
   }
   $('inH').addEventListener('click', focusBox('inH'));
   $('inM').addEventListener('click', focusBox('inM'));
@@ -2316,9 +2420,10 @@ var ACT = {
   review: function(){ if(T.weak.length) startQuiz('review'); },
   retry: function(){ if(S.miss.length) startQuiz('retry', S.miss.slice()); },
   key: function(arg){ pressKey(arg); },
+  hour: function(arg){ pickHour(Number(arg)); },
   mv: function(arg){ moveBy(arg); },
   check: checkAnswer,
-  next: nextQuestion,
+  next: function(){ if(Date.now() - (S.answeredAt || 0) < 450) return; nextQuestion(); },
   explain: function(){ $('explainArea').innerHTML = explainHTML(S.cur); $('showExplainBtn').classList.add('hidden'); },
   kyu: showKyu,
   kyugo: function(arg){ var K = kyuOf(Number(arg)); if(K) startQuiz('test', K); },
@@ -2371,11 +2476,17 @@ document.addEventListener('click', function(e){
 document.addEventListener('keydown', function(e){
   if(S.screen !== 'quiz' || document.getElementById('sgDlg')) return;
   if(e.ctrlKey || e.metaKey || e.altKey) return;
-  if(e.key === 'Enter'){ e.preventDefault(); if(S.answered) nextQuestion(); else checkAnswer(); return; }
+  if(e.key === 'Enter'){ e.preventDefault(); if(e.repeat) return; if(S.answered) ACT.next(); else checkAnswer(); return; }
   if(/^[0-9]$/.test(e.key)){ pressKey(e.key); e.preventDefault(); }
   else if(e.key === 'Backspace'){ pressKey('B'); e.preventDefault(); }
   else if(e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
-    if(canSwitchBox()){ pressKey('N'); e.preventDefault(); }
+    if(canSwitchBox() && canType()){
+      /* むきを きめておく（Tab と → は「ふん」へ、Shift+Tab と ← は「じ」へ）。
+         「2」と うって ふんへ うつった あとに Tab を おしても、じへ もどらない。 */
+      var want = (e.key === 'ArrowLeft' || (e.key === 'Tab' && e.shiftKey)) ? 'inH' : 'inM';
+      if(activeBox !== want) setBox(want);
+      e.preventDefault();
+    }
   }
 });
 
