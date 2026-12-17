@@ -499,7 +499,7 @@ shikabane: { ac:'#7B5EA7', soft:'#E5DCF2',
      '<path class="ln thin" d="M90 120 L94 120"/>' +
      '<path class="la thin" d="M108 112 C120 108 134 110 146 118"/>' +
      '<path class="ln thin dash" d="M20 138 L184 138"/>',
-  c1:'やねの下で休む人', a1:'やねの下で、ふとんをかけて横になって休んでいる人',
+  c1:'休む人の イメージ', a1:'やねの下で、ふとんをかけて横になって休んでいる人',
   f2:'<rect class="soft" x="52" y="24" width="96" height="34"/>' +
      '<path class="ln" d="M52 24 L148 24 L148 58"/>' +
      '<path class="ln" d="M52 58 L148 58"/>' +

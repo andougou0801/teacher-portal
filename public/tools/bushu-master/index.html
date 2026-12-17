@@ -63,11 +63,23 @@ rt{font-size:.5em;line-height:1;font-weight:400}
 .progress>i{display:block;height:100%;background:var(--main);border-radius:999px}
 
 /* 札・位置の印 */
-.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.pbtn{border:3px solid transparent;border-radius:16px;background:var(--card);box-shadow:var(--shadow);padding:6px 2px;font-weight:800;font-size:.72rem;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(min-width:640px){ .pgrid{grid-template-columns:repeat(5,1fr)} }
+.pbtn{border:3px solid transparent;border-radius:16px;background:var(--card);box-shadow:var(--shadow);padding:6px 2px;font-weight:800;font-size:.85rem;line-height:1.3;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pbtn span{word-break:keep-all}
 .pbtn.on{border-color:var(--main);background:var(--main-soft)}
 .pbtn svg{width:44px;height:44px}
 .fusen{width:36px;height:36px;display:inline-block;vertical-align:middle}
+.fusen.big{width:52px;height:52px;flex:none}
+.pbtn:disabled{opacity:.55;background:#F1EBE0}
+.pbtn .ut{font-size:.82rem;color:var(--muted);font-weight:800;line-height:1.2}
+.fbtn{min-height:92px}
+.fbtn>span{min-width:0;flex:1}
+.fbtn .stt{display:block;margin:2px 0}
+.fbtn .tag.now{background:#FFF2CC;color:#7A5200}
+.fbtn .tag.free{background:#fff;border:2px dashed #8A827A;color:var(--ink)}
+.fbtn.free{border:3px dashed #B9B2A8;border-left-width:3px;background:#FBF8F1}
+.fbtn.used{border-left-width:10px}
 
 .poschips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .poschip{border:3px solid var(--line);border-radius:14px;background:var(--card);min-height:64px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:800;font-size:.82rem;line-height:1.2}
@@ -172,6 +184,16 @@ svg.hitsvg:not(.done) path{stroke:#3A3A3A;stroke-width:5.5}
 svg.hitsvg:not(.done) .bgb{display:none}
 svg.hitsvg.done .pr{stroke:var(--pc);stroke-width:9.5}
 svg.hitsvg.done .po{stroke:#B5AEA6;stroke-width:4.2}
+/* 漢字を つくろう：残りの部分＋点線の空き枠 */
+svg.m-puz path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+svg.m-puz .po{stroke:#3A3A3A;stroke-width:5.5}
+svg.m-puz .rg path{stroke:var(--pc);stroke-width:9.5}
+svg.m-puz:not(.done) .rg{opacity:0}
+svg.m-puz .holebox{fill:var(--ps);fill-opacity:.55;stroke:#6F665E;stroke-width:2.2;stroke-dasharray:5 5}
+svg.m-puz.done .holebox{display:none}
+.pzhint{text-align:center;font-weight:800;font-size:1.05rem;margin:2px 0 0}
+.choice .shp{width:40px;height:40px;flex:none;display:block}
+.choice .shp svg{width:100%;height:100%}
 .slotbox{fill:none;stroke:#B9B2A8;stroke-width:2;stroke-dasharray:4 5}
 /* 絵の共通部品 */
 svg .ln{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
@@ -218,13 +240,13 @@ label.lb{display:block;font-weight:800;font-size:.88rem;margin:10px 0 4px;color:
 .sh-foot{font-size:7.5pt;margin-top:2mm;height:5mm;text-align:right}
 .sheet svg.gl path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .sheet .pb{stroke:#000;stroke-width:12}
-.sheet svg.m-pbold .pr{stroke:#000;stroke-width:11}
-.sheet svg.m-pbold .po{stroke:#000;stroke-width:3.4}
+.sheet svg.m-pbold .pr{stroke:#000;stroke-width:var(--wr,11)}
+.sheet svg.m-pbold .po{stroke:#808080;stroke-width:2}
 .sheet svg.m-pbag path{stroke:#000;stroke-width:11}
 .sheet svg.m-pbag .w{stroke:#fff;stroke-width:6.4}
 .sheet svg.m-pans .pr{stroke:#000;stroke-width:13}
 .sheet svg.m-pans .po{stroke:#000;stroke-width:3.4}
-.sheet svg.m-pshape .pr{stroke:#000;stroke-width:11}
+.sheet svg.m-pshape .pr{stroke:#000;stroke-width:var(--wr,11)}
 .sheet svg.m-pshape .po{opacity:0}
 .sheet .nm{display:grid;grid-template-columns:1fr 1fr;column-gap:6mm;margin:0;padding:0;list-style:none}
 .sheet .nm li{height:25mm;display:flex;align-items:center;gap:2mm;border-bottom:.3mm dotted #000}
@@ -269,7 +291,59 @@ label.lb{display:block;font-weight:800;font-size:.88rem;margin:10px 0 4px;color:
 .sheet .nu .lbl{font-size:9.5pt;line-height:4.4mm;height:9mm;white-space:normal;display:flex;align-items:center;justify-content:center}
 .sheet .pl .c span{border-radius:4mm}
 
-@media(max-width:480px){ html{font-size:16px} .wrap{padding:8px 10px 24px} .pgrid{gap:5px} .pbtn{font-size:.68rem} .tiles{gap:6px} }
+/* 配りもの（部首カード・一覧表・ポスター）：白黒でも読める。部首の部分＝太い黒／ほかの部分＝細い線 */
+.sheet.h{--ink:#000;--ac:#000;--ac-soft:#e4e4e4;position:relative}
+.sheet.h svg .cream{fill:#eee}
+.sheet.h svg .acfill{fill:#8a8a8a}
+.hc-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,65mm);width:186mm;box-sizing:border-box;border-top:.3mm dashed #000;border-left:.3mm dashed #000}
+.hc-cell{border-right:.3mm dashed #000;border-bottom:.3mm dashed #000;box-sizing:border-box;padding:3mm 4mm;overflow:hidden;min-width:0}
+.hc-f{display:flex;align-items:center;gap:5mm}
+.hc-shape{width:40mm;height:40mm;flex:none;border:.4mm solid #000;border-radius:3mm;padding:2mm;box-sizing:border-box}
+.hc-shape svg{width:100%;height:100%;display:block}
+.hc-txt{flex:1;min-width:0}
+.hc-nm{font-size:21pt;font-weight:800;line-height:1.4;word-break:keep-all;white-space:nowrap}
+.hc-nm.m{font-size:18pt}
+.hc-nm.s{font-size:14pt}
+.hc-al{font-size:9pt}
+.hc-pos{display:flex;align-items:center;gap:2mm;margin-top:3mm;font-size:10.5pt;line-height:1.3}
+.hc-pos svg.pi{width:13mm;height:13mm;flex:none}
+.hc-bh{display:flex;align-items:baseline;gap:3mm;border-bottom:.3mm solid #000;height:8mm;font-size:10pt}
+.hc-bh b{font-size:14pt}
+.hc-mean{margin:1.5mm 0 1mm;font-size:10pt;line-height:1.35;height:13.5mm;overflow:hidden}
+.hc-k{display:flex;flex-wrap:wrap;gap:.8mm 0}
+.hc-k svg.gl{width:14.1mm;height:14.1mm;flex:none}
+.sheet .sh-title{height:auto;min-height:9mm}
+.ht-cols{display:flex;gap:6mm;align-items:flex-start;margin-top:2mm}
+.ht-col{flex:1;min-width:0}
+.ht-h{margin:0;height:8mm;line-height:8mm;display:flex;align-items:center;gap:2mm;font-size:11pt;border-bottom:.5mm solid #000}
+.ht-h svg.pi{width:6mm;height:6mm}
+.ht-row{display:flex;align-items:center;height:12mm;gap:2mm;border-bottom:.3mm dotted #000}
+.ht-sh{width:10mm;height:10mm;flex:none;border:.3mm solid #000;border-radius:1.5mm;padding:.5mm;box-sizing:border-box}
+.ht-sh svg{width:100%;height:100%;display:block}
+.ht-nm{width:32mm;flex:none;font-size:12pt;font-weight:800;white-space:nowrap}
+.ht-ex{display:flex;gap:.5mm}
+.ht-ex svg.gl{width:11mm;height:11mm}
+.hp-top{display:flex;align-items:center;gap:8mm;height:54mm}
+.hp-shape{width:50mm;height:50mm;flex:none;border:.6mm solid #000;border-radius:4mm;padding:3mm;box-sizing:border-box}
+.hp-shape svg{width:100%;height:100%;display:block}
+.hp-nm{font-size:34pt;font-weight:800;line-height:1.4}
+.hp-al{font-size:11pt}
+.hp-pos{display:flex;align-items:center;gap:3mm;margin-top:3mm;font-size:13pt;line-height:1.3}
+.hp-pos svg.pi{width:16mm;height:16mm;flex:none}
+.hp-mean{border:.5mm solid #000;border-radius:3mm;padding:2mm 4mm;font-size:14pt;line-height:1.4;height:20mm;box-sizing:border-box;overflow:hidden;margin-top:2mm}
+.hp h3{font-size:12pt;margin:0;height:9mm;line-height:9mm}
+.hp-pic{margin-top:2mm}
+.hp-koma3{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
+.hp-fig{margin:0;border:.4mm solid #000;border-radius:2mm;padding:1mm;box-sizing:border-box;height:56mm;overflow:hidden}
+.hp-fig svg{display:block;width:100%;height:auto}
+.hp-fig figcaption{font-size:9pt;font-weight:700;line-height:1.3;text-align:center}
+.hp-fig .no{display:inline-block;width:5mm;height:5mm;line-height:5mm;border-radius:50%;background:#000;color:#fff;font-size:8pt;margin-right:1mm}
+.hp-kg{display:grid;grid-template-columns:repeat(6,1fr);gap:1mm 2mm}
+.hp-ki{text-align:center;height:32mm;overflow:hidden}
+.hp-ki svg.gl{width:26mm;height:26mm;display:block;margin:0 auto}
+.hp-ki span{display:block;font-size:8.5pt;line-height:1.2}
+.hp-note{font-size:8pt;margin:0}
+@media(max-width:480px){ html{font-size:16px} .wrap{padding:8px 10px 24px} .tiles{gap:6px} }
 @media(prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 
 @media print{
@@ -305,8 +379,30 @@ var KEY='bushu_master_v1';
 var POSL=['hen','tsukuri','kanmuri','ashi','tare','nyou','kamae'];
 var POSNAME={hen:'へん',tsukuri:'つくり',kanmuri:'かんむり',ashi:'あし',tare:'たれ',nyou:'にょう',kamae:'かまえ'};
 var POS4=['hen','tsukuri','kanmuri','ashi'];
-var FMTS=['hit','name','nakama','place'];
-var FMTNAME={hit:'ここが部首',name:'部首の名前',nakama:'なかまさがし',place:'部首の場所'};
+var FMTS=['hit','name','nakama','place','imi','puzzle'];
+var FMTNAME={hit:'ここが部首',name:'部首の名前',nakama:'なかまさがし',place:'部首の場所',imi:'意味から考える',puzzle:'漢字を つくろう'};
+var FMT_Q=['hit','name','place','imi','puzzle'];   // 1問ずつ出す形式（なかまさがしは、しめくくり専用）
+/* 「意味から考える」で、同じ問題の選択肢に並べない意味のなかま（imiG が同じ部首どうしは、もともと並べない）。
+   水と天気、天気と火、植物とこくもつ、土地と家、家と門、人と手・ことば・気持ち・道…のように、答えが2つに読めてしまう組み合わせ */
+var IMI_NEAR=[['water','sky'],['sky','fire'],['plant','grain'],['land','house'],['house','gate'],['land','road'],['land','gate'],
+  ['person','hand'],['person','word'],['person','mind'],['person','road'],['person','blade'],['person','land'],['hand','blade'],['hand','road'],['word','mind'],['money','metal'],['sick','person'],['sick','mind'],['sick','blade'],
+  ['plant','house'],['plant','gate'],['plant','land'],['road','gate'],['person','house'],['land','grain'],['metal','fire'],['metal','blade'],['sick','fire'],['plant','hand'],['plant','metal']];
+function imiNear(a,b){
+  if(!a.imiG||!b.imiG) return true;
+  if(a.imiG===b.imiG) return true;
+  return IMI_NEAR.some(function(p){ return (p[0]===a.imiG&&p[1]===b.imiG)||(p[1]===a.imiG&&p[0]===b.imiG); });
+}
+/* 「漢字を つくろう」に出せる字：kanji-strokes.js の a（はずれ札にしてはいけない部首の一覧）がある字だけ */
+var PZ_OK={};
+function pzOK(c){
+  var v=S[c]; if(!v||!Array.isArray(v.a)||v.x) return false;
+  if(PZ_OK[c]!==undefined) return PZ_OK[c];
+  var b=BY[v.b]; if(!b) return false;
+  var pool=B.filter(function(o){ return o.id!==v.b&&o.confidence!=='low'&&v.a.indexOf(o.id)<0&&!clash(b,o); });
+  var pos={}; pool.forEach(function(o){ if(o.pos!==b.pos) pos[o.pos]=1; });
+  PZ_OK[c]=Object.keys(pos).length>=2&&pool.length>=3;   // はずれ札が足りない字は出さない（やさしいは、場所がちがう札を3まい）
+  return PZ_OK[c];
+}
 var CARDS={3:6,4:8,5:8,6:10};
 var CLASH=[['kozatohen','oozato'],['gyouninben','gyougamae']];
 var SIM=[['kihen','nogihen','hihen','tehen','tsuchihen'],['ukanmuri','takekanmuri','kusakanmuri','amekanmuri','madare'],
@@ -340,21 +436,24 @@ function clash(a,b){
   var na=[a.name].concat(a.alias||[]), nb=[b.name].concat(b.alias||[]);
   return na.some(function(n){ return nb.indexOf(n)>=0; });
 }
+function pzChars(b,g){ return chars(b,g).filter(pzOK); }
 function avail(b,g,fmt){
   if(!b||b.confidence==='low') return false;
   var n=chars(b,g).length; if(n<1) return false;
+  if(fmt==='imi') return !!b.imiQ&&!!b.imiG;
+  if(fmt==='puzzle') return pzChars(b,g).length>=1;
   if(fmt==='place') return b.id!=='gyougamae'&&(g>3||POS4.indexOf(b.pos)>=0);
   if(fmt==='nakama') return n>=3;
   return true;
 }
-function poolOf(b,g,used){
-  var all=chars(b,g); var nx=all.filter(function(c){ return !S[c].x; }); var base=nx.length>=2?nx:all;
+function poolOf(b,g,used,fmt){
+  var all=fmt==='puzzle'?pzChars(b,g):chars(b,g); var nx=all.filter(function(c){ return !S[c].x; }); var base=nx.length>=2?nx:all;
   var f=used?base.filter(function(c){ return !used.c[c]; }):base;
   return f.length?f:base;
 }
-function pickChar(b,g,lv,used,r,force){
-  if(force&&chars(b,g).indexOf(force)>=0) return force;
-  var p=poolOf(b,g,used); if(!p.length) return null;
+function pickChar(b,g,lv,used,r,force,fmt){
+  if(force&&(fmt==='puzzle'?pzChars(b,g):chars(b,g)).indexOf(force)>=0) return force;
+  var p=poolOf(b,g,used,fmt); if(!p.length) return null;
   p=p.slice().sort(function(a,c){ return S[a].p.length-S[c].p.length; });
   var h=Math.ceil(p.length/2);
   if(lv===1) p=p.slice(0,h); else if(lv===3) p=p.slice(p.length-h);
@@ -377,6 +476,29 @@ function nameOpts(b,c,lv,r){
   shuffle(cand,r).forEach(add);
   return shuffle([b.id].concat(out.map(function(o){ return o.id; })),r);
 }
+/* 意味から考える：答え1つ＋ちがうなかまの部首（意味が重ならないものだけ） */
+function imiOpts(b,g,lv,r){
+  var n=lv===1?3:4;
+  var cand=B.filter(function(o){ return o.id!==b.id&&o.confidence!=='low'&&!!o.imiQ&&!clash(b,o)&&!imiNear(b,o); });
+  var known=cand.filter(function(o){ return chars(o,g).length>0; });
+  var out=[];
+  function add(o){ if(out.length<n-1&&out.every(function(p){ return p.imiG!==o.imiG; })) out.push(o); }
+  shuffle(known,r).forEach(add); shuffle(cand,r).forEach(add);
+  return shuffle([b.id].concat(out.map(function(o){ return o.id; })),r);
+}
+/* 漢字を つくろう：はずれ札は、その字の a にある部首（別の本物の漢字ができてしまう部首）を使わない。
+   やさしい＝場所がちがう部首だけ／ふつう＝場所がちがう部首を先に／むずかしい＝同じ場所の部首も入れる */
+function pzOpts(b,c,lv,r){
+  var n=lv===1?3:4, avoid=S[c].a||[];
+  var cand=B.filter(function(o){ return o.id!==b.id&&o.confidence!=='low'&&avoid.indexOf(o.id)<0&&!clash(b,o); });
+  var diff=cand.filter(function(o){ return o.pos!==b.pos; }), same=cand.filter(function(o){ return o.pos===b.pos; });
+  var out=[];
+  function add(o){ if(out.length<n-1&&out.every(function(p){ return !clash(p,o); })&&(lv>1||out.every(function(p){ return p.pos!==o.pos; }))) out.push(o); }
+  if(lv===3){ shuffle(same,r).slice(0,1).forEach(add); shuffle(diff,r).forEach(add); shuffle(same,r).forEach(add); }
+  else{ shuffle(diff,r).forEach(add); if(lv===2) shuffle(same,r).forEach(add); }
+  if(out.length<n-1) shuffle(diff,r).forEach(function(o){ if(out.length<n-1&&out.indexOf(o)<0&&out.every(function(p){ return !clash(p,o); })) out.push(o); });
+  return shuffle([b.id].concat(out.map(function(o){ return o.id; })),r);
+}
 function mkNakama(b,g,lv,used,r){
   var allq=chars(b,g); if(allq.length<3) return null;
   var N=CARDS[g]||8; var k;
@@ -397,9 +519,11 @@ function makeQ(fmt,b,g,lv,used,r,force){
   if(!avail(b,g,fmt)) return null;
   used=used||{b:{},c:{}};
   if(fmt==='nakama') return mkNakama(b,g,lv,used,r);
-  var c=pickChar(b,g,lv,used,r,force); if(!c) return null;
+  var c=pickChar(b,g,lv,used,r,force,fmt); if(!c) return null;
   var q={fmt:fmt,b:b.id,c:c};
   if(fmt==='name') q.o=nameOpts(b,c,lv,r);
+  else if(fmt==='imi') q.o=imiOpts(b,g,lv,r);
+  else if(fmt==='puzzle'){ q.o=pzOpts(b,c,lv,r); if(q.o.length<3) return null; }
   else if(fmt==='place') q.o=shuffle(g<=3?POS4:POSL,r);
   return q;
 }
@@ -409,6 +533,7 @@ function dueList(D,g,t){
     var it=D.rv[k]; if(it.due>t) return; var p=k.split('|'); var fmt=p[0], b=BY[p[1]], c=p[2];
     if(!b||FMTS.indexOf(fmt)<0||!avail(b,g,fmt)) return;
     if(fmt!=='nakama'&&chars(b,g).indexOf(c)<0) return;
+    if(fmt==='puzzle'&&!pzOK(c)) return;
     out.push({key:k,fmt:fmt,b:b,c:c,due:it.due});
   });
   out.sort(function(a,c){ return a.due-c.due; });
@@ -447,7 +572,7 @@ function buildRound1(D,r){ var g=D.grade, lv=D.lv, t=today();
     return idx.map(function(i){ return c[i]; });
   }
   function fmtList(prev,b){
-    var l=shuffle(['hit','name','place'],r).filter(function(f){ return avail(b,g,f); });
+    var l=shuffle(FMT_Q,r).filter(function(f){ return avail(b,g,f); });
     var a=l.filter(function(f){ return f!==prev; }); return a.concat(l.filter(function(f){ return f===prev; }));
   }
   function takeDue(pred){
@@ -504,6 +629,7 @@ function buildRound1(D,r){ var g=D.grade, lv=D.lv, t=today();
 function evalAnswer(q,a){
   if(q.fmt==='hit'){ var ok=a.side==='r'; return {ok:ok,found:ok?[q.c]:[],frac:ok?1:0}; }
   if(q.fmt==='name'){ var ok2=a.id===q.b; return {ok:ok2,found:ok2?[q.c]:[],frac:ok2?1:0}; }
+  if(q.fmt==='imi'||q.fmt==='puzzle'){ var ok5=a.id===q.b; return {ok:ok5,found:ok5?[q.c]:[],frac:ok5?1:0}; }
   if(q.fmt==='place'){ var ok3=a.pos===BY[q.b].pos; return {ok:ok3,found:ok3?[q.c]:[],frac:ok3?1:0}; }
   var picks=a.picks||[]; var right=picks.filter(function(c){ return q.mem.indexOf(c)>=0; });
   var wrong=picks.length-right.length;
@@ -547,6 +673,8 @@ function validQ(q){
   if(!isObj(q)||FMTS.indexOf(q.fmt)<0||!BY[q.b]) return false;
   if(q.fmt==='nakama') return Array.isArray(q.cards)&&Array.isArray(q.mem)&&q.cards.length>=4&&q.cards.length<=12&&q.cards.every(function(c){ return !!S[c]; })&&q.mem.length>=2&&q.mem.every(function(c){ return q.cards.indexOf(c)>=0; });
   if(!S[q.c]) return false;
+  if(q.fmt==='imi') return !!BY[q.b].imiQ&&Array.isArray(q.o)&&q.o.length>=3&&q.o.length<=4&&q.o.every(function(i){ return !!BY[i]; })&&q.o.indexOf(q.b)>=0;
+  if(q.fmt==='puzzle') return pzOK(q.c)&&S[q.c].b===q.b&&Array.isArray(q.o)&&q.o.length>=3&&q.o.length<=4&&q.o.every(function(i){ return !!BY[i]&&(i===q.b||S[q.c].a.indexOf(i)<0); })&&q.o.indexOf(q.b)>=0;
   if(q.fmt==='name') return Array.isArray(q.o)&&q.o.length>=3&&q.o.length<=4&&q.o.every(function(i){ return !!BY[i]; })&&q.o.indexOf(q.b)>=0;
   if(q.fmt==='place') return Array.isArray(q.o)&&q.o.length>=4&&q.o.every(function(p){ return POSL.indexOf(p)>=0; })&&q.o.indexOf(BY[q.b].pos)>=0;
   return true;
@@ -581,21 +709,126 @@ function clean(o){
   void d; return out;
 }
 var storeBroken=false, saveWarned=false;
+/* 札ごとの保存：bushu_master_v2 = {v:2,cur:今の札|null,p:{"0":{…},…},m:1}
+   m:1 は「v1 からの引きつぎは済んだ」の印。v1（bushu_master_v1）は読むだけで、書かない・消さない。 */
+var KEY2='bushu_master_v2';
+function emptyStore(){ return {v:2,cur:null,p:{},m:0}; }
+var ST=emptyStore(), KNOWN={};
+function has(p){ return !!(isObj(p)&&isInt(p.grade)&&p.grade>=3&&p.grade<=6); }
+function recorded(){ return [0,1,2,3,4].filter(function(i){ return has(ST.p[i]); }); }
+function fixCur(){
+  KNOWN={}; Object.keys(ST.p).forEach(function(k){ KNOWN[k]=1; });
+  var sl=recorded();
+  if(sl.length===1) ST.cur=sl[0];
+  else if(sl.length===0) ST.cur=null;
+  else if(!(isInt(ST.cur)&&has(ST.p[ST.cur]))) ST.cur=null;
+}
+function curProfile(){ return (ST.cur!==null&&ST.p[ST.cur])||defaults(); }
+function cleanP(o){
+  var out={}; if(!isObj(o)) return out;
+  [0,1,2,3,4].forEach(function(i){ var c=clean(o[String(i)]); if(c){ c.avatar=i; out[i]=c; } });   // 1つの札だけおかしいときは、その札だけ直す
+  return out;
+}
+function cleanStore(o){
+  if(!isObj(o)||o.v!==2||!isObj(o.p)) return null;
+  var p=cleanP(o.p);
+  return {v:2,cur:(isInt(o.cur)&&o.cur>=0&&o.cur<=4&&p[o.cur])?o.cur:null,p:p,m:o.m===1?1:0};
+}
+function write(){
+  if(storeBroken) return false;
+  try{ Object.keys(ST.p).forEach(function(k){ ST.p[k].avatar=+k; }); root.localStorage.setItem(KEY2,JSON.stringify(ST)); return true; }catch(e){ return false; }
+}
+/* 2つの窓を開いていても、相手の札を消さないために：書く直前に v2 を読み直し、自分の札（と cur）だけを差しかえる。
+   読み直した v2 が壊れていたら書かない。自分の札が別の窓で消されていたら、書き戻さない（lastErr='gone'）。 */
+var lastErr='';
+function readFresh(){
+  var raw; try{ raw=root.localStorage.getItem(KEY2); }catch(e){ return {bad:1}; }
+  if(raw===null||raw===undefined) return {s:null};
+  var s=null; try{ s=cleanStore(JSON.parse(raw)); }catch(e2){ s=null; }
+  return s?{s:s}:{bad:1};
+}
+function commit(o){
+  lastErr='';
+  if(storeBroken){ lastErr='broken'; return false; }
+  var r=readFresh(); if(r.bad){ storeBroken=true; lastErr='broken'; return false; }
+  var base=r.s, cur=ST.cur;
+  if(base){
+    if(o.slot!==undefined&&!o.force){
+      var ex=base.p[o.slot];
+      if((!ex&&KNOWN[o.slot])||(ex&&!KNOWN[o.slot]&&o.isNew)){ lastErr=ex?'taken':'gone'; ST=base; fixCur(); return false; }
+    }
+    if(o.slot!==undefined) base.p[o.slot]=o.prof;
+    if(o.del!==undefined) delete base.p[o.del];
+    base.m=(base.m||ST.m)?1:0; ST=base; ST.cur=cur;
+  }else{
+    if(o.del!==undefined) delete ST.p[o.del];
+  }
+  fixCur();
+  return write();
+}
 function load(){
-  var raw=null;
-  try{ raw=root.localStorage.getItem(KEY); }catch(e){ storeBroken=true; return defaults(); }
-  if(raw===null||raw===undefined) return defaults();
-  try{ var o=JSON.parse(raw); var c=clean(o); if(c) return c; }catch(e2){}
-  storeBroken=true;   // 壊れていた：上書き保存しない（save が止まる）
-  return defaults();
+  ST=emptyStore(); var raw2=null, raw1=null;
+  try{ raw2=root.localStorage.getItem(KEY2); }catch(e){ storeBroken=true; return defaults(); }
+  if(raw2!==null&&raw2!==undefined){
+    var s=null; try{ s=cleanStore(JSON.parse(raw2)); }catch(e2){ s=null; }
+    if(!s){ storeBroken=true; return defaults(); }   // 壊れていた：上書き保存しない
+    ST=s;
+  }else{
+    try{ raw1=root.localStorage.getItem(KEY); }catch(e3){ storeBroken=true; return defaults(); }
+    if(raw1!==null&&raw1!==undefined){
+      var c=null; try{ c=clean(JSON.parse(raw1)); }catch(e4){ c=null; }
+      if(!c){ storeBroken=true; return defaults(); }   // v1 が壊れている：引きつがない・何も書かない
+      ST.m=1; if(has(c)) ST.p[c.avatar]=c;
+      fixCur(); write();
+    }
+  }
+  fixCur();
+  return curProfile();
 }
 function save(D){
-  if(storeBroken) return false;
-  try{ root.localStorage.setItem(KEY,JSON.stringify(D)); return true; }catch(e){ return false; }
+  if(storeBroken){ lastErr='broken'; return false; }
+  if(ST.cur===null||ST.p[ST.cur]!==D) return true;   // 札に入っていない（はじめの画面など）：しまうものがない
+  return commit({slot:ST.cur,prof:D});
+}
+function select(i){
+  if(!isInt(i)) return null;
+  var prev=ST.cur; ST.cur=i;
+  if(!commit({})){ if(ST.cur===i&&!has(ST.p[i])) ST.cur=prev; }
+  if(!has(ST.p[i])){ fixCur(); return null; }
+  ST.cur=i; return ST.p[i];
+}
+function create(i,g){
+  if(!(isInt(i)&&i>=0&&i<=4)||has(ST.p[i])) return null;
+  var p=ST.p[i]||defaults(); p.avatar=i; p.grade=g; ST.p[i]=p; ST.cur=i;
+  if(storeBroken) return p;   // 壊れているときは、その場だけで使える（保存しない）
+  return commit({slot:i,prof:p,isNew:true})?p:null;
+}
+function wipeProfile(i){ return commit({del:i}); }
+function wipeAll(){
+  ST={v:2,cur:null,p:{},m:1}; storeBroken=false;
+  return write();
+}
+function exportStore(){ Object.keys(ST.p).forEach(function(k){ ST.p[k].avatar=+k; }); return JSON.parse(JSON.stringify(ST)); }
+function parseImport(o){
+  if(isObj(o)&&o.v===2){
+    var s=cleanStore(o); if(!s) return null;
+    var n=[0,1,2,3,4].filter(function(i){ return has(s.p[i]); }).length; if(!n) return null;
+    return {kind:'v2',store:s,n:n};
+  }
+  var c=clean(o); if(!c||!has(c)) return null;
+  return {kind:'v1',prof:c,av:c.avatar,over:has(ST.p[c.avatar])};
+}
+function applyImport(r){
+  if(r.kind==='v2'){ ST=r.store; ST.m=1; storeBroken=false; fixCur(); write(); return curProfile(); }
+  var rf=readFresh();
+  if(rf.bad){ ST=emptyStore(); ST.m=1; ST.p[r.av]=r.prof; ST.cur=r.av; storeBroken=false; fixCur(); write(); return curProfile(); }
+  storeBroken=false; ST.cur=r.av; ST.m=1;
+  if(!commit({slot:r.av,prof:r.prof,force:true})){ ST.p[r.av]=r.prof; ST.cur=r.av; fixCur(); write(); }
+  return curProfile();
 }
 
 /* ---- ふりがな（選んだ学年より上の漢字に付ける） ---- */
-var YOMI={'関係':'かんけい','働':'はたら','種類':'しゅるい','段':'だん','税':'ぜい','改':'あらた','救':'すく','芽':'め','建物':'たてもの','熱':'あつ','片方':'かたほう','街':'まち'};
+var YOMI={'札':'ふだ','関係':'かんけい','働':'はたら','種類':'しゅるい','段':'だん','税':'ぜい','改':'あらた','救':'すく','芽':'め','建物':'たてもの','熱':'あつ','片方':'かたほう','街':'まち'};
 var YKEYS=Object.keys(YOMI).sort(function(a,b){ return b.length-a.length; });
 function needRuby(c,g){ return !G[c]||G[c][0]>g; }
 function isKanji(c){ return /[\u4e00-\u9fff]/.test(c); }
@@ -612,6 +845,13 @@ function fu(text,g){
     else{ if(needRuby(c,g)) fuMiss.push(c); out+=escH(c); i++; }
   }
   return out;
+}
+/* 漢字を つくろう のヒント。字そのものは□にかくす。ことばに、選んだ学年より上の字があるときは、読みだけにする */
+function pzHint(c,g){
+  var e=G[c]; if(!e) return ''; var word=String(e[1]||''), yomi=String(e[2]||'');
+  if(!yomi) return '';
+  var safe=word.indexOf(c)>=0&&word.split('').every(function(ch){ return ch===c||!isKanji(ch)||!needRuby(ch,g); });
+  return safe?'ことば：'+escH(word.split(c).join('□'))+'（'+escH(yomi)+'）':'ことばの よみ：'+escH(yomi);
 }
 function firstG(b){ var m=9; b.all.forEach(function(o){ if(o.q&&o.g<m) m=o.g; }); return m; }
 
@@ -686,8 +926,10 @@ function makeSheet(o){
 root.BM={KEY:KEY,B:B,BY:BY,S:S,G:G,CH:CH,POSL:POSL,POSNAME:POSNAME,POS4:POS4,FMTS:FMTS,FMTNAME:FMTNAME,CARDS:CARDS,PTYPE:PTYPE,PCOUNT:PCOUNT,
   mulberry:mulberry,shuffle:shuffle,pick:pick,today:today,setToday:function(n){ todayFix=n; },chars:chars,clash:clash,avail:avail,poolOf:poolOf,
   makeQ:makeQ,buildRound:buildRound,evalAnswer:evalAnswer,applyResult:applyResult,summary:summary,defaults:defaults,clean:clean,validQ:validQ,
-  fu:fu,fuMissing:function(){ return fuMiss; },firstG:firstG,load:load,save:save,makeSheet:makeSheet,starOf:starOf,dueList:dueList,isStoreBroken:function(){ return storeBroken; },
-  markBroken:function(v){ storeBroken=v; }};
+  fu:fu,pzHint:pzHint,fuMissing:function(){ return fuMiss; },firstG:firstG,load:load,save:save,makeSheet:makeSheet,starOf:starOf,dueList:dueList,isStoreBroken:function(){ return storeBroken; },
+  markBroken:function(v){ storeBroken=v; },pzChars:pzChars,pzOK:pzOK,imiNear:imiNear,imiOpts:imiOpts,pzOpts:pzOpts,FMT_Q:FMT_Q,
+  KEY2:KEY2,lastErr:function(){ return lastErr; },recorded:recorded,hasRec:has,profile:function(i){ return ST.p[i]||null; },curIndex:function(){ return ST.cur; },curProfile:curProfile,
+  select:select,create:create,wipeProfile:wipeProfile,wipeAll:wipeAll,exportStore:exportStore,parseImport:parseImport,applyImport:applyImport};
 })(window);
 </script>
 <script id="ui">
@@ -705,8 +947,16 @@ var POSX={hen:'休',tsukuri:'教',kanmuri:'花',ashi:'思',tare:'店',nyou:'道'
 var AV=[{n:'あおの まる',c:'#2F6FB5',s:'circle'},{n:'だいだいの しかく',c:'#C8631B',s:'square'},{n:'みどりの さんかく',c:'#4E8F2E',s:'tri'},{n:'むらさきの ひしがた',c:'#7A55B0',s:'dia'},{n:'ももいろの ほし',c:'#C74B86',s:'star'}];
 var LVN=['','やさしい','ふつう','むずかしい'];
 var D=BM.load();
-var V={screen:D.grade?'home':'intro',zpos:'hen',card:null,sel:null,quiz:null,tg:0,tav:0};
+var V={screen:'intro',zpos:'hen',card:null,sel:null,quiz:null,tg:0,tav:-1};
 var T={grade:D.grade||3,prev:false,type:'name',scope:'auto',size:1,seed:1+Math.floor(Math.random()*9999),view:'q'};
+/* どの画面から始めるか：記録のある札が 0→はじめの画面／1つ→その札でホーム／2つ以上→札えらび */
+function route(){
+  var sl=BM.recorded(); V.quiz=null; V.tg=0; V.tav=-1;
+  if(sl.length===0){ D=BM.defaults(); V.screen='intro'; }
+  else if(sl.length===1){ D=BM.curProfile(); T.grade=D.grade; V.screen='home'; }
+  else{ D=BM.curProfile(); V.screen='pick'; }
+}
+route();
 if(location.hash==='#review') V.screen='review';
 
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -714,7 +964,12 @@ function FU(t){ return BM.fu(t,D.grade||3); }
 function RB(a,b){ return '<ruby>'+a+'<rt>'+b+'</rt></ruby>'; }
 function BS(){ return RB('部首','ぶしゅ'); }
 function pst(p){ return '--pc:'+POSC[p]+';--ps:'+POSS[p]+';'; }
-function save(){ var ok=BM.save(D); if(!ok&&!BM.isStoreBroken()&&!save.w){ save.w=1; toast('この端末では記録を保存できません（遊ぶことはできます）'); } }
+function save(){
+  var ok=BM.save(D);
+  if(!ok&&BM.lastErr()==='gone'){ toast('べつの 画面で この札の きろくが 消されました。このページを ひらき直してね'); route(); render(); return false; }
+  if(!ok&&!BM.isStoreBroken()&&!save.w){ save.w=1; toast('この端末では記録を保存できません（遊ぶことはできます）'); }
+  return ok;
+}
 var tt=null;
 function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove('show'); },2600); }
 
@@ -739,8 +994,16 @@ function glyph(c,mode,o){
   if(mode==='pbag') inner=all+all.replace(/class="/g,'class="w ');
   else if(mode==='plain') inner=all.replace(/class="p[ro]"/g,'class="p0"');
   else inner='<g class="og">'+og+'</g><g class="rg">'+rg+'</g>';
-  var attrs=(o.fit?' data-fit="1"':'')+(o.bg?' data-bg="1"':'')+(o.act?' data-act="'+o.act+'"':'')+(o.attr||'');
+  var nr=s.r.length, wr=null;
+  if(mode==='pbold') wr=nr<=3?10:nr===4?9:nr===5?8:nr===6?7:nr===7?6.8:6;
+  else if(mode==='pshape') wr=nr<=3?10:nr<=5?8:nr===6?6.6:nr===7?5.8:5;
+  var attrs=(wr?' style="--wr:'+wr+'"':'')+(o.fit?' data-fit="1"':'')+(o.bg?' data-bg="1"':'')+(o.act?' data-act="'+o.act+'"':'')+(o.attr||'');
   return '<svg class="gl m-'+mode+(o.cls?' '+o.cls:'')+'" viewBox="0 0 109 109"'+attrs+' role="img" aria-label="漢字 '+c+'">'+(o.bg?'<rect class="bgb" x="0" y="0" width="0" height="0" rx="8"/>':'')+inner+'</svg>';
+}
+function pzGlyph(c,done,cls){
+  var s=S[c]; var rs={}; s.r.forEach(function(i){ rs[i]=1; }); var og='',rg='';
+  s.p.forEach(function(d,i){ var h='<path d="'+d+'"/>'; if(rs[i]) rg+=h; else og+=h.replace('<path','<path class="po"'); });
+  return '<svg class="gl m-puz'+(done?' done':'')+(cls?' '+cls:'')+'" viewBox="0 0 109 109" data-hole="1" role="img" aria-label="部首を外した 漢字"><rect class="holebox" x="0" y="0" width="0" height="0"/><g class="og">'+og+'</g><g class="rg">'+rg+'</g></svg>';
 }
 function rep(b){ var g=(b.good||'').split('').filter(function(c){ return S[c]; }); var nx=g.filter(function(c){ return !S[c].x; }); return (nx[0]||g[0]||(b.all[0]&&b.all[0].c)); }
 function shape(b,cls){ var c=rep(b); return glyph(c,'shape',{fit:true,cls:cls}); }
@@ -768,6 +1031,10 @@ function post(root){
   [].forEach.call(root.querySelectorAll('svg[data-bg]'),function(s){
     var b=bb(s.querySelector('.rg')), r=s.querySelector('.bgb'); if(!b||!r) return;
     r.setAttribute('x',b.x-7); r.setAttribute('y',b.y-7); r.setAttribute('width',b.width+14); r.setAttribute('height',b.height+14); s.removeAttribute('data-bg');
+  });
+  [].forEach.call(root.querySelectorAll('svg[data-hole]'),function(s){
+    var b=bb(s.querySelector('.rg')), r=s.querySelector('.holebox'); if(!b||!r) return;
+    r.setAttribute('x',b.x-5); r.setAttribute('y',b.y-5); r.setAttribute('width',b.width+10); r.setAttribute('height',b.height+10); r.setAttribute('rx',7); s.removeAttribute('data-hole');
   });
   [].forEach.call(root.querySelectorAll('svg[data-slot]'),function(s){
     var b=bb(s.querySelector('.og')), r=s.querySelector('.slotbox'); if(!b||!r) return;
@@ -804,12 +1071,36 @@ function top(title,back,right){
 }
 
 /* ---- はじめに ---- */
+function usedAv(i){ return BM.hasRec(BM.profile(i)); }
+function early(){ return V.screen==='pick'||V.screen==='intro'; }
+function fd(t){ return BM.fu(t,early()?3:(D.grade||3)); }
 function vIntro(){
-  var h=top('部首マスター');
-  h+='<div class="card"><h3>1. なん年生？</h3><div class="chips">'+[3,4,5,6].map(function(g){ return '<button class="chip'+(V.tg===g?' on':'')+'" data-act="tg" data-v="'+g+'">'+g+'年生</button>'; }).join('')+'</div></div>';
-  h+='<div class="card"><h3>2. じぶんの 札を えらぼう</h3><div class="pgrid">'+AV.map(function(a,i){ return '<button class="pbtn'+(V.tav===i?' on':'')+'" data-act="tav" data-v="'+i+'">'+fusen(i,'')+'<span>'+a.n+'</span></button>'; }).join('')+'</div><p class="muted">名前は 入れなくて いいよ。</p></div>';
-  h+='<button class="btn good" data-act="start1"'+(V.tg?'':' disabled')+'>はじめる</button>';
+  var nUsed=BM.recorded().length;
+  if(V.tav<0||usedAv(V.tav)){ V.tav=-1; for(var k=0;k<5;k++){ if(!usedAv(k)){ V.tav=k; break; } } }
+  var h=top('部首マスター',nUsed?'pick':null);
+  h+='<div class="card"><h3>'+fd('1. じぶんの 札を えらぼう')+'</h3><div class="pgrid">'+AV.map(function(a,i){ var u=usedAv(i);
+    return '<button class="pbtn'+(V.tav===i?' on':'')+(u?' used':'')+'" data-act="tav" data-v="'+i+'"'+(u?' disabled':'')+'>'+fusen(i,'')+'<span>'+a.n+'</span>'+(u?'<span class="ut">きろく あり</span>':'')+'</button>'; }).join('')+'</div>'+
+    '<p class="lead" style="margin:10px 0 0;font-weight:800">'+fd('えらんだ 札に、きみの きろくが のこるよ。つぎも おなじ 札を えらんでね。')+'</p><p class="muted">名前は 入れなくて いいよ。</p></div>';
+  h+='<div class="card"><h3>2. なん年生？</h3><div class="chips">'+[3,4,5,6].map(function(g){ return '<button class="chip'+(V.tg===g?' on':'')+'" data-act="tg" data-v="'+g+'">'+g+'年生</button>'; }).join('')+'</div></div>';
+  h+='<button class="btn good" data-act="start1"'+(V.tg&&V.tav>=0?'':' disabled')+'>はじめる</button>';
   h+='<p class="muted center">'+BS()+'は、漢字の 中の「なかま」の しるし。<br>クイズと ずかんで 見つけよう。</p>';
+  h+=privacy();
+  return h;
+}
+/* ---- 札えらび（だれが つかう？） ---- */
+function vPick(){
+  var cur=BM.curIndex();
+  var h=top('だれが つかう？',cur!==null?'home':null);
+  h+='<div class="card"><p class="lead" style="margin:0;font-weight:800">'+fd('じぶんの 札を おしてね。')+'</p><p class="muted" style="margin:2px 0 0">'+fd('きろくは、えらんだ 札に のこるよ。')+'</p></div>';
+  AV.forEach(function(a,i){
+    var p=BM.profile(i);
+    if(BM.hasRec(p)){
+      var s=BM.summary(p);
+      h+='<button class="bigbtn fbtn used" style="border-left-color:'+a.c+'" data-act="usep" data-v="'+i+'">'+fusen(i,'fusen big')+'<span><b>'+a.n+'</b><span class="stt"><span class="tag">● きろく あり</span>'+(cur===i?' <span class="tag now">いま この 札</span>':'')+'</span><span class="d">'+p.grade+'年生・'+s.kyu+'級・漢字 '+s.fk+'こ</span></span></button>';
+    }else{
+      h+='<button class="bigbtn fbtn free" data-act="newp" data-v="'+i+'">'+fusen(i,'fusen big')+'<span><b>'+a.n+'</b><span class="stt"><span class="tag free">○ きろく なし（あいている）</span></span><span class="d">'+fd('ここを おすと、あたらしく はじめられるよ')+'</span></span></button>';
+    }
+  });
   h+=privacy();
   return h;
 }
@@ -819,6 +1110,7 @@ function privacy(){ return '<p class="noteline center">この ツールの き�
 function vHome(){
   var s=BM.summary(D);
   var h=top('部首マスター',null,'<button class="iconbtn" data-act="go" data-to="settings" aria-label="せってい">'+fusen(D.avatar,'fusen')+'</button>');
+  h+='<div class="card"><div style="display:flex;align-items:center;gap:12px">'+fusen(D.avatar,'fusen big')+'<div style="flex:1;min-width:0"><b>'+AV[D.avatar].n+'の きろく</b><div class="muted">'+fd('この 札に きろくが のこるよ')+'</div></div></div><button class="btn sub" style="margin-top:10px" data-act="topick">'+fd('札を かえる')+'</button></div>';
   h+='<div class="card"><div class="row" style="align-items:center"><div><span class="badge">'+s.kyu+'級</span> '+(s.title?'<span class="badge">'+s.title+'</span>':'')+'</div></div>';
   h+='<p style="margin:8px 0 2px">あつめた 漢字　<b>'+s.fk+'</b> / '+s.nk+' こ</p><div class="progress"><i style="width:'+(s.nk?Math.round(s.fk*100/s.nk):0)+'%"></i></div>';
   h+='<p style="margin:2px 0">'+BS()+'の 星 ☆1　<b>'+s.s1+'</b> / '+s.nb+' こ</p>';
@@ -838,7 +1130,7 @@ function vHome(){
 function vSettings(){
   var h=top('せってい','home');
   h+='<div class="card"><h3>学年</h3><div class="chips">'+[3,4,5,6].map(function(g){ return '<button class="chip'+(D.grade===g?' on':'')+'" data-act="setgrade" data-v="'+g+'">'+g+'年生</button>'; }).join('')+'</div><p class="noteline">クイズには、この学年までに ならう 漢字だけが でるよ。</p></div>';
-  h+='<div class="card"><h3>じぶんの 札</h3><div class="pgrid">'+AV.map(function(a,i){ return '<button class="pbtn'+(D.avatar===i?' on':'')+'" data-act="setav" data-v="'+i+'">'+fusen(i,'')+'<span>'+a.n+'</span></button>'; }).join('')+'</div></div>';
+  h+='<div class="card"><h3>'+fd('じぶんの 札')+'</h3><div style="display:flex;align-items:center;gap:12px">'+fusen(D.avatar,'fusen big')+'<b>'+AV[D.avatar].n+'</b></div><p class="noteline">'+fd('札ごとに きろくが べつべつに のこるよ。')+'</p><button class="btn sub" style="margin-top:8px" data-act="topick">'+fd('札を かえる')+'</button></div>';
   h+='<div class="card"><h3>ふりがな</h3><div class="chips"><button class="chip'+(D.ruby?' on':'')+'" data-act="ruby" data-v="1">ある</button><button class="chip'+(!D.ruby?' on':'')+'" data-act="ruby" data-v="0">ない</button></div></div>';
   h+='<div class="card"><h3>むずかしさ</h3><div class="chips">'+[1,2,3].map(function(l){ return '<button class="chip'+(D.lv===l?' on':'')+'" data-act="lv" data-v="'+l+'">'+LVN[l]+'</button>'; }).join('')+'</div></div>';
   h+='<div class="card"><h3>あつめた 数の 見かた</h3><div class="chips"><button class="chip'+(!D.all?' on':'')+'" data-act="all" data-v="0">じぶんの 学年まで</button><button class="chip'+(D.all?' on':'')+'" data-act="all" data-v="1">ぜんぶの 学年</button></div></div>';
@@ -908,7 +1200,7 @@ function vQuiz(){
     return h;
   }
   h+='<div class="card" style="'+pst(b.pos)+'"><span class="fmt">'+BM.FMTNAME[q.fmt]+'</span>';
-  h+=({hit:askHit,name:askName,nakama:askNakama,place:askPlace})[q.fmt](q,b,z.ev);
+  h+=({hit:askHit,name:askName,nakama:askNakama,place:askPlace,imi:askImi,puzzle:askPuzzle})[q.fmt](q,b,z.ev);
   if(z.ev) h+=feedback(q,b,z.ev);
   h+='</div>';
   if(z.ev) h+='<div class="dock"><button class="btn" data-act="next">'+(z.idx>=4?'けっかを 見る':'つぎへ')+'</button></div>';
@@ -926,6 +1218,22 @@ function askName(q,b,ev){
     h+='<button class="'+cl+(ev||armed()?'':' wait')+'" data-act="name" data-v="'+id+'" style="'+pst(BY[id].pos)+'">'+(id==='hihen'?'<span style="width:34px;height:34px">'+shape(BY[id])+'</span>':'')+optName(id)+'</button>';
   });
   return h+'</div>';
+}
+function bushuChoices(q,ev,act,big){
+  var h='<div class="choices">';
+  q.o.forEach(function(id){
+    var cl='choice'+(ev?(id===q.b?' correct':(id===V.quiz.a.id?' wrong':' dim')):'');
+    h+='<button class="'+cl+(ev||armed()?'':' wait')+'" data-act="'+act+'" data-v="'+id+'" style="'+pst(BY[id].pos)+'"><span class="shp">'+shape(BY[id])+'</span>'+optName(id)+'</button>';
+  });
+  return h+'</div>';
+}
+function askImi(q,b,ev){
+  return '<p class="prompt">'+FU(b.imiQ)+' '+BS()+'は どれかな？</p>'+bushuChoices(q,ev,'imi');
+}
+function askPuzzle(q,b,ev){
+  var hint=BM.pzHint(q.c,V.quiz.rd.g);
+  return '<p class="prompt">□に はまる '+BS()+'の 札を えらんで、漢字を つくろう。<br><span style="font-size:.95rem">点線の わくが '+BS()+'の ばしょだよ。</span></p>'+
+    '<div style="'+pst(b.pos)+'">'+pzGlyph(q.c,!!ev,'qglyph sm')+'</div>'+(hint?'<p class="pzhint">'+hint+'</p>':'')+bushuChoices(q,ev,'puzzle');
 }
 function askPlace(q,b,ev){
   var h='<p class="prompt">この 漢字の '+BS()+'は、どこに ある？<br><span style="font-size:.95rem">太くて 黒い ところが '+BS()+'だよ。</span></p>'+
@@ -955,6 +1263,8 @@ function feedback(q,b,ev){
   var mean='<p>'+esc(b.name)+'は、'+FU(b.meaning)+'</p>';
   if(q.fmt==='hit') h+='<p class="w">'+(ev.ok?'せいかい！':'おしい！')+' ここが '+BS()+'の '+nm+' だよ。</p>'+mean;
   else if(q.fmt==='name') h+='<p class="w">'+(ev.ok?'せいかい！':'おしい！')+' この 字の '+BS()+'は '+nm+' だよ。</p>'+mean;
+  else if(q.fmt==='imi') h+='<p class="w">'+(ev.ok?'せいかい！':'おしい！')+' '+nm+'は、'+FU(b.imiQ)+' '+BS()+'だよ。</p>'+mean+'<p class="muted">たとえば「'+esc(q.c)+'」。</p>';
+  else if(q.fmt==='puzzle') h+='<p class="w">'+(ev.ok?'せいかい！':'おしい！')+' 「'+esc(q.c)+'」が できたよ。ここに はまるのは '+nm+'。</p>'+mean;
   else if(q.fmt==='place') h+='<p class="w">'+(ev.ok?'せいかい！':'おしい！')+' '+nm+'は、'+POSNAME[b.pos]+'。漢字の '+POSD[b.pos]+'に あるよ。</p>'+mean;
   else{
     h+='<p class="w">'+(ev.ok?'ぜんぶ 見つけたよ！':(ev.right.length?ev.right.length+'まい 見つけたよ！':'もういちど 見てみよう。'))+' '+nm+'の なかまは「'+q.mem.map(esc).join('・')+'」だよ。</p>'+mean;
@@ -1005,6 +1315,9 @@ var PRESETS=[
   {n:'5年　たれ・にょう・かまえ',o:{grade:5,type:'nakama',scope:'pos:tare,nyou,kamae',size:1,prev:false}},
   {n:'6年　総復習',o:{grade:6,type:'line',scope:'auto',size:1,prev:false}}
 ];
+var H={kind:'card',scope:'all',sides:'both'};
+var HKIND=[['card','部首カード（8まい・切りとり線つき）'],['table','一覧表（A4・1まい）'],['poster','ポスター（1部首を 1まい）']];
+var PRINTPOS={hen:'左',tsukuri:'右',kanmuri:'上',ashi:'下',tare:'上から 左へ',nyou:'左から 下へ',kamae:'まわり'};
 var SCOPES=[['auto','おまかせ'],['pos:hen','へん'],['pos:tsukuri','つくり'],['pos:kanmuri','かんむり'],['pos:ashi','あし'],['pos:tare','たれ'],['pos:nyou','にょう'],['pos:kamae','かまえ'],
   ['pos:hen,tsukuri','へん・つくり'],['pos:kanmuri,ashi','かんむり・あし'],['pos:tare,nyou,kamae','たれ・にょう・かまえ']];
 function vTeacher(){
@@ -1021,9 +1334,18 @@ function vTeacher(){
   h+='<div id="pvinfo" class="muted" style="margin:8px 0"></div><div class="print-preview" id="pv"><div class="pv-inner" id="pvin"></div></div>';
   h+='<div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" data-act="tprint" data-v="q">問題だけ 印刷</button><button class="btn" data-act="tprint" data-v="a">解答だけ 印刷</button><button class="btn" data-act="tprint" data-v="both">両方 印刷</button></div>';
   h+='<p class="noteline">印刷は パソコンでの 使用を おすすめします。用紙は A4・たてです。</p></div>';
-  h+='<div class="card"><h3>記録の バックアップ</h3><p class="muted" style="margin:0 0 8px">この ツールの 記録（星・集めた漢字など）は、この 端末の ブラウザの 中だけに あります。名前などは 保存しません。</p>'+
-    '<div class="row"><button class="btn sub" data-act="export">書き出す</button><label class="btn sub" style="cursor:pointer">読み込む<input type="file" accept=".json,application/json" data-chg="import" class="sr" style="position:absolute;left:-9999px"></label></div>'+
-    '<button class="btn sub" style="margin-top:10px" data-act="wipe">記録を 消す</button>'+(BM.isStoreBroken()?'<p class="warn" style="margin-top:8px">保存された 記録を 読めなかったため、いまは 保存を とめています。「記録を 消す」を 押すと 新しく 始められます（元に もどせません）。先に「読み込む」で バックアップを 入れることも できます。</p>':'')+'</div>';
+  h+='<div class="card"><h3>配りもの（A4）：部首カード・一覧表・ポスター</h3><p class="muted" style="margin:0 0 4px">白黒の 印刷でも 見分けられます（部首の ぶぶんは 太い黒い 線）。</p>';
+  h+='<label class="lb">つくるもの</label><div class="typegrid">'+HKIND.map(function(k){ return '<button class="chip" style="border-radius:14px;justify-content:flex-start'+(H.kind===k[0]?';border-color:var(--main);background:var(--main-soft);color:#1d4f8a':'')+'" data-act="hkind" data-v="'+k[0]+'">'+k[1]+'</button>'; }).join('')+'</div>';
+  h+='<label class="lb">学年（なかまの 漢字を 出す はんい）</label><div class="chips">'+[3,4,5,6].map(function(g){ return '<button class="chip'+(T.grade===g?' on':'')+'" data-act="tgrade" data-v="'+g+'">'+g+'年</button>'; }).join('')+(T.grade>3?'<button class="chip'+(T.prev?' on':'')+'" data-act="tprev">前の学年まで</button>':'')+'</div><p class="noteline">上の「問題プリント」の 学年と 同じです。</p>';
+  h+='<label class="lb" for="hscope">どの 部首？</label><select class="sel" id="hscope" data-chg="hscope"><optgroup label="まとめて"><option value="all"'+(H.scope==='all'?' selected':'')+'>ぜんぶ</option>'+POSL.map(function(q){ return '<option value="pos:'+q+'"'+(H.scope==='pos:'+q?' selected':'')+'>'+POSNAME[q]+'のなかま</option>'; }).join('')+'</optgroup><optgroup label="ひとつ えらぶ">'+B.map(function(b){ return '<option value="one:'+b.id+'"'+(H.scope==='one:'+b.id?' selected':'')+'>'+esc(b.name)+'</option>'; }).join('')+'</optgroup></select>';
+  if(H.kind==='card') h+='<label class="lb">ページ</label><div class="chips"><button class="chip'+(H.sides==='front'?' on':'')+'" data-act="hsides" data-v="front">表だけ</button><button class="chip'+(H.sides==='both'?' on':'')+'" data-act="hsides" data-v="both">表と裏</button></div>'+(H.sides==='both'?'<p class="noteline">「表と裏」は、両面印刷（長辺とじ）に すると、表と裏の ばしょが そろいます。裏の ページは 左右を 入れかえて あります。</p>':'');
+  h+='<div id="pvinfo2" class="muted" style="margin:8px 0"></div><div class="print-preview" id="pv2"><div class="pv-inner" id="pvin2"></div></div>';
+  h+='<div class="row" style="margin-top:12px"><button class="btn" data-act="hprint">この 配りものを 印刷</button></div><p class="noteline">印刷は パソコンでの 使用を おすすめします。用紙は A4・たてです。</p></div>';
+  var ci=BM.curIndex();
+  h+='<div class="card"><h3>記録の バックアップ</h3><p class="muted" style="margin:0 0 8px">この ツールの 記録（星・集めた漢字など）は、この 端末の ブラウザの 中だけに あります。札ごとに 記録が 分かれます（1台を 5人まで）。名前は 保存しません。</p>'+
+    '<div class="row"><button class="btn sub" data-act="export">書き出す（5人ぶん）</button><label class="btn sub" style="cursor:pointer">読み込む<input type="file" accept=".json,application/json" data-chg="import" class="sr" style="position:absolute;left:-9999px"></label></div>'+
+    (ci!==null&&!BM.isStoreBroken()?'<button class="btn sub" style="margin-top:10px" data-act="wipe1">この札（'+AV[ci].n+'）の 記録だけ 消す</button>':'')+
+    '<button class="btn sub" style="margin-top:10px" data-act="wipeall">この端末の 記録を ぜんぶ 消す</button>'+(BM.isStoreBroken()?'<p class="warn" style="margin-top:8px">保存された 記録を 読めなかったため、いまは 保存を とめています。「ぜんぶ 消す」を 押すと 新しく 始められます（元に もどせません）。先に「読み込む」で バックアップを 入れることも できます。</p>':'')+'</div>';
   h+='<div class="card"><h3>音</h3><div class="chips"><button class="chip'+(!D.sound?' on':'')+'" data-act="sound" data-v="0">なし</button><button class="chip'+(D.sound?' on':'')+'" data-act="sound" data-v="1">あり（みじかい 音）</button></div></div>';
   h+='<div class="card"><h3>漢字の 形の データ（クレジット）</h3><p class="credit">作品名：KanjiVG<br>作者：Ulrich Apel<br>著作権表示：Copyright (C) 2009-2026 Ulrich Apel<br>ライセンス：Creative Commons Attribution-Share Alike 3.0（CC BY-SA 3.0）<br>公式サイト：https://kanjivg.tagaini.net/<br>ライセンス：https://creativecommons.org/licenses/by-sa/3.0/<br><br>加工して使っています：小学校で習う漢字のうち、このツールで使う字だけをぬき出し、線の形だけを残して、部首の画の番号などを足しました。加工した データは、同じ ライセンスで 配ります。<br>画面や 印刷の 漢字は、線の 太さが 同じで、とめ・はね・はらいは 表していません。<b>書き方の 手本では ありません。</b></p></div>';
   h+='<div class="card"><h3>確認用</h3><button class="btn sub" data-act="go" data-to="review">全字の 色付け一覧を 見る</button></div>';
@@ -1065,6 +1387,95 @@ function sheetHtml(s,ans){
   var tt='<h2 class="sh-title">'+title+(ans?'【解答】':'')+'<small>'+s.grade+'年'+(s.prev?'（前の学年まで）':'')+'　プリント番号 '+s.no+'</small></h2>';
   return '<div class="sheet '+(ans?'a':'q')+'">'+head+tt+'<p class="sh-aim"><span class="aimk">めあて</span>　'+aim+'</p><p class="ins">'+ins+'</p><div class="sh-body">'+body+'</div><div class="sh-foot">'+(usesG?'漢字の形：KanjiVG（© Ulrich Apel、CC BY-SA 3.0）を 加工して 使っています。':'')+'　部首マスター</div></div>';
 }
+/* ---- 配りもの ---- */
+function hGrade(){ return (T.prev&&T.grade>3)?T.grade-1:T.grade; }
+function hScopeOK(b,sc){ if(sc==='all') return true; if(sc.indexOf('pos:')===0) return b.pos===sc.slice(4); if(sc.indexOf('one:')===0) return b.id===sc.slice(4); return true; }
+function hList(){ var g=hGrade(); return B.filter(function(b){ return hScopeOK(b,H.scope)&&BM.chars(b,g).length>0; }); }
+function hKanji(b,n){
+  var good=(b.good||'').split(''), cs=BM.chars(b,hGrade());
+  return cs.map(function(c,i){ return {c:c,k:(good.indexOf(c)>=0?0:2)+(S[c].x?1:0)+i/100}; }).sort(function(a,d){ return a.k-d.k; }).slice(0,n).map(function(o){ return o.c; });
+}
+function hFoot(extra){ return '<div class="sh-foot">'+(extra?extra+'　':'')+'漢字の形：KanjiVG（© Ulrich Apel、CC BY-SA 3.0）を 加工して 使っています。　部首マスター</div>'; }
+function hAlias(b){ return (b.alias&&b.alias.length)?'（'+b.alias.map(esc).join('、')+'）':''; }
+function cardFront(b){
+  return '<div class="hc-cell hc-f"><div class="hc-shape">'+glyph(rep(b),'pshape',{fit:true})+'</div><div class="hc-txt"><div class="hc-nm'+(b.name.length>=6?' s':b.name.length===5?' m':'')+'">'+esc(b.name)+'</div><div class="hc-al">'+hAlias(b)+'</div><div class="hc-pos">'+posIcon(b.pos,true)+'<span><b>'+POSNAME[b.pos]+'</b><br>'+PRINTPOS[b.pos]+'</span></div></div></div>';
+}
+function cardBack(b){
+  return '<div class="hc-cell hc-b"><div class="hc-bh"><b>'+esc(b.name)+'</b><span>'+POSNAME[b.pos]+'（'+PRINTPOS[b.pos]+'）</span></div><p class="hc-mean">'+esc(b.meaning)+'</p><div class="hc-k">'+hKanji(b,10).map(function(c){ return glyph(c,'pbold'); }).join('')+'</div></div>';
+}
+function hCards(list,both){
+  var out=[];
+  for(var i=0;i<list.length;i+=8){
+    var ch=list.slice(i,i+8), f='', k='';
+    for(var r=0;r<4;r++){ var a=ch[2*r], c=ch[2*r+1];
+      f+=(a?cardFront(a):'<div class="hc-cell"></div>')+(c?cardFront(c):'<div class="hc-cell"></div>');
+      k+=(c?cardBack(c):'<div class="hc-cell"></div>')+(a?cardBack(a):'<div class="hc-cell"></div>');   // 裏は左右を入れかえる（両面印刷で表と重なる）
+    }
+    out.push('<div class="sheet h hcard hf"><div class="hc-grid">'+f+'</div>'+hFoot('表（点線で 切りとって つかいます）')+'</div>');
+    if(both) out.push('<div class="sheet h hcard hb"><div class="hc-grid">'+k+'</div>'+hFoot('裏（表の うらがわ。左右が 入れかわっています）')+'</div>');
+  }
+  return out;
+}
+function hTable(list){
+  var gs=POSL.map(function(q){ return {p:q,it:list.filter(function(b){ return b.pos===q; })}; }).filter(function(x){ return x.it.length; });
+  var hh=function(x){ return 8+x.it.length*12; }, tot=gs.reduce(function(a,x){ return a+hh(x); },0), best=0, bv=1e9;
+  for(var i=0;i<=gs.length;i++){ var l=gs.slice(0,i).reduce(function(a,x){ return a+hh(x); },0); var m=Math.max(l,tot-l); if(m<bv){ bv=m; best=i; } }
+  function col(a){ return '<div class="ht-col">'+a.map(function(x){
+    return '<h4 class="ht-h">'+posIcon(x.p,true)+'<span>'+POSNAME[x.p]+'（'+PRINTPOS[x.p]+'）</span></h4>'+x.it.map(function(b){
+      return '<div class="ht-row"><span class="ht-sh">'+glyph(rep(b),'pshape',{fit:true})+'</span><span class="ht-nm">'+esc(b.name)+'</span><span class="ht-ex">'+hKanji(b,3).map(function(c){ return glyph(c,'pbold'); }).join('')+'</span></div>'; }).join(''); }).join('')+'</div>'; }
+  return ['<div class="sheet h htable"><h2 class="sh-title">部首 一覧表<small>'+(T.prev&&T.grade>3?T.grade+'年（前の学年まで）':T.grade+'年')+'</small></h2><p class="sh-aim"><span class="aimk">見かた</span>　太い黒い 線の ぶぶんが 部首です。</p><div class="ht-cols">'+col(gs.slice(0,best))+col(gs.slice(best))+'</div>'+hFoot('')+'</div>'];
+}
+function hPoster(b){
+  var P=(window.BUSHU_PICTURES||{})[b.id], obo=b.pictureKind==='oboekata';
+  var pic='';
+  if(P&&P.f1&&P.f2){
+    pic='<div class="hp-pic"><h3>'+(obo?'おぼえ方の絵（おぼえるための 絵）':'なりたちの 絵（イメージ）')+'</h3><div class="hp-koma3"><figure class="hp-fig"><svg viewBox="0 0 200 150" aria-hidden="true">'+P.f1+'</svg><figcaption><span class="no">1</span>'+esc(P.c1||'')+'</figcaption></figure>'+
+      '<figure class="hp-fig"><svg class="f2" viewBox="0 0 200 150" aria-hidden="true">'+P.f2+'</svg><figcaption><span class="no">2</span>'+esc(P.c2||'')+'<br><small>（イメージ図）</small></figcaption></figure>'+
+      '<figure class="hp-fig">'+koma3(b)+'<figcaption><span class="no">3</span>いまの 形（'+POSNAME[b.pos]+'）</figcaption></figure></div><p class="hp-note">'+(obo?'※ おぼえやすいように つくった 絵です。字の 本当の 成り立ちとは かぎりません。':'※ 成り立ちには いろいろな 説が あり、「〜と いわれて いる」 ものを 絵に した イメージ図です。')+'</p></div>';
+  }
+  var ks=hKanji(b,18);
+  return '<div class="sheet h hp"><div class="hp-top"><div class="hp-shape">'+glyph(rep(b),'pshape',{fit:true})+'</div><div><div class="hp-nm">'+esc(b.name)+'</div><div class="hp-al">'+hAlias(b)+'</div><div class="hp-pos">'+posIcon(b.pos,true)+'<span><b>'+POSNAME[b.pos]+'</b>（'+PRINTPOS[b.pos]+'）</span></div></div></div>'+
+    '<div class="hp-mean"><b>いみ</b>　'+esc(b.meaning)+'</div>'+pic+
+    '<div class="hp-kanji"><h3>なかまの 漢字（太い 黒い 線（まわりは 細い はいいろ）が '+esc(b.name)+'）</h3><div class="hp-kg">'+ks.map(function(c){ return '<div class="hp-ki">'+glyph(c,'pbold')+'<span>'+esc((G[c]&&G[c][1])||'')+'</span></div>'; }).join('')+'</div></div>'+hFoot('')+'</div>';
+}
+function hBuild(){
+  var list=hList();
+  if(!list.length) return [];
+  if(H.kind==='card') return hCards(list,H.sides==='both');
+  if(H.kind==='table') return hTable(list);
+  return list.map(hPoster);
+}
+function hMeasure(root){
+  var mm=96/25.4, out=[];
+  [].forEach.call(root.querySelectorAll('.sheet'),function(sh){
+    var kids=[].filter.call(sh.children,function(e){ return e.offsetHeight>0; });
+    var top=kids[0].offsetTop, last=kids[kids.length-1];
+    var used=(last.offsetTop+last.offsetHeight-top)/mm, over=0;
+    [].forEach.call(sh.querySelectorAll('div,p,span,h2,h3,h4,figure'),function(e){ if(e.clientWidth>0&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)) over++; });
+    var wide=0; [].forEach.call(sh.children,function(e){ if(e.offsetWidth>186*mm+1) wide++; });
+    out.push({used:used,over:over,wide:wide,cls:sh.className});
+  });
+  return out;
+}
+function buildPreview2(){
+  var pvin=document.getElementById('pvin2'); if(!pvin) return;
+  var sheets=hBuild(); var info=document.getElementById('pvinfo2');
+  pvin.style.zoom=1;
+  if(!sheets.length){ pvin.innerHTML='<div class="warn">この 学年で えらんだ 部首の 漢字が ありません。部首か 学年を かえてください。</div>'; info.textContent=''; [].forEach.call(document.querySelectorAll('[data-act="hprint"]'),function(b){ b.disabled=true; }); return; }
+  [].forEach.call(document.querySelectorAll('[data-act="hprint"]'),function(b){ b.disabled=false; });
+  pvin.innerHTML=sheets.join(''); post(pvin);
+  var m=hMeasure(pvin), bad=m.filter(function(x){ return x.used>273||x.over||x.wide; }).length;
+  info.textContent=sheets.length+'ページ。'+(bad?'はみ出す ページが '+bad+' まい あります。':'A4に 入っています（余白12mm）。');
+  var pv=document.getElementById('pv2'); var w=pv.clientWidth-20; var full=96/25.4*210; pvin.style.zoom=Math.min(1,w/full);
+}
+function doPrintH(){
+  var pvin=document.getElementById('pvin2'); if(!pvin||!pvin.querySelector('.sheet')) return;
+  document.getElementById('print').innerHTML=pvin.innerHTML.replace(/zoom:[^;"]*;?/g,'');
+  document.body.classList.remove('pm-q','pm-a','pm-both'); document.body.classList.add('pm-h');
+  var done=function(){ document.body.classList.remove('pm-h'); window.removeEventListener('afterprint',done); buildPreview(); };
+  window.addEventListener('afterprint',done);
+  try{ window.print(); }catch(e){ toast('この画面では 印刷できませんでした'); done(); }
+}
 function buildPreview(){
   var pvin=document.getElementById('pvin'); if(!pvin) return;
   var s=BM.makeSheet({grade:T.grade,prev:T.prev&&T.grade>3,type:T.type,size:T.size,scope:T.scope,seed:T.seed});
@@ -1094,16 +1505,22 @@ function doPrint(mode){
 }
 function exportData(){
   try{
-    var blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'}); var u=URL.createObjectURL(blob); var a=document.createElement('a');
+    var blob=new Blob([JSON.stringify(BM.exportStore(),null,1)],{type:'application/json'}); var u=URL.createObjectURL(blob); var a=document.createElement('a');
     a.href=u; a.download='bushu-master-kiroku.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },2000); toast('書き出しました');
   }catch(e){ toast('書き出せませんでした'); }
 }
 function importData(file){
   if(!file) return; var fr=new FileReader();
   fr.onload=function(){
-    var c=null; try{ c=BM.clean(JSON.parse(String(fr.result))); }catch(e){ c=null; }
-    if(!c||!(Object.keys(c.st).length||Object.keys(c.kj).length||c.grade)){ toast('このファイルは 読み込めませんでした'); return; }
-    if(window.confirm('いまの 記録を、このファイルの 内容に 入れかえます。元には もどせません。よろしいですか？')){ D=c; BM.markBroken(false); BM.save(D); toast('読み込みました'); V.screen=D.grade?'teacher':'intro'; render(); }
+    var r=null; try{ r=BM.parseImport(JSON.parse(String(fr.result))); }catch(e){ r=null; }
+    if(!r){ toast('このファイルは 読み込めませんでした'); return; }
+    var msg;
+    if(r.kind==='v2') msg='この 端末の ぜんぶの 札の 記録を、このファイルの 内容（'+r.n+'人ぶん）に 入れかえます。いまの 記録は 消えます。元には もどせません。よろしいですか？';
+    else msg='このファイルは「'+AV[r.av].n+'」の 札の 記録です。'+(r.over?'いま その 札に ある 記録は、このファイルの 内容に 入れかわります（元には もどせません）。':'その 札は あいているので、新しく 入ります。')+'ほかの 札は そのままです。よろしいですか？';
+    if(window.confirm(msg)){
+      D=BM.applyImport(r); V.quiz=null; toast('読み込みました');
+      if(r.kind==='v1'){ T.grade=D.grade; V.screen='teacher'; render(); } else { route(); render(); }
+    }
   };
   fr.onerror=function(){ toast('このファイルは 読み込めませんでした'); };
   fr.readAsText(file);
@@ -1122,15 +1539,15 @@ function vReview(){
 
 /* ---- 描画 ---- */
 function render(keepScroll){
-  document.body.classList.toggle('noruby',!D.ruby);
+  document.body.classList.toggle('noruby',!D.ruby&&!early());
   var h;
   switch(V.screen){
-    case 'intro': h=vIntro(); break; case 'home': h=vHome(); break; case 'settings': h=vSettings(); break;
+    case 'intro': h=vIntro(); break; case 'pick': h=vPick(); break; case 'home': h=vHome(); break; case 'settings': h=vSettings(); break;
     case 'zukan': h=vZukan(); break; case 'card': h=vCard(); break; case 'quiz': h=vQuiz(); break;
     case 'teacher': h=vTeacher(); break; case 'review': h=vReview(); break; default: h=vHome();
   }
   $app.innerHTML=h; post($app);
-  if(V.screen==='teacher') buildPreview();
+  if(V.screen==='teacher'){ buildPreview(); buildPreview2(); }
   if(V.screen==='quiz') afterQuizRender();
   if(!keepScroll) window.scrollTo(0,0);
 }
@@ -1144,9 +1561,11 @@ $app.addEventListener('click',function(e){
     case 'go': if(to2(t)) return; break;
     case 'tg': V.tg=+v; render(true); return;
     case 'tav': V.tav=+v; render(true); return;
-    case 'start1': if(!V.tg) return; D.grade=V.tg; D.avatar=V.tav; T.grade=D.grade; save(); V.screen='home'; render(); return;
+    case 'start1': { if(!V.tg||V.tav<0||usedAv(V.tav)) return; var nd=BM.create(V.tav,V.tg); if(!nd){ if(BM.lastErr()==='taken'){ toast('べつの 画面で その札が つかわれました。ほかの 札を えらんでね'); route(); render(); return; } nd=BM.defaults(); nd.grade=V.tg; nd.avatar=V.tav; } D=nd; T.grade=D.grade; save(); V.quiz=null; V.screen='home'; render(); return; }
+    case 'topick': save(); V.quiz=null; V.tg=0; V.tav=-1; V.screen='pick'; render(); return;
+    case 'newp': V.tav=+v; V.tg=0; V.screen='intro'; render(); return;
+    case 'usep': { var up=BM.select(+v); if(!up){ toast('べつの 画面で きろくが かわっていました。もういちど えらんでね'); route(); render(); return; } D=up; T.grade=D.grade; V.quiz=null; V.zpos='hen'; V.card=null; V.sel=null; V.screen='home'; render(); return; }
     case 'setgrade': if(D.grade!==+v){ D.grade=+v; D.round=null; T.grade=D.grade; save(); } render(true); return;
-    case 'setav': D.avatar=+v; save(); render(true); return;
     case 'ruby': D.ruby=v==='1'; save(); render(true); return;
     case 'lv': D.lv=+v; D.round=null; save(); render(true); return;
     case 'all': D.all=v==='1'; save(); render(true); return;
@@ -1158,7 +1577,7 @@ $app.addEventListener('click',function(e){
     case 'startq': startQuiz(); render(); return;
     case 'introok': V.quiz.introSeen[V.quiz.idx]=1; render(); return;
     case 'hit': if(!armed()||V.quiz.ev) return; answer({side:hitSide(t,e)}); return;
-    case 'name': if(!armed()||V.quiz.ev||t.classList.contains('wait')) return; answer({id:v}); return;
+    case 'imi': case 'puzzle': case 'name': if(!armed()||V.quiz.ev||t.classList.contains('wait')) return; answer({id:v}); return;
     case 'place': if(!armed()||V.quiz.ev||t.classList.contains('wait')) return; answer({pos:v}); return;
     case 'nak': { var z=V.quiz; if(!z||z.ev||!armed()) return; var i=z.picks.indexOf(v); if(i>=0) z.picks.splice(i,1); else z.picks.push(v); render(true); return; }
     case 'nakdone': if(!armed()||V.quiz.ev||!V.quiz.picks.length) return; answer({picks:V.quiz.picks.slice()}); return;
@@ -1173,18 +1592,24 @@ $app.addEventListener('click',function(e){
     case 'tnumgo': { var n=parseInt(document.getElementById('tnum').value,10); if(n>=1&&n<=9999){ T.seed=n; render(true); } else toast('1から9999の 番号を 入れてください'); return; }
     case 'tview': T.view=v; render(true); return;
     case 'tprint': doPrint(v); return;
+    case 'hkind': H.kind=v; render(true); return;
+    case 'hsides': H.sides=v; render(true); return;
+    case 'hprint': doPrintH(); return;
     case 'export': exportData(); return;
-    case 'wipe': if(window.confirm('この 端末に 保存された 記録（星・集めた漢字・復習）を ぜんぶ 消します。元には もどせません。よろしいですか？')){ try{ window.localStorage.removeItem(BM.KEY); }catch(er){} D=BM.defaults(); BM.markBroken(false); V.quiz=null; V.screen='intro'; V.tg=0; toast('記録を 消しました'); render(); } return;
+    case 'wipe1': { var wi=BM.curIndex(); if(wi===null) return;
+      if(window.confirm('「'+AV[wi].n+'」の 札の 記録だけを 消します。ほかの 札の 記録は のこります。元には もどせません。よろしいですか？')){ var ok1=BM.wipeProfile(wi); route(); toast(ok1?'この札の 記録を 消しました':'消せませんでした'); render(); } return; }
+    case 'wipeall': if(window.confirm('この 端末に 保存された ぜんぶの 札の 記録（星・集めた漢字・復習）を ぜんぶ 消します。元には もどせません。よろしいですか？')){ var ok2=BM.wipeAll(); route(); toast(ok2?'記録を ぜんぶ 消しました':'消せませんでした'); render(); } return;
   }
 });
 function to2(t){ var to=t.getAttribute('data-to'); if(to==='home'){ goHome(); render(); return true; } go(to); return true; }
 $app.addEventListener('change',function(e){
   var t=e.target; var k=t.getAttribute&&t.getAttribute('data-chg'); if(!k) return;
   if(k==='tscope'){ T.scope=t.value; render(true); }
+  else if(k==='hscope'){ H.scope=t.value; render(true); }
   else if(k==='import'){ importData(t.files&&t.files[0]); t.value=''; }
 });
 window.addEventListener('hashchange',function(){ if(location.hash==='#review'){ V.screen='review'; render(); } });
-window.BMUI={D:function(){ return D; },V:V,T:T,render:render,post:post,sheetHtml:sheetHtml,buildPreview:buildPreview};
+window.BMUI={D:function(){ return D; },V:V,T:T,H:H,hBuild:hBuild,hMeasure:hMeasure,buildPreview2:buildPreview2,pzGlyph:pzGlyph,render:render,post:post,sheetHtml:sheetHtml,buildPreview:buildPreview};
 render();
 })();
 </script>
