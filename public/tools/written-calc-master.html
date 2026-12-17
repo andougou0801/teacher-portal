@@ -4,74 +4,394 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>筆算マスター</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<!-- 外部への通信はしません。フォントも端末にあるものだけを使います。 -->
 <style>
   :root{
     --accent:#2d6cdf;
     --accent-dark:#1f54b8;
-    --cs:48px;
-    --cs-gap:4px;
-    --pw:18px;
-    --fit-scale:1;
+    --ok:#18a058;
+    --ok-dark:#0f7a42;
+    --ng:#e0453a;
+    --ng-dark:#b3261e;
+    --ink:#2a3442;
+    --sub:#5f6b7c;
+    --line:#e2e8f0;
   }
+  *{box-sizing:border-box;}
+  html{color-scheme:light;}
+  body{
+    margin:0;
+    font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic",sans-serif;
+    background:linear-gradient(180deg,#f4f8ff 0%, #eef3fb 100%);
+    color:#333;
+    min-height:100vh;
+    -webkit-text-size-adjust:100%;
+  }
+  button{touch-action:manipulation;}
+  rt{font-size:10px;color:#6b7889;font-weight:700;}
+  .wrap{max-width:860px;margin:0 auto;padding:12px 12px 70px;}
+  .hidden{display:none !important;}
+
+  .app-header{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 10px;gap:8px;}
+  .app-title{font-size:19px;font-weight:800;color:var(--accent-dark);display:flex;align-items:center;gap:7px;line-height:1.4;flex:1;min-width:0;}
+  .icon-btn{background:#fff;border:2px solid var(--line);border-radius:50%;width:46px;height:46px;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.06);font-family:inherit;flex:none;padding:0;}
+  .icon-btn:active{transform:scale(0.92);}
+  .icon-btn svg{width:36px;height:36px;display:block;}
+  .who-chip{border-color:#cfe0ff;}
+
+  .card{background:#fff;border-radius:18px;padding:16px 14px;box-shadow:0 4px 16px rgba(30,50,90,0.08);margin-bottom:14px;}
+  h2.section-title{margin:0 0 10px;font-size:15.5px;color:#44506a;font-weight:800;line-height:1.7;}
+  .lead{font-size:14px;color:#55607a;line-height:1.95;margin:0 0 12px;font-weight:700;}
+  .mini-note{font-size:13px;color:var(--sub);font-weight:700;line-height:1.85;margin:8px 0 0;}
+
+  /* ---- だれが つかう？ ---- */
+  .who-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .who-btn{border:3px solid var(--line);background:#fafcff;border-radius:16px;padding:8px 2px 6px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:800;color:var(--ink);min-height:92px;}
+  .who-btn svg{width:100%;max-width:64px;height:auto;display:block;margin:0 auto 2px;}
+  .who-btn.on{border-color:var(--accent);background:#eaf2ff;}
+  .who-btn small{display:block;font-size:11.5px;color:var(--sub);font-weight:700;}
+  @media (max-width:420px){ .who-grid{grid-template-columns:repeat(3,1fr);} }
+
+  /* ---- たんいタワー ---- */
+  .hero{padding:12px 12px 14px;}
+  .hero-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+  .hero-top h2{margin:0;font-size:16px;font-weight:800;color:var(--accent-dark);}
+  .hero-h{font-size:22px;font-weight:800;color:var(--ink);}
+  .hero-h small{font-size:13px;color:var(--sub);font-weight:800;margin-right:6px;}
+  .tower-box{border-radius:14px;overflow:hidden;border:2px solid #d8e6fb;background:#dff1ff;max-width:540px;margin:0 auto;}
+  .tower-box svg{display:block;width:100%;height:auto;}
+  .hero-next{font-size:14px;font-weight:800;color:#44506a;margin:9px 0 0;line-height:1.8;}
+  .hero-next b{color:var(--ng-dark);}
+  .ms-row{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;-webkit-overflow-scrolling:touch;}
+  .ms-chip{flex:none;width:74px;border:2px solid var(--line);border-radius:12px;background:#f7f9fc;text-align:center;padding:5px 2px 6px;font-size:11.5px;font-weight:800;color:#8a97a8;line-height:1.45;}
+  .ms-chip svg{width:44px;height:44px;display:block;margin:0 auto;}
+  .ms-chip.got{border-color:#ffd37a;background:#fff8e6;color:#7a5200;}
+  .ms-chip .q{font-size:26px;line-height:44px;height:44px;color:#c3ccd8;}
+  .kyu-pill{display:inline-flex;align-items:center;gap:5px;background:#fff3d6;border:2px solid #ffd37a;color:#7a5200;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:800;}
+
+  /* ---- メニュー ---- */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .tile{border:3px solid var(--line);background:#fafcff;border-radius:16px;padding:12px 10px;cursor:pointer;text-align:left;font-family:inherit;min-height:92px;display:flex;flex-direction:column;gap:3px;}
+  .tile:active{transform:scale(0.98);}
+  .tile .em{font-size:26px;line-height:1.2;}
+  .tile b{font-size:16.5px;color:var(--ink);line-height:1.5;}
+  .tile span.d{font-size:12.5px;color:var(--sub);line-height:1.6;font-weight:700;}
+  .tile.t1{border-color:#cfe0ff;}
+  .tile.t2{border-color:#ffd7b0;background:#fffaf5;}
+  .tile.t3{border-color:#ffe08a;background:#fffdf2;}
+  .tile.t4{border-color:#f5c2d6;background:#fff7fa;}
+  .tile.t5{border-color:#cfe9d8;background:#f7fcf9;}
+  .tile.t6{border-color:#dcd5f5;background:#faf8ff;}
+  .tile:disabled{opacity:.55;cursor:default;}
+  .tile.wide{grid-column:1 / -1;min-height:64px;flex-direction:row;align-items:center;gap:10px;}
+  @media (max-width:360px){ .tiles{grid-template-columns:1fr;} }
+
+  /* ---- えらぶボタン共通 ---- */
+  .pick-grid{display:grid;gap:8px;}
+  .g6{grid-template-columns:repeat(6,1fr);}
+  .g5{grid-template-columns:repeat(5,1fr);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .pick-btn{
+    border:3px solid var(--line);background:#fafcff;border-radius:13px;padding:10px 2px;
+    font-size:13.5px;font-weight:800;color:#55607a;cursor:pointer;font-family:inherit;
+    min-height:50px;line-height:1.45;
+  }
+  .pick-btn:active{transform:scale(0.96);}
+  .pick-btn.on{border-color:var(--accent);background:#eaf2ff;color:var(--accent-dark);}
+  .pick-btn:disabled{opacity:.4;cursor:default;}
+  .pick-btn .em{display:block;font-size:17px;margin-bottom:1px;}
+  @media (max-width:480px){ .g6{grid-template-columns:repeat(3,1fr);} }
+
+  .toggle-row{
+    display:flex;align-items:center;gap:10px;margin-top:12px;border:3px solid var(--line);
+    border-radius:13px;padding:10px 12px;background:#fafcff;cursor:pointer;min-height:50px;
+    font-family:inherit;width:100%;text-align:left;
+  }
+  .toggle-row .box{
+    width:26px;height:26px;border-radius:7px;border:3px solid #cbd5e1;background:#fff;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;font-weight:800;
+  }
+  .toggle-row.on{border-color:var(--accent);background:#eaf2ff;}
+  .toggle-row.on .box{background:var(--accent);border-color:var(--accent);}
+  .toggle-row b{font-size:14px;color:var(--ink);font-weight:800;display:block;line-height:1.5;}
+  .toggle-row small{font-size:12.5px;color:var(--sub);font-weight:700;display:block;margin-top:2px;line-height:1.7;}
+  .toggle-row:disabled{opacity:.5;cursor:default;}
+
+  .main-btn{width:100%;border:none;border-radius:15px;background:linear-gradient(180deg,var(--accent),var(--accent-dark));color:#fff;font-size:18px;font-weight:800;padding:16px;cursor:pointer;box-shadow:0 4px 0 #1a459b;font-family:inherit;min-height:56px;}
+  .main-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1a459b;}
+  .main-btn.green{background:linear-gradient(180deg,#34c07a,#18a058);box-shadow:0 4px 0 #0f7a42;}
+  .main-btn.green:active{box-shadow:0 1px 0 #0f7a42;}
+  .main-btn.orange{background:linear-gradient(180deg,#ff9f45,#f07c10);box-shadow:0 4px 0 #c96406;}
+  .main-btn.orange:active{box-shadow:0 1px 0 #c96406;}
+  .main-btn:disabled{opacity:.5;box-shadow:none;}
+  .sub-btn{width:100%;border:2px solid var(--line);border-radius:13px;background:#fff;color:#55607a;font-size:14.5px;font-weight:800;padding:13px;cursor:pointer;margin-top:9px;font-family:inherit;min-height:48px;}
+  .sub-btn:active{background:#f3f6fb;}
+  .sub-btn.danger{color:var(--ng-dark);border-color:#f3c6c2;}
+  .btn-row{display:flex;gap:9px;}
+  .btn-row > *{flex:1;margin-top:9px;}
+
+  /* ---- きろく ---- */
+  .rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .rec{background:#f6f9ff;border-radius:13px;padding:11px 4px;text-align:center;}
+  .rec b{display:block;font-size:22px;color:var(--accent-dark);font-weight:800;line-height:1.3;}
+  .rec span{display:block;font-size:12px;color:var(--sub);font-weight:800;margin-top:2px;}
+  .stat-tbl{width:100%;border-collapse:collapse;margin-top:10px;}
+  .stat-tbl th,.stat-tbl td{padding:8px 6px;font-size:14px;font-weight:800;border-bottom:1px solid #e9eef6;text-align:left;color:var(--ink);}
+  .stat-tbl td.r{text-align:right;white-space:nowrap;}
+  .stat-bar{height:10px;background:#e9eef6;border-radius:99px;overflow:hidden;min-width:70px;}
+  .stat-bar i{display:block;height:100%;background:linear-gradient(90deg,#5b9cff,#2d6cdf);border-radius:99px;}
+  textarea.code{width:100%;min-height:90px;border:2px solid #d8dfea;border-radius:12px;padding:9px;font-size:12px;font-family:ui-monospace,Consolas,monospace;word-break:break-all;color:#44506a;}
+  details.fold > summary{cursor:pointer;font-size:15px;font-weight:800;color:#44506a;padding:6px 0;list-style-position:inside;}
+
+  /* ---- 問題 ---- */
+  .strip{display:flex;align-items:center;gap:9px;background:#f6f9ff;border:2px solid #d8e6fb;border-radius:14px;padding:6px 10px;margin-bottom:10px;position:relative;}
+  .strip svg.av{width:38px;height:38px;flex:none;}
+  .strip .st-main{flex:1;min-width:0;}
+  .strip .st-h{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .strip .st-bar{height:9px;background:#dbe6f7;border-radius:99px;overflow:hidden;margin-top:3px;}
+  .strip .st-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffc34d,#ff8f1f);border-radius:99px;transition:width .5s;}
+  .strip .pop{position:absolute;right:10px;top:-8px;background:#ff8f1f;color:#fff;font-size:14px;font-weight:800;border-radius:99px;padding:2px 11px;opacity:0;pointer-events:none;}
+  .strip .pop.go{animation:popup 1.1s ease-out;}
+  @keyframes popup{0%{opacity:0;transform:translateY(10px) scale(.8);}20%{opacity:1;transform:translateY(0) scale(1.1);}80%{opacity:1;}100%{opacity:0;transform:translateY(-12px);}}
+
+  .q-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;}
+  .q-progress{font-size:13.5px;font-weight:800;color:var(--sub);}
+  .progress-bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px;}
+  .progress-inner{height:100%;background:linear-gradient(90deg,#5b9cff,#2d6cdf);border-radius:99px;transition:width .3s;}
+
+  .q-badge{display:inline-block;font-size:12.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:99px;padding:4px 11px;margin-bottom:9px;}
+  .q-badge.rev{background:#f07c10;}
+  .q-badge.test{background:#8a5cd6;}
+  .q-text{font-size:24px;font-weight:800;color:var(--ink);line-height:1.8;margin-bottom:4px;word-break:break-all;}
+  .q-text .big{color:var(--accent-dark);}
+  .q-sub{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:12px;line-height:1.8;}
+
+  .ans-row{display:flex;gap:9px;align-items:center;margin-bottom:12px;}
+  .num-input{
+    flex:1;min-width:0;padding:13px 10px;border:3px solid #d8dfea;border-radius:14px;
+    font-size:26px;font-weight:800;text-align:center;font-family:inherit;color:var(--ink);
+    background:#fff;min-height:58px;
+  }
+  .num-input:focus{outline:none;border-color:var(--accent);background:#f7faff;}
+  .num-input.done{background:#f3f6fb;color:#66717f;}
+  .num-unit{font-size:20px;font-weight:800;color:#44506a;flex:none;}
+
+  .numpad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:12px;}
+  .numpad button{
+    border:3px solid #d8dfea;background:#fff;border-radius:13px;padding:0;
+    font-size:22px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit;min-height:52px;
+  }
+  .numpad button:active{transform:scale(0.95);background:#eaf2ff;}
+  .numpad button.util{font-size:15px;color:#55607a;background:#f4f7fb;}
+  .numpad button:disabled{opacity:.35;}
+  .numpad button[data-arg="C"],.numpad button[data-arg="←"]{grid-column:span 2;}
+  .q-badge rt{color:#fff;}
+
+  .feedback{font-size:18px;font-weight:800;margin:2px 0 10px;min-height:24px;line-height:1.7;display:flex;align-items:center;gap:8px;}
+  .feedback svg{width:46px;height:46px;flex:none;}
+  .feedback.ok{color:var(--ok-dark);}
+  .feedback.ng{color:var(--ng-dark);}
+
+  /* ---- 絵と 位取りの表 ---- */
+  .explain{background:#fffdf5;border:3px solid #ffe3a3;border-radius:15px;padding:13px 12px;margin-bottom:12px;}
+  .explain h4{margin:0 0 9px;font-size:14.5px;color:#8a5a00;font-weight:800;line-height:1.6;}
+  .explain p{margin:0 0 7px;font-size:14px;line-height:1.95;color:#4a5668;font-weight:700;}
+  .explain p:last-child{margin-bottom:0;}
+  .explain .hl-f{color:var(--accent-dark);}
+  .explain .hl-t{color:var(--ok-dark);}
+  .pic{background:#fff;border-radius:12px;padding:8px 8px 6px;margin-bottom:10px;}
+  .pic svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;}
+  .pic .cap{font-size:14px;font-weight:800;color:#44506a;line-height:1.8;margin:6px 2px 0;}
+  .pic .cap b{color:var(--ng-dark);}
+
+  .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:5px;margin-bottom:8px;}
+  .tbl-scroll::-webkit-scrollbar{height:7px;}
+  .tbl-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px;}
+  .ptbl{display:flex;gap:0;min-width:min-content;border-radius:11px;overflow:hidden;border:2px solid #d8dfea;background:#fff;}
+  .pcol{
+    flex:none;width:36px;border-right:1px solid #e9eef6;display:flex;flex-direction:column;
+    text-align:center;background:#fff;
+  }
+  .pcol:last-child{border-right:none;}
+  .pcol .u{
+    font-size:11px;font-weight:800;color:#6b7889;height:26px;display:flex;align-items:center;
+    justify-content:center;background:#f6f9ff;border-bottom:1px solid #e9eef6;white-space:nowrap;
+  }
+  .pcol .d{font-size:21px;font-weight:800;color:var(--ink);height:40px;display:flex;align-items:center;justify-content:center;}
+  .pcol.has-u .u{color:#44506a;background:#eef3fb;}
+  .pcol.from{background:#eaf2ff;}
+  .pcol.from .u{background:var(--accent);color:#fff;}
+  .pcol.from .d{color:var(--accent-dark);}
+  .pcol.to{background:#e8f7ee;}
+  .pcol.to .u{background:var(--ok);color:#fff;}
+  .pcol.to .d{color:var(--ok-dark);}
+  .pcol.zero .d{color:#b6c0ce;}
+  .pdot{flex:none;width:11px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font-size:22px;font-weight:800;color:var(--ng);background:#fff;}
+  .tbl-hint{font-size:12.5px;color:var(--sub);font-weight:700;margin:0 0 8px;line-height:1.7;}
+
+  .shift-note{
+    background:#fff;border-radius:11px;padding:9px 12px;font-size:14.5px;font-weight:800;
+    color:#44506a;line-height:1.85;margin-bottom:8px;
+  }
+  .shift-note em{font-style:normal;color:var(--ng-dark);font-size:17px;}
+  .eq-line{
+    background:#fff;border-radius:11px;padding:11px 12px;font-size:17px;font-weight:800;
+    color:var(--ink);line-height:1.8;text-align:center;word-break:break-all;
+  }
+  .eq-line .a{color:var(--ok-dark);}
+
+  .fact-list{display:grid;gap:6px;margin:8px 0 0;}
+  .fact{background:#fff;border-radius:10px;padding:8px 11px;font-size:14px;font-weight:800;color:#44506a;line-height:1.7;}
+  .fact.key{background:#fff4f3;color:var(--ng-dark);}
+
+  /* ---- 結果 ---- */
+  .result-big{text-align:center;padding:4px 0 2px;}
+  .result-big .emoji{font-size:50px;line-height:1.2;}
+  .result-big .emoji svg{width:84px;height:84px;}
+  .result-big .score{font-size:27px;font-weight:800;color:var(--accent-dark);margin-top:3px;}
+  .result-big .msg{font-size:15px;font-weight:800;color:#55607a;margin-top:7px;line-height:1.85;}
+  .gain-line{text-align:center;font-size:16px;font-weight:800;color:#b25a00;margin:10px 0 6px;line-height:1.8;}
+  .gain-line b{font-size:21px;}
+  .got-ms{background:#fff8e6;border:2px solid #ffd37a;border-radius:13px;padding:9px 12px;font-size:15px;font-weight:800;color:#7a5200;margin:8px 0;line-height:1.8;text-align:center;}
+  .pass-box{border-radius:16px;padding:14px 12px;text-align:center;margin:10px 0;font-weight:800;line-height:1.8;}
+  .pass-box.pass{background:linear-gradient(180deg,#fff6d8,#ffe9a8);border:3px solid #ffc94a;color:#7a5200;}
+  .pass-box.fail{background:#f3f6fb;border:3px solid #d8dfea;color:#44506a;}
+  .pass-box .t{font-size:24px;}
+  .pass-box .s{font-size:15px;}
+  .miss-list{display:grid;gap:7px;margin-top:10px;}
+  .miss{background:#fdf1f0;border-radius:11px;padding:9px 12px;font-size:14.5px;font-weight:800;color:#8a4a44;line-height:1.7;word-break:break-all;}
+  .miss.okk{background:#eef9f2;color:#2c6a47;}
+  .miss small{font-weight:800;color:#a66;margin-left:6px;}
+
+  /* ---- けんてい ---- */
+  .kyu-list{display:grid;gap:8px;}
+  .kyu-row{display:flex;align-items:center;gap:10px;border:3px solid var(--line);border-radius:15px;padding:9px 10px;background:#fafcff;}
+  .kyu-row.pass{border-color:#ffd37a;background:#fffbee;}
+  .kyu-row.next{border-color:#b9a3ee;background:#faf8ff;}
+  .kyu-no{flex:none;width:58px;text-align:center;font-size:19px;font-weight:800;color:#5b3fb0;line-height:1.3;}
+  .kyu-no small{display:block;font-size:11.5px;color:var(--sub);font-weight:800;}
+  .kyu-mid{flex:1;min-width:0;font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.6;}
+  .kyu-mid small{display:block;font-size:12.5px;color:var(--sub);font-weight:700;}
+  .kyu-go{flex:none;border:none;border-radius:12px;background:#8a5cd6;color:#fff;font-size:14.5px;font-weight:800;padding:0 14px;min-height:48px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 #6a41b5;}
+  .kyu-go:active{transform:translateY(2px);box-shadow:0 1px 0 #6a41b5;}
+  .kyu-go.again{background:#fff;color:#5b3fb0;border:2px solid #cdbdf3;box-shadow:none;}
+
+  /* ---- 換算表モード ---- */
+  .inp-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+  .conv-tbl{width:100%;border-collapse:collapse;border-radius:12px;overflow:hidden;border:2px solid #d8dfea;}
+  .conv-tbl th,.conv-tbl td{padding:11px 8px;font-size:15px;font-weight:800;text-align:right;border-bottom:1px solid #e9eef6;}
+  .conv-tbl th{background:#f6f9ff;color:#51607a;text-align:left;width:74px;white-space:nowrap;font-size:14px;}
+  .conv-tbl td{color:var(--ink);word-break:break-all;}
+  .conv-tbl tr:last-child th,.conv-tbl tr:last-child td{border-bottom:none;}
+  .conv-tbl tr.cur th{background:var(--accent);color:#fff;}
+  .conv-tbl tr.cur td{background:#eaf2ff;color:var(--accent-dark);}
+  .conv-tbl td small{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-top:2px;}
+
+  /* ---- 2人で たいせん ---- */
+  .vs-setup{display:grid;gap:12px;}
+  .vs-side{border:3px solid var(--line);border-radius:16px;padding:10px;}
+  .vs-side.p1{border-color:#cfe0ff;background:#f7faff;}
+  .vs-side.p2{border-color:#ffd7b0;background:#fffaf5;}
+  .vs-side h3{margin:0 0 8px;font-size:15px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px;}
+  .vs-side h3 svg{width:44px;height:44px;}
+  .vs-av{display:flex;gap:6px;margin-bottom:8px;}
+  .vs-av button{flex:1;border:3px solid var(--line);border-radius:12px;background:#fff;padding:2px;cursor:pointer;min-height:50px;}
+  .vs-av button svg{width:40px;height:40px;display:block;margin:0 auto;}
+  .vs-av button.on{border-color:#f07c10;background:#fff3e6;}
+
+  #battle{position:fixed;inset:0;z-index:50;background:#1d2738;display:flex;flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+  .b-half{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 8px;gap:5px;position:relative;}
+  .b-half.p2{transform:rotate(180deg);background:#fff4e8;}
+  .b-half.p1{background:#eaf2ff;}
+  .b-mid{flex:none;height:46px;background:#1d2738;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:12.5px;font-weight:800;}
+  .b-mid button{border:2px solid #56627a;background:#2b3750;color:#fff;border-radius:99px;font-size:13.5px;font-weight:800;padding:3px 18px;min-height:40px;cursor:pointer;font-family:inherit;}
+  .b-mid rt{color:#c8d2e4;}
+  .b-head{display:flex;align-items:center;gap:7px;flex:none;}
+  .b-head svg{width:40px;height:40px;flex:none;}
+  .b-dots{display:flex;gap:5px;flex:1;}
+  .b-dots i{flex:1;height:14px;border-radius:99px;background:rgba(0,0,0,.1);max-width:60px;}
+  .b-dots i.on{background:#ffb020;}
+  .b-grade{font-size:12.5px;font-weight:800;color:#55607a;flex:none;}
+  .b-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;}
+  .b-q{flex:none;font-size:clamp(17px,4.6vw,26px);font-weight:800;color:var(--ink);text-align:center;line-height:1.35;}
+  .b-q b{color:var(--accent-dark);}
+  .b-ans{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;}
+  .b-ans .box{min-width:150px;max-width:70%;flex:1;border:3px solid #c5d0e2;border-radius:12px;background:#fff;font-size:clamp(20px,5vw,28px);font-weight:800;text-align:center;min-height:42px;line-height:38px;color:var(--ink);}
+  .b-ans .u{font-size:18px;font-weight:800;color:#44506a;}
+  .b-ans .box.ok{border-color:var(--ok);background:#e8f7ee;color:var(--ok-dark);}
+  .b-ans .box.ng{border-color:var(--ng);background:#fdeceb;color:var(--ng-dark);animation:shake .3s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+  .b-pad{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:5px;}
+  .b-pad button{border:2px solid #c5d0e2;background:#fff;border-radius:11px;font-size:clamp(18px,4.4vw,24px);font-weight:800;color:var(--ink);font-family:inherit;padding:0;min-height:36px;cursor:pointer;}
+  .b-pad button.k-ok{grid-column:span 3;background:linear-gradient(180deg,#34c07a,#18a058);color:#fff;border-color:#0f7a42;}
+  .b-pad button.util{background:#f1f4f9;color:#55607a;font-size:15px;}
+  .b-pad button.hit{background:#dbe8ff;transform:scale(.95);}
+  .b-half.lock .b-pad{opacity:.45;}
+  .b-msg{flex:none;height:20px;line-height:20px;text-align:center;font-size:15px;font-weight:800;color:var(--ng-dark);white-space:nowrap;overflow:hidden;}
+  .b-end{position:absolute;inset:0;background:rgba(255,255,255,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;}
+  .b-end svg{width:92px;height:92px;}
+  .b-end .t{font-size:30px;font-weight:800;color:var(--ink);}
+  .b-end .s{font-size:15px;font-weight:800;color:#55607a;}
+  .b-end .btn-row{width:100%;max-width:420px;}
+  @media (orientation:landscape) and (max-height:430px){
+    .b-mid{height:34px;font-size:11.5px;}
+    .b-mid button{min-height:30px;padding:2px 14px;}
+    .b-msg{height:13px;line-height:13px;font-size:11.5px;}
+    .b-half{padding:3px 8px;gap:3px;}
+    .b-head svg{width:30px;height:30px;}
+    .b-pad{gap:3px;}
+    .b-pad button{min-height:30px;}
+  }
+  @media (orientation:landscape) and (max-height:620px){
+    .b-body{flex-direction:row;align-items:stretch;gap:8px;}
+    .b-left{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;}
+    .b-pad{flex:1.2;}
+  }
+
+  /* ---- ひとこと・たしかめの まど ---- */
+  #sgToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(40,48,64,.94);color:#fff;font-size:15px;font-weight:800;border-radius:99px;padding:10px 20px;z-index:80;max-width:92vw;text-align:center;line-height:1.6;}
+  #sgDlg{position:fixed;inset:0;background:rgba(20,28,44,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;}
+  #sgDlg .dbox{background:#fff;border-radius:18px;padding:18px 16px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25);}
+  #sgDlg .dmsg{font-size:16px;font-weight:800;color:var(--ink);line-height:1.9;margin:0 0 6px;}
+
+  /* ---- しょうじょう（印刷） ---- */
+  #cert{display:none;}
+  @media print{
+    @page{size:A4 portrait;margin:14mm;}
+    body{background:#fff;}
+    body.print-cert .wrap, body.print-cert #battle, body.print-cert #sgToast, body.print-cert #sgDlg{display:none !important;}
+    body.print-cert #cert{display:block;}
+    #cert{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+  .cert-frame{border:6px double #b8860b;border-radius:6mm;padding:14mm 12mm;text-align:center;min-height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;color:#222;font-family:"UD デジタル 教科書体 N","UD デジタル 教科書体 N-R","UD Digi Kyokasho N","UD Digi Kyokasho N-R","YuKyokasho","BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;}
+  .cert-frame h1{font-size:44pt;letter-spacing:.3em;margin:6mm 0 0;font-weight:800;}
+  .cert-frame .sub{font-size:18pt;font-weight:800;margin-top:4mm;}
+  .cert-frame .kyu{font-size:60pt;font-weight:800;color:#8a5a00;margin:6mm 0 2mm;}
+  .cert-frame .what{font-size:17pt;font-weight:800;}
+  .cert-frame .name{font-size:16pt;margin:10mm 0 4mm;display:flex;align-items:flex-end;gap:5mm;justify-content:center;}
+  .cert-frame .name i{display:inline-block;width:95mm;border-bottom:1.2pt solid #222;height:14mm;}
+  .cert-frame .body{font-size:16pt;line-height:2.1;font-weight:700;}
+  .cert-frame .foot{font-size:13pt;display:flex;justify-content:space-between;width:100%;align-items:flex-end;}
+  .cert-frame .foot svg{width:34mm;height:34mm;}
+
+  @media (max-width:420px){
+    .app-title{font-size:17px;}
+    .q-text{font-size:21px;}
+    .pcol{width:32px;}
+    .pcol .d{font-size:19px;}
+    .rec b{font-size:19px;}
+    .pick-btn{font-size:12.5px;}
+    .numpad button{min-height:48px;}
+  }
+
+  /* ---- 筆算の マス（前の版から） ---- */
+  :root{--cs:48px;--cs-gap:4px;--pw:18px;--fit-scale:1;}
   body.op-add{--accent:#43a047;--accent-dark:#2e7d32;}
   body.op-sub{--accent:#fb8c00;--accent-dark:#ef6c00;}
   body.op-mul{--accent:#8e24aa;--accent-dark:#6a1b78;}
   body.op-div{--accent:#1e88e5;--accent-dark:#1565c0;--cs-gap:2px;}
-
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    font-family:"M PLUS Rounded 1c","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
-    background:linear-gradient(180deg,#f4f8ff 0%, #eef3fb 100%);
-    color:#333;
-    min-height:100vh;
-  }
-  .wrap{max-width:820px;margin:0 auto;padding:16px 14px 60px;}
-
-  .app-header{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:10px 4px 18px;
-  }
-  .app-title{
-    font-size:22px;font-weight:800;color:var(--accent-dark);
-    display:flex;align-items:center;gap:8px;
-    transition:color .3s;
-  }
-  .header-btns{display:flex;gap:8px;align-items:center;}
-  .icon-btn{
-    background:#fff;border:2px solid #e2e8f0;border-radius:50%;
-    width:40px;height:40px;font-size:18px;cursor:pointer;
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:0 2px 4px rgba(0,0,0,0.06);
-  }
-  .icon-btn:active{transform:scale(0.92);}
-  .star-badge{
-    background:#fff;border-radius:20px;padding:8px 14px;font-weight:800;color:#f5a623;
-    box-shadow:0 2px 4px rgba(0,0,0,0.06);font-size:14px;display:flex;align-items:center;gap:4px;
-  }
-  .star-badge.pop{animation:starPop .5s ease;}
-  @keyframes starPop{0%{transform:scale(1);}40%{transform:scale(1.35);}100%{transform:scale(1);}}
-
-  .card{
-    background:#fff;border-radius:20px;padding:22px;
-    box-shadow:0 4px 16px rgba(30,50,90,0.08);
-    margin-bottom:18px;
-  }
-
-  /* ---------- selection screen ---------- */
-  h2.section-title{margin:0 0 12px;font-size:16px;color:#555;font-weight:800;}
-  .notebook-tip{
-    background:#fff8e1;border:2px dashed #f5a623;color:#a06800;
-    border-radius:14px;padding:12px 16px;font-size:14px;font-weight:800;
-    margin-bottom:16px;text-align:center;line-height:1.5;
-  }
-  .mastery-progress{
-    background:linear-gradient(135deg,#fff4da,#ffe8b8);border:2px solid #f5a623;color:#8a5a00;
-    border-radius:14px;padding:10px 16px;font-size:14px;font-weight:800;
-    margin-bottom:16px;text-align:center;
-  }
+  .notebook-tip{background:#fff8e1;border:2px dashed #f5a623;color:#8a5a00;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;margin-bottom:12px;text-align:center;line-height:1.5;}
+  .mastery-progress{background:linear-gradient(135deg,#fff4da,#ffe8b8);border:2px solid #f5a623;color:#8a5a00;border-radius:14px;padding:8px 14px;font-size:14px;font-weight:800;margin-bottom:12px;text-align:center;}
   .op-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:22px;}
   .op-btn{
     border:3px solid #e2e8f0;background:#fafcff;border-radius:16px;
@@ -107,18 +427,6 @@
   .level-btn.mastered{border-color:#f5a623;}
   .level-btn .lv-clear{flex:none;font-size:17px;line-height:1;}
 
-  .btn-primary{
-    width:100%;padding:16px;border:none;border-radius:16px;
-    background:var(--accent);color:#fff;font-size:18px;font-weight:800;cursor:pointer;
-    box-shadow:0 4px 10px rgba(0,0,0,0.12);
-  }
-  .btn-primary:disabled{background:#ccc;cursor:not-allowed;box-shadow:none;}
-  .btn-primary:active:not(:disabled){transform:scale(0.98);}
-  .btn-secondary{
-    width:100%;padding:14px;border:2px solid #e2e8f0;border-radius:16px;
-    background:#fff;color:#666;font-size:15px;font-weight:800;cursor:pointer;margin-top:10px;
-  }
-
   /* ---------- play screen ---------- */
   .play-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
   .progress-badge{
@@ -146,7 +454,7 @@
     #screen-play .instruction{margin-bottom:6px;}
     #screen-play .op-tag{margin-bottom:6px;}
     .controls-row{margin-bottom:8px;}
-    .numpad button{padding:10px 0;}
+    .hpad button{padding:10px 0;}
   }
   .problem-center{display:flex;justify-content:center;min-width:min-content;}
 
@@ -243,13 +551,13 @@
     border:2px solid #e2e8f0;background:#fff;border-radius:14px;width:48px;font-size:18px;cursor:pointer;
   }
 
-  .numpad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
-  .numpad button{
+  .hpad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .hpad button{
     padding:14px 0;border:none;border-radius:12px;background:#fff;border:2px solid #e2e8f0;
     font-size:19px;font-weight:800;color:#444;cursor:pointer;
   }
-  .numpad button:active{background:#eef3fb;transform:scale(0.95);}
-  .numpad button.back-key{color:#e53935;font-size:16px;}
+  .hpad button:active{background:#eef3fb;transform:scale(0.95);}
+  .hpad button.back-key{color:#e53935;font-size:16px;}
 
   .next-btn-wrap{display:none;margin-top:14px;}
   .next-btn{
@@ -287,39 +595,98 @@
     100%{top:108%;opacity:0.5;}
   }
 
-  /* modal */
-  .modal-overlay{
-    position:fixed;inset:0;background:rgba(20,30,50,0.45);
-    display:flex;align-items:center;justify-content:center;z-index:60;padding:20px;
-  }
-  .modal-card{
-    background:#fff;border-radius:22px;padding:28px 24px;max-width:360px;width:100%;
-    text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.25);
-    animation:bounceIn .4s cubic-bezier(.34,1.56,.64,1);
-  }
-  .modal-card .big-emoji{font-size:44px;margin-bottom:6px;}
-  .modal-card h3{margin:4px 0 4px;font-size:19px;color:#333;}
-  .modal-card p{margin:0 0 18px;color:#777;font-size:14px;font-weight:700;}
-  .modal-btns{display:flex;flex-direction:column;gap:10px;}
-
-  .hidden{display:none !important;}
-
-  .summary-card{text-align:center;}
-  .summary-emoji{font-size:56px;margin-bottom:6px;}
-  .summary-stats{
-    display:flex;justify-content:center;gap:14px;margin:18px 0;flex-wrap:wrap;
-  }
-  .summary-stat{
-    background:#f4f8ff;border-radius:14px;padding:14px 18px;min-width:100px;
-  }
-  .summary-stat .num{font-size:26px;font-weight:800;color:var(--accent-dark);}
-  .summary-stat .lbl{font-size:12px;color:#888;font-weight:700;margin-top:2px;}
 
   @media (max-width:420px){
     :root{--cs:40px;--pw:13px;}
-    .cell{font-size:18px;}
     .celebrate-text{font-size:36px;padding:16px 30px;}
-    .app-title{font-size:18px;}
+  }
+  /* ---- 新しい版で 足した分 ---- */
+  .op-btn,.level-btn,.hpad button,.hint-btn,.teach-btn{font-family:inherit;}
+  .level-btn .lv-text small{display:block;font-size:11.5px;color:#6b7889;font-weight:800;margin-top:2px;}
+  .op-tag{margin-bottom:8px;}
+  .ms-chip small{display:block;}
+  .hpad button.back-key{white-space:nowrap;}
+  /* 小数の かけ算：上の 数の 小数点を 数字の 右下に つける（右そろえの まま） */
+  div.cell.dp{position:relative;overflow:visible;}
+  div.cell.dp::after{content:'.';position:absolute;right:calc(-0.22em);bottom:calc(2px * var(--fit-scale));font-weight:800;color:var(--accent-dark);line-height:1;}
+  .q-top{flex-wrap:nowrap;}
+  .q-top .q-badge{margin-bottom:0;flex:none;}
+  .q-top .progress-bar{flex:1;margin-bottom:0;}
+  .pick-grid.g4{grid-template-columns:repeat(4,1fr);}
+  @media (max-width:520px){ .pick-grid.g4{grid-template-columns:repeat(2,1fr);} }
+  input.cell.correct.by0{background:#fff1dd;border-color:#ff8f1f;color:#b25a00;-webkit-text-fill-color:#b25a00;}
+  input.cell.correct.by1{background:#e6efff;border-color:#2d6cdf;color:#1f54b8;-webkit-text-fill-color:#1f54b8;}
+  .tip-box{margin-bottom:8px;}
+  .hs-main{display:flex;flex-direction:column;gap:8px;}
+  .hs-left{min-width:0;}
+  .hs-right{display:flex;flex-direction:column;gap:8px;min-width:0;}
+  .hs-right .controls-row{margin-bottom:0;}
+  .hs-right .sub-btn,.hs-right .main-btn{margin-top:0;}
+  .problem-scroll{max-height:38vh;}
+  input.cell.filled{border-color:#8fa9d3;background:#f1f6ff;color:var(--ink);}
+  input.cell.turnhere{border-color:#ff8f1f;box-shadow:0 0 0 3px rgba(255,143,31,.22);}
+  .hs-judge{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:800;color:var(--ok-dark);text-align:center;line-height:1.4;}
+  .hs-judge svg{width:46px;height:46px;flex:none;}
+  .hs-judge.soft{color:#a06800;}
+  .hs-got{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;font-size:14px;font-weight:800;color:#55607a;min-height:34px;}
+  .hs-got svg{width:34px;height:34px;}
+  .hs-note{font-size:13px;font-weight:800;color:#a06800;text-align:center;line-height:1.5;}
+  /* たいせん（かわりばんこ） */
+  .vs-turn{display:flex;gap:8px;margin-bottom:8px;}
+  .vs-p{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:3px solid var(--line);border-radius:14px;padding:5px 10px;background:#fff;opacity:.55;}
+  .vs-p svg{width:40px;height:40px;flex:none;}
+  .vs-p .nm{font-size:13px;font-weight:800;color:#55607a;line-height:1.3;min-width:0;}
+  .vs-p .nm b{display:block;font-size:12px;color:#c25e00;visibility:hidden;}
+  .vs-p .sc{font-size:24px;font-weight:800;color:var(--ink);margin-left:auto;flex:none;}
+  .vs-p .sc small{font-size:12px;color:#6b7889;}
+  .vs-p.turn{opacity:1;border-color:#ff8f1f;background:#fff6e8;box-shadow:0 0 0 3px rgba(255,143,31,.2);}
+  .vs-p.turn .nm b{visibility:visible;}
+  .vs-p.p2.turn{border-color:#2d6cdf;background:#eaf2ff;box-shadow:0 0 0 3px rgba(45,108,223,.2);}
+  .vs-p.p2.turn .nm b{color:var(--accent-dark);}
+  .vs-p.bump{animation:pop .3s ease;}
+  .vs-win{text-align:center;}
+  .vs-win svg{width:110px;height:110px;}
+  .vs-score{display:flex;justify-content:center;align-items:center;gap:14px;font-size:30px;font-weight:800;color:var(--ink);margin:6px 0 4px;}
+  .vs-score svg{width:54px;height:54px;}
+  /* けっかの 一らん */
+  .hs-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+  .hs-item{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:7px 10px;font-size:15px;font-weight:800;color:var(--ink);background:#fff;}
+  .hs-item .mk{flex:none;width:30px;text-align:center;font-size:19px;}
+  .hs-item .tx{flex:1;min-width:0;line-height:1.4;}
+  .hs-item .tx small{display:block;font-size:12px;color:#6b7889;}
+  .hs-item.ng{border-color:#f3c6c2;background:#fff6f5;}
+  .hs-item.help{border-color:#f3dba6;background:#fffaf0;}
+  .hs-legend{font-size:12.5px;font-weight:800;color:#6b7889;line-height:1.7;margin-top:8px;}
+  /* よこ向き：筆算を 左、数字の ボタンを 右に ならべる */
+  @media (min-width:600px) and (orientation:landscape){
+    .hs-main{flex-direction:row;align-items:flex-start;gap:14px;}
+    .hs-left{flex:1.3;}
+    .hs-right{flex:1;}
+    .problem-scroll{max-height:calc(100vh - 150px);min-height:150px;}
+    .hpad{grid-template-columns:repeat(3,1fr);}
+    .hpad button.back-key{grid-column:span 2;}
+  }
+  @media (min-width:900px) and (orientation:landscape){
+    body.playing .wrap{max-width:1080px;}
+    .hs-main{gap:16px;}
+    .problem-scroll{max-height:calc(100vh - 262px);min-height:280px;}
+    .hpad button{padding:13px 0;font-size:21px;}
+  }
+  /* スマホの よこ向き：数字の ボタンを つめる */
+  @media (orientation:landscape) and (max-height:430px){
+    .hpad{gap:5px;}
+    .hpad button{padding:6px 0;}
+    .hint-btn,.teach-btn{padding:7px;}
+    .strip{padding:3px 10px;margin-bottom:6px;}
+    .hs-right{gap:6px;}
+  }
+  /* スマホの たて向き：筆算と 数字の ボタンが 1画面に 入るように つめる */
+  @media (max-width:520px) and (orientation:portrait){
+    .problem-scroll{max-height:31vh;}
+    .tip-box{font-size:12px;padding:6px 10px;line-height:1.45;}
+    .hpad{gap:6px;}
+    .hpad button{padding:11px 0;}
+    .hint-btn,.teach-btn{padding:10px;}
   }
 </style>
 </head>
@@ -327,94 +694,350 @@
 <div class="wrap">
 
   <div class="app-header">
-    <div class="app-title"><span>🧮</span><span>筆算マスター</span></div>
-    <div class="header-btns">
-      <div class="star-badge" id="star-badge">⭐ 0</div>
-      <button class="icon-btn" id="mute-btn" title="おと">🔊</button>
-    </div>
+    <div class="app-title">🧮 筆算マスター</div>
+    <button class="icon-btn" data-act="sound" id="soundBtn" title="音のオン・オフ" aria-label="音のオン・オフ">🔇</button>
+    <button class="icon-btn who-chip hidden" data-act="who" id="whoBtn" title="使う人をかえる" aria-label="使う人をかえる"></button>
+    <button class="icon-btn" data-act="home" id="homeBtn" title="さいしょの画面にもどる" aria-label="さいしょの画面にもどる">🏠</button>
   </div>
 
-  <!-- ================= SELECT SCREEN ================= -->
-  <div id="screen-select">
-    <div class="notebook-tip">📓 じっさいに ノートにも かきながら、もんだいを といてみよう！</div>
-    <div class="mastery-progress" id="mastery-progress">🏆 クリアしたレベル：0 / 40</div>
+  <!-- うごきで 中身を つくる画面（だれが使う／ホーム／えらぶ／けっか／けんてい／たいせんのじゅんび／きろく） -->
+  <div id="screen-dyn"></div>
+
+  <!-- ============ 筆算の画面 ============ -->
+  <section id="scPlay" class="hidden">
     <div class="card">
-      <h2 class="section-title">① けいさんの しゅるいを えらぼう</h2>
-      <div class="op-grid" id="op-grid">
-        <button class="op-btn" data-op="add"><span class="emoji">➕</span>たしざん</button>
-        <button class="op-btn" data-op="sub"><span class="emoji">➖</span>ひきざん</button>
-        <button class="op-btn" data-op="mul"><span class="emoji">✖️</span>かけざん</button>
-        <button class="op-btn" data-op="div"><span class="emoji">➗</span>わりざん</button>
-      </div>
-
-      <h2 class="section-title">② むずかしさを えらぼう</h2>
-      <div class="level-grid" id="level-grid"></div>
-
-      <button class="btn-primary" id="start-btn" disabled>スタート！</button>
-    </div>
-  </div>
-
-  <!-- ================= PLAY SCREEN ================= -->
-  <div id="screen-play" class="hidden">
-    <div class="play-topbar">
-      <button class="icon-btn" id="back-btn" title="もどる">🏠</button>
-      <div class="progress-badge" id="progress-badge">1問目 / 5</div>
-    </div>
-    <div class="card">
-      <div class="op-tag" id="op-tag">たしざん レベル1</div>
-      <div class="instruction">つぎの けいさんを ひっさんで しよう！</div>
-      <div class="tip-box" id="tip-box"></div>
-      <div class="problem-scroll"><div class="problem-center" id="problem-area"></div></div>
-
-      <div class="controls-area">
-        <div class="controls-row">
-          <button class="hint-btn" id="hint-btn">💡 ヒント</button>
-          <button class="teach-btn" id="teach-btn">🙋 おしえて</button>
+      <div class="strip" id="strip">
+        <span id="stripAv"></span>
+        <div class="st-main">
+          <div class="st-h" id="stripH"></div>
+          <div class="st-bar"><i id="stripBar" style="width:0%"></i></div>
         </div>
-        <div class="numpad" id="numpad"></div>
-        <div class="next-btn-wrap" id="next-btn-wrap">
-          <button class="next-btn" id="next-btn">つぎのもんだいへ ▶</button>
+        <span class="pop" id="stripPop"></span>
+      </div>
+      <div class="vs-turn hidden" id="vsTurn"></div>
+      <div class="q-top">
+        <span class="q-badge" id="qCount">1 / 5</span>
+        <div class="progress-bar"><div class="progress-inner" id="qBar"></div></div>
+      </div>
+      <div class="op-tag" id="opTag"></div>
+
+      <div class="hs-main">
+        <div class="hs-left">
+          <div class="tip-box" id="tipBox"></div>
+          <div class="problem-scroll"><div class="problem-center" id="problem-area"></div></div>
+        </div>
+
+        <div class="hs-right">
+          <div class="controls-row" id="helpRow">
+            <button class="hint-btn" id="hintBtn" data-act="hint">💡 ヒント</button>
+            <button class="teach-btn" id="teachBtn" data-act="teach">🙋 おしえて</button>
+          </div>
+          <div class="hpad" id="numpad"></div>
+          <div id="testRow" class="hidden">
+            <button class="main-btn" id="testCheckBtn" data-act="testcheck">こたえあわせ</button>
+            <button class="sub-btn" id="testSkipBtn" data-act="testskip" style="margin-top:8px;">わからない（つぎへ）</button>
+          </div>
+          <div id="afterWrap" class="hidden">
+            <div class="hs-judge" id="judge" aria-live="polite"></div>
+            <div class="hs-got" id="gotRow"></div>
+            <div class="hs-note hidden" id="noteRow"></div>
+            <button class="main-btn green" id="nextBtn" data-act="next" style="margin-top:8px;">つぎの もんだいへ ▶</button>
+          </div>
+          <button class="sub-btn" id="quitBtn" data-act="quit">やめる</button>
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- ================= SUMMARY SCREEN ================= -->
-  <div id="screen-summary" class="hidden">
-    <div class="card summary-card">
-      <div class="summary-emoji">🏆</div>
-      <h3 style="margin:4px 0;font-size:20px;">よくがんばったね！</h3>
-      <div class="summary-stats">
-        <div class="summary-stat"><div class="num" id="sum-solved">0</div><div class="lbl">といた もんだい</div></div>
-        <div class="summary-stat"><div class="num" id="sum-stars">0</div><div class="lbl">ぜんぶの ⭐</div></div>
-        <div class="summary-stat"><div class="num" id="sum-hints">0</div><div class="lbl">ヒントを つかった かいすう</div></div>
-        <div class="summary-stat"><div class="num" id="sum-helped">0</div><div class="lbl">おしえてで といた もんだい</div></div>
-      </div>
-      <button class="btn-primary" id="summary-back-btn">もんだいを えらびなおす</button>
-    </div>
-  </div>
+  </section>
 
 </div>
 
 <div class="celebrate-overlay" id="celebrate-overlay"><div class="celebrate-text" id="celebrate-text">せいかい！🎉</div></div>
 <div class="confetti-container" id="confetti-container"></div>
-
-<div class="modal-overlay hidden" id="continue-modal">
-  <div class="modal-card">
-    <div class="big-emoji">🌟</div>
-    <h3>5もん とけたよ！</h3>
-    <p>つづけて れんしゅうする？</p>
-    <div class="modal-btns">
-      <button class="btn-primary" id="continue-yes">つづける</button>
-      <button class="btn-secondary" id="continue-no">やめる</button>
-    </div>
-  </div>
-</div>
+<div id="cert"></div>
 
 <script>
-(function(){
-'use strict';
+/* =====================================================================
+   ==== 算数ツール 共通部品（ここから） ====
+   6本の算数ツール（たんい・とけい・公倍数・角度・筆算・さわってわかる算数）で
+   同じものを使う。ほかのツールに入れるときは「ここから」〜「ここまで」を写す。
+   - つかう人は 動物のしるしで えらぶ（名前は入力させない）
+   - 保存は この端末の中だけ（localStorage の sansu_tools_v1）。外へは送らない
+   - 保存キーの名前は変えない。形を変えるときは v を上げて、読みこみ時に変換する
+   ===================================================================== */
+var SG = (function(){
+  'use strict';
+  var KEY = 'sansu_tools_v1';
+  var ANIMALS = [ {id:'cat',name:'ねこ'}, {id:'dog',name:'いぬ'}, {id:'monkey',name:'さる'}, {id:'rabbit',name:'うさぎ'}, {id:'bear',name:'くま'} ];
+  var data = { v:1, cur:null, sound:false, profiles:{} };
+  var toolId = '', mkTool = null, fixTool = null;
+  var broken = false;      /* 保存データが 読めなかった（上書きしない） */
+  var newer = false;       /* 保存データが 新しい版の ものだった（読むだけ。書きかえない） */
+  var onChangeFn = null;
+  var fixed = {};          /* 形の検査を すませた しるし（プロフィールごと） */
 
+  function isObj(o){ return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function isAnimal(id){ for(var i = 0; i < ANIMALS.length; i++){ if(ANIMALS[i].id === id) return true; } return false; }
+  function today(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  /* 保存を読む。無い → null、こわれている → false */
+  function readStore(){
+    var raw;
+    try{ raw = localStorage.getItem(KEY); }catch(e){ return false; }
+    if(!raw) return null;
+    try{
+      var o = JSON.parse(raw);
+      if(isObj(o) && isObj(o.profiles)) return o;
+      return false;
+    }catch(e){ return false; }
+  }
+  function clean(o){
+    if(typeof o.sound !== 'boolean') o.sound = false;
+    if(!isObj(o.profiles)) o.profiles = {};
+    /* 知らない しるし（将来 ふえた 動物など）は 消さずに そのまま のこす */
+    for(var k in o.profiles){
+      if(!isObj(o.profiles[k])){ delete o.profiles[k]; continue; }
+      if(!isObj(o.profiles[k].tools)) o.profiles[k].tools = {};
+    }
+    if(!o.cur || !isAnimal(o.cur) || !o.profiles[o.cur]) o.cur = null;
+    if(!isObj(o.legacy)) o.legacy = {};
+    if(typeof o.v !== 'number') o.v = 1;
+    return o;
+  }
+  function init(id, make, fix){
+    toolId = id; mkTool = make; fixTool = fix;
+    var o = readStore();
+    if(o === false){ broken = true; }
+    else if(o && typeof o.v === 'number' && o.v > 1){ broken = true; newer = true; data = o; }
+    else if(o){ data = o; }
+    clean(data);
+    /* ほかのタブ（ほかの算数ツール）が 保存したら、こちらも 読み直す */
+    window.addEventListener('storage', function(e){
+      if(e.key !== KEY && e.key !== null) return;
+      var n = readStore();
+      if(!n || broken) return;
+      if(typeof n.v === 'number' && n.v > 1){ broken = true; newer = true; return; }
+      clean(n);
+      var mine = data.cur;
+      if(mine && n.profiles[mine]) n.cur = mine;
+      data = n; fixed = {};
+      if(onChangeFn){ try{ onChangeFn(); }catch(err){} }
+    });
+  }
+  /* 読めなかった保存を べつの名前で のこして、新しく はじめる（おうちの方が えらんだときだけ） */
+  function recoverBroken(){
+    if(newer) return false;
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw != null) localStorage.setItem(KEY + '_yomenai_' + today() + '_' + Date.now(), raw);
+      data = clean({ v:1, cur:null, sound:false, profiles:{} });
+      localStorage.setItem(KEY, JSON.stringify(data));
+      broken = false; fixed = {};
+      return true;
+    }catch(e){ return false; }
+  }
+  function profile(){ return data.cur; }
+  function setProfile(id){
+    if(!isAnimal(id)) return;
+    if(!isObj(data.profiles[id])) data.profiles[id] = { created: today(), tools:{} };
+    data.cur = id;
+    save();
+  }
+  /* いまの人の、このツールの記録（なければ作る） */
+  function tool(){
+    var p = data.cur ? data.profiles[data.cur] : null;
+    if(!p) return null;
+    if(!isObj(p.tools)) p.tools = {};
+    if(!isObj(p.tools[toolId])){
+      if(p.tools[toolId] != null) p.tools[toolId + '_yomenai'] = p.tools[toolId];   /* 形が おかしい 記録は すてずに よけておく */
+      p.tools[toolId] = mkTool(); fixed[data.cur] = true;
+    }
+    else if(!fixed[data.cur]){ fixTool(p.tools[toolId]); fixed[data.cur] = true; }
+    return p.tools[toolId];
+  }
+  function resetTool(){
+    var p = data.cur ? data.profiles[data.cur] : null;
+    if(!p) return;
+    p.tools[toolId] = mkTool();
+    return save();
+  }
+  /* 保存。ほかのタブ・ほかのツールが書いた分を落とさないよう、
+     いちど読み直して「いまの人の、このツールの分」だけを差しかえる。 */
+  function save(){
+    if(broken) return false;
+    try{
+      var latest = readStore();
+      if(latest === false) return false;
+      if(latest && typeof latest.v === 'number' && latest.v > 1){ broken = true; newer = true; return false; }
+      if(latest){
+        clean(latest);
+        var k;
+        for(k in data.profiles){ if(!latest.profiles[k]) latest.profiles[k] = data.profiles[k]; }
+        var pid = data.cur;
+        if(pid && data.profiles[pid] && isObj(data.profiles[pid].tools) && data.profiles[pid].tools[toolId]){
+          latest.profiles[pid].tools[toolId] = data.profiles[pid].tools[toolId];
+          if(data.profiles[pid].tools[toolId + '_yomenai'] != null) latest.profiles[pid].tools[toolId + '_yomenai'] = data.profiles[pid].tools[toolId + '_yomenai'];
+        }
+        latest.cur = data.cur;
+        latest.sound = data.sound;
+        for(k in data.legacy){ latest.legacy[k] = data.legacy[k]; }
+        data = latest;
+      }
+      localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
+    }catch(e){ return false; }
+  }
+  function legacyDone(name){ return !!data.legacy[name]; }
+  function markLegacy(name){ data.legacy[name] = true; }
+
+  /* ---- 引きつぎコード（ほかの端末へ うつす） ---- */
+  function exportCode(){
+    return 'SANSU1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  }
+  function importCode(s){
+    s = String(s || '').replace(/\s+/g, '');
+    if(s.indexOf('SANSU1:') !== 0) return { ok:false, msg:'コードの はじめが ちがいます。「SANSU1:」から はじまる コードを ぜんぶ はりつけてください。' };
+    try{
+      var o = JSON.parse(decodeURIComponent(escape(atob(s.slice(7)))));
+      if(!isObj(o) || !isObj(o.profiles)) throw new Error('shape');
+      if(typeof o.v === 'number' && o.v > 1) return { ok:false, msg:'この コードは 新しい版の ツールで 作られた ものです。この端末の ページを 読みこみ直してから ためしてください。' };
+      clean(o);
+      var n = 0; for(var k in o.profiles){ if(isAnimal(k)) n++; }
+      if(n === 0) return { ok:false, msg:'この コードには きろくが 入っていません。' };
+      return { ok:true, data:o, count:n };
+    }catch(e){
+      return { ok:false, msg:'コードを 読みとれませんでした。とちゅうで 切れていないか たしかめてください。' };
+    }
+  }
+  function applyImport(o){
+    if(newer) return false;
+    try{
+      localStorage.setItem(KEY, JSON.stringify(o));
+      data = o; broken = false; fixed = {};
+      return true;
+    }catch(e){ return false; }
+  }
+
+  /* ---- 動物の絵（すべて このサイトのために かいた オリジナル） ---- */
+  var C = { line:'#4A3B32', cat:'#F4B860', dog:'#D9B38C', dogEar:'#B88A5E', monkey:'#A9744F', monkeyFace:'#F6D9B8', rabbit:'#F6F1E8', rabbitEar:'#F4B8C4', bear:'#8B6A4F', bearMuzzle:'#C4A484', pink:'#F4B8C4', blue:'#6FA8DC' };
+  var ST = 'stroke="' + C.line + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  var ST2 = 'stroke="' + C.line + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  function faceSvg(k, f){
+    var s = '';
+    if(f === 'surprise'){ s += '<circle cx="-7" cy="-53" r="3" fill="' + C.line + '"/><circle cx="7" cy="-53" r="3" fill="' + C.line + '"/><ellipse cx="0" cy="-43" rx="3.5" ry="4.5" fill="' + C.line + '"/>'; }
+    else if(f === 'laugh'){ s += '<path d="M-10 -52 Q-7 -57 -4 -52 M4 -52 Q7 -57 10 -52" fill="none" ' + ST + '/><path d="M-6 -45 Q0 -37 6 -45 Z" fill="' + C.line + '"/>'; }
+    else if(f === 'worry'){ s += '<circle cx="-7" cy="-53" r="2.2" fill="' + C.line + '"/><circle cx="7" cy="-53" r="2.2" fill="' + C.line + '"/><path d="M-11 -58 L-4 -60 M11 -58 L4 -60" ' + ST + '/><path d="M-5 -43 Q0 -46 5 -43" fill="none" ' + ST + '/>'; }
+    else if(f === 'proud'){ s += '<path d="M-10 -53 L-4 -53 M4 -53 L10 -53" ' + ST + '/><path d="M-5 -45 Q0 -40 5 -45" fill="none" ' + ST + '/>'; }
+    else { s += '<circle cx="-7" cy="-53" r="2.2" fill="' + C.line + '"/><circle cx="7" cy="-53" r="2.2" fill="' + C.line + '"/><path d="M-5 -45 Q0 -40 5 -45" fill="none" ' + ST + '/>'; }
+    s += '<circle cx="-13" cy="-46" r="2.5" fill="' + C.pink + '" opacity=".8"/><circle cx="13" cy="-46" r="2.5" fill="' + C.pink + '" opacity=".8"/>';
+    if(k === 'cat') s += '<path d="M-2 -48 L2 -48 L0 -46 Z" fill="' + C.line + '"/><path d="M-22 -48 L-14 -47 M-22 -43 L-14 -45 M22 -48 L14 -47 M22 -43 L14 -45" ' + ST2 + '/>';
+    if(k === 'dog') s += '<ellipse cx="0" cy="-47.5" rx="3" ry="2.2" fill="' + C.line + '"/>';
+    if(k === 'bear') s += '<ellipse cx="0" cy="-46" rx="2.8" ry="2" fill="' + C.line + '"/>';
+    return s;
+  }
+  /* o: x,y（足もと） s（大きさ） face arms（down|up） */
+  function animal(k, o){
+    o = o || {};
+    var s = o.s || 1, x = o.x || 0, y = o.y || 0, c = C[k] || C.cat, p = '';
+    if(k === 'cat') p += '<path d="M-17 -60 L-14 -78 L-3 -66 Z M17 -60 L14 -78 L3 -66 Z" fill="' + c + '" ' + ST + '/>';
+    if(k === 'dog') p += '<ellipse cx="-19" cy="-52" rx="6" ry="12" transform="rotate(12 -19 -52)" fill="' + C.dogEar + '" ' + ST + '/><ellipse cx="19" cy="-52" rx="6" ry="12" transform="rotate(-12 19 -52)" fill="' + C.dogEar + '" ' + ST + '/>';
+    if(k === 'monkey') p += '<circle cx="-21" cy="-50" r="6.5" fill="' + c + '" ' + ST + '/><circle cx="21" cy="-50" r="6.5" fill="' + c + '" ' + ST + '/>';
+    if(k === 'rabbit') p += '<ellipse cx="-9" cy="-80" rx="5.5" ry="15" fill="' + c + '" ' + ST + '/><ellipse cx="9" cy="-80" rx="5.5" ry="15" fill="' + c + '" ' + ST + '/><ellipse cx="-9" cy="-80" rx="2.5" ry="10" fill="' + C.rabbitEar + '"/><ellipse cx="9" cy="-80" rx="2.5" ry="10" fill="' + C.rabbitEar + '"/>';
+    if(k === 'bear') p += '<circle cx="-15" cy="-66" r="6.5" fill="' + c + '" ' + ST + '/><circle cx="15" cy="-66" r="6.5" fill="' + c + '" ' + ST + '/>';
+    p += '<ellipse cx="-7" cy="-3" rx="6" ry="5" fill="' + c + '" ' + ST + '/><ellipse cx="7" cy="-3" rx="6" ry="5" fill="' + c + '" ' + ST + '/>';
+    p += '<ellipse cx="0" cy="-20" rx="15" ry="19" fill="' + c + '" ' + ST + '/>';
+    if(o.arms === 'up') p += '<circle cx="-19" cy="-37" r="5" fill="' + c + '" ' + ST + '/><circle cx="19" cy="-37" r="5" fill="' + c + '" ' + ST + '/>';
+    else p += '<circle cx="-17" cy="-20" r="5" fill="' + c + '" ' + ST + '/><circle cx="17" cy="-20" r="5" fill="' + c + '" ' + ST + '/>';
+    p += '<circle cx="0" cy="-50" r="20" fill="' + c + '" ' + ST + '/>';
+    if(k === 'monkey') p += '<ellipse cx="0" cy="-47" rx="13" ry="11" fill="' + C.monkeyFace + '"/>';
+    if(k === 'bear') p += '<ellipse cx="0" cy="-44" rx="8" ry="5.5" fill="' + C.bearMuzzle + '"/>';
+    p += faceSvg(k, o.face || 'smile');
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + p + '</g>';
+  }
+  /* 顔だけの しるし */
+  function avatar(k, face, cls){
+    return '<svg viewBox="-30 -82 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + animal(k, { face: face || 'smile' }) + '</svg>';
+  }
+  /* 全身（ばんざい など） */
+  function body(k, face, arms){
+    return '<svg viewBox="-32 -100 64 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + animal(k, { face: face || 'smile', arms: arms || 'down' }) + '</svg>';
+  }
+  function animalName(id){ for(var i = 0; i < ANIMALS.length; i++){ if(ANIMALS[i].id === id) return ANIMALS[i].name; } return ''; }
+
+  /* ---- 音（音のファイルは使わず、その場で作る。さいしょは オフ） ---- */
+  var ac = null;
+  function tone(freq, t0, dur, type, vol){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function snd(name){
+    if(!data.sound) return;
+    try{
+      if(!ac){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; ac = new AC(); }
+      if(ac.state === 'suspended') ac.resume();
+      var t = ac.currentTime + 0.01;
+      if(name === 'ok'){ tone(660, t, 0.10); tone(880, t + 0.10, 0.16); }
+      else if(name === 'ng'){ tone(233, t, 0.22, 'triangle', 0.14); }
+      else if(name === 'up'){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, t + i * 0.11, 0.18); }); }
+      else if(name === 'tap'){ tone(520, t, 0.04, 'square', 0.03); }
+    }catch(e){}
+  }
+  function soundOn(){ return !!data.sound; }
+  function setSound(on){ data.sound = !!on; save(); if(on) snd('ok'); }
+
+  /* ---- ひとこと（下に出て すぐ消える） ---- */
+  var toastTimer = null;
+  function toast(msg, ms){
+    var el = document.getElementById('sgToast');
+    if(!el){ el = document.createElement('div'); el.id = 'sgToast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.style.display = 'none'; }, ms || 2600);
+  }
+  /* ---- たしかめの まど（はい／やめる） ---- */
+  function ask(msg, yesLabel, onYes, noLabel){
+    var old = document.getElementById('sgDlg'); if(old) old.parentNode.removeChild(old);
+    var d = document.createElement('div'); d.id = 'sgDlg';
+    d.innerHTML = '<div class="dbox" role="dialog" aria-modal="true"><p class="dmsg"></p><div class="btn-row"><button class="sub-btn" data-d="no"></button><button class="main-btn" data-d="yes" style="font-size:16px;padding:12px;"></button></div></div>';
+    d.querySelector('.dmsg').textContent = msg;
+    d.querySelector('[data-d=no]').textContent = noLabel || 'やめる';
+    d.querySelector('[data-d=yes]').textContent = yesLabel || 'はい';
+    d.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('[data-d]') : null;
+      if(!b && e.target !== d) return;
+      d.parentNode.removeChild(d);
+      if(b && b.getAttribute('data-d') === 'yes') onYes();
+    });
+    document.body.appendChild(d);
+  }
+
+  return {
+    ANIMALS:ANIMALS, init:init, profile:profile, setProfile:setProfile, tool:tool, resetTool:resetTool, save:save,
+    hasProfile:function(id){ return isObj(data.profiles[id]); },
+    isBroken:function(){ return broken; },
+    isNewer:function(){ return newer; },
+    recoverBroken:recoverBroken,
+    onChange:function(fn){ onChangeFn = fn; },
+    legacyDone:legacyDone, markLegacy:markLegacy,
+    exportCode:exportCode, importCode:importCode, applyImport:applyImport,
+    avatar:avatar, body:body, animal:animal, animalName:animalName,
+    snd:snd, soundOn:soundOn, setSound:setSound, toast:toast, ask:ask, today:today, isObj:isObj
+  };
+})();
+/* ==== 算数ツール 共通部品（ここまで） ==== */
+
+/* ============================================================
+   筆算マスター：問題を つくる 部分・筆算の マスを かく 部分（前の版の まま）
+   ============================================================ */
+let answerCells=[];
+let divRemainderLabel=null;
 /* ---------------- utils ---------------- */
 const randInt=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
 
@@ -671,8 +1294,9 @@ function genDecimalMultiplication(level){
   while(!ok && tries<300){
     tries++;
     if(level===7){
-      if(Math.random()<0.5){ decA=randInt(1,2); decB=0; } else { decA=0; decB=randInt(1,2); }
-      a=randomDecimal(1,9,decA); b=randomDecimal(1,9,decB);
+      /* 新しい版で 直した：かけられる数を 小数、かける数を 1けたの 整数（2〜9）に そろえる */
+      decA=randInt(1,2); decB=0;
+      a=randomDecimal(1,9,decA); b=String(randInt(2,9));
       ok=true;
     } else if(level===8){
       decA=1; decB=1;
@@ -843,8 +1467,8 @@ const OP_META={
     {label:'小数のたし算・基礎（小数第一位）', grade:'小3'},
     {label:'小数のたし算・拡張（小数第二位まで）', grade:'小4'},
     {label:'小数のたし算（ちがう小数桁）', grade:'小4'},
-    {label:'整数と小数のたし算', grade:'小4・小5'},
-    {label:'多数桁の複雑な小数のたし算', grade:'小5'}]},
+    {label:'整数と小数のたし算', grade:'小4'},
+    {label:'多数桁の複雑な小数のたし算', grade:'小4'}]},
   sub:{name:'ひきざん', emoji:'➖', levels:[
     {label:'2桁-1桁・2桁-2桁（くり下がりなし）', grade:'小2'},
     {label:'2桁-2桁（くり下がり1回）', grade:'小2'},
@@ -854,22 +1478,22 @@ const OP_META={
     {label:'小数のひき算・基礎（小数第一位）', grade:'小3'},
     {label:'小数のひき算・拡張（小数第二位まで）', grade:'小4'},
     {label:'小数のひき算（ちがう小数桁）', grade:'小4'},
-    {label:'整数から小数を引く筆算', grade:'小4・小5'},
-    {label:'多数桁の複雑な小数のひき算', grade:'小5'}]},
+    {label:'整数から小数を引く筆算', grade:'小4'},
+    {label:'多数桁の複雑な小数のひき算', grade:'小4'}]},
   mul:{name:'かけざん', emoji:'✖️', levels:[
     {label:'(2桁)×1位数（くり上がりなし）', grade:'小3'},
     {label:'(2桁)×1位数（くり上がりあり）', grade:'小3'},
     {label:'(3桁)×1位数（くり上がりあり）', grade:'小3'},
-    {label:'(2桁)×(2桁)（かける数が「何十」）', grade:'小3・小4'},
+    {label:'(2桁)×(2桁)（かける数が「何十」）', grade:'小3'},
     {label:'(2桁)×(2桁)の一般的な筆算', grade:'小3'},
-    {label:'(3桁)×(2桁)の筆算', grade:'小3・小4'},
+    {label:'(3桁)×(2桁)の筆算', grade:'小3'},
     {label:'小数×整数の筆算', grade:'小4'},
     {label:'小数×小数の基本', grade:'小5'},
-    {label:'小数×小数（末尾の0を消す）', grade:'小5'},
+    {label:'小数のかけ算（末尾の0を消す）', grade:'小4・小5'},
     {label:'小数×小数（積が1未満、0を補う）', grade:'小5'}]},
   div:{name:'わりざん', emoji:'➗', levels:[
-    {label:'(2桁)÷1位数（各桁が割り切れる）', grade:'小3'},
-    {label:'(2桁)÷1位数（1の位にあまり）', grade:'小3・小4'},
+    {label:'(2桁)÷1位数（各桁が割り切れる）', grade:'小4'},
+    {label:'(2桁)÷1位数（1の位にあまり）', grade:'小4'},
     {label:'(2桁)÷1位数（くり下ろしが必要）', grade:'小4'},
     {label:'(3桁)÷1位数（商が3桁）', grade:'小4'},
     {label:'(3桁)÷1位数（商が2桁）', grade:'小4'},
@@ -931,56 +1555,6 @@ const TIPS={
   }
 };
 
-/* ---------------- state ---------------- */
-const safeStorage={
-  get(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } },
-  set(key,val){ try{ localStorage.setItem(key,val); }catch(e){} }
-};
-const state={op:null, level:null, questionCount:0, sessionSolved:0, sessionHintUses:0, sessionHelped:0};
-let answerCells=[];
-let muted = safeStorage.get('hissan_muted')==='1';
-let lifetimeStars = parseInt(safeStorage.get('hissan_stars')||'0',10);
-
-/* ---------------- mastery (level clear) tracking ---------------- */
-const MASTERY_THRESHOLD = 5; // ヒント/おしえてに頼らず自力で解けた回数がこれに達したら「クリア」
-let masteryData = {};
-try{ masteryData = JSON.parse(safeStorage.get('hissan_mastery')||'{}') || {}; }catch(e){ masteryData = {}; }
-function masteryKey(op,level){ return op+'-'+level; }
-function getMasteryCount(op,level){ return masteryData[masteryKey(op,level)]||0; }
-function isMastered(op,level){ return getMasteryCount(op,level) >= MASTERY_THRESHOLD; }
-function saveMastery(){ safeStorage.set('hissan_mastery', JSON.stringify(masteryData)); }
-function countMasteredLevels(){
-  let n=0;
-  Object.keys(OP_META).forEach(op=>{
-    OP_META[op].levels.forEach((item,idx)=>{ if(isMastered(op, idx+1)) n++; });
-  });
-  return n;
-}
-function totalLevelCount(){
-  return Object.keys(OP_META).reduce((sum,op)=>sum+OP_META[op].levels.length, 0);
-}
-
-/* ---------------- audio ---------------- */
-let audioCtx=null;
-function playTone(kind){
-  if(muted) return;
-  try{
-    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    const now=audioCtx.currentTime;
-    function tone(freq,start,dur,type,vol){
-      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-      o.type=type||'sine'; o.frequency.value=freq;
-      o.connect(g); g.connect(audioCtx.destination);
-      g.gain.setValueAtTime(vol||0.14, now+start);
-      g.gain.exponentialRampToValueAtTime(0.001, now+start+dur);
-      o.start(now+start); o.stop(now+start+dur+0.02);
-    }
-    if(kind==='correct') tone(880,0,0.1);
-    else if(kind==='wrong') tone(200,0,0.15,'square',0.07);
-    else if(kind==='success'){ tone(523.25,0,0.13); tone(659.25,0.11,0.13); tone(783.99,0.22,0.24); }
-  }catch(e){}
-}
-
 /* ---------------- grid building helpers ---------------- */
 function addCell(grid, opts){
   const {row,col,digit,editable,correct,extraClass}=opts;
@@ -1013,51 +1587,14 @@ function addLine(grid,row,totalCols){
   grid.appendChild(line);
 }
 
-let divRemainderLabel=null;
-let usedTeachThisProblem=false;
-let problemCelebrated=false;
-
-function resetProblemArea(){
-  answerCells=[];
-  divRemainderLabel=null;
-  usedTeachThisProblem=false;
-  problemCelebrated=false;
-  lastFocusedCell=null;
-  const area=document.getElementById('problem-area');
-  area.innerHTML='';
-  area.style.setProperty('--fit-scale','1');
-  document.getElementById('next-btn-wrap').style.display='none';
-  return area;
-}
-
-function fitProblemToScreen(){
-  const area=document.getElementById('problem-area');
-  const scrollBox=document.querySelector('.problem-scroll');
-  if(!area || !scrollBox || !area.firstChild) return;
-  area.style.setProperty('--fit-scale','1');
-  void area.offsetWidth;
-  const availW=scrollBox.clientWidth;
-  const availH=scrollBox.clientHeight;
-  if(availW<=0 || availH<=0) return;
-  let scale=1;
-  for(let i=0;i<4;i++){
-    const contentW=area.scrollWidth;
-    const contentH=area.scrollHeight;
-    if(contentW<=0 || contentH<=0) break;
-    if(contentW<=availW && contentH<=availH) break;
-    const ratio=Math.min(availW/contentW, availH/contentH);
-    scale=Math.max(0.55, Math.min(scale, scale*ratio*0.985));
-    area.style.setProperty('--fit-scale', String(scale));
-    void area.offsetWidth;
-  }
-}
-window.addEventListener('resize', ()=>{ setTimeout(fitProblemToScreen, 0); });
-
 function buildOpGridInto(container,a,b,opChar,result,withScratch,opts){
   opts = opts || {};
   const skipOperands = !!opts.skipOperands;
   const decimalScale = opts.decimalScale || 0;
   const da=digitsOf(a), db=digitsOf(b);
+  const dpA=opts.dpA||0, dpB=opts.dpB||0;
+  while(da.length<dpA+1) da.push(0);
+  while(db.length<dpB+1) db.push(0);
   const dr=digitsOf(result);
   while(decimalScale>0 && dr.length<decimalScale+1) dr.push(0);
   const maxPlace=Math.max(da.length-1, db.length-1, dr.length-1);
@@ -1083,7 +1620,7 @@ function buildOpGridInto(container,a,b,opChar,result,withScratch,opts){
   if(!skipOperands){
     for(let p=0;p<=maxPlace;p++){
       if(p<da.length){
-        const el=addCell(grid,{row,col:col(p), digit:da[p], extraClass: opts.clickableTop?'borrowable':undefined});
+        const el=addCell(grid,{row,col:col(p), digit:da[p], extraClass: [opts.clickableTop?'borrowable':'', (dpA>0&&p===dpA)?'dp':''].join(' ').trim()||undefined});
         if(opts.clickableTop){
           el.addEventListener('click', ()=>{ el.classList.toggle('struck'); });
         }
@@ -1093,7 +1630,7 @@ function buildOpGridInto(container,a,b,opChar,result,withScratch,opts){
     row++;
     addCell(grid,{row,col:1,digit:opChar,extraClass:'op'});
     for(let p=0;p<=maxPlace;p++){
-      if(p<db.length) addCell(grid,{row,col:col(p), digit:db[p]});
+      if(p<db.length) addCell(grid,{row,col:col(p), digit:db[p], extraClass:(dpB>0&&p===dpB)?'dp':undefined});
       else addCell(grid,{row,col:col(p), extraClass:'empty'});
     }
     row++;
@@ -1123,6 +1660,9 @@ function buildMultiplicationInto(container,a,b,opts){
   const ones=b%10, tens=Math.floor(b/10)%10;
   const partial1=a*ones, partial2=a*tens;
   const da=digitsOf(a), db=digitsOf(b);
+  const dpA=opts.dpA||0, dpB=opts.dpB||0;
+  while(da.length<dpA+1) da.push(0);
+  while(db.length<dpB+1) db.push(0);
   const dp=digitsOf(product);
   while(decimalScale>0 && dp.length<decimalScale+1) dp.push(0);
   const maxPlace=Math.max(da.length-1, db.length-1, dp.length-1);
@@ -1140,13 +1680,13 @@ function buildMultiplicationInto(container,a,b,opts){
   let row=1;
   if(!skipOperands){
     for(let p=0;p<=maxPlace;p++){
-      if(p<da.length) addCell(grid,{row,col:col(p), digit:da[p]});
+      if(p<da.length) addCell(grid,{row,col:col(p), digit:da[p], extraClass:(dpA>0&&p===dpA)?'dp':undefined});
       else addCell(grid,{row,col:col(p), extraClass:'empty'});
     }
     row++;
     addCell(grid,{row,col:1,digit:'×',extraClass:'op'});
     for(let p=0;p<=maxPlace;p++){
-      if(p<db.length) addCell(grid,{row,col:col(p), digit:db[p]});
+      if(p<db.length) addCell(grid,{row,col:col(p), digit:db[p], extraClass:(dpB>0&&p===dpB)?'dp':undefined});
       else addCell(grid,{row,col:col(p), extraClass:'empty'});
     }
     row++;
@@ -1364,25 +1904,13 @@ function renderDecimalMultiplication(aStr,bStr,needsSimplify,simplifiedAnswer){
   const scaleA=decLen(aStr), scaleB=decLen(bStr), combinedScale=scaleA+scaleB;
   const Aint=toScaledInt(aStr,scaleA), Bint=toScaledInt(bStr,scaleB);
 
-  const dispScale=Math.max(scaleA,scaleB);
-  const dispMaxPlace=Math.max(maxWholePlace(aStr),maxWholePlace(bStr));
-  const leftOffset=1;
-  const dispTotalCols=decTotalCols(dispMaxPlace,dispScale,leftOffset);
+  /* 新しい版で 直した：小数の かけ算は 小数点を そろえずに 右に そろえて かく（教科書と 同じ） */
   const stack=document.createElement('div');
   stack.style.cssText='display:flex;flex-direction:column;align-items:flex-end;';
   area.appendChild(stack);
-
-  const headerGrid=document.createElement('div');
-  headerGrid.className='calc-grid';
-  headerGrid.style.gridTemplateColumns=colTemplate(dispTotalCols, dispScale>0?decPointColIndex(dispMaxPlace,leftOffset):null);
-  renderDecimalStaticRow(headerGrid,1,aStr,dispMaxPlace,dispScale,leftOffset);
-  addCell(headerGrid,{row:2,col:1,digit:'×',extraClass:'op'});
-  renderDecimalStaticRow(headerGrid,2,bStr,dispMaxPlace,dispScale,leftOffset);
-  stack.appendChild(headerGrid);
-
   const calcWrap=document.createElement('div');
   stack.appendChild(calcWrap);
-  buildMultiplicationInto(calcWrap, Aint, Bint, {skipOperands:true, decimalScale:combinedScale});
+  buildMultiplicationInto(calcWrap, Aint, Bint, {decimalScale:combinedScale, dpA:scaleA, dpB:scaleB});
 
   if(needsSimplify){
     const simpWrap=document.createElement('div');
@@ -1436,13 +1964,14 @@ function renderDecimalDivisionRemainder(aStr,bStr){
   area.appendChild(stack);
 
   const capWrap=document.createElement('div');
-  capWrap.textContent=`わる数「${bStr}」の小数点が消えるように、わる数とわられる数の小数点をどちらも右に${scale}つずらしてから計算しよう（下の点線の小数点がずらした場所だよ）`;
+  capWrap.textContent=`わる数「${bStr}」の小数点が消えるように、わる数とわられる数の小数点をどちらも右に${scale}つずらしてから計算しよう。あまりの小数点は、わられる数の もとの小数点の 位置に うとう`;
   capWrap.style.cssText='font-size:13px;color:#888;font-weight:800;margin-bottom:10px;max-width:320px;text-align:center;';
   stack.appendChild(capWrap);
 
   const calcWrap=document.createElement('div');
   stack.appendChild(calcWrap);
   const {remainder}=buildDivisionInto(calcWrap, Aint, Bint, {scale, divisorLabel:bStr});
+  if(divRemainderLabel) divRemainderLabel.textContent = remainder>0 ? ('あまり ' + formatScaledInt(remainder, scale)) : 'わりきれた！ぴったり！';
 
   const remWrap=document.createElement('div');
   remWrap.style.cssText='margin-top:18px;display:flex;align-items:center;gap:12px;justify-content:center;';
@@ -1462,365 +1991,1323 @@ function renderDecimalDivisionRemainder(aStr,bStr){
   stack.appendChild(remWrap);
 }
 
-/* ---------------- interaction ---------------- */
-let lastFocusedCell=null;
+/* ============================================================
+   筆算マスター（2〜5年の 筆算）：あそびの しくみ
+   ・外部への通信はしません（画像・フォント・通信なし）
+   ・きろくと せっていは この端末のブラウザの中だけに のこします
+   ・問題の 作り方と 筆算の マスの かき方は、上の部分（前の版の まま）
+   ============================================================ */
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function isInt(n, lo, hi){
+  return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= lo && n <= hi;
+}
+function nonNeg(v){ return (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.floor(v) : 0; }
+function shuffled(arr){
+  var a = arr.slice();
+  for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+
+var OPS = ['add','sub','mul','div'];
+var OP_SYM = { add:'＋', sub:'－', mul:'×', div:'÷' };
+var COUNTS = [3, 5, 10];
+var MASTERY_THRESHOLD = 5;   /* こたえを 見ずに とけた 回数が これに なったら「レベルクリア」 */
+function lvKey(op, lv){ return op + '-' + lv; }
+function parseLvKey(k){
+  var m = /^(add|sub|mul|div)-(\d{1,2})$/.exec(String(k));
+  if(!m) return null;
+  var lv = Number(m[2]);
+  if(lv < 1 || lv > 10) return null;
+  return { op:m[1], lv:lv };
+}
+function lvName(op, lv){ return OP_META[op].name + ' レベル' + lv; }
+
+/* ---------- 問題の 持ち方 ----------
+   問題は {op:しゅるい, lv:レベル, r:数} で きまる。まちがいノートには これを そのまま 入れておくので、
+   同じ 数の 問題を あとで ときなおせる。 */
+function genProblem(op, lv){
+  var r = op === 'add' ? genAddition(lv) : op === 'sub' ? genSubtraction(lv) : op === 'mul' ? genMultiplication(lv) : genDivision(lv);
+  return validProb({ op:op, lv:lv, r:r });
+}
+var DEC_RE = /^\d{1,3}(\.\d{1,3})?$/;
+function simplifiedOf(a, b){
+  var sA = decLen(a), sB = decLen(b);
+  var s = formatScaledInt(toScaledInt(a, sA) * toScaledInt(b, sB), sA + sB);
+  return stripZeros(s);
+}
+function stripZeros(s){
+  s = String(s);
+  return s.indexOf('.') >= 0 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+}
+/* 保存から 読んだ 問題が、筆算の マスを かける 形か たしかめる（だめなら null） */
+function validProb(P){
+  if(!P || typeof P !== 'object') return null;
+  var op = P.op, lv = P.lv, r = P.r, k, sc, A, B;
+  if(OPS.indexOf(op) < 0 || !isInt(lv, 1, 10) || !r || typeof r !== 'object') return null;
+  k = r.kind;
+  if(op === 'div'){
+    if(k === 'int' || k === 'continue'){
+      if(!isInt(r.dividend, 1, 9999) || !isInt(r.divisor, 2, 99) || r.dividend < r.divisor) return null;
+      if(k === 'continue' && (r.dividend % r.divisor === 0 || (r.dividend * 10000) % r.divisor !== 0)) return null;
+      return { op:op, lv:lv, r:{ dividend:r.dividend, divisor:r.divisor, kind:k } };
+    }
+    if(k === 'div-dec-exact' || k === 'div-dec-remainder'){
+      if(typeof r.a !== 'string' || typeof r.b !== 'string' || !DEC_RE.test(r.a) || !DEC_RE.test(r.b)) return null;
+      sc = decLen(r.b);
+      if(sc < 1 || sc > 2 || decLen(r.a) > sc) return null;
+      A = toScaledInt(r.a, sc); B = toScaledInt(r.b, sc);
+      if(B < 1 || A <= B || A > 9999) return null;
+      if(k === 'div-dec-exact'){ if((A * 10000) % B !== 0) return null; }
+      else {
+        if(sc !== 1 || decLen(r.a) !== 1 || A % B === 0) return null;
+        var q = Math.floor(A / B);
+        if(q < 1 || q > 9) return null;
+      }
+      return { op:op, lv:lv, r:{ a:r.a, b:r.b, kind:k } };
+    }
+    return null;
+  }
+  if(k === 'int'){
+    if(op === 'mul'){
+      if(!isInt(r.a, 10, 999) || !isInt(r.b, 2, 99)) return null;
+    }else{
+      if(!isInt(r.a, 1, 99999) || !isInt(r.b, 1, 99999)) return null;
+      if(op === 'sub' && r.a <= r.b) return null;
+    }
+    return { op:op, lv:lv, r:{ a:r.a, b:r.b, kind:'int' } };
+  }
+  if(k === 'dec'){
+    if(typeof r.a !== 'string' || typeof r.b !== 'string' || !DEC_RE.test(r.a) || !DEC_RE.test(r.b)) return null;
+    if(op === 'mul'){
+      var sA = decLen(r.a), sB = decLen(r.b);
+      if(sA + sB < 1 || sA + sB > 3) return null;
+      A = toScaledInt(r.a, sA); B = toScaledInt(r.b, sB);
+      if(A < 1 || A > 999 || B < 1 || B > 99) return null;      /* かける数は 2けたまで（筆算の だんが 2だんまで） */
+      var ns = !!r.needsSimplify;
+      return { op:op, lv:lv, r:{ a:r.a, b:r.b, kind:'dec', needsSimplify:ns, simplifiedAnswer:(ns ? simplifiedOf(r.a, r.b) : null) } };
+    }
+    sc = Math.max(decLen(r.a), decLen(r.b));
+    if(sc < 1) return null;
+    if(op === 'sub' && toScaledInt(r.a, sc) <= toScaledInt(r.b, sc)) return null;
+    return { op:op, lv:lv, r:{ a:r.a, b:r.b, kind:'dec' } };
+  }
+  return null;
+}
+function probKey(P){ return P.op + '|' + P.lv + '|' + JSON.stringify(P.r); }
+/* 問題の 式と こたえ（けっかの 一らんで 見せる） */
+function probText(P){
+  var r = P.r, q, a, sc, A, B;
+  if(P.op === 'add' || P.op === 'sub'){
+    q = r.a + ' ' + OP_SYM[P.op] + ' ' + r.b;
+    a = r.kind === 'dec' ? stripZeros(computeDecimalResult(r.a, r.b, P.op)) : String(P.op === 'add' ? r.a + r.b : r.a - r.b);
+  }else if(P.op === 'mul'){
+    q = r.a + ' × ' + r.b;
+    a = r.kind === 'dec' ? simplifiedOf(r.a, r.b) : String(r.a * r.b);
+  }else if(r.kind === 'int'){
+    q = r.dividend + ' ÷ ' + r.divisor;
+    a = Math.floor(r.dividend / r.divisor) + (r.dividend % r.divisor ? ' あまり ' + (r.dividend % r.divisor) : '');
+  }else if(r.kind === 'continue'){
+    q = r.dividend + ' ÷ ' + r.divisor;
+    a = stripZeros(formatScaledInt(r.dividend * 10000 / r.divisor, 4));
+  }else{
+    sc = decLen(r.b); A = toScaledInt(r.a, sc); B = toScaledInt(r.b, sc);
+    q = r.a + ' ÷ ' + r.b;
+    a = r.kind === 'div-dec-exact' ? stripZeros(formatScaledInt(A * 10000 / B, 4)) : (Math.floor(A / B) + ' あまり ' + formatScaledInt(A % B, sc));
+  }
+  return { q:q, a:a };
+}
+function renderProblem(P){
+  var r = P.r;
+  if(P.op === 'add'){
+    if(r.kind === 'dec') renderDecimalAddSub(r.a, r.b, '＋', computeDecimalResult(r.a, r.b, 'add'));
+    else renderSimpleOpGrid(r.a, r.b, '＋', r.a + r.b, true);
+  }else if(P.op === 'sub'){
+    if(r.kind === 'dec') renderDecimalAddSub(r.a, r.b, '－', computeDecimalResult(r.a, r.b, 'sub'));
+    else renderSimpleOpGrid(r.a, r.b, '－', r.a - r.b, true, { clickableTop:true, scratchOnes:true });
+  }else if(P.op === 'mul'){
+    if(r.kind === 'dec') renderDecimalMultiplication(r.a, r.b, r.needsSimplify, r.simplifiedAnswer);
+    else renderMultiplication(r.a, r.b);
+  }else{
+    if(r.kind === 'continue') renderDivisionContinue(r.dividend, r.divisor);
+    else if(r.kind === 'div-dec-exact') renderDecimalDivisionExact(r.a, r.b);
+    else if(r.kind === 'div-dec-remainder') renderDecimalDivisionRemainder(r.a, r.b);
+    else renderDivision(r.dividend, r.divisor);
+  }
+}
+/* 筆算の マスを かく 部分（上）から よばれる */
+function resetProblemArea(){
+  answerCells = [];
+  divRemainderLabel = null;
+  lastFocusedCell = null;
+  var area = $('problem-area');
+  area.innerHTML = '';
+  area.style.setProperty('--fit-scale', '1');
+  return area;
+}
+/* 筆算が 画面に 入りきらない ときは、マスを 小さくして おさめる */
+function fitProblemToScreen(){
+  var area = $('problem-area'), scrollBox = document.querySelector('.problem-scroll');
+  if(!area || !scrollBox || !area.firstChild) return;
+  area.style.setProperty('--fit-scale', '1');
+  void area.offsetWidth;
+  var availW = scrollBox.clientWidth, availH = scrollBox.clientHeight;
+  if(availW <= 0 || availH <= 0) return;
+  var scale = 1;
+  for(var i = 0; i < 7; i++){
+    var cw = area.scrollWidth, ch = area.scrollHeight;
+    if(cw <= 0 || ch <= 0) break;
+    if(cw <= availW && ch <= availH) break;
+    var ratio = Math.min(availW / cw, availH / ch);
+    scale = Math.max(0.55, Math.min(scale, scale * ratio * 0.985));
+    area.style.setProperty('--fit-scale', String(scale));
+    void area.offsetWidth;
+  }
+}
+window.addEventListener('resize', function(){ setTimeout(fitProblemToScreen, 0); });
+
+/* ---------- けんてい（5問の テスト。学年の 内容ごと） ---------- */
+var TEST_N = 5, TEST_PASS = 4;
+var KYU = [
+  { k:10, g:'2年',    name:'2けたの たし算・ひき算', lvs:['add-1','add-2','sub-1','sub-2'] },
+  { k:9,  g:'2・3年', name:'3けたの たし算・ひき算', lvs:['add-3','add-4','sub-3','sub-4'] },
+  { k:8,  g:'3年',    name:'大きな数の たし算・0を またぐ ひき算', lvs:['add-5','sub-5'] },
+  { k:7,  g:'3年',    name:'かけ算（かける数が 1けた）', lvs:['mul-1','mul-2','mul-3'] },
+  { k:6,  g:'3年',    name:'かけ算（かける数が 2けた）', lvs:['mul-4','mul-5','mul-6'] },
+  { k:5,  g:'3・4年', name:'小数の たし算・ひき算', lvs:['add-6','sub-6','add-7','sub-7','add-8','sub-8','add-9','sub-9'] },
+  { k:4,  g:'4年',    name:'わり算（わる数が 1けた）', lvs:['div-1','div-2','div-3','div-4','div-5'] },
+  { k:3,  g:'4年',    name:'わり算（わる数が 2けた・わり進む）', lvs:['div-6','div-7','div-8'] },
+  { k:2,  g:'4・5年', name:'小数の かけ算', lvs:['mul-7','mul-8','mul-9','mul-10'] },
+  { k:1,  g:'4・5年', name:'小数の わり算・まとめ', lvs:['div-9','div-10','add-10','sub-10'] }
+];
+function kyuOf(k){ for(var i = 0; i < KYU.length; i++){ if(KYU[i].k === k) return KYU[i]; } return null; }
+function testList(K){
+  var keys = shuffled(K.lvs), out = [];
+  for(var i = 0; i < TEST_N; i++){
+    var kk = parseLvKey(keys[i % keys.length]), P = null, guard = 0;
+    while(!P && guard++ < 20) P = genProblem(kk.op, kk.lv);
+    if(P) out.push(P);
+  }
+  return shuffled(out);
+}
+
+/* ============================================================
+   スタンプ帳（ポイントの見た目）
+   じぶんの 力で 1問 とくと、ノートに スタンプが 1こ。10こで 1ページ。
+   ページが たまると、ノートの 表紙の 色が かわる。級が上がると、1問で もらえる スタンプが ふえる。
+   ============================================================ */
+var PAGE = 10;
+var GAIN0 = 1;
+var GAIN = { 10:2, 9:2, 8:3, 7:3, 6:4, 5:4, 4:5, 3:6, 2:8, 1:10 };
+var COVERS = [
+  { id:'shiro',  name:'白い 表紙',     need:0,  c:'#eef1f6', e:'#c9d2dd' },
+  { id:'sora',   name:'そら色の 表紙', need:1,  c:'#7cc4f4', e:'#4a9bd4' },
+  { id:'wakaba', name:'わかば色の 表紙', need:3,  c:'#8fd17a', e:'#5aa648' },
+  { id:'mikan',  name:'みかん色の 表紙', need:5,  c:'#ffb55a', e:'#e08a1c' },
+  { id:'sakura', name:'さくら色の 表紙', need:8,  c:'#f7a3c0', e:'#d96f96' },
+  { id:'sumire', name:'すみれ色の 表紙', need:12, c:'#b39ae8', e:'#8466c9' },
+  { id:'akane',  name:'あかね色の 表紙', need:16, c:'#ef7b6b', e:'#c9503f' },
+  { id:'gin',    name:'ぎん色の 表紙',   need:20, c:'#cfd8e3', e:'#96a3b5' },
+  { id:'kin',    name:'きん色の 表紙',   need:30, c:'#f2c94c', e:'#c9971a' },
+  { id:'yozora', name:'星空の 表紙',     need:40, c:'#2d3f7e', e:'#141d47' },
+  { id:'niji',   name:'にじ色の 表紙',   need:50, c:'url(#nijig)', e:'#8466c9' }
+];
+function pagesOf(w){ return Math.floor(w / PAGE); }
+function coverOf(w){ var c = COVERS[0]; for(var i = 0; i < COVERS.length; i++){ if(pagesOf(w) >= COVERS[i].need) c = COVERS[i]; } return c; }
+function nextCover(w){ for(var i = 0; i < COVERS.length; i++){ if(pagesOf(w) < COVERS[i].need) return COVERS[i]; } return null; }
+function coversBetween(a, b){ var out = []; for(var i = 1; i < COVERS.length; i++){ if(pagesOf(a) < COVERS[i].need && pagesOf(b) >= COVERS[i].need) out.push(COVERS[i]); } return out; }
+function pgLen(w){ return w <= 0 ? 0 : (w % PAGE === 0 ? PAGE : w % PAGE); }
+var ST_COL = { a:'#e8537a', s:'#f08a1c', m:'#8e44c9', d:'#1e88e5', k:'#c98a00' };
+var ST_SYM = { a:'＋', s:'－', m:'×', d:'÷', k:'★' };
+var OP_CH = { add:'a', sub:'s', mul:'m', div:'d' };
+/* スタンプ 1こ（ch は a/s/m/d＝計算の しゅるい、k＝けんていの ごほうび。大文字は「ノーミス」の はなまる） */
+function stampG(ch, cx, cy, r, i){
+  var low = ch.toLowerCase(), col = ST_COL[low] || ST_COL.a, clean = (ch !== low), rot = ((i || 0) * 37 % 21) - 10, s = '', k;
+  s += '<g transform="translate(' + cx + ' ' + cy + ') rotate(' + rot + ')">';
+  if(clean){
+    for(k = 0; k < 8; k++){
+      var a = k * 45 * Math.PI / 180;
+      s += '<circle cx="' + (Math.cos(a) * r * 0.86).toFixed(1) + '" cy="' + (Math.sin(a) * r * 0.86).toFixed(1) + '" r="' + (r * 0.36).toFixed(1) + '" fill="#fff" stroke="' + col + '" stroke-width="1.6"/>';
+    }
+  }
+  s += '<circle r="' + (r * 0.8).toFixed(1) + '" fill="#fff" stroke="' + col + '" stroke-width="2.4"/>';
+  s += '<circle r="' + (r * 0.6).toFixed(1) + '" fill="none" stroke="' + col + '" stroke-width="1" opacity=".55"/>';
+  s += '<text y="' + (r * 0.34).toFixed(1) + '" font-size="' + (r * 0.95).toFixed(1) + '" font-weight="800" fill="' + col + '" text-anchor="middle">' + ST_SYM[low] + '</text>';
+  return s + '</g>';
+}
+function stampSVG(ch){ return '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + stampG(ch, 20, 20, 15, 0) + '</svg>'; }
+function coverG(c, x, y, w, h){
+  var s = '<g>';
+  s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + c.c + '" stroke="' + c.e + '" stroke-width="2"/>';
+  s += '<rect x="' + x + '" y="' + y + '" width="' + (w * 0.16).toFixed(1) + '" height="' + h + '" rx="5" fill="' + c.e + '" opacity=".55"/>';
+  s += '<rect x="' + (x + w * 0.3).toFixed(1) + '" y="' + (y + h * 0.2).toFixed(1) + '" width="' + (w * 0.56).toFixed(1) + '" height="' + (h * 0.26).toFixed(1) + '" rx="3" fill="#fff" opacity=".92"/>';
+  if(c.id === 'yozora'){
+    [[0.4,0.62],[0.7,0.72],[0.55,0.86],[0.82,0.56]].forEach(function(p){ s += '<circle cx="' + (x + w * p[0]).toFixed(1) + '" cy="' + (y + h * p[1]).toFixed(1) + '" r="' + (w * 0.035).toFixed(1) + '" fill="#fff3a6"/>'; });
+  }
+  return s + '</g>';
+}
+var NIJI_DEF = '<defs><linearGradient id="nijig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a8a"/><stop offset=".25" stop-color="#ffd166"/><stop offset=".5" stop-color="#8fd17a"/><stop offset=".75" stop-color="#7cc4f4"/><stop offset="1" stop-color="#b39ae8"/></linearGradient></defs>';
+function bookSVG(w, pg, av){
+  var W = 340, H = 200, cv = coverOf(w), pages = pagesOf(w), full = (w > 0 && w % PAGE === 0), i;
+  var pageNo = full ? pages : pages + 1;
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="スタンプ帳。スタンプ ' + w + 'こ、' + pages + 'ページ たまった">' + NIJI_DEF;
+  s += '<rect width="' + W + '" height="' + H + '" fill="#f6ead6"/>';
+  s += '<path d="M0 150 H340 M0 100 H340 M0 50 H340" stroke="#eedfc6" stroke-width="2"/>';
+  /* ひらいた ページ */
+  s += '<rect x="100" y="12" width="230" height="176" rx="8" fill="#fff" stroke="#d9cdb8" stroke-width="2"/>';
+  for(i = 0; i < 6; i++) s += '<circle cx="109" cy="' + (30 + i * 28) + '" r="3.2" fill="#f6ead6" stroke="#d9cdb8" stroke-width="1"/>';
+  s += '<text x="125" y="34" font-size="12" font-weight="800" fill="#8a7a5c">' + pageNo + 'ページ目</text>';
+  if(full) s += '<text x="320" y="34" font-size="12" font-weight="800" fill="#c25e00" text-anchor="end">ページ かんせい！</text>';
+  else s += '<text x="320" y="34" font-size="11" font-weight="800" fill="#a39473" text-anchor="end">あと ' + (PAGE - pg.length) + 'こ</text>';
+  for(i = 0; i < PAGE; i++){
+    var cx = 139 + (i % 5) * 43, cy = 78 + Math.floor(i / 5) * 62;
+    if(i < pg.length) s += stampG(pg.charAt(i), cx, cy, 19, i + pages * 3);
+    else s += '<circle cx="' + cx + '" cy="' + cy + '" r="15" fill="none" stroke="#d9cdb8" stroke-width="1.6" stroke-dasharray="4 4"/>';
+  }
+  /* 表紙 */
+  s += coverG(cv, 14, 22, 70, 94);
+  s += '<text x="49" y="132" font-size="10.5" font-weight="800" fill="#6b5c40" text-anchor="middle">' + pages + 'ページ</text>';
+  s += SG.animal(av, { x:50, y:198, s:0.44, face:'laugh', arms:(full ? 'up' : 'down') });
+  s += '</svg>';
+  return s;
+}
+function coverChipSVG(c){ return '<svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + NIJI_DEF + coverG(c, 9, 4, 27, 36) + '</svg>'; }
+
+/* ============================================================
+   きろく（この端末の中だけ。SG＝共通部品 を通す）
+   ============================================================ */
+function mkHissan(){
+  return { w:0, pg:'', kyu:null, pass:{}, weak:[], mas:{},
+    st:{ best:0, streak:0, totalC:0, totalT:0, day:'', dayC:0, lv:{} },
+    opt:{ op:'add', lv:1, count:5, vsop:'add', vslv:1 } };
+}
+function validWeak(arr, max){
+  var out = [], seen = {};
+  if(!Array.isArray(arr)) return out;
+  for(var i = 0; i < arr.length && out.length < max; i++){
+    var v = validProb(arr[i]);
+    if(v && !seen[probKey(v)]){ seen[probKey(v)] = 1; out.push(v); }
+  }
+  return out;
+}
+/* 読みこんだ記録の 形を たしかめて、おかしい所だけ 初期値にする（知らない項目は のこす） */
+function fixHissan(t){
+  var d = mkHissan(), k;
+  t.w = Math.min(nonNeg(t.w), 9999999);
+  if(typeof t.pg !== 'string' || !/^[asmdkASMDK]*$/.test(t.pg) || t.pg.length !== pgLen(t.w)){
+    t.pg = new Array(pgLen(t.w) + 1).join('a');
+  }
+  if(!isInt(t.kyu, 1, 10)) t.kyu = null;
+  if(!SG.isObj(t.pass)) t.pass = {};
+  for(k in t.pass){
+    if(!kyuOf(Number(k))) continue;
+    var p = t.pass[k];
+    if(!SG.isObj(p)){ delete t.pass[k]; continue; }
+    p.best = Math.min(TEST_N, nonNeg(p.best)); p.n = nonNeg(p.n);
+    if(typeof p.date !== 'string') p.date = '';
+  }
+  t.weak = validWeak(t.weak, 40);
+  if(!SG.isObj(t.mas)) t.mas = {};
+  for(k in t.mas){
+    if(!parseLvKey(k)) continue;
+    t.mas[k] = Math.min(MASTERY_THRESHOLD, nonNeg(t.mas[k]));
+  }
+  if(!SG.isObj(t.st)) t.st = d.st;
+  ['best','streak','totalC','totalT','dayC'].forEach(function(f){ t.st[f] = nonNeg(t.st[f]); });
+  if(t.st.totalC > t.st.totalT) t.st.totalC = t.st.totalT;
+  if(typeof t.st.day !== 'string') t.st.day = '';
+  if(!SG.isObj(t.st.lv)) t.st.lv = {};
+  for(k in t.st.lv){
+    if(!parseLvKey(k)) continue;
+    if(!SG.isObj(t.st.lv[k])){ delete t.st.lv[k]; continue; }
+    t.st.lv[k].c = nonNeg(t.st.lv[k].c); t.st.lv[k].t = nonNeg(t.st.lv[k].t);
+    if(t.st.lv[k].c > t.st.lv[k].t) t.st.lv[k].c = t.st.lv[k].t;
+  }
+  if(!SG.isObj(t.opt)) t.opt = d.opt;
+  if(OPS.indexOf(t.opt.op) < 0) t.opt.op = 'add';
+  if(!isInt(t.opt.lv, 1, 10)) t.opt.lv = 1;
+  if(COUNTS.indexOf(t.opt.count) < 0) t.opt.count = 5;
+  if(OPS.indexOf(t.opt.vsop) < 0) t.opt.vsop = 'add';
+  if(!isInt(t.opt.vslv, 1, 10)) t.opt.vslv = 1;
+}
+/* 前の版（2026年12月まで）の きろくを、はじめて えらばれた どうぶつに 引きつぐ。
+   古い保存（hissan_stars / hissan_mastery / hissan_muted）は 消さずに のこす。 */
+function importLegacyOnce(){
+  if(SG.isBroken()) return false;
+  if(SG.legacyDone('hissan')) return false;
+  SG.markLegacy('hissan');
+  var got = false;
+  try{
+    var raw = localStorage.getItem('hissan_stars');
+    if(raw != null && /^\d{1,7}$/.test(raw)){
+      var n = parseInt(raw, 10);
+      if(n > 0){ T.w += n; T.pg = new Array(pgLen(T.w) + 1).join('a'); got = true; }
+    }
+  }catch(e){}
+  try{
+    var raw2 = localStorage.getItem('hissan_mastery');
+    if(raw2){
+      var o = JSON.parse(raw2);
+      if(SG.isObj(o)){
+        Object.keys(o).forEach(function(k){
+          if(!parseLvKey(k)) return;
+          var v = Math.min(MASTERY_THRESHOLD, nonNeg(o[k]));
+          if(v > 0){ T.mas[k] = v; got = true; }
+        });
+      }
+    }
+  }catch(e){}
+  SG.save();
+  return got;
+}
+
+/* ---------- いまの ようす ---------- */
+var T = null;
+var S = { screen:'who', vsAv:null };
+var M = null;            /* いま やっている 1セット */
+var cur = null;          /* いま といている 1問 */
+var V = null;            /* たいせんの ようす */
+var lastFocusedCell = null;
+var dynEl = $('screen-dyn');
+
+function setOpClass(op){
+  OPS.forEach(function(o){ document.body.classList.remove('op-' + o); });
+  if(op) document.body.classList.add('op-' + op);
+}
+function show(name){
+  dynEl.classList.toggle('hidden', name !== 'dyn');
+  $('scPlay').classList.toggle('hidden', name !== 'play');
+  document.body.classList.toggle('playing', name === 'play');
+  window.scrollTo(0, 0);
+}
+function dyn(html, screen){
+  S.screen = screen;
+  if(screen !== 'setup') setOpClass(null);
+  dynEl.innerHTML = html;
+  show('dyn');
+}
+function renderHeader(){
+  $('soundBtn').textContent = SG.soundOn() ? '🔊' : '🔇';
+  var wb = $('whoBtn');
+  if(SG.profile()){ wb.innerHTML = SG.avatar(SG.profile()); wb.classList.remove('hidden'); }
+  else { wb.classList.add('hidden'); }
+}
+function touchDay(){
+  if(T.st.day !== SG.today()){ T.st.day = SG.today(); T.st.dayC = 0; }
+}
+function gainW(){ return T.kyu == null ? GAIN0 : GAIN[T.kyu]; }
+/* スタンプを n こ おす（ch＝スタンプの しゅるい） */
+function addStamps(n, ch){
+  for(var i = 0; i < n; i++){
+    if(T.pg.length >= PAGE) T.pg = '';
+    T.pg += ch;
+    T.w++;
+  }
+  if(M) M.gain += n;
+  return n;
+}
+function countAnswer(P, ok){
+  var st = T.st, k = lvKey(P.op, P.lv);
+  touchDay();
+  st.totalT++;
+  if(!st.lv[k]) st.lv[k] = { c:0, t:0 };
+  st.lv[k].t++;
+  if(ok){
+    st.totalC++; st.lv[k].c++; st.dayC++; st.streak++;
+    if(st.streak > st.best) st.best = st.streak;
+  }else{
+    st.streak = 0;
+  }
+}
+function addWeak(P){
+  var v = validProb(P);
+  if(!v) return;
+  var k = probKey(v);
+  for(var i = 0; i < T.weak.length; i++){ if(probKey(T.weak[i]) === k) return; }
+  T.weak.unshift(v);
+  while(T.weak.length > 40) T.weak.pop();
+}
+function removeWeak(P){
+  var k = probKey(P);
+  T.weak = T.weak.filter(function(w){ return probKey(w) !== k; });
+}
+function masCount(op, lv){ return nonNeg(T.mas[lvKey(op, lv)]); }
+function isMastered(op, lv){ return masCount(op, lv) >= MASTERY_THRESHOLD; }
+function masteredTotal(){
+  var n = 0;
+  OPS.forEach(function(op){ for(var lv = 1; lv <= 10; lv++){ if(isMastered(op, lv)) n++; } });
+  return n;
+}
+
+/* ---------- だれが つかう？ ---------- */
+function brokenHTML(){
+  if(!SG.isBroken()) return '';
+  if(SG.isNewer()){
+    return '<div class="card" style="border:3px solid #f3c6c2;"><p class="lead" style="color:#b3261e;margin:0;">この端末の記録は、新しい版のツールで作られたものです。こわさないように、この画面では記録を書きかえません（あそぶことは できますが、今回の分は のこりません）。ページを読みこみ直すと なおることが あります。</p></div>';
+  }
+  return '<div class="card" style="border:3px solid #f3c6c2;"><p class="lead" style="color:#b3261e;">【おうちの方・先生へ】この端末にある算数ツールの記録を読みこめませんでした。このままでも使えますが、<b>今回の記録は のこりません</b>。</p>' +
+         '<button class="sub-btn danger" data-act="recover" style="margin-top:0;">読めない記録を べつに のこして、新しく はじめる</button>' +
+         '<p class="mini-note">読めなかった記録は消さずに、べつの名前でこの端末の中に のこします。</p></div>';
+}
+function showWho(){
+  var h = '<div class="card"><h2 class="section-title">使う人の しるしを えらんでね</h2>';
+  h += '<p class="lead">名前は 入れません。すきな どうぶつを えらぶと、その どうぶつの きろくが この タブレット（パソコン）の 中に のこります。</p>';
+  h += '<div class="who-grid">';
+  SG.ANIMALS.forEach(function(a){
+    h += '<button class="who-btn' + (SG.profile() === a.id ? ' on' : '') + '" data-act="pickwho" data-arg="' + a.id + '">' + SG.avatar(a.id) + a.name +
+         '<small>' + (SG.hasProfile(a.id) ? 'つづきから' : 'はじめて') + '</small></button>';
+  });
+  h += '</div></div>' + brokenHTML();
+  dyn(h, 'who');
+  renderHeader();
+}
+function legacyToast(){
+  SG.toast('前の きろくを 引きつぎました。' + (T.w > 0 ? '⭐は スタンプ ' + T.w + 'こに なりました。' : ''), 4200);
+}
+function enterProfile(id){
+  SG.setProfile(id);
+  T = SG.tool();
+  var got = importLegacyOnce();
+  touchDay();
+  renderHeader();
+  showHome();
+  if(got) legacyToast();
+}
+
+/* ---------- ホーム ---------- */
+function heroHTML(fromW, fromPg){
+  var w = (fromW != null) ? fromW : T.w, pg = (fromPg != null) ? fromPg : T.pg, nx = nextCover(T.w);
+  var h = '<div class="card hero"><div class="hero-top"><h2>📔 スタンプ帳</h2>';
+  h += '<span class="kyu-pill">🏅 ' + (T.kyu ? T.kyu + '級' : '級なし') + '　1問で スタンプ ' + gainW() + 'こ</span></div>';
+  h += '<div class="hero-h"><small>あつめた スタンプ</small><span id="heroH">' + w + 'こ</span></div>';
+  h += '<div class="tower-box" id="towerBox" style="background:#f6ead6;border-color:#e6d6b8;">' + bookSVG(w, pg, SG.profile()) + '</div>';
+  if(nx) h += '<p class="hero-next">じぶんの 力で 1問 とくと、スタンプが もらえます。10こで 1ページ。つぎの「' + nx.name + '」まで あと <b>' + (nx.need * PAGE - T.w) + 'こ</b></p>';
+  else h += '<p class="hero-next">表紙が ぜんぶ そろった！ スタンプ帳は ' + pagesOf(T.w) + 'ページに なったよ。</p>';
+  h += '<div class="ms-row" aria-label="表紙の 色">';
+  COVERS.forEach(function(c){
+    var got = (pagesOf(T.w) >= c.need);
+    h += '<div class="ms-chip' + (got ? ' got' : '') + '">' + (got ? coverChipSVG(c) : '<div class="q">？</div>') + (got ? c.name.replace(' 表紙', '').replace('の', '') : '？？？') + '<small>' + c.need + 'ページ</small></div>';
+  });
+  h += '</div></div>';
+  return h;
+}
+function tile(cls, act, em, title, desc, disabled){
+  return '<button class="tile ' + cls + '" data-act="' + act + '"' + (disabled ? ' disabled' : '') + '><span class="em">' + em + '</span><b>' + title + '</b><span class="d">' + desc + '</span></button>';
+}
+function showHome(){
+  if(!SG.profile()){ showWho(); return; }
+  T = SG.tool(); touchDay();
+  M = null; cur = null; V = null;
+  var h = brokenHTML() + heroHTML();
+  h += '<div class="card"><div class="tiles">';
+  h += tile('t1', 'setup', '✏️', 'れんしゅう', 'しゅるいと レベルを えらんで とく。ヒントつき');
+  h += tile('t2', 'review', '📒', 'まちがいノート', T.weak.length ? (T.weak.length + '問 あるよ。じぶんで とけたら スタンプ 2ばい！') : 'いまは 0問。まちがえた 問題が ここに たまる', !T.weak.length);
+  h += tile('t3', 'kyu', '🏅', 'けんてい', (T.kyu ? ('いま ' + T.kyu + '級。') : 'まだ 級なし。') + 'ごうかくで もらえる スタンプが ふえる');
+  h += tile('t4', 'vs', '🤝', '2人で たいせん', '同じ 筆算を、かわりばんこに 1マスずつ');
+  h += tile('t6 wide', 'record', '📊', 'きろく', 'おうちの方・先生も 見られます');
+  h += '</div></div>';
+  dyn(h, 'home');
+  renderHeader();
+}
+
+/* ---------- れんしゅうの じゅんび ---------- */
+function showSetup(){
+  var o = T.opt, h = '';
+  h += '<div class="notebook-tip">📓 じっさいに ノートにも かきながら、問題を といてみよう！</div>';
+  h += '<div class="mastery-progress">🏆 クリアした レベル：' + masteredTotal() + ' / 40　<small style="font-weight:800;">（こたえを 見ずに 5回 とけたら クリア）</small></div>';
+  h += '<div class="card"><h2 class="section-title">① 計算の しゅるいを えらぼう</h2><div class="op-grid">';
+  OPS.forEach(function(op){
+    h += '<button class="op-btn' + (o.op === op ? ' selected' : '') + '" data-op="' + op + '" data-act="op" data-arg="' + op + '"><span class="emoji">' + OP_META[op].emoji + '</span>' + OP_META[op].name + '</button>';
+  });
+  h += '</div><h2 class="section-title">② むずかしさを えらぼう</h2><div class="level-grid">';
+  OP_META[o.op].levels.forEach(function(item, idx){
+    var lv = idx + 1, mastered = isMastered(o.op, lv), mc = masCount(o.op, lv);
+    h += '<button class="level-btn' + (o.lv === lv ? ' selected' : '') + (mastered ? ' mastered' : '') + '" data-act="lv" data-arg="' + lv + '"><span class="lv-num">' + lv + '</span>' +
+         (mastered ? '<span class="lv-clear" title="クリアずみ">🏆</span>' : '') +
+         '<span class="lv-text">' + esc(item.label) + (!mastered && mc > 0 ? '<small>クリアまで あと ' + (MASTERY_THRESHOLD - mc) + '回</small>' : '') + '</span><span class="lv-grade">' + esc(item.grade) + '</span></button>';
+  });
+  h += '</div><h2 class="section-title">③ 何問 やる？</h2><div class="pick-grid g3">';
+  COUNTS.forEach(function(n){
+    h += '<button class="pick-btn' + (n === o.count ? ' on' : '') + '" data-act="count" data-arg="' + n + '">' + n + '問</button>';
+  });
+  h += '</div><button class="main-btn" data-act="startpractice" style="margin-top:14px;">スタート！（' + lvName(o.op, o.lv) + '・' + o.count + '問）</button>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'setup');
+  setOpClass(o.op);
+}
+function showSetupKeep(){ var y = window.scrollY; showSetup(); window.scrollTo(0, y); }
+
+/* ============================================================
+   筆算を とく（れんしゅう・まちがいノート・けんてい・たいせん）
+   ============================================================ */
+function startPlay(mode, arg){
+  var list = [], i, P, guard;
+  if(mode === 'review') list = shuffled(T.weak).slice(0, 5).map(validProb);
+  else if(mode === 'retry') list = (arg || []).map(validProb);
+  else if(mode === 'test') list = testList(arg);
+  else {
+    for(i = 0, guard = 0; i < T.opt.count && guard < 60; guard++){
+      P = genProblem(T.opt.op, T.opt.lv);
+      if(P){ list.push(P); i++; }
+    }
+  }
+  list = list.filter(function(p){ return !!p; });
+  if(!list.length){ SG.toast('問題を つくれませんでした。もう一度 おためしください。', 3500); return; }
+  M = { mode:mode, qs:list, i:0, res:[], gain:0, startW:T.w, startPg:T.pg, kyu:(mode === 'test' ? arg : null), miss:[], hintUses:0, cleared:[] };
+  V = null;
+  S.screen = 'play';
+  show('play');
+  buildNumpad();
+  renderQ();
+}
+function renderStrip(popText){
+  var nx = nextCover(T.w), n = T.w % PAGE;
+  $('stripAv').innerHTML = SG.avatar(SG.profile(), 'smile', 'av');
+  $('stripH').innerHTML = '📔 スタンプ ' + T.w + 'こ　<span style="color:#5f6b7c;font-weight:700;">この ページ あと ' + (PAGE - n) + 'こ' + (nx ? '（「' + nx.name + '」まで ' + (nx.need * PAGE - T.w) + 'こ）' : '') + '</span>';
+  $('stripBar').style.width = Math.max(3, n / PAGE * 100) + '%';
+  if(popText){
+    var pop = $('stripPop');
+    pop.textContent = popText;
+    pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go');
+  }
+}
+function buildNumpad(){
+  var pad = $('numpad'), h = '';
+  for(var i = 1; i <= 9; i++) h += '<button type="button" data-act="digit" data-arg="' + i + '">' + i + '</button>';
+  h += '<button type="button" data-act="digit" data-arg="0">0</button>';
+  h += '<button type="button" class="back-key" data-act="erase" aria-label="1文字 けす">⌫ けす</button>';
+  pad.innerHTML = h;
+}
+function setPlayUI(){
+  var mode = M.mode, isTest = (mode === 'test'), isVs = (mode === 'vs');
+  $('strip').classList.toggle('hidden', isTest || isVs);
+  $('vsTurn').classList.toggle('hidden', !isVs);
+  $('helpRow').classList.toggle('hidden', isTest || isVs);
+  $('testRow').classList.toggle('hidden', !isTest);
+  $('numpad').classList.remove('hidden');
+  $('afterWrap').classList.add('hidden');
+  $('noteRow').classList.add('hidden');
+  $('tipBox').classList.toggle('hidden', isTest);
+  $('quitBtn').classList.remove('hidden');
+}
+function renderQ(){
+  var P = M.qs[M.i], isTest = (M.mode === 'test'), isVs = (M.mode === 'vs');
+  cur = { P:P, wrong:0, hints:0, revealed:false, done:false, shownAt:Date.now(), doneAt:0 };
+  setOpClass(P.op);
+  setPlayUI();
+  $('stripPop').classList.remove('go');
+  if(!isTest && !isVs) renderStrip();
+  var badge = $('qCount');
+  badge.className = 'q-badge' + (isTest ? ' test' : (M.mode === 'review' || M.mode === 'retry') ? ' rev' : '');
+  badge.textContent = (isVs ? (M.i + 1) + '問目' : (M.i + 1) + ' / ' + M.qs.length);
+  $('qBar').style.width = (isVs ? 0 : M.i / M.qs.length * 100) + '%';
+  var item = OP_META[P.op].levels[P.lv - 1], tag = lvName(P.op, P.lv) + '（' + item.grade + '）';
+  if(isTest) tag = '🏅 けんてい ' + M.kyu.k + '級　' + tag;
+  else if(M.mode === 'review' || M.mode === 'retry') tag = '📒 まちがいノート　' + tag;
+  else if(isVs) tag = '🤝 たいせん　' + tag;
+  $('opTag').textContent = tag;
+  $('tipBox').textContent = '💡 ' + ((TIPS[P.op] || {})[P.lv] || '');
+  try{ renderProblem(P); }
+  catch(e){ $('problem-area').textContent = 'この 問題は 出せませんでした。'; answerCells = []; }
+  fitProblemToScreen();
+  if(isVs) renderVsTurn();
+  /* 画面が ひくい ときは、見出しを とばして 筆算の ところから 見せる（筆算と 数字の ボタンが いっしょに 見えるように） */
+  var top = $('scPlay').getBoundingClientRect().top + window.scrollY - 6;
+  if($('scPlay').getBoundingClientRect().bottom + window.scrollY > window.innerHeight) window.scrollTo(0, Math.max(0, top));
+  else window.scrollTo(0, 0);
+  setTimeout(focusNextCell, 50);
+}
+
+/* ---- マスへの 入力 ---- */
 function onCellFocus(e){
-  e.target.classList.remove('hint','hint2');
-  e.target.placeholder='';
-  lastFocusedCell=e.target;
+  e.target.classList.remove('hint', 'hint2');
+  e.target.placeholder = '';
+  lastFocusedCell = e.target;
+}
+/* マスを おした ときにも「いま 入れる マス」を おぼえる（フォーカスの 知らせが 来ない 端末でも、えらんだ マスに 入るように） */
+$('problem-area').addEventListener('pointerdown', function(e){
+  var t = e.target;
+  if(t && t.tagName === 'INPUT' && t.classList.contains('cell') && !t.disabled) lastFocusedCell = t;
+});
+function firstOpenCell(){
+  if(M && M.mode === 'test') return answerCells.find(function(c){ return c.value === ''; });
+  return answerCells.find(function(c){ return !c.classList.contains('correct'); });
 }
 function pickInputTarget(){
   if(lastFocusedCell && document.body.contains(lastFocusedCell) && !lastFocusedCell.disabled) return lastFocusedCell;
-  const t=document.activeElement;
+  var t = document.activeElement;
   if(t && t.classList && t.classList.contains('cell') && !t.disabled) return t;
-  return answerCells.find(c=>!c.classList.contains('correct'));
+  return firstOpenCell();
 }
 function scrollCellIntoView(el){
   if(!el) return;
-  try{ el.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){}
+  try{ el.scrollIntoView({ block:'nearest', inline:'nearest' }); }catch(e){}
 }
 function focusNextCell(){
-  const target=answerCells.find(c=>!c.classList.contains('correct'));
-  if(target){ target.focus(); scrollCellIntoView(target); }
+  var target = firstOpenCell();
+  if(target){ target.focus(); lastFocusedCell = target; scrollCellIntoView(target); }
 }
-function onCellInput(e){
-  const el=e.target;
-  let v=el.value.replace(/[^0-9]/g,'');
-  v=v.slice(-1);
-  el.value=v;
-  if(el.dataset.correct===undefined) return; // scratch cell
-  if(v===''){ return; }
-  if(v===el.dataset.correct){
-    el.value=v;
-    el.classList.remove('wrong');
-    el.classList.add('correct');
-    el.classList.remove('hint','hint2');
-    el.placeholder='';
-    el.disabled=true;
-    playTone('correct');
-    checkAllComplete();
-    // disabled直後に同期でフォーカス移動すると、端末によってはフォーカスが
-    // うまく移らず数字パッドが反応しなくなることがあるため、1tick遅らせる。
-    setTimeout(focusNextCell,0);
-  } else {
-    // ヒント表示中のセルに誤答すると、hint系クラスがwrongの見た目(赤・シェイク)を
-    // 上書きしてしまい「反応がない」ように見えるバグがあったため、先に消しておく。
-    el.classList.remove('hint','hint2');
-    el.placeholder='';
-    el.classList.add('wrong');
-    playTone('wrong');
-    const wc=(parseInt(el.dataset.wrongCount||'0',10))+1;
-    el.dataset.wrongCount=wc;
-    if(wc>=2) flashTip();
-    setTimeout(()=>{ if(el.value===v){ el.value=''; } el.classList.remove('wrong'); },420);
+/* けんてい：いま 入れた マスの つぎの、まだ 空いている こたえの マスへ */
+function focusAfter(el){
+  var idx = answerCells.indexOf(el), n = answerCells.length;
+  for(var k = 1; k <= n; k++){
+    var c = answerCells[(idx + k) % n];
+    if(c.value === ''){ c.focus(); lastFocusedCell = c; scrollCellIntoView(c); return; }
   }
 }
-function eraseCurrent(){
-  const target=pickInputTarget();
-  if(target){ target.value=''; target.focus(); lastFocusedCell=target; }
+function lockCell(el, v){
+  el.value = v;
+  el.classList.remove('wrong', 'hint', 'hint2', 'turnhere');
+  el.classList.add('correct');
+  el.placeholder = '';
+  el.disabled = true;
+}
+function wrongCell(el, v){
+  el.classList.remove('hint', 'hint2');
+  el.placeholder = '';
+  el.classList.add('wrong');
+  setTimeout(function(){ if(el.value === v){ el.value = ''; } el.classList.remove('wrong'); }, 420);
+}
+function onCellInput(e){
+  var el = e.target;
+  var v = el.value.replace(/[^0-9]/g, '').slice(-1);
+  el.value = v;
+  if(el.dataset.correct === undefined) return;      /* くり上がりなどを 書く メモの マス */
+  if(!M || !cur || cur.done) return;
+  if(M.mode === 'test'){
+    el.classList.toggle('filled', v !== '');
+    if(v !== ''){ SG.snd('tap'); setTimeout(function(){ focusAfter(el); }, 0); }
+    return;
+  }
+  if(v === '') return;
+  if(M.mode === 'vs'){ vsInput(el, v); return; }
+  if(v === el.dataset.correct){
+    lockCell(el, v);
+    SG.snd('tap');
+    checkAllComplete();
+    /* disabled に した すぐあとに フォーカスを うごかすと、端末に よっては うまく うつらないので 1拍 おく */
+    setTimeout(focusNextCell, 0);
+  }else{
+    cur.wrong++;
+    wrongCell(el, v);
+    SG.snd('ng');
+    var wc = (parseInt(el.dataset.wrongCount || '0', 10)) + 1;
+    el.dataset.wrongCount = wc;
+    if(wc >= 2) flashTip();
+  }
 }
 function onCellKeydown(e){
-  // readOnly + inputMode:none にしているのは、タブレットで純正の仮想キーボードが
-  // 出てしまうのを防ぐための対策。だが物理キーボード接続時は数字キーを打っても
-  // 反応しないままになってしまうため、数字パッドのボタン処理をそのまま再利用して
-  // 打鍵に反応させる。
-  if(e.key>='0' && e.key<='9'){
+  /* readOnly に しているのは、タブレットで 文字入力の キーボードが 出ないように するため。
+     キーボードを つないだ ときは、数字キーを 数字パッドと 同じ あつかいに する。 */
+  if(e.key >= '0' && e.key <= '9'){
     e.preventDefault();
-    enterDigit(parseInt(e.key,10));
-  } else if(e.key==='Backspace' || e.key==='Delete'){
+    enterDigit(parseInt(e.key, 10), e.target);
+  }else if(e.key === 'Backspace' || e.key === 'Delete'){
     e.preventDefault();
     eraseCurrent();
   }
 }
-function onHint(){
-  const target=answerCells.find(c=>!c.classList.contains('correct'));
+var lastDigit = { d:null, at:0 };
+function enterDigit(d, cell){
+  if(S.screen !== 'play' || !M || !cur || cur.done) return;
+  /* 同じ 数字の 2度押し（指が はねた）は 1回と みなす。つぎの マスの まちがいに しないため */
+  var now = Date.now();
+  if(M.mode !== 'vs' && !cell && lastDigit.d === String(d) && now - lastDigit.at < 280){ return; }
+  lastDigit.d = String(d); lastDigit.at = now;
+  var target = cell || pickInputTarget();
+  if(!target || target.disabled) target = firstOpenCell();
   if(!target) return;
-  answerCells.forEach(c=>{ if(c!==target){ c.classList.remove('hint','hint2'); c.placeholder=''; } });
-  const alreadyHinted=target.classList.contains('hint');
-  // フォーカスを先に済ませる。focusイベントは hint/hint2 クラスを消してしまうので、
-  // あとからクラスをつけると新しい問題の直後などフォーカスが無い状態で
-  // ヒントが一瞬で消えてしまうバグになる（先にフラグだけ保存しておく）。
+  target.focus();
+  lastFocusedCell = target;
+  target.value = String(d);
+  target.dispatchEvent(new Event('input'));
+}
+function eraseCurrent(){
+  if(S.screen !== 'play' || !cur || cur.done) return;
+  var target = pickInputTarget();
+  if(target && !target.disabled){
+    target.value = '';
+    target.classList.remove('filled');
+    target.focus(); lastFocusedCell = target;
+  }
+}
+function flashTip(){
+  var box = $('tipBox');
+  box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
+}
+function onHint(){
+  if(!M || !cur || cur.done || M.mode === 'test' || M.mode === 'vs') return;
+  var target = firstOpenCell();
+  if(!target) return;
+  answerCells.forEach(function(c){ if(c !== target){ c.classList.remove('hint', 'hint2'); c.placeholder = ''; } });
+  var second = (target.dataset.hinted === '1');
+  /* 先に フォーカスを うつす（フォーカスが うつると ヒントの 色が 消える 作りなので、色は あとから つける） */
   target.focus();
   scrollCellIntoView(target);
-  lastFocusedCell=target;
-  state.sessionHintUses=(state.sessionHintUses||0)+1;
-  if(alreadyHinted){
+  lastFocusedCell = target;
+  cur.hints++; M.hintUses++;
+  target.classList.add('hint');
+  if(second){
+    /* 2回目の ヒントは こたえの 数字を うすく 見せる ＝ こたえを 見た あつかい */
     target.classList.add('hint2');
-    target.placeholder=target.dataset.correct;
-  } else {
-    target.classList.add('hint');
+    target.placeholder = target.dataset.correct;
+    cur.revealed = true;
+  }else{
+    target.dataset.hinted = '1';
   }
 }
 function onTeach(){
-  const target=answerCells.find(c=>!c.classList.contains('correct'));
+  if(!M || !cur || cur.done || M.mode === 'test' || M.mode === 'vs') return;
+  var target = firstOpenCell();
   if(!target) return;
-  usedTeachThisProblem=true;
-  target.classList.remove('hint','hint2','wrong');
-  target.placeholder='';
-  target.value=target.dataset.correct;
-  target.classList.add('correct');
-  target.disabled=true;
-  playTone('correct');
+  cur.revealed = true;
+  lockCell(target, target.dataset.correct);
+  SG.snd('tap');
   checkAllComplete();
-  setTimeout(focusNextCell,0);
+  setTimeout(focusNextCell, 0);
 }
 function checkAllComplete(){
-  if(problemCelebrated) return; // 1問につき celebrate() は1回だけ（おしえて連打などでの二重カウント防止）
-  if(answerCells.length>0 && answerCells.every(c=>c.classList.contains('correct'))){
-    problemCelebrated=true;
-    celebrate();
+  if(!cur || cur.done) return;
+  if(answerCells.length > 0 && answerCells.every(function(c){ return c.classList.contains('correct'); })){
+    finishProblem();
   }
 }
 
-/* ---------------- celebration ---------------- */
+/* ---- おいわい ---- */
 function showConfetti(){
-  const container=document.getElementById('confetti-container');
-  const colors=['#ff6b6b','#feca57','#48dbfb','#1dd1a1','#f368e0','#54a0ff','#ffa502'];
-  for(let i=0;i<40;i++){
-    const p=document.createElement('div');
-    p.className='confetti-piece';
-    p.style.left=(Math.random()*100)+'%';
-    p.style.background=colors[Math.floor(Math.random()*colors.length)];
-    p.style.animationDelay=(Math.random()*0.25)+'s';
-    p.style.animationDuration=(0.9+Math.random()*0.9)+'s';
-    p.style.borderRadius=(Math.random()<0.5)?'50%':'2px';
-    container.appendChild(p);
-    setTimeout(()=>p.remove(),2200);
+  var container = $('confetti-container');
+  var colors = ['#ff6b6b','#feca57','#48dbfb','#1dd1a1','#f368e0','#54a0ff','#ffa502'];
+  for(var i = 0; i < 30; i++){
+    (function(){
+      var p = document.createElement('div');
+      p.className = 'confetti-piece';
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.animationDelay = (Math.random() * 0.25) + 's';
+      p.style.animationDuration = (0.9 + Math.random() * 0.9) + 's';
+      p.style.borderRadius = (Math.random() < 0.5) ? '50%' : '2px';
+      container.appendChild(p);
+      setTimeout(function(){ p.remove(); }, 2200);
+    })();
   }
 }
-function celebrate(){
-  state.sessionSolved++;
-  const overlayText=document.getElementById('celebrate-text');
-  let justMastered=false;
-  if(usedTeachThisProblem){
-    // 「おしえて」で答えを教えてもらった問題は、自力で解いたときと同じ⭐にはしない。
-    // がんばって最後までは進めたことは認めつつ、星のインフレを防ぐ。
-    state.sessionHelped=(state.sessionHelped||0)+1;
-    if(overlayText) overlayText.textContent='できたね！🌱';
-  } else {
-    lifetimeStars++;
-    safeStorage.set('hissan_stars', String(lifetimeStars));
-    updateStarBadge();
-    // 「せいかい！」演出と同時に⭐が増えたことが目で見てわかるよう、バッジをポップさせる
-    const badgeEl=document.getElementById('star-badge');
-    badgeEl.classList.remove('pop');
-    void badgeEl.offsetWidth;
-    badgeEl.classList.add('pop');
-    if(overlayText) overlayText.textContent='せいかい！🎉';
+function flashOverlay(text, gold, ms){
+  var overlay = $('celebrate-overlay');
+  $('celebrate-text').textContent = text;
+  overlay.classList.toggle('mastered', !!gold);
+  overlay.classList.add('show');
+  setTimeout(function(){ overlay.classList.remove('show'); }, ms || 900);
+}
 
-    // ヒントに頼らず自力で解けた回数を、レベルごとにクリア判定へ積み上げる
-    const key=masteryKey(state.op,state.level);
-    const before=getMasteryCount(state.op,state.level);
-    if(before<MASTERY_THRESHOLD){
-      masteryData[key]=before+1;
-      saveMastery();
-      if(masteryData[key]>=MASTERY_THRESHOLD){
-        justMastered=true;
-        if(overlayText) overlayText.textContent='🏆 レベルクリア！';
-      }
+/* 1問 さいごまで できた とき（れんしゅう・まちがいノート） */
+function finishProblem(){
+  var P = cur.P, isRev = (M.mode === 'review' || M.mode === 'retry');
+  cur.done = true; cur.doneAt = Date.now();
+  var self = !cur.revealed;                     /* こたえを 見ずに とけた */
+  var good = self && cur.wrong < 2;             /* まちがいも 1回までで とけた */
+  var clean = self && cur.wrong === 0 && cur.hints === 0;
+  var before = T.w, gained = 0, justMastered = false;
+  countAnswer(P, good);
+  if(self){
+    var ch = OP_CH[P.op];
+    gained = addStamps(gainW() * ((isRev && good) ? 2 : 1), clean ? ch.toUpperCase() : ch);
+    var k = lvKey(P.op, P.lv), mc = masCount(P.op, P.lv);
+    if(mc < MASTERY_THRESHOLD){
+      T.mas[k] = mc + 1;
+      if(T.mas[k] >= MASTERY_THRESHOLD){ justMastered = true; M.cleared.push(k); }
     }
   }
+  if(good){ if(isRev) removeWeak(P); }
+  else { addWeak(P); M.miss.push(P); }
+  M.res.push({ P:P, mark:(clean ? 'clean' : good ? 'ok' : self ? 'slip' : 'help') });
+  SG.save();
+
   if(divRemainderLabel) divRemainderLabel.classList.add('show');
-  showConfetti();
-  if(justMastered) setTimeout(showConfetti,300);
-  playTone('success');
-  const overlay=document.getElementById('celebrate-overlay');
-  overlay.classList.toggle('mastered', justMastered);
-  overlay.classList.add('show');
-  setTimeout(()=>{
-    overlay.classList.remove('show');
-    document.getElementById('next-btn-wrap').style.display='block';
-  }, justMastered ? 2000 : 1200);
+  $('helpRow').classList.add('hidden');
+  $('numpad').classList.add('hidden');
+  $('afterWrap').classList.remove('hidden');
+  var j = $('judge'), txt;
+  if(clean) txt = '◎ ノーミス！ すごい！';
+  else if(good) txt = '⭕ せいかい！';
+  else if(self) txt = '⭕ さいごまで できたね！';
+  else txt = '🌱 さいごまで できたね！';
+  j.className = 'hs-judge' + (good ? '' : ' soft');
+  j.innerHTML = SG.avatar(SG.profile(), good ? 'laugh' : 'smile') + '<span>' + esc(txt) + '</span>';
+  var got = '';
+  if(gained > 0){
+    var chShow = clean ? OP_CH[P.op].toUpperCase() : OP_CH[P.op];
+    for(var i = 0; i < Math.min(gained, 4); i++) got += stampSVG(chShow);
+    got += '<span>スタンプ ' + gained + 'こ！</span>';
+  }
+  $('gotRow').innerHTML = got;
+  var note = $('noteRow');
+  if(!self){ note.textContent = 'こたえを 見た 問題は、スタンプは おやすみ。「まちがいノート」に 入れたので、こんどは じぶんの 力で やってみよう。'; note.classList.remove('hidden'); }
+  else if(!good){ note.textContent = 'まちがいが 多かったので「まちがいノート」にも 入れたよ。もう一度 とくと、スタンプが 2ばい。'; note.classList.remove('hidden'); }
+  else note.classList.add('hidden');
+  $('nextBtn').textContent = (M.i === M.qs.length - 1) ? 'けっかを 見る ▶' : 'つぎの 問題へ ▶';
+  if(gained > 0) renderStrip('＋' + gained);
+  if(good){ showConfetti(); SG.snd('ok'); }
+  else SG.snd('tap');
+  var cs = coversBetween(before, T.w);
+  if(justMastered){ flashOverlay('🏆 レベルクリア！', true, 1500); SG.snd('up'); }
+  else if(cs.length){ flashOverlay('📔 ' + cs[cs.length - 1].name + '！', true, 1500); SG.snd('up'); }
+  else if(pagesOf(T.w) > pagesOf(before)){ SG.toast('📔 1ページ たまった！', 2400); }
+  $('nextBtn').focus();
 }
-function updateStarBadge(){
-  document.getElementById('star-badge').textContent='⭐ '+lifetimeStars;
+function nextQ(){
+  M.i++;
+  if(M.i >= M.qs.length){ showResult(); return; }
+  renderQ();
+}
+/* けんてい：こたえあわせ（1問ごとに ○× は 見せず、さいごに まとめて 見せる） */
+function testCheck(skip){
+  if(!M || M.mode !== 'test' || !cur || cur.done) return;
+  if(Date.now() - cur.shownAt < 450) return;
+  if(!skip){
+    var empty = answerCells.find(function(c){ return c.value === ''; });
+    if(empty){
+      SG.toast('まだ 入っていない マスが あるよ。わからない ときは「わからない」を おしてね。', 3200);
+      empty.focus(); lastFocusedCell = empty; scrollCellIntoView(empty);
+      return;
+    }
+  }
+  var ok = !skip && answerCells.length > 0 && answerCells.every(function(c){ return c.value === c.dataset.correct; });
+  cur.done = true; cur.doneAt = Date.now();
+  countAnswer(cur.P, ok);
+  if(!ok){ addWeak(cur.P); M.miss.push(cur.P); }
+  M.res.push({ P:cur.P, mark:(ok ? 'ok' : 'ng') });
+  SG.save();
+  SG.snd('tap');
+  nextQ();
 }
 
-/* ---------------- numpad ---------------- */
-function buildNumpad(){
-  const pad=document.getElementById('numpad');
-  pad.innerHTML='';
-  for(let i=1;i<=9;i++){
-    const b=document.createElement('button');
-    b.textContent=i;
-    b.addEventListener('click',()=>enterDigit(i));
-    pad.appendChild(b);
+/* ---------- けっか ---------- */
+function animateBook(fromW, fromPg, toW, toPg){
+  var box = $('towerBox'), lab = $('heroH');
+  if(!box || fromW === toW) return;
+  setTimeout(function(){
+    if(!document.body.contains(box)) return;
+    box.innerHTML = bookSVG(toW, toPg, SG.profile());
+    if(lab) lab.textContent = toW + 'こ';
+  }, 700);
+}
+var MARK = { clean:'◎', ok:'⭕', slip:'△', help:'🌱', ng:'❌' };
+function showResult(){
+  var n = M.res.length, isTest = (M.mode === 'test'), K = M.kyu, pass = false, rankUp = false, first = false, h = '';
+  var c = M.res.filter(function(r){ return r.mark === 'clean' || r.mark === 'ok'; }).length;
+  if(isTest){
+    pass = (c >= TEST_PASS);
+    var rec = T.pass[K.k] || { best:0, n:0, date:'' };
+    var prevBest = rec.best;
+    first = pass && rec.best < TEST_PASS;
+    rec.n++;
+    if(c > rec.best) rec.best = c;
+    if(pass && (c > prevBest || !rec.date)) rec.date = SG.today();
+    T.pass[K.k] = rec;
+    if(pass && (T.kyu == null || K.k < T.kyu)){ T.kyu = K.k; rankUp = true; }
+    M.res.forEach(function(r){ if(r.mark === 'ok') addStamps(gainW(), OP_CH[r.P.op].toUpperCase()); });
+    if(pass) addStamps((first ? 5 : 2) * gainW(), 'K');      /* ごうかくの ごほうび */
   }
-  const zero=document.createElement('button');
-  zero.textContent='0';
-  zero.addEventListener('click',()=>enterDigit(0));
-  pad.appendChild(zero);
-  const back=document.createElement('button');
-  back.textContent='⌫';
-  back.className='back-key';
-  back.addEventListener('click', eraseCurrent);
-  pad.appendChild(back);
-}
-function enterDigit(d){
-  const target=pickInputTarget();
-  if(!target) return;
-  target.focus();
-  lastFocusedCell=target;
-  target.value=String(d);
-  target.dispatchEvent(new Event('input'));
-}
+  SG.save();
+  var rate = Math.round(c / n * 100);
 
-/* ---------------- flow control ---------------- */
-function newProblem(){
-  const {op,level}=state;
-  if(op==='add'){
-    const r=genAddition(level);
-    if(r.kind==='dec') renderDecimalAddSub(r.a,r.b,'＋',computeDecimalResult(r.a,r.b,'add'));
-    else renderSimpleOpGrid(r.a,r.b,'＋',r.a+r.b,true);
-  } else if(op==='sub'){
-    const r=genSubtraction(level);
-    if(r.kind==='dec') renderDecimalAddSub(r.a,r.b,'－',computeDecimalResult(r.a,r.b,'sub'));
-    else renderSimpleOpGrid(r.a,r.b,'－',r.a-r.b,true,{clickableTop:true, scratchOnes:true});
-  } else if(op==='mul'){
-    const r=genMultiplication(level);
-    if(r.kind==='dec') renderDecimalMultiplication(r.a,r.b,r.needsSimplify,r.simplifiedAnswer);
-    else renderMultiplication(r.a,r.b);
-  } else if(op==='div'){
-    const r=genDivision(level);
-    if(r.kind==='continue') renderDivisionContinue(r.dividend,r.divisor);
-    else if(r.kind==='div-dec-exact') renderDecimalDivisionExact(r.a,r.b);
-    else if(r.kind==='div-dec-remainder') renderDecimalDivisionRemainder(r.a,r.b);
-    else renderDivision(r.dividend,r.divisor);
+  h += '<div class="card"><div class="result-big">';
+  if(isTest){
+    h += '<div class="emoji">' + SG.body(SG.profile(), pass ? 'laugh' : 'smile', pass ? 'up' : 'down') + '</div>';
+    h += '<div class="score">' + (c * 20) + ' 点<span style="font-size:15px;color:#5f6b7c;">（' + TEST_N + '問中 ' + c + '問 正かい）</span></div></div>';
+    if(pass){
+      h += '<div class="pass-box pass"><div class="t">🏅 ' + K.k + '級 ごうかく！</div><div class="s">' + K.g + '　' + K.name +
+           (rankUp ? '<br>級が上がって、1問で スタンプが ' + gainW() + 'こ もらえるように なったよ' : '') + '</div></div>';
+    }else{
+      h += '<div class="pass-box fail"><div class="t">あと ' + (TEST_PASS - c) + '問で ごうかく</div><div class="s">' + TEST_N + '問中 ' + TEST_PASS + '問 以上で ごうかくです。まちがえた 問題を たしかめて、もう一度 ちょうせんしよう。</div></div>';
+    }
+  }else{
+    h += '<div class="emoji">' + SG.body(SG.profile(), rate >= 80 ? 'laugh' : 'smile', rate === 100 ? 'up' : 'down') + '</div>';
+    h += '<div class="score">' + n + '問中 ' + c + '問 じぶんの 力で できた</div>';
+    var msg;
+    if(rate === 100) msg = 'ぜんぶ じぶんの 力で できた！ すばらしい！';
+    else if(rate >= 60) msg = 'よく できました！ この調子！';
+    else msg = 'ヒントを 見ながらでも、さいごまで やりきったね。';
+    h += '<div class="msg">' + msg + '</div></div>';
   }
-  updateProgressUI();
-  fitProblemToScreen();
-  setTimeout(focusNextCell,50);
-}
-function updateProgressUI(){
-  const inSet=(state.questionCount%5)+1;
-  document.getElementById('progress-badge').textContent=`${inSet}問目 / 5`;
-  const item=OP_META[state.op].levels[state.level-1];
-  document.getElementById('op-tag').textContent=OP_META[state.op].name+' レベル'+state.level+'（'+item.grade+'）';
-  updateTipBox();
-}
-function updateTipBox(){
-  const box=document.getElementById('tip-box');
-  if(!box) return;
-  box.textContent='💡 '+((TIPS[state.op]||{})[state.level] || '');
-}
-function flashTip(){
-  const box=document.getElementById('tip-box');
-  if(!box) return;
-  box.classList.remove('flash');
-  void box.offsetWidth;
-  box.classList.add('flash');
-}
-function advanceQuestion(){
-  state.questionCount++;
-  if(state.questionCount%5===0){
-    document.getElementById('continue-modal').classList.remove('hidden');
-  } else {
-    newProblem();
-  }
-}
+  if(M.gain > 0) h += '<div class="gain-line">📔 スタンプを <b>' + M.gain + 'こ</b> もらった！</div>';
+  M.cleared.forEach(function(k){ var kk = parseLvKey(k); h += '<div class="got-ms">🏆 ' + lvName(kk.op, kk.lv) + ' を クリア！</div>'; });
+  coversBetween(M.startW, T.w).forEach(function(cv){ h += '<div class="got-ms">📔 表紙が「' + cv.name + '」に なった！</div>'; });
+  h += '</div>';
+  h += heroHTML(M.startW, M.startPg);
 
-/* ---------------- screens ---------------- */
-function showScreen(id){
-  ['screen-select','screen-play','screen-summary'].forEach(s=>{
-    document.getElementById(s).classList.toggle('hidden', s!==id);
+  h += '<div class="card"><h2 class="section-title">' + (isTest ? 'こたえあわせ' : 'といた 問題') + '</h2><div class="hs-list">';
+  M.res.forEach(function(r){
+    var t = probText(r.P);
+    h += '<div class="hs-item' + (r.mark === 'ng' ? ' ng' : (r.mark === 'help' || r.mark === 'slip') ? ' help' : '') + '"><span class="mk">' + MARK[r.mark] + '</span><span class="tx">' + esc(t.q) + ' ＝ ' + esc(t.a) +
+         '<small>' + lvName(r.P.op, r.P.lv) + '</small></span></div>';
   });
-  if(id==='screen-select'){
-    buildLevelGrid();
-    updateMasteryProgress();
+  h += '</div>';
+  if(!isTest) h += '<p class="hs-legend">◎ ノーミス　⭕ じぶんで できた　△ まちがいが 多かった　🌱 こたえを 見た</p>';
+  if(M.miss.length){
+    h += '<p class="mini-note">△・🌱・❌ の 問題は「まちがいノート」に 入りました。同じ 問題を ときなおせます。</p>';
+    h += '<button class="main-btn orange" data-act="retry" style="margin-top:12px;">📒 いま やりなおす（' + M.miss.length + '問）</button>';
+  }
+  if(isTest){
+    if(pass) h += '<button class="main-btn" data-act="cert" data-arg="' + K.k + '" style="margin-top:12px;">🖨 しょうじょうを 印刷</button>';
+    h += '<div class="btn-row"><button class="sub-btn" data-act="kyugo" data-arg="' + K.k + '">もう一度 うける</button><button class="sub-btn" data-act="kyu">けんていの 一らん</button></div>';
+  }else if(M.mode === 'practice'){
+    h += '<button class="main-btn" data-act="startpractice" style="margin-top:12px;">もう一度 同じ レベルで</button>';
+    h += '<button class="sub-btn" data-act="setup">ほかの レベルを えらぶ</button>';
+  }else if(T.weak.length){
+    h += '<button class="main-btn" data-act="review" style="margin-top:12px;">まちがいノートを つづける（のこり ' + T.weak.length + '問）</button>';
+  }
+  if(T.st.dayC >= 30) h += '<p class="mini-note">今日は ' + T.st.dayC + '問も じぶんで とけたね。目と 手を 休めて、つづきは また 今度。</p>';
+  h += '<button class="sub-btn" data-act="home">さいしょに もどる</button></div>';
+  var sw = M.startW, sp = M.startPg, upSnd = (isTest && pass) || coversBetween(sw, T.w).length > 0;
+  S.lastMiss = M.miss.slice();
+  cur = null;
+  dyn(h, 'result');
+  SG.snd(upSnd ? 'up' : 'ok');
+  animateBook(sw, sp, T.w, T.pg);
+}
+
+/* ---------- けんていの 一らん ---------- */
+function showKyu(){
+  var h = '<div class="card"><h2 class="section-title">🏅 けんてい　<span class="kyu-pill">' + (T.kyu ? 'いま ' + T.kyu + '級' : 'まだ 級なし') + '</span></h2>';
+  h += '<p class="lead">学年の 内容ごとの テストです。' + TEST_N + '問中 ' + TEST_PASS + '問 以上で ごうかく。ヒントは 出ません。マスに 入れた 数が 合っているかは、さいごに まとめて 分かります。どの級からでも うけられます。</p>';
+  h += '<div class="kyu-list">';
+  var nextShown = false;
+  KYU.forEach(function(K){
+    var rec = T.pass[K.k], passed = rec && rec.best >= TEST_PASS, cls = 'kyu-row';
+    if(passed) cls += ' pass';
+    else if(!nextShown){ cls += ' next'; nextShown = true; }
+    h += '<div class="' + cls + '"><div class="kyu-no">' + K.k + '級<small>' + K.g + '</small></div>';
+    h += '<div class="kyu-mid">' + K.name + '<small>' + (passed ? ('✅ ごうかく（さいこう ' + (rec.best * 20) + '点）') : (rec && rec.n ? ('さいこう ' + (rec.best * 20) + '点') : ('1問で スタンプ ' + GAIN[K.k] + 'こ'))) + '</small></div>';
+    if(passed) h += '<button class="kyu-go again" data-act="cert" data-arg="' + K.k + '" aria-label="' + K.k + '級の しょうじょうを 印刷">🖨</button>';
+    h += '<button class="kyu-go' + (passed ? ' again' : '') + '" data-act="kyugo" data-arg="' + K.k + '">' + (passed ? 'もう一度' : 'うける') + '</button></div>';
+  });
+  h += '</div><button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'kyu');
+}
+
+/* ---------- しょうじょう（印刷） ---------- */
+function printCert(k){
+  var K = kyuOf(k), rec = T.pass[k];
+  if(!K || !rec || rec.best < TEST_PASS) return;
+  var d = (rec.date || SG.today()).split('-');
+  var h = '<div class="cert-frame"><div><h1>しょうじょう</h1><div class="sub">筆算マスター けんてい</div></div>';
+  h += '<div><div class="kyu">' + K.k + '級</div><div class="what">' + esc(K.name) + '（' + K.g + '）</div>';
+  h += '<div class="name">名前 <i></i> さん</div></div>';
+  h += '<div class="body">あなたは 筆算の けんていで<br>' + TEST_N + '問中 ' + rec.best + '問 正かいして ごうかくしました。<br>よく がんばりました。</div>';
+  h += '<div class="foot"><span>' + Number(d[0]) + '年 ' + Number(d[1]) + '月 ' + Number(d[2]) + '日</span>' + SG.body(SG.profile(), 'laugh', 'up') + '</div></div>';
+  $('cert').innerHTML = h;
+  document.body.classList.add('print-cert');
+  var done = function(){ window.removeEventListener('afterprint', done); document.body.classList.remove('print-cert'); };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+
+/* ============================================================
+   2人で たいせん（かわりばんこ）
+   2人で 同じ 筆算を、1マスずつ かわりばんこに 入れていく。
+   合っていたら 1点で、つぎの 人の 番。まちがえたら 点は 入らず、つぎの 人の 番。
+   先に はじめる 人は、1問ごとに 入れかわる。きろくには のこらない。
+   ============================================================ */
+var VS_MIN_CELLS = 14, VS_MAX_Q = 6;
+function showVsSetup(){
+  if(!S.vsAv || S.vsAv === SG.profile()){
+    S.vsAv = SG.ANIMALS.filter(function(a){ return a.id !== SG.profile(); })[0].id;
+  }
+  var o = T.opt, item = OP_META[o.vsop].levels[o.vslv - 1], h = '<div class="card"><h2 class="section-title">🤝 2人で たいせん（かわりばんこ）</h2>';
+  h += '<p class="lead">2人で ならんで すわります。<b>同じ 筆算</b>を、1マスずつ かわりばんこに 入れます。合っていたら 1点。まちがえたら、その マスは あいての 番に なります。点が 多い ほうの 勝ち！</p>';
+  h += '<div class="vs-setup"><div class="vs-side p2"><h3>' + SG.avatar(S.vsAv) + 'あいての 人</h3><div class="vs-av">';
+  SG.ANIMALS.forEach(function(a){
+    if(a.id === SG.profile()) return;
+    h += '<button data-act="vsav" data-arg="' + a.id + '"' + (a.id === S.vsAv ? ' class="on"' : '') + ' aria-label="' + a.name + '">' + SG.avatar(a.id) + '</button>';
+  });
+  h += '</div></div></div>';
+  h += '<h2 class="section-title" style="margin-top:12px;">計算の しゅるい</h2><div class="pick-grid g4">';
+  OPS.forEach(function(op){ h += '<button class="pick-btn' + (o.vsop === op ? ' on' : '') + '" data-act="vsop" data-arg="' + op + '">' + OP_META[op].emoji + ' ' + OP_META[op].name + '</button>'; });
+  h += '</div><h2 class="section-title" style="margin-top:12px;">レベル</h2><div class="pick-grid g5">';
+  for(var lv = 1; lv <= 10; lv++) h += '<button class="pick-btn' + (o.vslv === lv ? ' on' : '') + '" data-act="vslv" data-arg="' + lv + '">' + lv + '</button>';
+  h += '</div><p class="hero-next" style="text-align:center;">' + esc(item.label) + '（' + esc(item.grade) + '）</p>';
+  h += '<button class="main-btn orange" data-act="vsstart" style="margin-top:8px;">たいせんを はじめる</button>';
+  h += '<p class="mini-note">たいせんの けっかは きろくに のこりません。スタンプも ふえません。</p>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'vs');
+}
+function startVs(){
+  var o = T.opt;
+  V = { av:[SG.profile(), S.vsAv], sc:[0, 0], turn:0, n:0, cells:0, op:o.vsop, lv:o.vslv, over:false, lockUntil:0 };
+  M = { mode:'vs', qs:[], i:0, res:[], gain:0, startW:T.w, startPg:T.pg, kyu:null, miss:[], hintUses:0, cleared:[] };
+  S.screen = 'play';
+  show('play');
+  buildNumpad();
+  vsNextProblem();
+}
+function vsNextProblem(){
+  var P = null, guard = 0;
+  while(!P && guard++ < 30) P = genProblem(V.op, V.lv);
+  if(!P){ SG.toast('問題を つくれませんでした。', 3000); showVsSetup(); return; }
+  V.turn = V.n % 2;
+  M.qs = [P]; M.i = 0;
+  renderQ();
+  $('qCount').textContent = (V.n + 1) + '問目';
+}
+function renderVsTurn(bump){
+  var h = '';
+  [0, 1].forEach(function(i){
+    h += '<div class="vs-p p' + (i + 1) + (V.turn === i && !V.over ? ' turn' : '') + (bump === i ? ' bump' : '') + '">' + SG.avatar(V.av[i]) +
+         '<span class="nm">' + SG.animalName(V.av[i]) + '<b>▶ いま この人の 番</b></span><span class="sc">' + V.sc[i] + '<small> 点</small></span></div>';
+  });
+  $('vsTurn').innerHTML = h;
+}
+function vsInput(el, v){
+  if(!V || V.over) { el.value = ''; return; }
+  var now = Date.now();
+  if(now < V.lockUntil){ el.value = ''; return; }       /* 番が かわった すぐあとの 2度おしを ふせぐ */
+  V.lockUntil = now + 350;
+  var who = V.turn;
+  if(v === el.dataset.correct){
+    lockCell(el, v);
+    el.classList.add('by' + who);
+    V.sc[who]++; V.cells++;
+    SG.snd('ok');
+    V.turn = 1 - who;
+    renderVsTurn(who);
+    if(answerCells.every(function(c){ return c.classList.contains('correct'); })){ vsProblemDone(); return; }
+    setTimeout(focusNextCell, 0);
+  }else{
+    wrongCell(el, v);
+    SG.snd('ng');
+    V.turn = 1 - who;
+    renderVsTurn();
   }
 }
-
-function updateMasteryProgress(){
-  const box=document.getElementById('mastery-progress');
-  if(!box) return;
-  box.textContent=`🏆 クリアしたレベル：${countMasteredLevels()} / ${totalLevelCount()}`;
+function vsProblemDone(){
+  var v0 = V;
+  cur.done = true; cur.doneAt = Date.now();
+  V.n++;
+  if(divRemainderLabel) divRemainderLabel.classList.add('show');
+  var end = (V.n % 2 === 0 && V.cells >= VS_MIN_CELLS) || V.n >= VS_MAX_Q;
+  if(end){
+    V.over = true;
+    renderVsTurn();
+    setTimeout(function(){ if(V === v0) showVsResult(); }, 1100);
+  }else{
+    SG.toast('つぎの 問題！ こんどは ' + SG.animalName(V.av[V.n % 2]) + ' から', 1500);
+    setTimeout(function(){ if(V === v0 && !V.over) vsNextProblem(); }, 1300);
+  }
+}
+function showVsResult(){
+  var a = V.sc[0], b = V.sc[1], win = a === b ? -1 : (a > b ? 0 : 1), h = '<div class="card vs-win">';
+  if(win < 0){
+    h += '<div>' + SG.body(V.av[0], 'laugh', 'up') + SG.body(V.av[1], 'laugh', 'up') + '</div><h2 class="section-title" style="font-size:24px;">ひきわけ！</h2>';
+  }else{
+    h += '<div>' + SG.body(V.av[win], 'laugh', 'up') + '</div><h2 class="section-title" style="font-size:24px;">🎉 ' + SG.animalName(V.av[win]) + ' の 勝ち！</h2>';
+  }
+  h += '<div class="vs-score">' + SG.avatar(V.av[0]) + '<span>' + a + ' 対 ' + b + '</span>' + SG.avatar(V.av[1]) + '</div>';
+  h += '<p class="lead">' + V.n + '問を 2人で ときました。2人とも よく がんばりました。</p>';
+  h += '<button class="main-btn orange" data-act="vsstart">もう一度</button>';
+  h += '<button class="sub-btn" data-act="vs">レベルを えらびなおす</button><button class="sub-btn" data-act="home">おわる</button></div>';
+  V = null; M = null; cur = null;
+  dyn(h, 'vsresult');
+  SG.snd('up');
 }
 
-function buildLevelGrid(){
-  const wrap=document.getElementById('level-grid');
-  wrap.innerHTML='';
-  if(!state.op) return;
-  OP_META[state.op].levels.forEach((item,idx)=>{
-    const lv=idx+1;
-    const mastered=isMastered(state.op,lv);
-    const btn=document.createElement('button');
-    btn.className='level-btn'+(state.level===lv?' selected':'')+(mastered?' mastered':'');
-    btn.innerHTML=`<span class="lv-num">${lv}</span>`
-      +(mastered?'<span class="lv-clear" title="クリア済み">🏆</span>':'')
-      +`<span class="lv-text">${item.label}</span><span class="lv-grade">${item.grade}</span>`;
-    btn.addEventListener('click',()=>{
-      state.level=lv;
-      buildLevelGrid();
-      updateStartBtn();
+/* ---------- きろく（おうちの方・先生も 見られる） ---------- */
+var ADULT_NOTE = '学年の めやすは、レベルごとに 表示しています。学習指導要領（平成29年告示）では、たし算・ひき算の筆算は2・3年、かけ算の筆算は3年、わり算の筆算は4年、小数のたし算・ひき算は3・4年、小数のかけ算・わり算は4・5年の内容です。教科書によって、学ぶ時期が少しちがうことがあります。';
+function showRecord(){
+  var st = T.st, h = '';
+  h += '<div class="card"><h2 class="section-title">📊 ' + SG.animalName(SG.profile()) + ' の きろく</h2>';
+  h += '<div class="rec-grid"><div class="rec"><b>' + st.dayC + '</b><span>今日 じぶんで とけた</span></div><div class="rec"><b>' + st.streak + '</b><span>いま れんぞく</span></div><div class="rec"><b>' + st.best + '</b><span>さいこう れんぞく</span></div></div>';
+  h += '<p class="mini-note">' + (st.totalT > 0 ? ('今までに といた 問題：' + st.totalT + '問（じぶんの 力で ' + Math.round(st.totalC / st.totalT * 100) + '％）') : 'まだ といて いません。') +
+       '　／　スタンプ：' + T.w + 'こ（' + pagesOf(T.w) + 'ページ）　／　' + (T.kyu ? T.kyu + '級' : '級なし') + '　／　クリアした レベル：' + masteredTotal() + ' / 40　／　まちがいノート：' + T.weak.length + '問</p>';
+  h += '<table class="stat-tbl">';
+  OPS.forEach(function(op){
+    var c = 0, t = 0;
+    for(var lv = 1; lv <= 10; lv++){ var d = st.lv[lvKey(op, lv)]; if(d){ c += d.c; t += d.t; } }
+    var pct = t ? Math.round(c / t * 100) : null;
+    h += '<tr><th>' + OP_META[op].emoji + ' ' + OP_META[op].name + '</th><td><div class="stat-bar"><i style="width:' + (pct == null ? 0 : pct) + '%"></i></div></td><td class="r">' + (pct == null ? '—' : (pct + '％（' + t + '問）')) + '</td></tr>';
+  });
+  h += '</table><p class="mini-note">「じぶんの 力で とけた」問題の わりあいです（こたえを 見た 問題と、まちがいが 2回 以上の 問題は 入りません）。</p>';
+  var rows = '';
+  OPS.forEach(function(op){
+    for(var lv = 1; lv <= 10; lv++){
+      var d = st.lv[lvKey(op, lv)];
+      if(!d || !d.t) continue;
+      rows += '<tr><th>' + lvName(op, lv) + (isMastered(op, lv) ? ' 🏆' : '') + '<small style="font-weight:700;color:#6b7889;display:block;">' + esc(OP_META[op].levels[lv - 1].label) + '</small></th><td class="r">' + d.c + ' / ' + d.t + '問</td></tr>';
+    }
+  });
+  if(rows) h += '<details class="fold"><summary>レベルごとの きろくを 見る</summary><table class="stat-tbl">' + rows + '</table></details>';
+  h += '</div>';
+
+  h += '<div class="card"><h2 class="section-title">おうちの方・先生へ</h2>';
+  h += '<p class="lead">名前の入力はありません。記録は、えらんだ動物ごとに、この端末の中だけに保存されます（インターネットには送りません）。' + ADULT_NOTE + '</p>';
+  h += '<details class="fold"><summary>きろくを ほかの端末へ うつす（引きつぎコード）</summary>';
+  h += '<p class="mini-note">下のコードには、この端末にある 算数ツールの記録（全部の動物の分）が入っています。コピーして、うつしたい端末の「コードを読みこむ」に はりつけてください。名前などの個人情報は入っていません。</p>';
+  h += '<textarea class="code" id="codeOut" readonly></textarea>';
+  h += '<div class="btn-row"><button class="sub-btn" data-act="codecopy">コードを コピー</button><button class="sub-btn" data-act="codefile">ファイルに 保存</button></div>';
+  h += '<p class="mini-note" style="margin-top:14px;">ほかの端末で作ったコードを、ここに はりつけて読みこみます。<b>この端末の 算数ツールの記録は、コードの内容に おきかわります。</b></p>';
+  h += '<textarea class="code" id="codeIn" placeholder="SANSU1: から はじまる コードを はりつける"></textarea>';
+  h += '<div class="btn-row"><button class="sub-btn" data-act="codeload">コードを 読みこむ</button><button class="sub-btn" data-act="codepick">ファイルから 読みこむ</button></div>';
+  h += '<input type="file" id="codeFile" accept=".txt,text/plain" class="hidden"></details>';
+  h += '<button class="sub-btn danger" data-act="reset">' + SG.animalName(SG.profile()) + ' の 筆算マスターの きろくを けす</button>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'record');
+  $('codeOut').value = SG.exportCode();
+  $('codeFile').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){ $('codeIn').value = String(rd.result || ''); loadCode(); };
+    rd.readAsText(f);
+  });
+}
+function loadCode(){
+  if(SG.isNewer()){ SG.toast('この端末の記録は 新しい版の ものなので、読みこみは できません。ページを 読みこみ直してください。', 4500); return; }
+  var r = SG.importCode($('codeIn').value);
+  if(!r.ok){ SG.toast(r.msg, 4500); return; }
+  SG.ask('コードを 読みこみます。この端末の 算数ツールの きろくは、コードの 内容に おきかわります。よろしいですか？', '読みこむ', function(){
+    if(SG.applyImport(r.data)){
+      T = SG.profile() ? SG.tool() : null;
+      renderHeader();
+      if(T) showHome(); else showWho();
+      SG.toast('きろくを 読みこみました（どうぶつ ' + r.count + 'ひきの 分）。', 3500);
+    }else{
+      SG.toast('読みこめませんでした。', 4500);
+    }
+  });
+}
+
+/* ---------- おしたときの うごき（まとめて うける） ---------- */
+function goHome(){
+  if(S.screen === 'play' && M){
+    var started = (M.mode === 'vs') ? true : (M.i > 0 || (cur && (cur.done || answerCells.some(function(c){ return c.value !== ''; }))));
+    if(started){
+      var msg = M.mode === 'test' ? 'けんていを とちゅうで やめますか？（ごうかくには なりません）' : M.mode === 'vs' ? 'たいせんを やめますか？' : 'とちゅうですが やめますか？';
+      SG.ask(msg, 'やめる', function(){ if(M && M.mode === 'vs'){ V = null; M = null; cur = null; showVsSetup(); } else showHome(); }, 'つづける');
+      return;
+    }
+  }
+  showHome();
+}
+var ACT = {
+  home: goHome,
+  quit: goHome,
+  who: function(){ if(S.screen === 'play'){ SG.toast('問題が おわってから かえられます。'); return; } showWho(); },
+  pickwho: function(arg){ enterProfile(arg); },
+  sound: function(){ SG.setSound(!SG.soundOn()); renderHeader(); SG.toast(SG.soundOn() ? '音を 出します。' : '音を けしました。', 1500); },
+  setup: showSetup,
+  op: function(arg){ if(OPS.indexOf(arg) >= 0 && T.opt.op !== arg){ T.opt.op = arg; T.opt.lv = 1; SG.save(); } showSetupKeep(); },
+  lv: function(arg){ var n = Number(arg); if(isInt(n, 1, 10)){ T.opt.lv = n; SG.save(); showSetupKeep(); } },
+  count: function(arg){ if(COUNTS.indexOf(Number(arg)) >= 0){ T.opt.count = Number(arg); SG.save(); showSetupKeep(); } },
+  startpractice: function(){ startPlay('practice'); },
+  review: function(){ if(T.weak.length) startPlay('review'); },
+  retry: function(){ if(S.lastMiss && S.lastMiss.length) startPlay('retry', S.lastMiss.slice()); },
+  digit: function(arg){ enterDigit(Number(arg)); },
+  erase: eraseCurrent,
+  hint: onHint,
+  teach: onTeach,
+  testcheck: function(){ testCheck(false); },
+  testskip: function(){
+    if(!M || M.mode !== 'test' || !cur || cur.done) return;
+    SG.ask('この 問題を とばしますか？（まちがいに なります）', 'とばす', function(){ cur.shownAt = 0; testCheck(true); }, 'もどる');
+  },
+  next: function(){
+    if(!M || !cur || !cur.done || M.mode === 'vs' || M.mode === 'test') return;
+    if(Date.now() - cur.doneAt < 450) return;
+    nextQ();
+  },
+  kyu: showKyu,
+  kyugo: function(arg){ var K = kyuOf(Number(arg)); if(K) startPlay('test', K); },
+  cert: function(arg){ printCert(Number(arg)); },
+  vs: showVsSetup,
+  vsav: function(arg){ S.vsAv = arg; var y = window.scrollY; showVsSetup(); window.scrollTo(0, y); },
+  vsop: function(arg){ if(OPS.indexOf(arg) >= 0){ T.opt.vsop = arg; SG.save(); } var y = window.scrollY; showVsSetup(); window.scrollTo(0, y); },
+  vslv: function(arg){ var n = Number(arg); if(isInt(n, 1, 10)){ T.opt.vslv = n; SG.save(); } var y = window.scrollY; showVsSetup(); window.scrollTo(0, y); },
+  vsstart: startVs,
+  record: showRecord,
+  codecopy: function(){
+    var ta = $('codeOut');
+    ta.focus(); ta.select();
+    var done = false;
+    try{ done = document.execCommand('copy'); }catch(e){}
+    if(!done && navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(ta.value).then(function(){ SG.toast('コピーしました。'); }, function(){ SG.toast('コピーできませんでした。コードを 長おしして コピーしてください。', 4000); }); return; }
+    SG.toast(done ? 'コピーしました。' : 'コピーできませんでした。コードを 長おしして コピーしてください。', done ? 2000 : 4000);
+  },
+  codefile: function(){
+    try{
+      var blob = new Blob([$('codeOut').value], { type:'text/plain' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'sansu-kiroku-' + SG.today() + '.txt';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 500);
+    }catch(e){ SG.toast('保存できませんでした。コードを コピーして ください。', 4000); }
+  },
+  codeload: loadCode,
+  codepick: function(){ $('codeFile').click(); },
+  recover: function(){
+    SG.ask('読めない記録を べつの名前で のこして、新しく はじめます。よろしいですか？', 'はじめる', function(){
+      if(SG.recoverBroken()){ T = null; renderHeader(); showWho(); SG.toast('新しく はじめられます。どうぶつを えらんでね。', 3500); }
+      else { SG.toast('この端末では 記録を 保存できないようです（プライベートモードなど）。', 4500); }
     });
-    wrap.appendChild(btn);
-  });
+  },
+  reset: function(){
+    if(SG.isNewer()){ SG.toast('この端末の記録は 新しい版の ものなので、ここでは けせません。ページを 読みこみ直してください。', 4500); return; }
+    SG.ask(SG.animalName(SG.profile()) + ' の 筆算マスターの きろく（スタンプ帳・級・クリアした レベル・まちがいノート）を ぜんぶ けします。もとには もどせません。', 'けす', function(){
+      var okReset = SG.resetTool(); T = SG.tool(); touchDay(); SG.save(); showHome();
+      SG.toast(okReset ? 'きろくを けしました。' : 'この端末では 記録を 書きかえられないため、けせませんでした。', okReset ? 2600 : 4500);
+    });
+  }
+};
+document.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('[data-act]') : null;
+  if(!b || b.disabled) return;
+  var fn = ACT[b.getAttribute('data-act')];
+  if(fn) fn(b.getAttribute('data-arg'));
+});
+/* キーボードでも こたえられる（マスに フォーカスが 無い ときの 分。マスの 中では onCellKeydown が うける） */
+document.addEventListener('keydown', function(e){
+  if(S.screen !== 'play' || !M || !cur || document.getElementById('sgDlg')) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  var inCell = e.target && e.target.classList && e.target.classList.contains('cell');
+  if(e.key === 'Enter'){
+    if(e.target && e.target.tagName === 'BUTTON') return;     /* ボタンの 上の Enter は、その ボタンに まかせる */
+    e.preventDefault();
+    if(e.repeat) return;
+    if(cur.done) ACT.next();
+    else if(M.mode === 'test') testCheck(false);   /* けんていは Enter で「こたえあわせ」 */
+    return;
+  }
+  if(inCell || cur.done) return;
+  if(/^[0-9]$/.test(e.key)){ e.preventDefault(); enterDigit(Number(e.key)); }
+  else if(e.key === 'Backspace'){ e.preventDefault(); eraseCurrent(); }
+});
+
+/* ============================================================
+   はじめる
+   ============================================================ */
+SG.init('hissan', mkHissan, fixHissan);
+/* ほかのタブで きろくが かわったら、こちらも 新しい きろくに そろえる */
+SG.onChange(function(){
+  if(!SG.profile()){ T = null; if(S.screen !== 'who') showWho(); return; }
+  T = SG.tool(); touchDay();
+  renderHeader();
+  if(S.screen === 'home') showHome();
+  else if(S.screen === 'play' && M && M.mode !== 'test' && M.mode !== 'vs') renderStrip();
+});
+renderHeader();
+if(SG.profile()){
+  T = SG.tool();
+  var gotLegacy = importLegacyOnce();
+  touchDay(); showHome();
+  if(gotLegacy) legacyToast();
 }
-function updateStartBtn(){
-  document.getElementById('start-btn').disabled = !(state.op && state.level);
-}
-
-document.querySelectorAll('.op-btn').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    state.op=btn.dataset.op;
-    state.level=null;
-    document.querySelectorAll('.op-btn').forEach(b=>b.classList.toggle('selected', b===btn));
-    buildLevelGrid();
-    updateStartBtn();
-  });
-});
-
-document.getElementById('start-btn').addEventListener('click',()=>{
-  if(!state.op||!state.level) return;
-  document.body.className='op-'+state.op;
-  state.questionCount=0;
-  state.sessionSolved=0;
-  state.sessionHintUses=0;
-  state.sessionHelped=0;
-  showScreen('screen-play');
-  newProblem();
-});
-
-document.getElementById('back-btn').addEventListener('click',()=>{
-  goToSelectFromPlay();
-});
-function goToSelectFromPlay(){
-  showScreen('screen-select');
-}
-
-document.getElementById('hint-btn').addEventListener('click', onHint);
-document.getElementById('teach-btn').addEventListener('click', onTeach);
-document.getElementById('next-btn').addEventListener('click', advanceQuestion);
-
-document.getElementById('continue-yes').addEventListener('click',()=>{
-  document.getElementById('continue-modal').classList.add('hidden');
-  newProblem();
-});
-document.getElementById('continue-no').addEventListener('click',()=>{
-  document.getElementById('continue-modal').classList.add('hidden');
-  document.getElementById('sum-solved').textContent=state.sessionSolved;
-  document.getElementById('sum-stars').textContent=lifetimeStars;
-  document.getElementById('sum-hints').textContent=state.sessionHintUses||0;
-  document.getElementById('sum-helped').textContent=state.sessionHelped||0;
-  showScreen('screen-summary');
-});
-document.getElementById('summary-back-btn').addEventListener('click',()=>{
-  showScreen('screen-select');
-});
-
-document.getElementById('mute-btn').addEventListener('click',(e)=>{
-  muted=!muted;
-  safeStorage.set('hissan_muted', muted?'1':'0');
-  e.target.textContent = muted ? '🔇' : '🔊';
-});
-
-/* ---------------- init ---------------- */
-buildNumpad();
-updateStarBadge();
-document.getElementById('mute-btn').textContent = muted ? '🔇' : '🔊';
-showScreen('screen-select');
-
-})();
+else { showWho(); }
+/* 検査用（動作確認のときだけ使う。子どもの画面には出ない） */
+window.__hissan = { S:S, M:function(){ return M; }, cur:function(){ return cur; }, V:function(){ return V; }, T:function(){ return T; }, SG:SG, KYU:KYU, COVERS:COVERS, OP_META:OP_META, OPS:OPS,
+  genProblem:genProblem, validProb:validProb, probKey:probKey, probText:probText, renderProblem:renderProblem, testList:testList, cells:function(){ return answerCells; },
+  bookSVG:bookSVG, startPlay:startPlay, showHome:showHome, fixHissan:fixHissan, pgLen:pgLen };
 </script>
 </body>
 </html>

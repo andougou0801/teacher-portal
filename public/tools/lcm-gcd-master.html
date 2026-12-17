@@ -4,228 +4,485 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>公倍数・公約数マスター</title>
-<!-- 外部への通信はしません（フォントも端末にあるものだけを使います） -->
+<!-- 外部への通信はしません。フォントも端末にあるものだけを使います。 -->
 <style>
   :root{
     --accent:#2d6cdf;
     --accent-dark:#1f54b8;
     --ok:#18a058;
+    --ok-dark:#0f7a42;
     --ng:#e0453a;
-    --bai:#2d6cdf;
-    --yaku:#e07b39;
+    --ng-dark:#b3261e;
+    --ink:#2a3442;
+    --sub:#5f6b7c;
+    --line:#e2e8f0;
   }
   *{box-sizing:border-box;}
+  html{color-scheme:light;}
   body{
     margin:0;
-    font-family:"M PLUS Rounded 1c","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic",sans-serif;
     background:linear-gradient(180deg,#f4f8ff 0%, #eef3fb 100%);
     color:#333;
     min-height:100vh;
     -webkit-text-size-adjust:100%;
   }
-  .wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px;}
+  button{touch-action:manipulation;}
+  rt{font-size:10px;color:#6b7889;font-weight:700;}
+  .wrap{max-width:860px;margin:0 auto;padding:12px 12px 70px;}
   .hidden{display:none !important;}
 
-  .app-header{display:flex;align-items:center;justify-content:space-between;padding:10px 4px 14px;gap:10px;flex-wrap:wrap;}
-  .app-title{font-size:21px;font-weight:800;color:var(--accent-dark);display:flex;align-items:center;gap:8px;}
-  .icon-btn{background:#fff;border:2px solid #e2e8f0;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.06);font-family:inherit;}
+  .app-header{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 10px;gap:8px;}
+  .app-title{font-size:19px;font-weight:800;color:var(--accent-dark);display:flex;align-items:center;gap:7px;line-height:1.4;flex:1;min-width:0;}
+  .icon-btn{background:#fff;border:2px solid var(--line);border-radius:50%;width:46px;height:46px;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.06);font-family:inherit;flex:none;padding:0;}
   .icon-btn:active{transform:scale(0.92);}
+  .icon-btn svg{width:36px;height:36px;display:block;}
+  .who-chip{border-color:#cfe0ff;}
 
-  .card{background:#fff;border-radius:20px;padding:20px;box-shadow:0 4px 16px rgba(30,50,90,0.08);margin-bottom:16px;}
-  h2.section-title{margin:0 0 12px;font-size:16px;color:#555;font-weight:800;}
-  .lead{font-size:13.5px;color:#667;line-height:1.9;margin:0 0 14px;}
+  .card{background:#fff;border-radius:18px;padding:16px 14px;box-shadow:0 4px 16px rgba(30,50,90,0.08);margin-bottom:14px;}
+  h2.section-title{margin:0 0 10px;font-size:15.5px;color:#44506a;font-weight:800;line-height:1.7;}
+  .lead{font-size:14px;color:#55607a;line-height:1.95;margin:0 0 12px;font-weight:700;}
+  .mini-note{font-size:13px;color:var(--sub);font-weight:700;line-height:1.85;margin:8px 0 0;}
 
-  /* ---- モード選択 ---- */
-  .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-  .mode-btn{
-    border:3px solid #e2e8f0;background:#fafcff;border-radius:18px;padding:20px 14px;
-    cursor:pointer;text-align:left;display:flex;gap:12px;align-items:flex-start;
-    font-family:inherit;transition:all .15s;
+  /* ---- だれが つかう？ ---- */
+  .who-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .who-btn{border:3px solid var(--line);background:#fafcff;border-radius:16px;padding:8px 2px 6px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:800;color:var(--ink);min-height:92px;}
+  .who-btn svg{width:100%;max-width:64px;height:auto;display:block;margin:0 auto 2px;}
+  .who-btn.on{border-color:var(--accent);background:#eaf2ff;}
+  .who-btn small{display:block;font-size:11.5px;color:var(--sub);font-weight:700;}
+  @media (max-width:420px){ .who-grid{grid-template-columns:repeat(3,1fr);} }
+
+  /* ---- たんいタワー ---- */
+  .hero{padding:12px 12px 14px;}
+  .hero-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+  .hero-top h2{margin:0;font-size:16px;font-weight:800;color:var(--accent-dark);}
+  .hero-h{font-size:22px;font-weight:800;color:var(--ink);}
+  .hero-h small{font-size:13px;color:var(--sub);font-weight:800;margin-right:6px;}
+  .tower-box{border-radius:14px;overflow:hidden;border:2px solid #d8e6fb;background:#dff1ff;max-width:540px;margin:0 auto;}
+  .tower-box svg{display:block;width:100%;height:auto;}
+  .hero-next{font-size:14px;font-weight:800;color:#44506a;margin:9px 0 0;line-height:1.8;}
+  .hero-next b{color:var(--ng-dark);}
+  .ms-row{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;-webkit-overflow-scrolling:touch;}
+  .ms-chip{flex:none;width:74px;border:2px solid var(--line);border-radius:12px;background:#f7f9fc;text-align:center;padding:5px 2px 6px;font-size:11.5px;font-weight:800;color:#8a97a8;line-height:1.45;}
+  .ms-chip svg{width:44px;height:44px;display:block;margin:0 auto;}
+  .ms-chip.got{border-color:#ffd37a;background:#fff8e6;color:#7a5200;}
+  .ms-chip .q{font-size:26px;line-height:44px;height:44px;color:#c3ccd8;}
+  .kyu-pill{display:inline-flex;align-items:center;gap:5px;background:#fff3d6;border:2px solid #ffd37a;color:#7a5200;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:800;}
+
+  /* ---- メニュー ---- */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .tile{border:3px solid var(--line);background:#fafcff;border-radius:16px;padding:12px 10px;cursor:pointer;text-align:left;font-family:inherit;min-height:92px;display:flex;flex-direction:column;gap:3px;}
+  .tile:active{transform:scale(0.98);}
+  .tile .em{font-size:26px;line-height:1.2;}
+  .tile b{font-size:16.5px;color:var(--ink);line-height:1.5;}
+  .tile span.d{font-size:12.5px;color:var(--sub);line-height:1.6;font-weight:700;}
+  .tile.t1{border-color:#cfe0ff;}
+  .tile.t2{border-color:#ffd7b0;background:#fffaf5;}
+  .tile.t3{border-color:#ffe08a;background:#fffdf2;}
+  .tile.t4{border-color:#f5c2d6;background:#fff7fa;}
+  .tile.t5{border-color:#cfe9d8;background:#f7fcf9;}
+  .tile.t6{border-color:#dcd5f5;background:#faf8ff;}
+  .tile:disabled{opacity:.55;cursor:default;}
+  .tile.wide{grid-column:1 / -1;min-height:64px;flex-direction:row;align-items:center;gap:10px;}
+  @media (max-width:360px){ .tiles{grid-template-columns:1fr;} }
+
+  /* ---- えらぶボタン共通 ---- */
+  .pick-grid{display:grid;gap:8px;}
+  .g6{grid-template-columns:repeat(6,1fr);}
+  .g5{grid-template-columns:repeat(5,1fr);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .pick-btn{
+    border:3px solid var(--line);background:#fafcff;border-radius:13px;padding:10px 2px;
+    font-size:13.5px;font-weight:800;color:#55607a;cursor:pointer;font-family:inherit;
+    min-height:50px;line-height:1.45;
   }
-  .mode-btn:active{transform:scale(0.98);}
-  .mode-btn .emoji{font-size:30px;flex:none;}
-  .mode-btn b{display:block;font-size:16px;color:#333;line-height:1.6;}
-  .mode-btn span{display:block;font-size:12px;color:#8a97a8;margin-top:4px;line-height:1.7;font-weight:700;}
-  .mode-btn.basic:hover{border-color:var(--accent);}
-  .mode-btn.game{border-color:#ffd7b0;background:#fffaf5;}
-  .mode-btn.game:hover{border-color:#ff9f45;}
+  .pick-btn:active{transform:scale(0.96);}
+  .pick-btn.on{border-color:var(--accent);background:#eaf2ff;color:var(--accent-dark);}
+  .pick-btn:disabled{opacity:.4;cursor:default;}
+  .pick-btn .em{display:block;font-size:17px;margin-bottom:1px;}
+  @media (max-width:480px){ .g6{grid-template-columns:repeat(3,1fr);} }
 
-  /* ---- 単元リスト ---- */
-  .unit-list{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:6px;}
-  .unit-chip{
-    display:flex;align-items:center;gap:12px;border:3px solid #e2e8f0;background:#fafcff;
-    border-radius:14px;padding:14px 14px;cursor:pointer;transition:all .15s;
-    font-family:inherit;text-align:left;width:100%;
+  .toggle-row{
+    display:flex;align-items:center;gap:10px;margin-top:12px;border:3px solid var(--line);
+    border-radius:13px;padding:10px 12px;background:#fafcff;cursor:pointer;min-height:50px;
+    font-family:inherit;width:100%;text-align:left;
   }
-  .unit-chip:active{transform:scale(0.99);}
-  .unit-chip .no{
-    width:30px;height:30px;border-radius:50%;background:#e2e8f0;color:#667;
-    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex:none;
+  .toggle-row .box{
+    width:26px;height:26px;border-radius:7px;border:3px solid #cbd5e1;background:#fff;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;font-weight:800;
   }
-  .unit-chip .name{font-weight:800;font-size:15.5px;color:#3b4a5c;line-height:1.4;}
-  .unit-chip .name small{display:block;font-size:11.5px;color:#8a97a8;margin-top:3px;font-weight:700;}
-  .unit-chip .acc{margin-left:auto;font-size:12px;font-weight:800;color:#8a97a8;white-space:nowrap;text-align:right;}
-  .unit-chip .acc b{display:block;font-size:15px;color:var(--ok);}
+  .toggle-row.on{border-color:var(--accent);background:#eaf2ff;}
+  .toggle-row.on .box{background:var(--accent);border-color:var(--accent);}
+  .toggle-row b{font-size:14px;color:var(--ink);font-weight:800;display:block;line-height:1.5;}
+  .toggle-row small{font-size:12.5px;color:var(--sub);font-weight:700;display:block;margin-top:2px;line-height:1.7;}
+  .toggle-row:disabled{opacity:.5;cursor:default;}
 
-  .count-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
-
-  /* ---- 数の範囲えらび ---- */
-  .range-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;}
-  .range-btn{
-    border:3px solid #e2e8f0;background:#fafcff;border-radius:14px;padding:13px 10px;
-    cursor:pointer;color:#555;font-family:inherit;text-align:left;
-  }
-  .range-btn b{display:block;font-size:15px;font-weight:800;color:#3b4a5c;line-height:1.5;}
-  .range-btn span{display:block;font-size:11.5px;font-weight:700;color:#8a97a8;margin-top:3px;line-height:1.7;}
-  .range-btn.selected{border-color:var(--accent);background:#eaf2ff;}
-  .range-btn.selected b{color:var(--accent-dark);}
-  .range-btn:active{transform:scale(0.98);}
-  @media (max-width:560px){ .range-grid{grid-template-columns:1fr;} }
-  .count-btn{border:3px solid #e2e8f0;background:#fafcff;border-radius:14px;padding:13px 4px;font-size:15px;font-weight:800;cursor:pointer;color:#555;font-family:inherit;}
-  .count-btn.selected{border-color:var(--accent);background:#eaf2ff;color:var(--accent-dark);}
-
-  .main-btn{width:100%;border:none;border-radius:16px;background:linear-gradient(180deg,var(--accent),var(--accent-dark));color:#fff;font-size:19px;font-weight:800;padding:17px;cursor:pointer;box-shadow:0 4px 0 #1a459b;font-family:inherit;}
+  .main-btn{width:100%;border:none;border-radius:15px;background:linear-gradient(180deg,var(--accent),var(--accent-dark));color:#fff;font-size:18px;font-weight:800;padding:16px;cursor:pointer;box-shadow:0 4px 0 #1a459b;font-family:inherit;min-height:56px;}
   .main-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1a459b;}
+  .main-btn.green{background:linear-gradient(180deg,#34c07a,#18a058);box-shadow:0 4px 0 #0f7a42;}
+  .main-btn.green:active{box-shadow:0 1px 0 #0f7a42;}
   .main-btn.orange{background:linear-gradient(180deg,#ff9f45,#f07c10);box-shadow:0 4px 0 #c96406;}
   .main-btn.orange:active{box-shadow:0 1px 0 #c96406;}
-  .sub-btn{width:100%;border:2px solid #e2e8f0;border-radius:14px;background:#fff;color:#667;font-size:14px;font-weight:800;padding:12px;cursor:pointer;margin-top:10px;font-family:inherit;}
+  .main-btn:disabled{opacity:.5;box-shadow:none;}
+  .sub-btn{width:100%;border:2px solid var(--line);border-radius:13px;background:#fff;color:#55607a;font-size:14.5px;font-weight:800;padding:13px;cursor:pointer;margin-top:9px;font-family:inherit;min-height:48px;}
+  .sub-btn:active{background:#f3f6fb;}
+  .sub-btn.danger{color:var(--ng-dark);border-color:#f3c6c2;}
+  .btn-row{display:flex;gap:9px;}
+  .btn-row > *{flex:1;margin-top:9px;}
 
-  /* ---- おぼえようカード ---- */
-  .teach{background:#eef5ff;border:3px solid #cfe0ff;border-radius:16px;padding:14px 16px;margin-bottom:16px;}
-  .teach h3{margin:0 0 8px;font-size:15px;color:var(--accent-dark);font-weight:800;}
-  .teach p{margin:0 0 6px;font-size:13.5px;line-height:1.95;color:#44506a;font-weight:700;}
-  .teach .ex{background:#fff;border-radius:10px;padding:8px 12px;font-size:13px;color:#555;line-height:1.9;font-weight:700;}
+  /* ---- きろく ---- */
+  .rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .rec{background:#f6f9ff;border-radius:13px;padding:11px 4px;text-align:center;}
+  .rec b{display:block;font-size:22px;color:var(--accent-dark);font-weight:800;line-height:1.3;}
+  .rec span{display:block;font-size:12px;color:var(--sub);font-weight:800;margin-top:2px;}
+  .stat-tbl{width:100%;border-collapse:collapse;margin-top:10px;}
+  .stat-tbl th,.stat-tbl td{padding:8px 6px;font-size:14px;font-weight:800;border-bottom:1px solid #e9eef6;text-align:left;color:var(--ink);}
+  .stat-tbl td.r{text-align:right;white-space:nowrap;}
+  .stat-bar{height:10px;background:#e9eef6;border-radius:99px;overflow:hidden;min-width:70px;}
+  .stat-bar i{display:block;height:100%;background:linear-gradient(90deg,#5b9cff,#2d6cdf);border-radius:99px;}
+  textarea.code{width:100%;min-height:90px;border:2px solid #d8dfea;border-radius:12px;padding:9px;font-size:12px;font-family:ui-monospace,Consolas,monospace;word-break:break-all;color:#44506a;}
+  details.fold > summary{cursor:pointer;font-size:15px;font-weight:800;color:#44506a;padding:6px 0;list-style-position:inside;}
 
-  /* ---- 問題画面 ---- */
-  .q-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap;}
-  .q-progress{font-size:13px;font-weight:800;color:#8a97a8;}
-  .progress-bar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-bottom:16px;}
+  /* ---- 問題 ---- */
+  .strip{display:flex;align-items:center;gap:9px;background:#f6f9ff;border:2px solid #d8e6fb;border-radius:14px;padding:6px 10px;margin-bottom:10px;position:relative;}
+  .strip svg.av{width:38px;height:38px;flex:none;}
+  .strip .st-main{flex:1;min-width:0;}
+  .strip .st-h{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .strip .st-bar{height:9px;background:#dbe6f7;border-radius:99px;overflow:hidden;margin-top:3px;}
+  .strip .st-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffc34d,#ff8f1f);border-radius:99px;transition:width .5s;}
+  .strip .pop{position:absolute;right:10px;top:-8px;background:#ff8f1f;color:#fff;font-size:14px;font-weight:800;border-radius:99px;padding:2px 11px;opacity:0;pointer-events:none;}
+  .strip .pop.go{animation:popup 1.1s ease-out;}
+  @keyframes popup{0%{opacity:0;transform:translateY(10px) scale(.8);}20%{opacity:1;transform:translateY(0) scale(1.1);}80%{opacity:1;}100%{opacity:0;transform:translateY(-12px);}}
+
+  .q-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;}
+  .q-progress{font-size:13.5px;font-weight:800;color:var(--sub);}
+  .progress-bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px;}
   .progress-inner{height:100%;background:linear-gradient(90deg,#5b9cff,#2d6cdf);border-radius:99px;transition:width .3s;}
 
-  .q-text{font-size:19px;font-weight:800;color:#2a3442;line-height:1.95;margin-bottom:6px;}
-  .q-sub{font-size:13px;color:#8a97a8;font-weight:700;margin-bottom:16px;line-height:1.8;}
+  .q-badge{display:inline-block;font-size:12.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:99px;padding:4px 11px;margin-bottom:9px;}
+  .q-badge.rev{background:#f07c10;}
+  .q-badge.test{background:#8a5cd6;}
+  .q-text{font-size:24px;font-weight:800;color:var(--ink);line-height:1.8;margin-bottom:4px;word-break:break-all;}
+  .q-text .big{color:var(--accent-dark);}
+  .q-sub{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:12px;line-height:1.8;}
 
-  .num-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+  .ans-row{display:flex;gap:9px;align-items:center;margin-bottom:12px;}
   .num-input{
-    width:92px;padding:14px 10px;border:3px solid #d8dfea;border-radius:14px;
-    font-size:22px;font-weight:800;text-align:center;font-family:inherit;color:#2a3442;
-    background:#fff;
+    flex:1;min-width:0;padding:13px 10px;border:3px solid #d8dfea;border-radius:14px;
+    font-size:26px;font-weight:800;text-align:center;font-family:inherit;color:var(--ink);
+    background:#fff;min-height:58px;
   }
-  .num-input:focus{outline:none;border-color:var(--accent);}
-  .num-input.active{border-color:var(--accent);background:#eaf2ff;box-shadow:0 0 0 4px rgba(45,108,223,0.14);}
-  .num-unit{font-size:16px;font-weight:800;color:#667;}
+  .num-input:focus{outline:none;border-color:var(--accent);background:#f7faff;}
+  .num-input.done{background:#f3f6fb;color:#66717f;}
+  .num-unit{font-size:20px;font-weight:800;color:#44506a;flex:none;}
 
-  /* ---- 画面の数字ボタン ---- */
-  .numpad{
-    display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px;
-    max-width:420px;
-  }
+  .numpad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:12px;}
   .numpad button{
-    border:3px solid #d8dfea;background:#fff;border-radius:14px;padding:14px 0;
-    font-size:22px;font-weight:800;color:#2a3442;cursor:pointer;font-family:inherit;
+    border:3px solid #d8dfea;background:#fff;border-radius:13px;padding:0;
+    font-size:22px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit;min-height:52px;
   }
   .numpad button:active{transform:scale(0.95);background:#eaf2ff;}
-  .numpad button.util{font-size:16px;color:#667;background:#f4f7fb;}
-  .numpad-hint{font-size:12px;color:#8a97a8;font-weight:700;margin:0 0 8px;}
+  .numpad button.util{font-size:15px;color:#55607a;background:#f4f7fb;}
+  .numpad button:disabled{opacity:.35;}
+  .numpad button[data-arg="C"],.numpad button[data-arg="←"]{grid-column:span 2;}
+  .q-badge rt{color:#fff;}
 
-  .chip-grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
-  .chip{
-    min-width:54px;padding:12px 14px;border:3px solid #d8dfea;background:#fff;border-radius:14px;
-    font-size:18px;font-weight:800;color:#44506a;cursor:pointer;font-family:inherit;
+  .feedback{font-size:18px;font-weight:800;margin:2px 0 10px;min-height:24px;line-height:1.7;display:flex;align-items:center;gap:8px;}
+  .feedback svg{width:46px;height:46px;flex:none;}
+  .feedback.ok{color:var(--ok-dark);}
+  .feedback.ng{color:var(--ng-dark);}
+
+  /* ---- 絵と 位取りの表 ---- */
+  .explain{background:#fffdf5;border:3px solid #ffe3a3;border-radius:15px;padding:13px 12px;margin-bottom:12px;}
+  .explain h4{margin:0 0 9px;font-size:14.5px;color:#8a5a00;font-weight:800;line-height:1.6;}
+  .explain p{margin:0 0 7px;font-size:14px;line-height:1.95;color:#4a5668;font-weight:700;}
+  .explain p:last-child{margin-bottom:0;}
+  .explain .hl-f{color:var(--accent-dark);}
+  .explain .hl-t{color:var(--ok-dark);}
+  .pic{background:#fff;border-radius:12px;padding:8px 8px 6px;margin-bottom:10px;}
+  .pic svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;}
+  .pic .cap{font-size:14px;font-weight:800;color:#44506a;line-height:1.8;margin:6px 2px 0;}
+  .pic .cap b{color:var(--ng-dark);}
+
+  .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:5px;margin-bottom:8px;}
+  .tbl-scroll::-webkit-scrollbar{height:7px;}
+  .tbl-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px;}
+  .ptbl{display:flex;gap:0;min-width:min-content;border-radius:11px;overflow:hidden;border:2px solid #d8dfea;background:#fff;}
+  .pcol{
+    flex:none;width:36px;border-right:1px solid #e9eef6;display:flex;flex-direction:column;
+    text-align:center;background:#fff;
   }
-  .chip.on{border-color:var(--accent);background:#eaf2ff;color:var(--accent-dark);}
-  .chip:disabled{opacity:.55;cursor:default;}
-  .chip.ans-ok{border-color:var(--ok);background:#e8f7ee;color:#0f7a42;}
-  .chip.ans-ng{border-color:var(--ng);background:#fdecea;color:#b3261e;}
-
-  .choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
-  .choice-btn{
-    border:3px solid #d8dfea;background:#fff;border-radius:16px;padding:18px 10px;
-    font-size:22px;font-weight:800;color:#2a3442;cursor:pointer;font-family:inherit;
+  .pcol:last-child{border-right:none;}
+  .pcol .u{
+    font-size:11px;font-weight:800;color:#6b7889;height:26px;display:flex;align-items:center;
+    justify-content:center;background:#f6f9ff;border-bottom:1px solid #e9eef6;white-space:nowrap;
   }
-  .choice-btn:active{transform:scale(0.98);}
-  .choice-btn.ok{border-color:var(--ok);background:#e8f7ee;color:#0f7a42;}
-  .choice-btn.ng{border-color:var(--ng);background:#fdecea;color:#b3261e;}
-  .choice-btn:disabled{cursor:default;}
+  .pcol .d{font-size:21px;font-weight:800;color:var(--ink);height:40px;display:flex;align-items:center;justify-content:center;}
+  .pcol.has-u .u{color:#44506a;background:#eef3fb;}
+  .pcol.from{background:#eaf2ff;}
+  .pcol.from .u{background:var(--accent);color:#fff;}
+  .pcol.from .d{color:var(--accent-dark);}
+  .pcol.to{background:#e8f7ee;}
+  .pcol.to .u{background:var(--ok);color:#fff;}
+  .pcol.to .d{color:var(--ok-dark);}
+  .pcol.zero .d{color:#b6c0ce;}
+  .pdot{flex:none;width:11px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font-size:22px;font-weight:800;color:var(--ng);background:#fff;}
+  .tbl-hint{font-size:12.5px;color:var(--sub);font-weight:700;margin:0 0 8px;line-height:1.7;}
 
-  .feedback{font-size:17px;font-weight:800;margin:4px 0 12px;min-height:26px;line-height:1.7;}
-  .feedback.ok{color:var(--ok);}
-  .feedback.ng{color:var(--ng);}
-
-  /* ---- 解説（書き出し） ---- */
-  .explain{background:#fffdf5;border:3px solid #ffe3a3;border-radius:16px;padding:14px 16px;margin-bottom:14px;}
-  .explain h4{margin:0 0 10px;font-size:14px;color:#a06800;font-weight:800;}
-  .list-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
-  .list-label{font-size:13px;font-weight:800;color:#667;min-width:92px;padding-top:6px;}
-  .list-nums{display:flex;flex-wrap:wrap;gap:5px;}
-  .nchip{
-    min-width:34px;padding:5px 8px;border-radius:9px;background:#f0f3f8;color:#55607a;
-    font-size:14px;font-weight:800;text-align:center;
+  .shift-note{
+    background:#fff;border-radius:11px;padding:9px 12px;font-size:14.5px;font-weight:800;
+    color:#44506a;line-height:1.85;margin-bottom:8px;
   }
-  .nchip.common{background:#d9f0e2;color:#0f7a42;}
-  .nchip.best{background:var(--ok);color:#fff;box-shadow:0 0 0 3px #b9e6cc;}
-  .explain .concl{font-size:14px;font-weight:800;color:#44506a;line-height:1.9;margin:8px 0 0;}
-  .explain .concl em{font-style:normal;color:var(--ok);font-size:17px;}
+  .shift-note em{font-style:normal;color:var(--ng-dark);font-size:17px;}
+  .eq-line{
+    background:#fff;border-radius:11px;padding:11px 12px;font-size:17px;font-weight:800;
+    color:var(--ink);line-height:1.8;text-align:center;word-break:break-all;
+  }
+  .eq-line .a{color:var(--ok-dark);}
+
+  .fact-list{display:grid;gap:6px;margin:8px 0 0;}
+  .fact{background:#fff;border-radius:10px;padding:8px 11px;font-size:14px;font-weight:800;color:#44506a;line-height:1.7;}
+  .fact.key{background:#fff4f3;color:var(--ng-dark);}
 
   /* ---- 結果 ---- */
-  .result-big{text-align:center;padding:10px 0 4px;}
-  .result-big .emoji{font-size:58px;}
-  .result-big .score{font-size:30px;font-weight:800;color:var(--accent-dark);margin-top:6px;}
-  .result-big .msg{font-size:15px;font-weight:800;color:#667;margin-top:8px;line-height:1.8;}
+  .result-big{text-align:center;padding:4px 0 2px;}
+  .result-big .emoji{font-size:50px;line-height:1.2;}
+  .result-big .emoji svg{width:84px;height:84px;}
+  .result-big .score{font-size:27px;font-weight:800;color:var(--accent-dark);margin-top:3px;}
+  .result-big .msg{font-size:15px;font-weight:800;color:#55607a;margin-top:7px;line-height:1.85;}
+  .gain-line{text-align:center;font-size:16px;font-weight:800;color:#b25a00;margin:10px 0 6px;line-height:1.8;}
+  .gain-line b{font-size:21px;}
+  .got-ms{background:#fff8e6;border:2px solid #ffd37a;border-radius:13px;padding:9px 12px;font-size:15px;font-weight:800;color:#7a5200;margin:8px 0;line-height:1.8;text-align:center;}
+  .pass-box{border-radius:16px;padding:14px 12px;text-align:center;margin:10px 0;font-weight:800;line-height:1.8;}
+  .pass-box.pass{background:linear-gradient(180deg,#fff6d8,#ffe9a8);border:3px solid #ffc94a;color:#7a5200;}
+  .pass-box.fail{background:#f3f6fb;border:3px solid #d8dfea;color:#44506a;}
+  .pass-box .t{font-size:24px;}
+  .pass-box .s{font-size:15px;}
+  .miss-list{display:grid;gap:7px;margin-top:10px;}
+  .miss{background:#fdf1f0;border-radius:11px;padding:9px 12px;font-size:14.5px;font-weight:800;color:#8a4a44;line-height:1.7;word-break:break-all;}
+  .miss.okk{background:#eef9f2;color:#2c6a47;}
+  .miss small{font-weight:800;color:#a66;margin-left:6px;}
 
+  /* ---- けんてい ---- */
+  .kyu-list{display:grid;gap:8px;}
+  .kyu-row{display:flex;align-items:center;gap:10px;border:3px solid var(--line);border-radius:15px;padding:9px 10px;background:#fafcff;}
+  .kyu-row.pass{border-color:#ffd37a;background:#fffbee;}
+  .kyu-row.next{border-color:#b9a3ee;background:#faf8ff;}
+  .kyu-no{flex:none;width:58px;text-align:center;font-size:19px;font-weight:800;color:#5b3fb0;line-height:1.3;}
+  .kyu-no small{display:block;font-size:11.5px;color:var(--sub);font-weight:800;}
+  .kyu-mid{flex:1;min-width:0;font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.6;}
+  .kyu-mid small{display:block;font-size:12.5px;color:var(--sub);font-weight:700;}
+  .kyu-go{flex:none;border:none;border-radius:12px;background:#8a5cd6;color:#fff;font-size:14.5px;font-weight:800;padding:0 14px;min-height:48px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 #6a41b5;}
+  .kyu-go:active{transform:translateY(2px);box-shadow:0 1px 0 #6a41b5;}
+  .kyu-go.again{background:#fff;color:#5b3fb0;border:2px solid #cdbdf3;box-shadow:none;}
+
+  /* ---- 換算表モード ---- */
+  .inp-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+  .conv-tbl{width:100%;border-collapse:collapse;border-radius:12px;overflow:hidden;border:2px solid #d8dfea;}
+  .conv-tbl th,.conv-tbl td{padding:11px 8px;font-size:15px;font-weight:800;text-align:right;border-bottom:1px solid #e9eef6;}
+  .conv-tbl th{background:#f6f9ff;color:#51607a;text-align:left;width:74px;white-space:nowrap;font-size:14px;}
+  .conv-tbl td{color:var(--ink);word-break:break-all;}
+  .conv-tbl tr:last-child th,.conv-tbl tr:last-child td{border-bottom:none;}
+  .conv-tbl tr.cur th{background:var(--accent);color:#fff;}
+  .conv-tbl tr.cur td{background:#eaf2ff;color:var(--accent-dark);}
+  .conv-tbl td small{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-top:2px;}
+
+  /* ---- 2人で たいせん ---- */
+  .vs-setup{display:grid;gap:12px;}
+  .vs-side{border:3px solid var(--line);border-radius:16px;padding:10px;}
+  .vs-side.p1{border-color:#cfe0ff;background:#f7faff;}
+  .vs-side.p2{border-color:#ffd7b0;background:#fffaf5;}
+  .vs-side h3{margin:0 0 8px;font-size:15px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px;}
+  .vs-side h3 svg{width:44px;height:44px;}
+  .vs-av{display:flex;gap:6px;margin-bottom:8px;}
+  .vs-av button{flex:1;border:3px solid var(--line);border-radius:12px;background:#fff;padding:2px;cursor:pointer;min-height:50px;}
+  .vs-av button svg{width:40px;height:40px;display:block;margin:0 auto;}
+  .vs-av button.on{border-color:#f07c10;background:#fff3e6;}
+
+  #battle{position:fixed;inset:0;z-index:50;background:#1d2738;display:flex;flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+  .b-half{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 8px;gap:5px;position:relative;}
+  .b-half.p2{transform:rotate(180deg);background:#fff4e8;}
+  .b-half.p1{background:#eaf2ff;}
+  .b-mid{flex:none;height:46px;background:#1d2738;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:12.5px;font-weight:800;}
+  .b-mid button{border:2px solid #56627a;background:#2b3750;color:#fff;border-radius:99px;font-size:13.5px;font-weight:800;padding:3px 18px;min-height:40px;cursor:pointer;font-family:inherit;}
+  .b-mid rt{color:#c8d2e4;}
+  .b-head{display:flex;align-items:center;gap:7px;flex:none;}
+  .b-head svg{width:40px;height:40px;flex:none;}
+  .b-dots{display:flex;gap:5px;flex:1;}
+  .b-dots i{flex:1;height:14px;border-radius:99px;background:rgba(0,0,0,.1);max-width:60px;}
+  .b-dots i.on{background:#ffb020;}
+  .b-grade{font-size:12.5px;font-weight:800;color:#55607a;flex:none;}
+  .b-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;}
+  .b-q{flex:none;font-size:clamp(17px,4.6vw,26px);font-weight:800;color:var(--ink);text-align:center;line-height:1.35;}
+  .b-q b{color:var(--accent-dark);}
+  .b-ans{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;}
+  .b-ans .box{min-width:150px;max-width:70%;flex:1;border:3px solid #c5d0e2;border-radius:12px;background:#fff;font-size:clamp(20px,5vw,28px);font-weight:800;text-align:center;min-height:42px;line-height:38px;color:var(--ink);}
+  .b-ans .u{font-size:18px;font-weight:800;color:#44506a;}
+  .b-ans .box.ok{border-color:var(--ok);background:#e8f7ee;color:var(--ok-dark);}
+  .b-ans .box.ng{border-color:var(--ng);background:#fdeceb;color:var(--ng-dark);animation:shake .3s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+  .b-pad{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:5px;}
+  .b-pad button{border:2px solid #c5d0e2;background:#fff;border-radius:11px;font-size:clamp(18px,4.4vw,24px);font-weight:800;color:var(--ink);font-family:inherit;padding:0;min-height:36px;cursor:pointer;}
+  .b-pad button.k-ok{grid-column:span 3;background:linear-gradient(180deg,#34c07a,#18a058);color:#fff;border-color:#0f7a42;}
+  .b-pad button.util{background:#f1f4f9;color:#55607a;font-size:15px;}
+  .b-pad button.hit{background:#dbe8ff;transform:scale(.95);}
+  .b-half.lock .b-pad{opacity:.45;}
+  .b-msg{flex:none;height:20px;line-height:20px;text-align:center;font-size:15px;font-weight:800;color:var(--ng-dark);white-space:nowrap;overflow:hidden;}
+  .b-end{position:absolute;inset:0;background:rgba(255,255,255,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;}
+  .b-end svg{width:92px;height:92px;}
+  .b-end .t{font-size:30px;font-weight:800;color:var(--ink);}
+  .b-end .s{font-size:15px;font-weight:800;color:#55607a;}
+  .b-end .btn-row{width:100%;max-width:420px;}
+  @media (orientation:landscape) and (max-height:430px){
+    .b-mid{height:34px;font-size:11.5px;}
+    .b-mid button{min-height:30px;padding:2px 14px;}
+    .b-msg{height:13px;line-height:13px;font-size:11.5px;}
+    .b-half{padding:3px 8px;gap:3px;}
+    .b-head svg{width:30px;height:30px;}
+    .b-pad{gap:3px;}
+    .b-pad button{min-height:30px;}
+  }
+  @media (orientation:landscape) and (max-height:620px){
+    .b-body{flex-direction:row;align-items:stretch;gap:8px;}
+    .b-left{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;}
+    .b-pad{flex:1.2;}
+  }
+
+  /* ---- ひとこと・たしかめの まど ---- */
+  #sgToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(40,48,64,.94);color:#fff;font-size:15px;font-weight:800;border-radius:99px;padding:10px 20px;z-index:80;max-width:92vw;text-align:center;line-height:1.6;}
+  #sgDlg{position:fixed;inset:0;background:rgba(20,28,44,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;}
+  #sgDlg .dbox{background:#fff;border-radius:18px;padding:18px 16px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25);}
+  #sgDlg .dmsg{font-size:16px;font-weight:800;color:var(--ink);line-height:1.9;margin:0 0 6px;}
+
+  /* ---- しょうじょう（印刷） ---- */
+  #cert{display:none;}
+  @media print{
+    @page{size:A4 portrait;margin:14mm;}
+    body{background:#fff;}
+    body.print-cert .wrap, body.print-cert #battle, body.print-cert #sgToast, body.print-cert #sgDlg{display:none !important;}
+    body.print-cert #cert{display:block;}
+    #cert{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+  .cert-frame{border:6px double #b8860b;border-radius:6mm;padding:14mm 12mm;text-align:center;min-height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;color:#222;font-family:"UD デジタル 教科書体 N","UD デジタル 教科書体 N-R","UD Digi Kyokasho N","UD Digi Kyokasho N-R","YuKyokasho","BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;}
+  .cert-frame h1{font-size:44pt;letter-spacing:.3em;margin:6mm 0 0;font-weight:800;}
+  .cert-frame .sub{font-size:18pt;font-weight:800;margin-top:4mm;}
+  .cert-frame .kyu{font-size:60pt;font-weight:800;color:#8a5a00;margin:6mm 0 2mm;}
+  .cert-frame .what{font-size:17pt;font-weight:800;}
+  .cert-frame .name{font-size:16pt;margin:10mm 0 4mm;display:flex;align-items:flex-end;gap:5mm;justify-content:center;}
+  .cert-frame .name i{display:inline-block;width:95mm;border-bottom:1.2pt solid #222;height:14mm;}
+  .cert-frame .body{font-size:16pt;line-height:2.1;font-weight:700;}
+  .cert-frame .foot{font-size:13pt;display:flex;justify-content:space-between;width:100%;align-items:flex-end;}
+  .cert-frame .foot svg{width:34mm;height:34mm;}
+
+  @media (max-width:420px){
+    .app-title{font-size:17px;}
+    .q-text{font-size:21px;}
+    .pcol{width:32px;}
+    .pcol .d{font-size:19px;}
+    .rec b{font-size:19px;}
+    .pick-btn{font-size:12.5px;}
+    .numpad button{min-height:48px;}
+  }
+
+  /* ---- 学習えらび ---- */
+  .unit-list{display:grid;gap:8px;}
+  .unit-chip{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:3px solid var(--line);background:#fafcff;border-radius:14px;padding:10px 12px;cursor:pointer;font-family:inherit;}
+  .unit-chip.on{border-color:var(--accent);background:#eaf2ff;}
+  .unit-chip:active{transform:scale(0.99);}
+  .unit-chip .no{width:30px;height:30px;border-radius:50%;background:#e2e8f0;color:#556;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex:none;}
+  .unit-chip.on .no{background:var(--accent);color:#fff;}
+  .unit-chip .name{font-weight:800;font-size:15.5px;color:#3b4a5c;line-height:1.4;}
+  .unit-chip .name small{display:block;font-size:12px;color:#6b7889;margin-top:3px;font-weight:700;}
+  .unit-chip .acc{margin-left:auto;font-size:12px;font-weight:800;color:#6b7889;white-space:nowrap;text-align:right;}
+  .unit-chip .acc b{display:block;font-size:15px;color:var(--ok-dark);}
+  .range-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .range-btn{border:3px solid var(--line);background:#fafcff;border-radius:14px;padding:11px 10px;cursor:pointer;color:#555;font-family:inherit;text-align:left;}
+  .range-btn b{display:block;font-size:15px;font-weight:800;color:#3b4a5c;line-height:1.5;}
+  .range-btn span{display:block;font-size:12px;font-weight:700;color:#6b7889;margin-top:2px;line-height:1.7;}
+  .range-btn.on{border-color:var(--accent);background:#eaf2ff;}
+  .range-btn.on b{color:var(--accent-dark);}
+  /* ---- おぼえようカード ---- */
+  .teach{background:#eef5ff;border:3px solid #cfe0ff;border-radius:16px;padding:10px 14px;margin-bottom:12px;}
+  .teach summary{font-size:15px;color:var(--accent-dark);font-weight:800;cursor:pointer;line-height:1.8;}
+  .teach p{margin:6px 0;font-size:14px;line-height:1.95;color:#44506a;font-weight:700;}
+  .teach .ex{background:#fff;border-radius:10px;padding:8px 12px;font-size:13.5px;color:#44506a;line-height:1.9;font-weight:700;}
+  /* ---- こたえの 入れ方 ---- */
+  .num-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  .num-row .num-input{width:96px;flex:none;}
+  .num-input.act{border-color:var(--accent);background:#f7faff;box-shadow:0 0 0 3px #dbe8ff;}
+  .num-input.good{border-color:var(--ok);}
+  .num-input.bad{border-color:var(--ng);}
+  .chip-grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+  .chip{min-width:58px;min-height:52px;padding:10px 14px;border:3px solid #d8dfea;background:#fff;border-radius:14px;font-size:19px;font-weight:800;color:#44506a;cursor:pointer;font-family:inherit;}
+  .chip.on{border-color:var(--accent);background:#eaf2ff;color:var(--accent-dark);}
+  .chip:disabled{cursor:default;}
+  .chip.ans-ok{border-color:var(--ok);background:#e8f7ee;color:var(--ok-dark);}
+  .chip.ans-ng{border-color:var(--ng);background:#fdecea;color:var(--ng-dark);}
+  /* ---- 解説（書き出し） ---- */
+  .list-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;}
+  .list-label{font-size:13.5px;font-weight:800;color:#556;flex:none;min-width:78px;padding-top:6px;}
+  .list-nums{display:flex;flex-wrap:wrap;gap:5px;flex:1 1 0;min-width:0;}
+  .nchip{min-width:34px;padding:5px 8px;border-radius:9px;background:#f0f3f8;color:#55607a;font-size:14px;font-weight:800;text-align:center;}
+  .nchip.common{background:#d9f0e2;color:#0f7a42;}
+  .nchip.best{background:var(--ok);color:#fff;box-shadow:0 0 0 3px #b9e6cc;}
+  .explain .concl{font-size:14.5px;font-weight:800;color:#44506a;line-height:1.9;margin:8px 0 0;}
+  .explain .concl.hint{color:#8a7340;}
+  .explain .concl em{font-style:normal;color:var(--ok-dark);font-size:17px;}
   /* ---- ゲーム（深海） ---- */
-  .sea{
-    background:linear-gradient(180deg,#2a6fb0 0%, #11406e 60%, #082a4d 100%);
-    border-radius:20px;padding:14px;margin-bottom:14px;position:relative;overflow:hidden;
-  }
-  .sea-top{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:800;font-size:13px;margin-bottom:10px;gap:8px;flex-wrap:wrap;}
+  .sea{background:linear-gradient(180deg,#2a6fb0 0%, #11406e 60%, #082a4d 100%);border-radius:20px;padding:14px;margin-bottom:14px;position:relative;overflow:hidden;}
+  .sea-top{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:800;font-size:13.5px;margin-bottom:10px;gap:8px;flex-wrap:wrap;}
   .sea-top .pill{background:rgba(255,255,255,0.18);border-radius:99px;padding:5px 12px;white-space:nowrap;}
-  .lane{
-    position:relative;height:52px;background:rgba(255,255,255,0.10);border-radius:14px;overflow:hidden;
-  }
+  .lane{position:relative;height:52px;background:rgba(255,255,255,0.10);border-radius:14px;overflow:hidden;}
   .lane .diver{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:28px;}
   .lane .shark{position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:30px;transition:left .12s linear;}
   .lane .shark.bite{animation:biteShake .45s ease;}
   @keyframes biteShake{0%,100%{transform:translateY(-50%) scale(1);}30%{transform:translateY(-50%) scale(1.35) rotate(-8deg);}60%{transform:translateY(-50%) scale(1.2) rotate(6deg);}}
   .timer-bar{height:8px;background:rgba(255,255,255,0.18);border-radius:99px;overflow:hidden;margin-top:10px;}
   .timer-inner{height:100%;background:linear-gradient(90deg,#8ee6a0,#ffe169,#ff8a7a);border-radius:99px;}
-
-  .game-q{background:#fff;border-radius:18px;padding:18px;margin-bottom:12px;text-align:center;}
-  .game-q .label{font-size:12.5px;font-weight:800;color:#8a97a8;margin-bottom:6px;}
-  .game-q .text{font-size:24px;font-weight:800;color:#2a3442;line-height:1.7;}
-
+  .game-q{background:#fff;border-radius:18px;padding:18px;margin-bottom:12px;text-align:center;box-shadow:0 2px 0 #e2e8f0;}
+  .game-q .label{font-size:13.5px;font-weight:800;color:#6b7889;margin-bottom:6px;}
+  .game-q .text{font-size:26px;font-weight:800;color:#2a3442;line-height:1.7;}
   .life{font-size:20px;letter-spacing:2px;}
-
-  .combo-pop{
-    position:absolute;right:14px;top:10px;color:#ffe169;font-weight:800;font-size:15px;
-    opacity:0;transform:translateY(6px);
-  }
+  .combo-pop{position:absolute;right:14px;top:44px;color:#ffe169;font-weight:800;font-size:15px;opacity:0;transform:translateY(6px);}
   .combo-pop.show{animation:comboUp .8s ease;}
   @keyframes comboUp{0%{opacity:0;transform:translateY(6px);}30%{opacity:1;transform:translateY(-2px);}100%{opacity:0;transform:translateY(-12px);}}
-
-  .rank-note{font-size:13px;color:#667;font-weight:800;line-height:1.9;text-align:center;margin-top:6px;}
-
-  /* ---- 画面内の確認（端末によっては確認ダイアログが出ないため、自前で出す） ---- */
-  .ask-back{
-    position:fixed;inset:0;background:rgba(20,30,50,0.45);
-    display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;
+  .choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .choice-btn{border:3px solid #d8dfea;background:#fff;border-radius:16px;padding:18px 10px;font-size:24px;font-weight:800;color:#2a3442;cursor:pointer;font-family:inherit;min-height:72px;}
+  .choice-btn:active{transform:scale(0.98);}
+  .choice-btn.ok{border-color:var(--ok);background:#e8f7ee;color:var(--ok-dark);}
+  .choice-btn.ng{border-color:var(--ng);background:#fdecea;color:var(--ng-dark);}
+  .choice-btn:disabled{cursor:default;}
+  /* ---- たいせん（4つ か 2つ から えらぶ） ---- */
+  .b-qbox{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+  .b-qbox .lb{font-size:clamp(14px,3.4vw,18px);font-weight:800;color:#55607a;}
+  .b-qbox .tx{font-size:clamp(26px,7vw,44px);font-weight:800;color:var(--ink);line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;}
+  .b-choices{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .b-choices button{border:3px solid #c5d0e2;background:#fff;border-radius:13px;font-size:clamp(19px,4.8vw,26px);font-weight:800;color:var(--ink);font-family:inherit;padding:0 2px;min-height:54px;cursor:pointer;}
+  .b-choices button.ok{border-color:var(--ok);background:#e8f7ee;color:var(--ok-dark);}
+  .b-choices button.ng{border-color:var(--ng);background:#fdeceb;color:var(--ng-dark);opacity:.6;}
+  .b-half.lock .b-choices{opacity:.55;}
+  @media (min-width:600px), (orientation:landscape){
+    .b-body.cl{flex-direction:row;align-items:stretch;gap:10px;}
+    .b-body.cl .b-qbox{flex:1;}
+    .b-body.cl .b-right{flex:1.3;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;}
+    .b-body.cl .b-choices button{min-height:60px;}
   }
-  .ask-box{
-    background:#fff;border-radius:20px;padding:22px 20px;max-width:360px;width:100%;
-    box-shadow:0 10px 30px rgba(0,0,0,0.25);text-align:center;
+  @media (orientation:landscape) and (max-height:430px){
+    .b-body.cl .b-choices button{min-height:38px;}
   }
-  .ask-box p{margin:0 0 16px;font-size:16px;font-weight:800;color:#2a3442;line-height:1.8;}
-  .ask-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  .ask-row button{
-    border:3px solid #e2e8f0;background:#fff;border-radius:14px;padding:13px 6px;
-    font-size:15px;font-weight:800;color:#667;cursor:pointer;font-family:inherit;
+  /* 横に広い画面（タブレットの横置き・パソコン）では、問題を左・数字キーとボタンを右に ならべて 1画面に入れる */
+  @media (min-width:900px) and (orientation:landscape){
+    body.playing .wrap{max-width:1080px;}
+    .q-cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start;}
+    .q-right{display:flex;flex-direction:column;}
+    .q-right #explainArea{order:9;margin-top:12px;}   /* 広い画面では、解説を ボタンの下（右の列）に出す。スクロールせずに 読める */
+    .q-right .numpad{grid-template-columns:repeat(3,1fr);}
+    .q-right .numpad button[data-arg="0"]{grid-column:span 1;}
+    .q-right .main-btn{margin-top:0;}
   }
-  .ask-row button.yes{border-color:var(--ng);color:var(--ng);}
-
   @media (max-width:560px){
-    .mode-grid{grid-template-columns:1fr;}
-    .choice-grid{grid-template-columns:1fr 1fr;}
-    .q-text{font-size:17px;}
+    .range-grid{grid-template-columns:1fr;}
+    .game-q .text{font-size:22px;}
   }
 </style>
 </head>
@@ -234,103 +491,55 @@
 
   <div class="app-header">
     <div class="app-title">🌊 公倍数・公約数マスター</div>
-    <button class="icon-btn" id="homeBtn" title="さいしょの画面にもどる">🏠</button>
+    <button class="icon-btn" data-act="sound" id="soundBtn" title="音のオン・オフ" aria-label="音のオン・オフ">🔇</button>
+    <button class="icon-btn who-chip hidden" data-act="who" id="whoBtn" title="使う人をかえる" aria-label="使う人をかえる"></button>
+    <button class="icon-btn" data-act="home" id="homeBtn" title="さいしょの画面にもどる" aria-label="さいしょの画面にもどる">🏠</button>
   </div>
 
-  <!-- ========== ホーム ========== -->
-  <div id="screen-home">
-    <div class="card">
-      <h2 class="section-title">どちらで れんしゅうする？</h2>
-      <p class="lead">5年生の「倍数と約数」の単元です。まずは<b>きほんモード</b>でやり方をおぼえて、できるようになったら<b>レベルアップモード</b>でタイムアタックにちょうせんしよう。</p>
-      <div class="mode-grid">
-        <button class="mode-btn basic" id="toBasicBtn">
-          <span class="emoji">📘</span>
-          <span>
-            <b>きほんモード</b>
-            <span>じかんせいげんなし。まちがえても、書き出して考え方をたしかめられます。</span>
-          </span>
-        </button>
-        <button class="mode-btn game" id="toGameBtn">
-          <span class="emoji">🦈</span>
-          <span>
-            <b>レベルアップモード</b>
-            <span>10びょう以内にこたえないとサメに食べられる！どこまで深くもぐれるかな。</span>
-          </span>
-        </button>
-      </div>
-    </div>
-    <div class="card">
-      <h2 class="section-title">数の大きさ（どちらのモードにも使われます）</h2>
-      <div class="range-grid" id="rangeGridHome"></div>
-      <p class="mini-note" id="rangeNoteHome"></p>
-    </div>
-    <div class="card" id="homeRecordCard">
-      <h2 class="section-title">きろく</h2>
-      <p class="rank-note" id="homeRecord"></p>
-    </div>
-  </div>
+  <!-- うごきで 中身を つくる画面（だれが使う／ホーム／学習えらび／けっか／けんてい／たいせんのじゅんび／きろく） -->
+  <div id="screen-dyn"></div>
 
-  <!-- ========== 基本モード：単元えらび ========== -->
-  <div id="screen-units" class="hidden">
-    <div class="card">
-      <h2 class="section-title">📘 きほんモード：どの学習をする？</h2>
-      <p class="lead">じゅんばんに すすめると わかりやすいよ。</p>
-      <div class="unit-list" id="unitList"></div>
-    </div>
-    <div class="card">
-      <h2 class="section-title">数の大きさ</h2>
-      <div class="range-grid" id="rangeGridUnits"></div>
-      <p class="mini-note" id="rangeNoteUnits"></p>
-      <h2 class="section-title" style="margin-top:18px;">なんもん やる？</h2>
-      <div class="count-grid" id="countGrid"></div>
-      <button class="main-btn" id="startBasicBtn">はじめる</button>
-      <button class="sub-btn" id="backHomeFromUnits">もどる</button>
-    </div>
-  </div>
-
-  <!-- ========== 基本モード：問題 ========== -->
+  <!-- ============ もんだいの画面 ============ -->
   <div id="screen-quiz" class="hidden">
     <div class="card">
+      <div class="strip" id="strip">
+        <span id="stripAv"></span>
+        <div class="st-main">
+          <div class="st-h" id="stripH"></div>
+          <div class="st-bar"><i id="stripBar" style="width:0%"></i></div>
+        </div>
+        <span class="pop" id="stripPop"></span>
+      </div>
       <div class="q-top">
         <div class="q-progress" id="quizProgress"></div>
         <div class="q-progress" id="quizScore"></div>
       </div>
       <div class="progress-bar"><div class="progress-inner" id="quizBar" style="width:0%"></div></div>
 
-      <div class="teach hidden" id="teachCard">
-        <h3 id="teachTitle"></h3>
-        <div id="teachBody"></div>
-      </div>
+      <div class="q-cols">
+        <div class="q-left">
+      <div id="qBadge"></div>
+      <details class="teach hidden" id="teachCard"><summary id="teachTitle"></summary><div id="teachBody"></div></details>
 
       <div class="q-text" id="qText"></div>
       <div class="q-sub" id="qSub"></div>
 
       <div id="answerArea"></div>
-
-      <div class="feedback" id="feedback"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+        </div>
+        <div class="q-right">
       <div id="explainArea"></div>
-
-      <button class="main-btn hidden" id="checkBtn">こたえあわせ</button>
-      <button class="main-btn hidden" id="nextBtn">つぎの もんだい</button>
-      <button class="sub-btn" id="quitQuizBtn">やめる</button>
-    </div>
-  </div>
-
-  <!-- ========== 基本モード：結果 ========== -->
-  <div id="screen-result" class="hidden">
-    <div class="card">
-      <div class="result-big">
-        <div class="emoji" id="resultEmoji">🎉</div>
-        <div class="score" id="resultScore"></div>
-        <div class="msg" id="resultMsg"></div>
+      <div class="numpad hidden" id="numpad"></div>
+      <button class="main-btn" id="checkBtn" data-act="check">こたえあわせ</button>
+      <button class="main-btn green hidden" id="nextBtn" data-act="next">つぎの 問題</button>
+      <button class="sub-btn hidden" id="showExplainBtn" data-act="explain">考え方を 見る</button>
+      <button class="sub-btn" id="quitQuizBtn" data-act="quit">やめる</button>
+        </div>
       </div>
-      <button class="main-btn" id="againBtn" style="margin-top:14px;">もういちど</button>
-      <button class="sub-btn" id="toUnitsBtn">ほかの学習をえらぶ</button>
-      <button class="sub-btn" id="resultHomeBtn">さいしょの画面へ</button>
     </div>
   </div>
 
-  <!-- ========== ゲーム ========== -->
+  <!-- ============ レベルアップモード（深海） ============ -->
   <div id="screen-game" class="hidden">
     <div class="sea">
       <div class="sea-top">
@@ -346,1144 +555,2066 @@
       <div class="timer-bar"><div class="timer-inner" id="timerInner" style="width:100%"></div></div>
       <div class="combo-pop" id="comboPop"></div>
     </div>
-
     <div class="game-q">
       <div class="label" id="gameLabel"></div>
       <div class="text" id="gameText"></div>
     </div>
     <div class="choice-grid" id="gameChoices"></div>
-    <div class="feedback" id="gameFeedback"></div>
-    <button class="sub-btn" id="quitGameBtn">やめる</button>
-  </div>
-
-  <!-- ========== ゲーム結果 ========== -->
-  <div id="screen-gameover" class="hidden">
-    <div class="card">
-      <div class="result-big">
-        <div class="emoji" id="goEmoji">🦈</div>
-        <div class="score" id="goScore"></div>
-        <div class="msg" id="goMsg"></div>
-      </div>
-      <p class="rank-note" id="goBest"></p>
-      <div id="goMissed"></div>
-      <button class="main-btn orange" id="retryGameBtn" style="margin-top:14px;">もういちど もぐる</button>
-      <button class="sub-btn" id="goHomeBtn">さいしょの画面へ</button>
-    </div>
+    <div class="feedback" id="gameFeedback" aria-live="polite"></div>
+    <button class="sub-btn" data-act="quitgame">やめる</button>
   </div>
 
 </div>
 
-<script>
-/* =========================================================
-   公倍数・公約数マスター（小学5年「倍数と約数」）
-   - 指導の順序は学習指導要領の配列に合わせている：
-     倍数 → 公倍数・最小公倍数 → 約数 → 公約数・最大公約数 → 活用（文章題）
-   - 数値は、書き出して確かめられる大きさ（おおむね100まで）にとどめている。
-   ========================================================= */
+<div id="battle" class="hidden"></div>
+<div id="cert"></div>
 
-/* ---------- 基本の計算 ---------- */
-function gcd(a, b){ a = Math.abs(a); b = Math.abs(b); while(b){ const t = a % b; a = b; b = t; } return a; }
-function lcm(a, b){ return a / gcd(a, b) * b; }
-function divisorsOf(n){
-  const out = [];
-  for(let i = 1; i * i <= n; i++){
-    if(n % i === 0){ out.push(i); if(i !== n / i) out.push(n / i); }
+<script>
+/* =====================================================================
+   ==== 算数ツール 共通部品（ここから） ====
+   6本の算数ツール（たんい・とけい・公倍数・角度・筆算・さわってわかる算数）で
+   同じものを使う。ほかのツールに入れるときは「ここから」〜「ここまで」を写す。
+   - つかう人は 動物のしるしで えらぶ（名前は入力させない）
+   - 保存は この端末の中だけ（localStorage の sansu_tools_v1）。外へは送らない
+   - 保存キーの名前は変えない。形を変えるときは v を上げて、読みこみ時に変換する
+   ===================================================================== */
+var SG = (function(){
+  'use strict';
+  var KEY = 'sansu_tools_v1';
+  var ANIMALS = [ {id:'cat',name:'ねこ'}, {id:'dog',name:'いぬ'}, {id:'monkey',name:'さる'}, {id:'rabbit',name:'うさぎ'}, {id:'bear',name:'くま'} ];
+  var data = { v:1, cur:null, sound:false, profiles:{} };
+  var toolId = '', mkTool = null, fixTool = null;
+  var broken = false;      /* 保存データが 読めなかった（上書きしない） */
+  var newer = false;       /* 保存データが 新しい版の ものだった（読むだけ。書きかえない） */
+  var onChangeFn = null;
+  var fixed = {};          /* 形の検査を すませた しるし（プロフィールごと） */
+
+  function isObj(o){ return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function isAnimal(id){ for(var i = 0; i < ANIMALS.length; i++){ if(ANIMALS[i].id === id) return true; } return false; }
+  function today(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
-  return out.sort((x, y) => x - y);
-}
-function multiplesOf(n, count){
-  const out = [];
-  for(let i = 1; i <= count; i++) out.push(n * i);
-  return out;
-}
-function commonOf(a, b){ return a.filter(x => b.indexOf(x) !== -1); }
-function shuffle(arr){
-  const a = arr.slice();
-  for(let i = a.length - 1; i > 0; i--){
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+  /* 保存を読む。無い → null、こわれている → false */
+  function readStore(){
+    var raw;
+    try{ raw = localStorage.getItem(KEY); }catch(e){ return false; }
+    if(!raw) return null;
+    try{
+      var o = JSON.parse(raw);
+      if(isObj(o) && isObj(o.profiles)) return o;
+      return false;
+    }catch(e){ return false; }
   }
+  function clean(o){
+    if(typeof o.sound !== 'boolean') o.sound = false;
+    if(!isObj(o.profiles)) o.profiles = {};
+    /* 知らない しるし（将来 ふえた 動物など）は 消さずに そのまま のこす */
+    for(var k in o.profiles){
+      if(!isObj(o.profiles[k])){ delete o.profiles[k]; continue; }
+      if(!isObj(o.profiles[k].tools)) o.profiles[k].tools = {};
+    }
+    if(!o.cur || !isAnimal(o.cur) || !o.profiles[o.cur]) o.cur = null;
+    if(!isObj(o.legacy)) o.legacy = {};
+    if(typeof o.v !== 'number') o.v = 1;
+    return o;
+  }
+  function init(id, make, fix){
+    toolId = id; mkTool = make; fixTool = fix;
+    var o = readStore();
+    if(o === false){ broken = true; }
+    else if(o && typeof o.v === 'number' && o.v > 1){ broken = true; newer = true; data = o; }
+    else if(o){ data = o; }
+    clean(data);
+    /* ほかのタブ（ほかの算数ツール）が 保存したら、こちらも 読み直す */
+    window.addEventListener('storage', function(e){
+      if(e.key !== KEY && e.key !== null) return;
+      var n = readStore();
+      if(!n || broken) return;
+      if(typeof n.v === 'number' && n.v > 1){ broken = true; newer = true; return; }
+      clean(n);
+      var mine = data.cur;
+      if(mine && n.profiles[mine]) n.cur = mine;
+      data = n; fixed = {};
+      if(onChangeFn){ try{ onChangeFn(); }catch(err){} }
+    });
+  }
+  /* 読めなかった保存を べつの名前で のこして、新しく はじめる（おうちの方が えらんだときだけ） */
+  function recoverBroken(){
+    if(newer) return false;
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw != null) localStorage.setItem(KEY + '_yomenai_' + today() + '_' + Date.now(), raw);
+      data = clean({ v:1, cur:null, sound:false, profiles:{} });
+      localStorage.setItem(KEY, JSON.stringify(data));
+      broken = false; fixed = {};
+      return true;
+    }catch(e){ return false; }
+  }
+  function profile(){ return data.cur; }
+  function setProfile(id){
+    if(!isAnimal(id)) return;
+    if(!isObj(data.profiles[id])) data.profiles[id] = { created: today(), tools:{} };
+    data.cur = id;
+    save();
+  }
+  /* いまの人の、このツールの記録（なければ作る） */
+  function tool(){
+    var p = data.cur ? data.profiles[data.cur] : null;
+    if(!p) return null;
+    if(!isObj(p.tools)) p.tools = {};
+    if(!isObj(p.tools[toolId])){
+      if(p.tools[toolId] != null) p.tools[toolId + '_yomenai'] = p.tools[toolId];   /* 形が おかしい 記録は すてずに よけておく */
+      p.tools[toolId] = mkTool(); fixed[data.cur] = true;
+    }
+    else if(!fixed[data.cur]){ fixTool(p.tools[toolId]); fixed[data.cur] = true; }
+    return p.tools[toolId];
+  }
+  function resetTool(){
+    var p = data.cur ? data.profiles[data.cur] : null;
+    if(!p) return;
+    p.tools[toolId] = mkTool();
+    return save();
+  }
+  /* 保存。ほかのタブ・ほかのツールが書いた分を落とさないよう、
+     いちど読み直して「いまの人の、このツールの分」だけを差しかえる。 */
+  function save(){
+    if(broken) return false;
+    try{
+      var latest = readStore();
+      if(latest === false) return false;
+      if(latest && typeof latest.v === 'number' && latest.v > 1){ broken = true; newer = true; return false; }
+      if(latest){
+        clean(latest);
+        var k;
+        for(k in data.profiles){ if(!latest.profiles[k]) latest.profiles[k] = data.profiles[k]; }
+        var pid = data.cur;
+        if(pid && data.profiles[pid] && isObj(data.profiles[pid].tools) && data.profiles[pid].tools[toolId]){
+          latest.profiles[pid].tools[toolId] = data.profiles[pid].tools[toolId];
+          if(data.profiles[pid].tools[toolId + '_yomenai'] != null) latest.profiles[pid].tools[toolId + '_yomenai'] = data.profiles[pid].tools[toolId + '_yomenai'];
+        }
+        latest.cur = data.cur;
+        latest.sound = data.sound;
+        for(k in data.legacy){ latest.legacy[k] = data.legacy[k]; }
+        data = latest;
+      }
+      localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
+    }catch(e){ return false; }
+  }
+  function legacyDone(name){ return !!data.legacy[name]; }
+  function markLegacy(name){ data.legacy[name] = true; }
+
+  /* ---- 引きつぎコード（ほかの端末へ うつす） ---- */
+  function exportCode(){
+    return 'SANSU1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  }
+  function importCode(s){
+    s = String(s || '').replace(/\s+/g, '');
+    if(s.indexOf('SANSU1:') !== 0) return { ok:false, msg:'コードの はじめが ちがいます。「SANSU1:」から はじまる コードを ぜんぶ はりつけてください。' };
+    try{
+      var o = JSON.parse(decodeURIComponent(escape(atob(s.slice(7)))));
+      if(!isObj(o) || !isObj(o.profiles)) throw new Error('shape');
+      if(typeof o.v === 'number' && o.v > 1) return { ok:false, msg:'この コードは 新しい版の ツールで 作られた ものです。この端末の ページを 読みこみ直してから ためしてください。' };
+      clean(o);
+      var n = 0; for(var k in o.profiles){ if(isAnimal(k)) n++; }
+      if(n === 0) return { ok:false, msg:'この コードには きろくが 入っていません。' };
+      return { ok:true, data:o, count:n };
+    }catch(e){
+      return { ok:false, msg:'コードを 読みとれませんでした。とちゅうで 切れていないか たしかめてください。' };
+    }
+  }
+  function applyImport(o){
+    if(newer) return false;
+    try{
+      localStorage.setItem(KEY, JSON.stringify(o));
+      data = o; broken = false; fixed = {};
+      return true;
+    }catch(e){ return false; }
+  }
+
+  /* ---- 動物の絵（すべて このサイトのために かいた オリジナル） ---- */
+  var C = { line:'#4A3B32', cat:'#F4B860', dog:'#D9B38C', dogEar:'#B88A5E', monkey:'#A9744F', monkeyFace:'#F6D9B8', rabbit:'#F6F1E8', rabbitEar:'#F4B8C4', bear:'#8B6A4F', bearMuzzle:'#C4A484', pink:'#F4B8C4', blue:'#6FA8DC' };
+  var ST = 'stroke="' + C.line + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  var ST2 = 'stroke="' + C.line + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  function faceSvg(k, f){
+    var s = '';
+    if(f === 'surprise'){ s += '<circle cx="-7" cy="-53" r="3" fill="' + C.line + '"/><circle cx="7" cy="-53" r="3" fill="' + C.line + '"/><ellipse cx="0" cy="-43" rx="3.5" ry="4.5" fill="' + C.line + '"/>'; }
+    else if(f === 'laugh'){ s += '<path d="M-10 -52 Q-7 -57 -4 -52 M4 -52 Q7 -57 10 -52" fill="none" ' + ST + '/><path d="M-6 -45 Q0 -37 6 -45 Z" fill="' + C.line + '"/>'; }
+    else if(f === 'worry'){ s += '<circle cx="-7" cy="-53" r="2.2" fill="' + C.line + '"/><circle cx="7" cy="-53" r="2.2" fill="' + C.line + '"/><path d="M-11 -58 L-4 -60 M11 -58 L4 -60" ' + ST + '/><path d="M-5 -43 Q0 -46 5 -43" fill="none" ' + ST + '/>'; }
+    else if(f === 'proud'){ s += '<path d="M-10 -53 L-4 -53 M4 -53 L10 -53" ' + ST + '/><path d="M-5 -45 Q0 -40 5 -45" fill="none" ' + ST + '/>'; }
+    else { s += '<circle cx="-7" cy="-53" r="2.2" fill="' + C.line + '"/><circle cx="7" cy="-53" r="2.2" fill="' + C.line + '"/><path d="M-5 -45 Q0 -40 5 -45" fill="none" ' + ST + '/>'; }
+    s += '<circle cx="-13" cy="-46" r="2.5" fill="' + C.pink + '" opacity=".8"/><circle cx="13" cy="-46" r="2.5" fill="' + C.pink + '" opacity=".8"/>';
+    if(k === 'cat') s += '<path d="M-2 -48 L2 -48 L0 -46 Z" fill="' + C.line + '"/><path d="M-22 -48 L-14 -47 M-22 -43 L-14 -45 M22 -48 L14 -47 M22 -43 L14 -45" ' + ST2 + '/>';
+    if(k === 'dog') s += '<ellipse cx="0" cy="-47.5" rx="3" ry="2.2" fill="' + C.line + '"/>';
+    if(k === 'bear') s += '<ellipse cx="0" cy="-46" rx="2.8" ry="2" fill="' + C.line + '"/>';
+    return s;
+  }
+  /* o: x,y（足もと） s（大きさ） face arms（down|up） */
+  function animal(k, o){
+    o = o || {};
+    var s = o.s || 1, x = o.x || 0, y = o.y || 0, c = C[k] || C.cat, p = '';
+    if(k === 'cat') p += '<path d="M-17 -60 L-14 -78 L-3 -66 Z M17 -60 L14 -78 L3 -66 Z" fill="' + c + '" ' + ST + '/>';
+    if(k === 'dog') p += '<ellipse cx="-19" cy="-52" rx="6" ry="12" transform="rotate(12 -19 -52)" fill="' + C.dogEar + '" ' + ST + '/><ellipse cx="19" cy="-52" rx="6" ry="12" transform="rotate(-12 19 -52)" fill="' + C.dogEar + '" ' + ST + '/>';
+    if(k === 'monkey') p += '<circle cx="-21" cy="-50" r="6.5" fill="' + c + '" ' + ST + '/><circle cx="21" cy="-50" r="6.5" fill="' + c + '" ' + ST + '/>';
+    if(k === 'rabbit') p += '<ellipse cx="-9" cy="-80" rx="5.5" ry="15" fill="' + c + '" ' + ST + '/><ellipse cx="9" cy="-80" rx="5.5" ry="15" fill="' + c + '" ' + ST + '/><ellipse cx="-9" cy="-80" rx="2.5" ry="10" fill="' + C.rabbitEar + '"/><ellipse cx="9" cy="-80" rx="2.5" ry="10" fill="' + C.rabbitEar + '"/>';
+    if(k === 'bear') p += '<circle cx="-15" cy="-66" r="6.5" fill="' + c + '" ' + ST + '/><circle cx="15" cy="-66" r="6.5" fill="' + c + '" ' + ST + '/>';
+    p += '<ellipse cx="-7" cy="-3" rx="6" ry="5" fill="' + c + '" ' + ST + '/><ellipse cx="7" cy="-3" rx="6" ry="5" fill="' + c + '" ' + ST + '/>';
+    p += '<ellipse cx="0" cy="-20" rx="15" ry="19" fill="' + c + '" ' + ST + '/>';
+    if(o.arms === 'up') p += '<circle cx="-19" cy="-37" r="5" fill="' + c + '" ' + ST + '/><circle cx="19" cy="-37" r="5" fill="' + c + '" ' + ST + '/>';
+    else p += '<circle cx="-17" cy="-20" r="5" fill="' + c + '" ' + ST + '/><circle cx="17" cy="-20" r="5" fill="' + c + '" ' + ST + '/>';
+    p += '<circle cx="0" cy="-50" r="20" fill="' + c + '" ' + ST + '/>';
+    if(k === 'monkey') p += '<ellipse cx="0" cy="-47" rx="13" ry="11" fill="' + C.monkeyFace + '"/>';
+    if(k === 'bear') p += '<ellipse cx="0" cy="-44" rx="8" ry="5.5" fill="' + C.bearMuzzle + '"/>';
+    p += faceSvg(k, o.face || 'smile');
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + p + '</g>';
+  }
+  /* 顔だけの しるし */
+  function avatar(k, face, cls){
+    return '<svg viewBox="-30 -82 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + animal(k, { face: face || 'smile' }) + '</svg>';
+  }
+  /* 全身（ばんざい など） */
+  function body(k, face, arms){
+    return '<svg viewBox="-32 -100 64 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + animal(k, { face: face || 'smile', arms: arms || 'down' }) + '</svg>';
+  }
+  function animalName(id){ for(var i = 0; i < ANIMALS.length; i++){ if(ANIMALS[i].id === id) return ANIMALS[i].name; } return ''; }
+
+  /* ---- 音（音のファイルは使わず、その場で作る。さいしょは オフ） ---- */
+  var ac = null;
+  function tone(freq, t0, dur, type, vol){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function snd(name){
+    if(!data.sound) return;
+    try{
+      if(!ac){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; ac = new AC(); }
+      if(ac.state === 'suspended') ac.resume();
+      var t = ac.currentTime + 0.01;
+      if(name === 'ok'){ tone(660, t, 0.10); tone(880, t + 0.10, 0.16); }
+      else if(name === 'ng'){ tone(233, t, 0.22, 'triangle', 0.14); }
+      else if(name === 'up'){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, t + i * 0.11, 0.18); }); }
+      else if(name === 'tap'){ tone(520, t, 0.04, 'square', 0.03); }
+    }catch(e){}
+  }
+  function soundOn(){ return !!data.sound; }
+  function setSound(on){ data.sound = !!on; save(); if(on) snd('ok'); }
+
+  /* ---- ひとこと（下に出て すぐ消える） ---- */
+  var toastTimer = null;
+  function toast(msg, ms){
+    var el = document.getElementById('sgToast');
+    if(!el){ el = document.createElement('div'); el.id = 'sgToast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.style.display = 'none'; }, ms || 2600);
+  }
+  /* ---- たしかめの まど（はい／やめる） ---- */
+  function ask(msg, yesLabel, onYes, noLabel){
+    var old = document.getElementById('sgDlg'); if(old) old.parentNode.removeChild(old);
+    var d = document.createElement('div'); d.id = 'sgDlg';
+    d.innerHTML = '<div class="dbox" role="dialog" aria-modal="true"><p class="dmsg"></p><div class="btn-row"><button class="sub-btn" data-d="no"></button><button class="main-btn" data-d="yes" style="font-size:16px;padding:12px;"></button></div></div>';
+    d.querySelector('.dmsg').textContent = msg;
+    d.querySelector('[data-d=no]').textContent = noLabel || 'やめる';
+    d.querySelector('[data-d=yes]').textContent = yesLabel || 'はい';
+    d.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('[data-d]') : null;
+      if(!b && e.target !== d) return;
+      d.parentNode.removeChild(d);
+      if(b && b.getAttribute('data-d') === 'yes') onYes();
+    });
+    document.body.appendChild(d);
+  }
+
+  return {
+    ANIMALS:ANIMALS, init:init, profile:profile, setProfile:setProfile, tool:tool, resetTool:resetTool, save:save,
+    hasProfile:function(id){ return isObj(data.profiles[id]); },
+    isBroken:function(){ return broken; },
+    isNewer:function(){ return newer; },
+    recoverBroken:recoverBroken,
+    onChange:function(fn){ onChangeFn = fn; },
+    legacyDone:legacyDone, markLegacy:markLegacy,
+    exportCode:exportCode, importCode:importCode, applyImport:applyImport,
+    avatar:avatar, body:body, animal:animal, animalName:animalName,
+    snd:snd, soundOn:soundOn, setSound:setSound, toast:toast, ask:ask, today:today, isObj:isObj
+  };
+})();
+/* ==== 算数ツール 共通部品（ここまで） ==== */
+
+/* ============================================================
+   公倍数・公約数マスター（小学5年「倍数と約数」）
+   ・外部への通信はしません（画像・フォント・通信なし）
+   ・きろくと せっていは この端末のブラウザの中だけに のこします
+   ・学習の じゅんばん：倍数 → 公倍数・最小公倍数 → 約数 → 公約数・最大公約数 → 文章題
+   ・数は、書き出して たしかめられる 大きさ（おおむね100まで）に とどめている。
+   ============================================================ */
+function $(id){ return document.getElementById(id); }
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+function f1(n){ return Math.round(n * 10) / 10; }
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function isInt(n, lo, hi){
+  return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= lo && n <= hi;
+}
+function nonNeg(v){ return (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.floor(v) : 0; }
+function shuffle(a){
+  a = a.slice(0);
+  for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
   return a;
 }
-function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
-function lsGet(k, def){ try{ const v = localStorage.getItem(k); return v === null ? def : v; }catch(e){ return def; } }
-function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+function byNum(x, y){ return x - y; }
 
-/* ---------- 出題に使う数の組 ---------- */
-// 最小公倍数が100以下におさまる組だけを使う（書き出して確かめられる範囲）
-const PAIRS_LCM = [
-  [2,3],[2,5],[3,4],[3,5],[4,5],[4,6],[2,7],[3,6],[5,6],[6,8],
-  [4,10],[6,9],[8,12],[6,10],[9,12],[10,15],[12,18],[3,8],[6,15],[8,10],
-  [4,14],[12,16],[5,10],[7,14],[9,15],[10,12],[14,21],[12,20]
-];
-// 最大公約数が1より大きくなる組（公約数をさがす意味があるもの）
-const PAIRS_GCD = [
-  [12,18],[16,24],[20,30],[24,36],[18,27],[15,25],[28,42],[30,45],
-  [16,20],[21,28],[24,32],[36,48],[14,21],[18,24],[27,36],[32,40],
-  [20,50],[42,56],[30,42],[24,60],[45,60],[36,54]
-];
-const NUMS_DIVISOR = [12,16,18,20,24,28,30,32,36,40,42,45,48,54,56,60,64,72];
-const BASES_MULTIPLE = [2,3,4,5,6,7,8,9,11,12];
-
-/* ---------- 九九の範囲にしぼった出題用の数 ----------
-   倍数・約数は、九九が身についていれば書き出せる数にそろえてある。
-   ・倍数のもとの数は 2〜9（九九の段）
-   ・公倍数の組は 2〜9 どうし（この組の最小公倍数は必ず九九の答えになる）
-   ・約数でさがす数は「九九の答え」だけ（12=2×6、72=8×9 など）
-   これにより、児童は九九を思い出すだけで書き出せる。 */
-const BASES_MULTIPLE_KUKU = [2,3,4,5,6,7,8,9];
-const PAIRS_LCM_KUKU = (function(){
-  const out = [];
-  for(let a = 2; a <= 9; a++){
-    for(let b = a + 1; b <= 9; b++) out.push([a, b]);
+/* ---------- 基本の計算 ---------- */
+function gcd(a, b){ a = Math.abs(a); b = Math.abs(b); while(b){ var t = a % b; a = b; b = t; } return a; }
+function lcm(a, b){ return a / gcd(a, b) * b; }
+function divisorsOf(n){
+  var out = [];
+  for(var i = 1; i * i <= n; i++){
+    if(n % i === 0){ out.push(i); if(i !== n / i) out.push(n / i); }
   }
+  return out.sort(byNum);
+}
+function multiplesOf(n, count){
+  var out = [];
+  for(var i = 1; i <= count; i++) out.push(n * i);
   return out;
-})();
-const NUMS_DIVISOR_KUKU = [12,16,18,20,24,27,28,30,32,36,40,42,45,48,54,56,63,64,72,81];
-const PAIRS_GCD_KUKU = [
-  [12,18],[12,16],[12,20],[14,21],[16,20],[16,24],[18,24],[18,27],
-  [20,30],[21,28],[24,32],[24,36],[27,36],[28,42],[30,45],[32,40],
-  [36,48],[36,54],[42,56],[45,63],[48,72],[54,72],[56,63],[64,72]
-];
+}
+function commonOf(a, b){ return a.filter(function(x){ return b.indexOf(x) !== -1; }); }
 
-// 「九九の中だけ」か「100までの数」か。初めは九九から取り組めるようにしておく。
-const RANGE_KEY = 'lcm-gcd-master-range-v1';
-let numberRange = (lsGet(RANGE_KEY, 'kuku') === 'wide') ? 'wide' : 'kuku';
-function isKuku(){ return numberRange === 'kuku'; }
-// 九九の答え（1×1〜9×9）の集合。九九でたどりつける数かどうかの判定に使う。
-const KUKU_ANSWERS = (function(){
-  const s = new Set();
-  for(let a = 1; a <= 9; a++) for(let b = 1; b <= 9; b++) s.add(a * b);
-  return s;
-})();
-function inKuku(n){ return KUKU_ANSWERS.has(n); }
-function basesMultiple(){ return isKuku() ? BASES_MULTIPLE_KUKU : BASES_MULTIPLE; }
-function pairsLcm(){ return isKuku() ? PAIRS_LCM_KUKU : PAIRS_LCM; }
-function pairsGcd(){ return isKuku() ? PAIRS_GCD_KUKU : PAIRS_GCD; }
-function numsDivisor(){ return isKuku() ? NUMS_DIVISOR_KUKU : NUMS_DIVISOR; }
+/* ---------- 出題に使う数 ----------
+   kuku（九九の中だけ）：倍数のもとの数は 2〜9、公倍数の組は 2〜9 どうし、
+     約数でさがす数は「九九の答え」だけ。九九を思い出せば書き出せる。
+   wide（100までの数）：教科書と同じくらいの大きさ。最小公倍数は100以下。 */
+var SETS = {
+  kuku:{
+    bases:[2,3,4,5,6,7,8,9],
+    lcm:(function(){ var out = []; for(var a = 2; a <= 9; a++){ for(var b = a + 1; b <= 9; b++) out.push([a, b]); } return out; })(),
+    gcd:[[12,18],[12,16],[12,20],[14,21],[16,20],[16,24],[18,24],[18,27],[20,30],[21,28],[24,32],[24,36],
+         [27,36],[28,42],[30,45],[32,40],[36,48],[36,54],[42,56],[45,63],[48,72],[54,72],[56,63],[64,72]],
+    nums:[12,16,18,20,24,27,28,30,32,36,40,42,45,48,54,56,63,64,72,81]
+  },
+  wide:{
+    bases:[2,3,4,5,6,7,8,9,11,12],
+    lcm:[[2,3],[2,5],[3,4],[3,5],[4,5],[4,6],[2,7],[3,6],[5,6],[6,8],[4,10],[6,9],[8,12],[6,10],[9,12],[10,15],
+         [12,18],[3,8],[6,15],[8,10],[4,14],[12,16],[5,10],[7,14],[9,15],[10,12],[14,21],[12,20]],
+    gcd:[[12,18],[16,24],[20,30],[24,36],[18,27],[15,25],[28,42],[30,45],[16,20],[21,28],[24,32],[36,48],
+         [14,21],[18,24],[27,36],[32,40],[20,50],[42,56],[30,42],[24,60],[45,60],[36,54]],
+    nums:[12,16,18,20,24,28,30,32,36,40,42,45,48,54,56,60,64,72]
+  }
+};
+var RANGES = {
+  kuku:{ label:'九九の中だけ', note:'2〜9のだんで さがせる数だけが出ます。九九を思い出せば書き出せます。' },
+  wide:{ label:'100までの数', note:'12や18などもふくめた、教科書と同じくらいの大きさの数が出ます。' }
+};
+var KUKU_ANS = (function(){ var s = {}; for(var a = 1; a <= 9; a++){ for(var b = 1; b <= 9; b++) s[a * b] = 1; } return s; })();
+function inKuku(n){ return !!KUKU_ANS[n]; }
 
-/* ---------- 単元の定義 ---------- */
-const UNITS = [
-  {
-    id:'bai', name:'① 倍数（ばいすう）', sub:'ある数を1倍、2倍、3倍…した数',
+/* ---------- 学習（単元） ---------- */
+var UNITS = [
+  { id:'bai', name:'倍数（ばいすう）', sub:'ある数を1倍、2倍、3倍…した数',
     teachTitle:'おぼえよう：倍数',
-    teachBody:'<p>ある数を <b>1倍、2倍、3倍…</b> してできる数を、その数の <b>倍数</b> といいます。</p>'
-      + '<div class="ex">3の倍数 → 3、6、9、12、15、…<br>（3×1、3×2、3×3、3×4、3×5、…）<br>※ 0は倍数にふくめません。</div>'
-  },
-  {
-    id:'koubai', name:'② 公倍数と最小公倍数', sub:'2つの数に共通な倍数のうち、いちばん小さい数',
+    teachBody:'<p>ある数を <b>1倍、2倍、3倍…</b> してできる数を、その数の <b>倍数</b> といいます。</p>' +
+      '<div class="ex">3の倍数 → 3、6、9、12、15、…<br>（3×1、3×2、3×3、3×4、3×5、…）<br>※ 0は倍数にふくめません。</div>' },
+  { id:'koubai', name:'公倍数と最小公倍数', sub:'2つの数に共通な倍数のうち、いちばん小さい数',
     teachTitle:'おぼえよう：公倍数・最小公倍数',
-    teachBody:'<p>2つの数に <b>共通な倍数</b> を <b>公倍数</b>、そのうち <b>いちばん小さい数</b> を <b>最小公倍数</b> といいます。</p>'
-      + '<div class="ex">4の倍数 → 4、8、<b>12</b>、16、20、<b>24</b>、…<br>6の倍数 → 6、<b>12</b>、18、<b>24</b>、…<br>公倍数 → 12、24、… ／ 最小公倍数 → <b>12</b></div>'
-  },
-  {
-    id:'yaku', name:'③ 約数（やくすう）', sub:'わりきることができる数',
+    teachBody:'<p>2つの数に <b>共通な倍数</b> を <b>公倍数</b>、そのうち <b>いちばん小さい数</b> を <b>最小公倍数</b> といいます。</p>' +
+      '<div class="ex">4の倍数 → 4、8、<b>12</b>、16、20、<b>24</b>、…<br>6の倍数 → 6、<b>12</b>、18、<b>24</b>、…<br>公倍数 → 12、24、… ／ 最小公倍数 → <b>12</b></div>' },
+  { id:'yaku', name:'約数（やくすう）', sub:'わりきることができる数',
     teachTitle:'おぼえよう：約数',
-    teachBody:'<p>ある数を <b>わりきることができる数</b> を、その数の <b>約数</b> といいます。</p>'
-      + '<div class="ex">12の約数 → 1、2、3、4、6、12<br>（1×12、2×6、3×4 のように、かけ算のペアでさがすと見つけやすい）</div>'
-  },
-  {
-    id:'kouyaku', name:'④ 公約数と最大公約数', sub:'2つの数に共通な約数のうち、いちばん大きい数',
+    teachBody:'<p>ある数を <b>わりきることができる数</b> を、その数の <b>約数</b> といいます。</p>' +
+      '<div class="ex">12の約数 → 1、2、3、4、6、12<br>（1×12、2×6、3×4 のように、かけ算のペアでさがすと見つけやすい）</div>' },
+  { id:'kouyaku', name:'公約数と最大公約数', sub:'2つの数に共通な約数のうち、いちばん大きい数',
     teachTitle:'おぼえよう：公約数・最大公約数',
-    teachBody:'<p>2つの数に <b>共通な約数</b> を <b>公約数</b>、そのうち <b>いちばん大きい数</b> を <b>最大公約数</b> といいます。</p>'
-      + '<div class="ex">12の約数 → <b>1</b>、<b>2</b>、<b>3</b>、4、<b>6</b>、12<br>18の約数 → <b>1</b>、<b>2</b>、<b>3</b>、<b>6</b>、9、18<br>公約数 → 1、2、3、6 ／ 最大公約数 → <b>6</b></div>'
-  },
-  {
-    id:'tsukau', name:'⑤ つかってみよう（文章題）', sub:'どちらを使うか考えて答える',
+    teachBody:'<p>2つの数に <b>共通な約数</b> を <b>公約数</b>、そのうち <b>いちばん大きい数</b> を <b>最大公約数</b> といいます。</p>' +
+      '<div class="ex">12の約数 → <b>1</b>、<b>2</b>、<b>3</b>、4、<b>6</b>、12<br>18の約数 → <b>1</b>、<b>2</b>、<b>3</b>、<b>6</b>、9、18<br>公約数 → 1、2、3、6 ／ 最大公約数 → <b>6</b></div>' },
+  { id:'tsukau', name:'つかってみよう（文章題）', sub:'どちらを使うか考えて答える',
     teachTitle:'考え方：どっちを使う？',
-    teachBody:'<p><b>「同時に」「ぴったり重なる」「正方形をつくる」</b> → 最小公倍数</p>'
-      + '<p><b>「あまりが出ないように分ける」「できるだけ大きく切る」</b> → 最大公約数</p>'
-      + '<div class="ex">まよったら、小さい数で書き出して たしかめてみよう。</div>'
-  }
+    teachBody:'<p><b>「同時に」「ぴったり重なる」「正方形をつくる」</b> → 最小公倍数</p>' +
+      '<p><b>「あまりが出ないように分ける」「できるだけ大きく切る」</b> → 最大公約数</p>' +
+      '<div class="ex">まよったら、小さい数で書き出して たしかめてみよう。</div>' }
 ];
+var UNIT_IDS = UNITS.map(function(u){ return u.id; });
+function unitOf(id){ for(var i = 0; i < UNITS.length; i++){ if(UNITS[i].id === id) return UNITS[i]; } return null; }
+var COUNTS = [5,10,15];
 
-/* ---------- 問題づくり（基本モード） ---------- */
-// 返す形：{ kind, text, sub, answer, check(), explain() }
-function makeBaiQuestion(){
-  const base = pick(basesMultiple());
-  if(Math.random() < 0.5){
-    // 小さいほうから3つ書く
-    const ans = multiplesOf(base, 3);
-    return {
-      kind:'inputs', count:3,
-      text: base + ' の倍数を、小さいほうから 3つ 書きましょう。',
-      sub:'※ 0は倍数にふくめません。',
-      answer: ans,
-      explainFn: () => listExplain([
-        { label: base + 'の倍数', nums: multiplesOf(base, 6), common: [], best: [] }
-      ], base + ' × 1、' + base + ' × 2、' + base + ' × 3 … と計算していくと見つかります。',
-      '小さいほうから3つは <em>' + ans.join('、') + '</em>')
-    };
-  }
-  // 倍数をえらぶ
-  const cand = shuffle(
-    multiplesOf(base, 4).concat(
-      [base + 1, base * 2 + 1, base * 3 - 1, base + 3].filter(n => n % base !== 0 && n > 0)
-    )
-  ).slice(0, 8);
-  const correct = cand.filter(n => n % base === 0);
-  return {
-    kind:'chips', chips: cand.sort((a,b) => a-b),
-    text: '次の数の中から、' + base + ' の倍数を すべて えらびましょう。',
-    sub:'えらんだものが青くなります。',
-    answer: correct,
-    explainFn: () => listExplain([
-      { label: base + 'の倍数', nums: multiplesOf(base, 6), common: [], best: [] }
-    ], base + ' でわりきれる数が ' + base + ' の倍数です。',
-    'こたえは <em>' + correct.sort((a,b)=>a-b).join('、') + '</em>')
-  };
-}
-
-function makeKoubaiQuestion(){
-  let [a, b] = pick(pairsLcm());
-  let L = lcm(a, b);
-  const askTwo = Math.random() < 0.45;
-  // 公倍数を2つ答えるときは「2つ目（最小公倍数の2倍）」も九九でたどりつける
-  // 組だけを使う。そうしないと 8と9 で 144 のような数が答えになってしまう。
-  if(askTwo && isKuku() && !inKuku(L * 2)){
-    const ok = pairsLcm().filter(p => inKuku(lcm(p[0], p[1]) * 2));
-    if(ok.length){
-      [a, b] = pick(ok);
-      L = lcm(a, b);
-    }
-  }
-  if(askTwo){
-    // 公倍数を2つ
-    return {
-      kind:'inputs', count:2,
-      text: a + ' と ' + b + ' の公倍数を、小さいほうから 2つ 書きましょう。',
-      sub:'※ 2つの数に共通な倍数のことです。',
-      answer: [L, L * 2],
-      explainFn: () => koubaiExplain(a, b)
-    };
-  }
-  return {
-    kind:'inputs', count:1,
-    text: a + ' と ' + b + ' の最小公倍数は いくつですか。',
-    sub:'',
-    answer: [L],
-    explainFn: () => koubaiExplain(a, b)
-  };
-}
-
-function koubaiExplain(a, b){
-  // 2つの行は「同じところまで」書き出す。片方だけ先まで並べると、本当は公倍数なのに
-  // もう一方の行に無いせいで緑にならない数が出てしまい、まちがった見え方になる。
-  const L = lcm(a, b);
-  const ceiling = L * 2;
-  const ma = multiplesOf(a, Math.floor(ceiling / a));
-  const mb = multiplesOf(b, Math.floor(ceiling / b));
-  const com = commonOf(ma, mb);
-  return listExplain([
-    { label: a + 'の倍数', nums: ma, common: com, best: [L] },
-    { label: b + 'の倍数', nums: mb, common: com, best: [L] }
-  ], '両方に出てくる数（みどり）が公倍数です。',
-  '公倍数は ' + com.slice(0, 3).join('、') + '… ／ 最小公倍数は <em>' + L + '</em>');
-}
-
-function makeYakuQuestion(){
-  const n = pick(numsDivisor());
-  const divs = divisorsOf(n);
-  if(Math.random() < 0.5){
-    // 約数をすべてえらぶ
-    const wrong = [];
-    for(let i = 2; i <= n && wrong.length < 4; i++){
-      if(n % i !== 0 && divs.indexOf(i) === -1 && wrong.indexOf(i) === -1 && i <= n) wrong.push(i);
-    }
-    const chips = shuffle(divs.concat(wrong)).slice(0, Math.min(10, divs.length + wrong.length)).sort((x,y)=>x-y);
-    const correct = chips.filter(x => n % x === 0);
-    return {
-      kind:'chips', chips: chips,
-      text: '次の数の中から、' + n + ' の約数を すべて えらびましょう。',
-      sub:'※ ' + n + ' をわりきれる数が約数です。',
-      answer: correct,
-      explainFn: () => yakuExplain(n)
-    };
-  }
-  return {
-    kind:'inputs', count:1,
-    text: n + ' の約数は 全部で 何個 ありますか。',
-    sub:'※ 1 と ' + n + ' も約数にふくめます。',
-    answer: [divs.length],
-    explainFn: () => yakuExplain(n)
-  };
-}
-
-function yakuExplain(n){
-  const divs = divisorsOf(n);
-  const pairs = [];
-  for(let i = 1; i * i <= n; i++){
-    if(n % i === 0) pairs.push(i + ' × ' + (n / i));
-  }
-  return listExplain([
-    { label: n + 'の約数', nums: divs, common: [], best: [] }
-  ], 'かけ算のペアでさがすと、もれがありません。<br>' + pairs.join('　／　'),
-  '約数は <em>' + divs.length + '個</em>（' + divs.join('、') + '）');
-}
-
-function makeKouyakuQuestion(){
-  const [a, b] = pick(pairsGcd());
-  const G = gcd(a, b);
-  const common = divisorsOf(G);
-  if(Math.random() < 0.45){
-    const chips = shuffle(
-      common.concat(divisorsOf(a).filter(x => common.indexOf(x) === -1).slice(0, 3))
-    ).sort((x,y)=>x-y);
-    return {
-      kind:'chips', chips: chips,
-      text: a + ' と ' + b + ' の公約数を すべて えらびましょう。',
-      sub:'※ 両方をわりきれる数のことです。',
-      answer: chips.filter(x => a % x === 0 && b % x === 0),
-      explainFn: () => kouyakuExplain(a, b)
-    };
-  }
-  return {
-    kind:'inputs', count:1,
-    text: a + ' と ' + b + ' の最大公約数は いくつですか。',
-    sub:'',
-    answer: [G],
-    explainFn: () => kouyakuExplain(a, b)
-  };
-}
-
-function kouyakuExplain(a, b){
-  const da = divisorsOf(a), db = divisorsOf(b);
-  const com = commonOf(da, db);
-  const G = gcd(a, b);
-  return listExplain([
-    { label: a + 'の約数', nums: da, common: com, best: [G] },
-    { label: b + 'の約数', nums: db, common: com, best: [G] }
-  ], '両方に出てくる数（みどり）が公約数です。',
-  '公約数は ' + com.join('、') + ' ／ 最大公約数は <em>' + G + '</em>');
-}
-
-/* ---- 文章題 ---- */
-const WORD_LCM = [
-  {
-    make: (a, b, L) => ({
-      text: 'たて ' + a + ' cm、横 ' + b + ' cm の長方形のタイルを、すきまなくならべて正方形を作ります。いちばん小さい正方形の一辺は何 cm ですか。',
-      sub:'ヒント：たても横もぴったりになる長さ',
-      unit:'cm', answer: L
-    })
-  },
-  {
-    make: (a, b, L) => ({
-      text: 'バスは ' + a + ' 分おき、電車は ' + b + ' 分おきに出発します。午前9時に同時に出発しました。次に同時に出発するのは 何分後ですか。',
-      sub:'ヒント：どちらも出発する時こく',
-      unit:'分後', answer: L
-    })
-  },
-  {
-    make: (a, b, L) => ({
-      text: '赤いランプは ' + a + ' 秒おき、青いランプは ' + b + ' 秒おきに光ります。今同時に光りました。次に同時に光るのは 何秒後ですか。',
-      sub:'ヒント：どちらも光る時間',
-      unit:'秒後', answer: L
-    })
-  }
-];
-const WORD_GCD = [
-  {
-    make: (a, b, G) => ({
-      text: 'えんぴつ ' + a + ' 本と、ノート ' + b + ' さつを、あまりが出ないように、できるだけ多くの人に同じ数ずつ分けます。何人に分けられますか。',
-      sub:'ヒント：どちらもぴったり分けられる人数',
-      unit:'人', answer: G
-    })
-  },
-  {
-    make: (a, b, G) => ({
-      text: 'たて ' + a + ' cm、横 ' + b + ' cm の長方形の紙を、あまりが出ないように同じ大きさの正方形に切り分けます。いちばん大きい正方形の一辺は何 cm ですか。',
-      sub:'ヒント：たても横もぴったり切れる長さ',
-      unit:'cm', answer: G
-    })
-  },
-  {
-    make: (a, b, G) => ({
-      text: '赤い花 ' + a + ' 本と、白い花 ' + b + ' 本を、あまりが出ないように、できるだけ多くの花たばに同じ数ずつ分けます。花たばはいくつできますか。',
-      sub:'ヒント：どちらもぴったり分けられる数',
-      unit:'たば', answer: G
-    })
-  }
-];
-
-// 文章題は、計算の前に「どちらを使うか」を自分で選ばせる。
-// ここを選べることが、この単元でいちばん大事な力なので、ヒントで答えを先に教えない。
-function makeChoiceQuestion(){
-  const useLcm = Math.random() < 0.5;
-  const [a, b] = pick(useLcm ? pairsLcm() : pairsGcd());
-  const v = useLcm ? lcm(a, b) : gcd(a, b);
-  const q = pick(useLcm ? WORD_LCM : WORD_GCD).make(a, b, v);
-  const correct = useLcm ? '最小公倍数' : '最大公約数';
-  return {
-    kind:'chips', chips:['最小公倍数', '最大公約数'], isWordChoice:true,
-    text: q.text,
-    sub:'この問題は、どちらを使って考えますか。',
-    answer: [correct],
-    explainFn: () => {
-      const base = useLcm ? koubaiExplain(a, b) : kouyakuExplain(a, b);
-      const why = useLcm
-        ? '<p class="concl" style="color:#8a7340;">「ぴったり重なる・同時になる・正方形をつくる」ときは、どちらの倍数にもなる数をさがすので <b>最小公倍数</b>。</p>'
-        : '<p class="concl" style="color:#8a7340;">「あまりが出ないように分ける・できるだけ大きく切る」ときは、どちらもわりきれる数をさがすので <b>最大公約数</b>。</p>';
-      return '<h4>どちらを使う？</h4>' + why + base.replace(/^<h4>.*?<\/h4>/, '')
-        + '<p class="concl">だから、こたえは <em>' + v + ' ' + q.unit + '</em></p>';
-    }
-  };
-}
-
-function makeWordQuestion(){
-  // 3問に1問は「どちらを使うか」だけを問う（計算より先に判断の練習）
-  if(Math.random() < 0.34) return makeChoiceQuestion();
-  if(Math.random() < 0.5){
-    const [a, b] = pick(pairsLcm());
-    const L = lcm(a, b);
-    const q = pick(WORD_LCM).make(a, b, L);
-    return {
-      kind:'inputs', count:1, unit: q.unit,
-      text: q.text, sub: '', answer: [q.answer],
-      explainFn: () => {
-        const base = koubaiExplain(a, b);
-        return '<h4>考え方：最小公倍数をつかう</h4>' + base.replace(/^<h4>.*?<\/h4>/, '');
-      }
-    };
-  }
-  const [a, b] = pick(pairsGcd());
-  const G = gcd(a, b);
-  const q = pick(WORD_GCD).make(a, b, G);
-  return {
-    kind:'inputs', count:1, unit: q.unit,
-    text: q.text, sub: '', answer: [q.answer],
-    explainFn: () => {
-      const base = kouyakuExplain(a, b);
-      return '<h4>考え方：最大公約数をつかう</h4>' + base.replace(/^<h4>.*?<\/h4>/, '');
-    }
-  };
-}
-
-const MAKERS = {
-  bai: makeBaiQuestion,
-  koubai: makeKoubaiQuestion,
-  yaku: makeYakuQuestion,
-  kouyaku: makeKouyakuQuestion,
-  tsukau: makeWordQuestion
+/* ---- 文章題（a, b は 2つの数。v は 答え） ---- */
+var WORD = {
+  lcm:[
+    { unit:'cm',   text:function(a, b){ return 'たて ' + a + ' cm、横 ' + b + ' cm の長方形のタイルを、すきまなくならべて正方形を作ります。いちばん小さい正方形の一辺は何 cm ですか。'; } },
+    { unit:'分後', text:function(a, b){ return 'バスは ' + a + ' 分おき、電車は ' + b + ' 分おきに出発します。午前9時に同時に出発しました。次に同時に出発するのは 何分後ですか。'; } },
+    { unit:'秒後', text:function(a, b){ return '赤いランプは ' + a + ' 秒おき、青いランプは ' + b + ' 秒おきに光ります。今同時に光りました。次に同時に光るのは 何秒後ですか。'; } }
+  ],
+  gcd:[
+    { unit:'人',   text:function(a, b){ return 'えんぴつ ' + a + ' 本と、ノート ' + b + ' さつを、あまりが出ないように、できるだけ多くの人に同じ数ずつ分けます。何人に分けられますか。'; } },
+    { unit:'cm',   text:function(a, b){ return 'たて ' + a + ' cm、横 ' + b + ' cm の長方形の紙を、あまりが出ないように同じ大きさの正方形に切り分けます。いちばん大きい正方形の一辺は何 cm ですか。'; } },
+    { unit:'たば', text:function(a, b){ return '赤い花 ' + a + ' 本と、白い花 ' + b + ' 本を、あまりが出ないように、できるだけ多くの花たばに同じ数ずつ分けます。花たばはいくつできますか。'; } }
+  ]
 };
 
-/* ---------- 解説の見た目 ---------- */
-function listExplain(rows, hintHtml, conclHtml){
-  let html = '<h4>書き出して たしかめよう</h4>';
-  rows.forEach(r => {
+/* ============================================================
+   もんだいの「もと」（spec）を つくる
+   spec は 小さな データ（保存できる）。buildQ(spec) で 画面に出す もんだいに する。
+   まちがいノートには spec を 入れておき、あとで 同じ もんだいを 出しなおす。
+   ============================================================ */
+function specBai(r){
+  var base = pick(SETS[r].bases);
+  if(Math.random() < 0.5) return { u:'bai', f:'list', n:base };
+  /* 倍数でない数は、同じ数が 2つ 出ないように そろえる */
+  var non = [];
+  [base + 1, base * 2 + 1, base * 3 - 1, base + 3, base * 2 - 1, base * 4 + 1, base * 3 + 2].forEach(function(x){
+    if(x > 0 && x % base !== 0 && non.indexOf(x) < 0) non.push(x);
+  });
+  return { u:'bai', f:'chips', n:base, c:multiplesOf(base, 4).concat(shuffle(non).slice(0, 4)).sort(byNum) };
+}
+function specKoubai(r){
+  var p = pick(SETS[r].lcm), two = Math.random() < 0.45;
+  /* 公倍数を2つ答えるときは「2つ目（最小公倍数の2倍）」も九九でたどりつける組だけを使う。
+     そうしないと 8と9 で 144 のような数が答えになってしまう。 */
+  if(two && r === 'kuku' && !inKuku(lcm(p[0], p[1]) * 2)){
+    var ok = SETS[r].lcm.filter(function(q){ return inKuku(lcm(q[0], q[1]) * 2); });
+    if(ok.length) p = pick(ok);
+  }
+  return { u:'koubai', f:(two ? 'two' : 'one'), a:p[0], b:p[1] };
+}
+function specYaku(r){
+  var n = pick(SETS[r].nums), divs = divisorsOf(n);
+  if(Math.random() < 0.5){
+    var wrong = [];
+    for(var i = 2; i <= n && wrong.length < 4; i++){ if(n % i !== 0) wrong.push(i); }
+    /* 約数でない数を かならず まぜる（ぜんぶが 約数、という 問題に ならないように） */
+    var c = shuffle(divs).slice(0, 10 - wrong.length).concat(wrong).sort(byNum);
+    return { u:'yaku', f:'chips', n:n, c:c };
+  }
+  return { u:'yaku', f:'count', n:n };
+}
+function specKouyaku(r){
+  var p = pick(SETS[r].gcd), a = p[0], b = p[1];
+  if(Math.random() < 0.45){
+    var common = divisorsOf(gcd(a, b));
+    var c = common.concat(divisorsOf(a).filter(function(x){ return common.indexOf(x) === -1; }).slice(0, 3)).sort(byNum);
+    return { u:'kouyaku', f:'chips', a:a, b:b, c:c };
+  }
+  return { u:'kouyaku', f:'one', a:a, b:b };
+}
+function specWord(r){
+  /* 3問に1問は「どちらを使うか」だけを問う（計算より先に判断の練習） */
+  var w = Math.random() < 0.5 ? 'lcm' : 'gcd', p = pick(SETS[r][w]);
+  return { u:'tsukau', f:(Math.random() < 0.34 ? 'choice' : 'word'), w:w, i:Math.floor(Math.random() * 3), a:p[0], b:p[1] };
+}
+var SPEC = { bai:specBai, koubai:specKoubai, yaku:specYaku, kouyaku:specKouyaku, tsukau:specWord };
+function specKey(sp){ return [sp.u, sp.f, sp.n || '', sp.x || '', sp.a || '', sp.b || '', sp.w || '', (sp.i == null ? '' : sp.i), (sp.c ? sp.c.join('.') : '')].join('|'); }
+
+/* 保存されていた spec の 形を きびしく しらべる（こわれた きろくで 画面が とまらないように） */
+function validSpec(it){
+  if(!it || typeof it !== 'object') return null;
+  function chips(arr){
+    if(!Array.isArray(arr) || arr.length < 2 || arr.length > 12) return null;
+    var out = [];
+    for(var i = 0; i < arr.length; i++){ if(!isInt(arr[i], 1, 400) || out.indexOf(arr[i]) >= 0) return null; out.push(arr[i]); }
+    return out.sort(byNum);
+  }
+  var c, n = it.n, a = it.a, b = it.b;
+  if(it.u === 'bai'){
+    if(!isInt(n, 2, 12)) return null;
+    if(it.f === 'list') return { u:'bai', f:'list', n:n };
+    if(it.f === 'chips'){ c = chips(it.c); if(!c || !c.some(function(x){ return x % n === 0; })) return null; return { u:'bai', f:'chips', n:n, c:c }; }
+    if(it.f === 'yn'){ if(!isInt(it.x, 2, 200)) return null; return { u:'bai', f:'yn', n:n, x:it.x }; }
+    return null;
+  }
+  if(it.u === 'yaku'){
+    if(!isInt(n, 4, 100)) return null;
+    if(it.f === 'count') return { u:'yaku', f:'count', n:n };
+    if(it.f === 'chips'){ c = chips(it.c); if(!c || !c.some(function(x){ return n % x === 0; })) return null; return { u:'yaku', f:'chips', n:n, c:c }; }
+    if(it.f === 'yn'){ if(!isInt(it.x, 2, 100)) return null; return { u:'yaku', f:'yn', n:n, x:it.x }; }
+    return null;
+  }
+  if(!isInt(a, 2, 100) || !isInt(b, 2, 100) || a === b) return null;
+  if(it.u === 'koubai'){
+    if(lcm(a, b) > 200) return null;
+    if(it.f === 'one' || it.f === 'two') return { u:'koubai', f:it.f, a:a, b:b };
+    return null;
+  }
+  if(it.u === 'kouyaku'){
+    if(it.f === 'one') return { u:'kouyaku', f:'one', a:a, b:b };
+    if(it.f === 'chips'){ c = chips(it.c); if(!c || !c.some(function(x){ return a % x === 0 && b % x === 0; })) return null; return { u:'kouyaku', f:'chips', a:a, b:b, c:c }; }
+    return null;
+  }
+  if(it.u === 'tsukau'){
+    if(it.w !== 'lcm' && it.w !== 'gcd') return null;
+    if(!isInt(it.i, 0, 2)) return null;
+    if(it.w === 'lcm' && lcm(a, b) > 200) return null;
+    if(it.f === 'choice' || it.f === 'word') return { u:'tsukau', f:it.f, w:it.w, i:it.i, a:a, b:b };
+    return null;
+  }
+  return null;
+}
+
+/* ============================================================
+   え で 見る せつめい
+   ============================================================ */
+function picWrap(svg, cap){ return '<div class="pic">' + svg + '<p class="cap">' + cap + '</p></div>'; }
+/* 数の線の上を ジャンプする図。nums は 1つ か 2つ。max まで かく。 */
+function hopPic(nums, max){
+  var W = 440, x0 = 26, x1 = W - 26, y = 78, COL = ['#2d6cdf', '#f07c10'], TXT = ['#1f54b8', '#a84e00'];
+  function X(v){ return x0 + (x1 - x0) * v / max; }
+  var s = '<svg viewBox="0 0 ' + W + ' 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="数の線の上を ジャンプする図">';
+  s += '<line x1="' + (x0 - 10) + '" y1="' + y + '" x2="' + (x1 + 10) + '" y2="' + y + '" stroke="#8d9cb4" stroke-width="3" stroke-linecap="round"/>';
+  s += '<circle cx="' + x0 + '" cy="' + y + '" r="4" fill="#8d9cb4"/><text x="' + x0 + '" y="' + (y + 5) + '" dx="-13" font-size="12" font-weight="800" fill="#6b7889" text-anchor="middle">0</text>';
+  var both = (nums.length === 2);
+  nums.forEach(function(n, k){
+    var up = (k === 0), cnt = Math.floor(max / n), dense = (cnt > 12);
+    for(var i = 1; i <= cnt; i++){
+      var a = X(n * (i - 1)), b = X(n * i), h = Math.min(30, (b - a) * 0.7 + 6);
+      var common = both && (n * i) % nums[1 - k] === 0;
+      s += '<path d="M' + f1(a) + ' ' + y + ' Q' + f1((a + b) / 2) + ' ' + (up ? y - h * 1.6 : y + h * 1.6) + ' ' + f1(b) + ' ' + y + '" fill="none" stroke="' + COL[k] + '" stroke-width="2.4"/>';
+      if(!common) s += '<circle cx="' + f1(b) + '" cy="' + y + '" r="4" fill="' + COL[k] + '"/>';
+      if(!dense || common || i === 1 || i === cnt){
+        s += '<text x="' + f1(b) + '" y="' + (up ? y - 12 - (both ? 0 : 0) : y + 23) + '" font-size="13" font-weight="800" fill="' + (common ? '#0f7a42' : TXT[k]) + '" text-anchor="middle">' + (n * i) + '</text>';
+      }
+    }
+    s += '<text x="' + (x0 - 12) + '" y="' + (up ? 22 : 140) + '" font-size="13" font-weight="800" fill="' + TXT[k] + '">' + n + 'ずつ ジャンプ</text>';
+  });
+  if(both){
+    for(var v = nums[0]; v <= max; v += nums[0]){
+      if(v % nums[1] === 0) s += '<circle cx="' + f1(X(v)) + '" cy="' + y + '" r="7.5" fill="#18a058" stroke="#b9e6cc" stroke-width="3"/>';
+    }
+  }
+  s += '</svg>';
+  return s;
+}
+/* 約数の「かけ算のペア」を 線で つないだ図 */
+function pairPic(n){
+  var d = divisorsOf(n), k = d.length, W = 440, y = 118, s;
+  function X(i){ return k === 1 ? W / 2 : 30 + i * (W - 60) / (k - 1); }
+  s = '<svg viewBox="0 0 ' + W + ' 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + n + 'の約数の ペアを 線で つないだ図">';
+  for(var i = 0; i < Math.floor(k / 2); i++){
+    var a = X(i), b = X(k - 1 - i), h = 18 + (b - a) * 0.24;
+    s += '<path d="M' + f1(a) + ' ' + (y - 15) + ' Q' + f1((a + b) / 2) + ' ' + f1(y - 15 - h) + ' ' + f1(b) + ' ' + (y - 15) + '" fill="none" stroke="#f0a020" stroke-width="2.4"/>';
+  }
+  for(var j = 0; j < k; j++){
+    var mid = (k % 2 === 1 && j === (k - 1) / 2);
+    s += '<circle cx="' + f1(X(j)) + '" cy="' + y + '" r="14" fill="' + (mid ? '#fff3d6' : '#eaf2ff') + '" stroke="' + (mid ? '#f0a020' : '#2d6cdf') + '" stroke-width="2.5"/>';
+    s += '<text x="' + f1(X(j)) + '" y="' + (y + 5) + '" font-size="' + (d[j] >= 10 ? 13 : 15) + '" font-weight="800" fill="#2a3442" text-anchor="middle">' + d[j] + '</text>';
+  }
+  s += '</svg>';
+  var cap = 'かけて <b>' + n + '</b> になる ペアを 線で つないだ図。外がわから じゅんに さがすと、もれが ありません。';
+  if(k % 2 === 1) cap += '<br>まん中の <b>' + d[(k - 1) / 2] + '</b> は、同じ数どうし（' + d[(k - 1) / 2] + '×' + d[(k - 1) / 2] + '）のペアです。';
+  return picWrap(s, cap);
+}
+function listExplain(rows, hintHtml, conclHtml, title){
+  var html = '<h4>📋 ' + (title || '書き出して たしかめよう') + '</h4>';
+  rows.forEach(function(r){
     html += '<div class="list-row"><div class="list-label">' + r.label + '</div><div class="list-nums">';
-    r.nums.forEach(n => {
-      let cls = 'nchip';
+    r.nums.forEach(function(n){
+      var cls = 'nchip';
       if(r.best.indexOf(n) !== -1) cls += ' best';
       else if(r.common.indexOf(n) !== -1) cls += ' common';
       html += '<span class="' + cls + '">' + n + '</span>';
     });
     html += '</div></div>';
   });
-  if(hintHtml) html += '<p class="concl" style="color:#8a7340;">' + hintHtml + '</p>';
+  if(hintHtml) html += '<p class="concl hint">' + hintHtml + '</p>';
   html += '<p class="concl">' + conclHtml + '</p>';
   return html;
 }
-
-/* ---------- 画面きりかえ ---------- */
-const screens = {
-  home: document.getElementById('screen-home'),
-  units: document.getElementById('screen-units'),
-  quiz: document.getElementById('screen-quiz'),
-  result: document.getElementById('screen-result'),
-  game: document.getElementById('screen-game'),
-  gameover: document.getElementById('screen-gameover')
-};
-function show(name){
-  Object.keys(screens).forEach(k => screens[k].classList.toggle('hidden', k !== name));
-  window.scrollTo(0, 0);
+function baiExplain(n, concl){
+  return '<h4>👀 え で 見てみよう</h4>' +
+    picWrap(hopPic([n], n * 6), '0 から <b>' + n + 'ずつ</b> ジャンプして ついた数が、' + n + ' の倍数です。') +
+    listExplain([{ label:n + 'の倍数', nums:multiplesOf(n, 6), common:[], best:[] }],
+      n + ' × 1、' + n + ' × 2、' + n + ' × 3 … と計算していくと見つかります。', concl);
+}
+function koubaiExplain(a, b, title){
+  /* 2つの行は「同じところまで」書き出す。片方だけ先まで並べると、本当は公倍数なのに
+     もう一方の行に無いせいで緑にならない数が出てしまい、まちがった見え方になる。 */
+  var L = lcm(a, b), ceiling = L * 2;
+  var ma = multiplesOf(a, Math.floor(ceiling / a)), mb = multiplesOf(b, Math.floor(ceiling / b));
+  var com = commonOf(ma, mb);
+  return '<h4>👀 え で 見てみよう</h4>' +
+    picWrap(hopPic([a, b], L), a + 'ずつ と ' + b + 'ずつ の ジャンプが、はじめて <b>同じ場所</b>に つくのが <b>' + L + '</b>（みどり）。') +
+    listExplain([
+      { label:a + 'の倍数', nums:ma, common:com, best:[L] },
+      { label:b + 'の倍数', nums:mb, common:com, best:[L] }
+    ], '両方に出てくる数（みどり）が公倍数です。',
+    '公倍数は ' + com.slice(0, 3).join('、') + '… ／ 最小公倍数は <em>' + L + '</em>', title);
+}
+function yakuExplain(n){
+  var divs = divisorsOf(n), pairs = [];
+  for(var i = 1; i * i <= n; i++){ if(n % i === 0) pairs.push(i + ' × ' + (n / i)); }
+  return '<h4>👀 え で 見てみよう</h4>' + pairPic(n) +
+    listExplain([{ label:n + 'の約数', nums:divs, common:[], best:[] }],
+      'かけ算のペアでさがすと、もれがありません。<br>' + pairs.join('　／　'),
+      '約数は <em>' + divs.length + '個</em>（' + divs.join('、') + '）');
+}
+function kouyakuExplain(a, b, title){
+  var da = divisorsOf(a), db = divisorsOf(b), com = commonOf(da, db), G = gcd(a, b);
+  return listExplain([
+    { label:a + 'の約数', nums:da, common:com, best:[G] },
+    { label:b + 'の約数', nums:db, common:com, best:[G] }
+  ], '両方に出てくる数（みどり）が公約数です。',
+  '公約数は ' + com.join('、') + ' ／ 最大公約数は <em>' + G + '</em>', title);
 }
 
-/* ---------- 記録 ---------- */
-const KEY_BEST = 'lcm-gcd-master-best-v1';
-const KEY_STATS = 'lcm-gcd-master-stats-v1';
-function loadStats(){
-  try{ return JSON.parse(lsGet(KEY_STATS, '{}')) || {}; }catch(e){ return {}; }
-}
-function saveStats(s){ lsSet(KEY_STATS, JSON.stringify(s)); }
-function recordUnit(unitId, correct, total){
-  const s = loadStats();
-  if(!s[unitId]) s[unitId] = { c:0, t:0 };
-  s[unitId].c += correct;
-  s[unitId].t += total;
-  saveStats(s);
-}
-function renderHomeRecord(){
-  const best = Number(lsGet(KEY_BEST, '0'));
-  const s = loadStats();
-  let done = 0, corr = 0;
-  Object.keys(s).forEach(k => { done += s[k].t; corr += s[k].c; });
-  let html = '';
-  html += '🦈 レベルアップモードの さいこう記録：<b>' + best + '</b> 点<br>';
-  html += '📘 きほんモードで といた もんだい：<b>' + done + '</b> 問';
-  if(done > 0) html += '（正かい ' + Math.round(corr / done * 100) + '％）';
-  document.getElementById('homeRecord').innerHTML = html;
-}
-
-/* ---------- 基本モード ---------- */
-let selectedUnit = UNITS[0].id;
-let selectedCount = 10;
-let quizList = [], quizIdx = 0, quizCorrect = 0, currentQ = null, answered = false;
-
-function renderUnitList(){
-  const wrap = document.getElementById('unitList');
-  const s = loadStats();
-  wrap.innerHTML = '';
-  UNITS.forEach((u, i) => {
-    const st = s[u.id];
-    const acc = st && st.t > 0 ? Math.round(st.c / st.t * 100) + '%' : '—';
-    const b = document.createElement('button');
-    b.className = 'unit-chip' + (u.id === selectedUnit ? ' on' : '');
-    b.style.borderColor = u.id === selectedUnit ? 'var(--accent)' : '';
-    b.style.background = u.id === selectedUnit ? '#eaf2ff' : '';
-    b.innerHTML = '<span class="no">' + (i + 1) + '</span>'
-      + '<span class="name">' + u.name.replace(/^[①②③④⑤]\s*/, '') + '<small>' + u.sub + '</small></span>'
-      + '<span class="acc">せいかい率<b>' + acc + '</b></span>';
-    b.addEventListener('click', () => { selectedUnit = u.id; renderUnitList(); });
-    wrap.appendChild(b);
-  });
-}
-
-const RANGE_OPTIONS = [
-  {
-    id:'kuku', label:'九九の中だけ',
-    note:'2〜9の段でさがせる数だけが出ます。九九を思い出せば書き出せます。'
-  },
-  {
-    id:'wide', label:'100までの数',
-    note:'12や18などもふくめた、教科書と同じくらいの大きさの数が出ます。'
+/* ============================================================
+   spec から、画面に出す もんだいを つくる
+   返す形：{ spec, kind:'inputs'|'chips', count, unit, chips, single, text, sub, short, answer, explainFn }
+   ============================================================ */
+function buildQ(sp){
+  var q = { spec:sp, sub:'', unit:'', single:false }, n = sp.n, a = sp.a, b = sp.b, L, G, k, ok, wd, v;
+  if(sp.u === 'bai'){
+    if(sp.f === 'list'){
+      q.kind = 'inputs'; q.count = 3; q.answer = multiplesOf(n, 3);
+      q.text = n + ' の倍数を、小さいほうから 3つ 書きましょう。';
+      q.sub = '※ 0は倍数にふくめません。';
+      q.short = n + ' の倍数（小さいほうから3つ）';
+      q.explainFn = function(){ return baiExplain(n, '小さいほうから3つは <em>' + q.answer.join('、') + '</em>'); };
+    }else if(sp.f === 'chips'){
+      q.kind = 'chips'; q.chips = sp.c.slice(0); q.answer = sp.c.filter(function(x){ return x % n === 0; });
+      q.text = '次の数の中から、' + n + ' の倍数を すべて えらびましょう。';
+      q.sub = 'えらんだものが青くなります。';
+      q.short = n + ' の倍数を えらぶ（' + sp.c.join('・') + '）';
+      q.explainFn = function(){ return baiExplain(n, n + ' でわりきれる数が ' + n + ' の倍数です。こたえは <em>' + q.answer.join('、') + '</em>'); };
+    }else{
+      ok = (sp.x % n === 0); k = Math.floor(sp.x / n);
+      q.kind = 'chips'; q.single = true; q.chips = ['はい', 'いいえ']; q.answer = [ok ? 'はい' : 'いいえ'];
+      q.text = sp.x + ' は ' + n + ' の倍数ですか。';
+      q.short = sp.x + ' は ' + n + ' の倍数？';
+      q.explainFn = function(){
+        return listExplain([{ label:n + 'の倍数', nums:multiplesOf(n, k + 1), common:[], best:(ok ? [sp.x] : []) }],
+          ok ? (n + ' × ' + k + ' ＝ ' + sp.x + ' なので、' + sp.x + ' は ' + n + ' の倍数です。')
+             : (sp.x + ' は、' + (k > 0 ? (n * k) + '（' + n + '×' + k + '）と ' : '') + (n * (k + 1)) + '（' + n + '×' + (k + 1) + '）の ' + (k > 0 ? 'あいだ' : '手前') + 'なので、' + n + ' の倍数では ありません。'),
+          'こたえは <em>' + q.answer[0] + '</em>');
+      };
+    }
+    return q;
   }
-];
-
-function renderRangeGrids(){
-  [['rangeGridHome','rangeNoteHome'], ['rangeGridUnits','rangeNoteUnits']].forEach(([gridId, noteId]) => {
-    const wrap = document.getElementById(gridId);
-    if(!wrap) return;
-    wrap.innerHTML = '';
-    RANGE_OPTIONS.forEach(opt => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'range-btn' + (opt.id === numberRange ? ' selected' : '');
-      b.innerHTML = '<b>' + opt.label + '</b><span>' + opt.note + '</span>';
-      b.addEventListener('click', () => {
-        numberRange = opt.id;
-        lsSet(RANGE_KEY, numberRange);
-        renderRangeGrids();
-      });
-      wrap.appendChild(b);
-    });
-    const note = document.getElementById(noteId);
-    if(note){
-      note.textContent = isKuku()
-        ? '※ いまは「九九の中だけ」。かけ算九九でさがせる数だけが出ます。'
-        : '※ いまは「100までの数」。九九より大きい数も出ます。';
+  if(sp.u === 'koubai'){
+    L = lcm(a, b);
+    q.kind = 'inputs';
+    if(sp.f === 'two'){
+      q.count = 2; q.answer = [L, L * 2];
+      q.text = a + ' と ' + b + ' の公倍数を、小さいほうから 2つ 書きましょう。';
+      q.sub = '※ 2つの数に共通な倍数のことです。';
+      q.short = a + ' と ' + b + ' の公倍数（小さいほうから2つ）';
+    }else{
+      q.count = 1; q.answer = [L];
+      q.text = a + ' と ' + b + ' の最小公倍数は いくつですか。';
+      q.short = a + ' と ' + b + ' の最小公倍数';
     }
-  });
-}
-
-function renderCountGrid(){
-  const wrap = document.getElementById('countGrid');
-  wrap.innerHTML = '';
-  [5, 10, 15].forEach(n => {
-    const b = document.createElement('button');
-    b.className = 'count-btn' + (n === selectedCount ? ' selected' : '');
-    b.textContent = n + 'もん';
-    b.addEventListener('click', () => { selectedCount = n; renderCountGrid(); });
-    wrap.appendChild(b);
-  });
-}
-
-function startBasic(){
-  quizList = [];
-  const maker = MAKERS[selectedUnit];
-  const seen = new Set();
-  let guard = 0;
-  while(quizList.length < selectedCount && guard < 500){
-    guard++;
-    const q = maker();
-    if(seen.has(q.text)) continue;
-    seen.add(q.text);
-    quizList.push(q);
+    q.explainFn = function(){ return koubaiExplain(a, b); };
+    return q;
   }
-  quizIdx = 0; quizCorrect = 0;
-  const unit = UNITS.find(u => u.id === selectedUnit);
-  document.getElementById('teachTitle').textContent = unit.teachTitle;
-  document.getElementById('teachBody').innerHTML = unit.teachBody;
-  document.getElementById('teachCard').classList.remove('hidden');
-  show('quiz');
-  renderQuestion();
-}
-
-function renderQuestion(){
-  answered = false;
-  currentQ = quizList[quizIdx];
-  document.getElementById('quizProgress').textContent = (quizIdx + 1) + ' / ' + quizList.length + ' 問目';
-  document.getElementById('quizScore').textContent = 'せいかい ' + quizCorrect;
-  document.getElementById('quizBar').style.width = (quizIdx / quizList.length * 100) + '%';
-  document.getElementById('qText').textContent = currentQ.text;
-  document.getElementById('qSub').textContent = currentQ.sub || '';
-  document.getElementById('feedback').textContent = '';
-  document.getElementById('feedback').className = 'feedback';
-  document.getElementById('explainArea').innerHTML = '';
-  document.getElementById('nextBtn').classList.add('hidden');
-  document.getElementById('checkBtn').classList.remove('hidden');
-
-  const area = document.getElementById('answerArea');
-  area.innerHTML = '';
-  if(currentQ.kind === 'inputs'){
-    const row = document.createElement('div');
-    row.className = 'num-row';
-    for(let i = 0; i < currentQ.count; i++){
-      const inp = document.createElement('input');
-      inp.type = 'text';
-      inp.inputMode = 'none';      // 画面の数字ボタンで入れるので、端末のキーボードは出さない
-      inp.readOnly = true;         // タップしても文字キーボードが出ないようにする
-      inp.className = 'num-input';
-      inp.dataset.i = String(i);
-      inp.addEventListener('click', () => setActiveInput(inp));
-      row.appendChild(inp);
-      if(i < currentQ.count - 1){
-        const sep = document.createElement('span');
-        sep.className = 'num-unit';
-        sep.textContent = '、';
-        row.appendChild(sep);
-      }
+  if(sp.u === 'yaku'){
+    if(sp.f === 'chips'){
+      q.kind = 'chips'; q.chips = sp.c.slice(0); q.answer = sp.c.filter(function(x){ return n % x === 0; });
+      q.text = '次の数の中から、' + n + ' の約数を すべて えらびましょう。';
+      q.sub = '※ ' + n + ' をわりきれる数が約数です。';
+      q.short = n + ' の約数を えらぶ（' + sp.c.join('・') + '）';
+      q.explainFn = function(){ return yakuExplain(n); };
+    }else if(sp.f === 'count'){
+      q.kind = 'inputs'; q.count = 1; q.unit = '個'; q.answer = [divisorsOf(n).length];
+      q.text = n + ' の約数は 全部で 何個 ありますか。';
+      q.sub = '※ 1 と ' + n + ' も約数にふくめます。';
+      q.short = n + ' の約数の 個数';
+      q.explainFn = function(){ return yakuExplain(n); };
+    }else{
+      ok = (n % sp.x === 0);
+      q.kind = 'chips'; q.single = true; q.chips = ['はい', 'いいえ']; q.answer = [ok ? 'はい' : 'いいえ'];
+      q.text = sp.x + ' は ' + n + ' の約数ですか。';
+      q.short = sp.x + ' は ' + n + ' の約数？';
+      q.explainFn = function(){
+        return listExplain([{ label:n + 'の約数', nums:divisorsOf(n), common:[], best:(ok ? [sp.x] : []) }],
+          ok ? (n + ' ÷ ' + sp.x + ' ＝ ' + (n / sp.x) + ' で わりきれるので、' + sp.x + ' は ' + n + ' の約数です。')
+             : (n + ' ÷ ' + sp.x + ' ＝ ' + Math.floor(n / sp.x) + ' あまり ' + (n % sp.x) + ' で わりきれないので、約数では ありません。'),
+          'こたえは <em>' + q.answer[0] + '</em>');
+      };
     }
-    if(currentQ.unit){
-      const u = document.createElement('span');
-      u.className = 'num-unit';
-      u.textContent = currentQ.unit;
-      row.appendChild(u);
-    }
-    area.appendChild(row);
-
-    if(currentQ.count > 1){
-      const hint = document.createElement('p');
-      hint.className = 'numpad-hint';
-      hint.textContent = '※ 入れたいマスをタップしてから、数字をえらんでね。';
-      area.appendChild(hint);
-    }
-    area.appendChild(buildNumpad());
-    setActiveInput(row.querySelector('input'));
-  } else {
-    const grid = document.createElement('div');
-    grid.className = 'chip-grid';
-    currentQ.chips.forEach(n => {
-      const b = document.createElement('button');
-      b.className = 'chip';
-      b.textContent = n;
-      b.dataset.n = String(n);
-      b.addEventListener('click', () => { if(!answered) b.classList.toggle('on'); });
-      grid.appendChild(b);
-    });
-    area.appendChild(grid);
+    return q;
   }
+  if(sp.u === 'kouyaku'){
+    G = gcd(a, b);
+    if(sp.f === 'chips'){
+      q.kind = 'chips'; q.chips = sp.c.slice(0); q.answer = sp.c.filter(function(x){ return a % x === 0 && b % x === 0; });
+      q.text = a + ' と ' + b + ' の公約数を すべて えらびましょう。';
+      q.sub = '※ 両方をわりきれる数のことです。';
+      q.short = a + ' と ' + b + ' の公約数を えらぶ（' + sp.c.join('・') + '）';
+    }else{
+      q.kind = 'inputs'; q.count = 1; q.answer = [G];
+      q.text = a + ' と ' + b + ' の最大公約数は いくつですか。';
+      q.short = a + ' と ' + b + ' の最大公約数';
+    }
+    q.explainFn = function(){ return kouyakuExplain(a, b); };
+    return q;
+  }
+  /* 文章題。計算の前に「どちらを使うか」を自分で選ばせる問題もある。
+     ここを選べることが、この単元でいちばん大事な力なので、ヒントで答えを先に教えない。 */
+  wd = WORD[sp.w][sp.i];
+  v = (sp.w === 'lcm') ? lcm(a, b) : gcd(a, b);
+  var name = (sp.w === 'lcm') ? '最小公倍数' : '最大公約数';
+  var why = (sp.w === 'lcm')
+    ? '「ぴったり重なる・同時になる・正方形をつくる」ときは、どちらの倍数にもなる数をさがすので <b>最小公倍数</b>。'
+    : '「あまりが出ないように分ける・できるだけ大きく切る」ときは、どちらもわりきれる数をさがすので <b>最大公約数</b>。';
+  q.text = wd.text(a, b);
+  if(sp.f === 'choice'){
+    q.kind = 'chips'; q.single = true; q.chips = ['最小公倍数', '最大公約数']; q.answer = [name];
+    q.sub = 'この問題は、どちらを使って考えますか。';
+    q.short = '文章題（' + a + ' と ' + b + '）：どちらを使う？';
+    q.explainFn = function(){
+      return '<h4>どちらを使う？</h4><p class="concl hint">' + why + '</p>' +
+        (sp.w === 'lcm' ? koubaiExplain(a, b) : kouyakuExplain(a, b)) +
+        '<p class="concl">だから、こたえは <em>' + v + ' ' + wd.unit + '</em></p>';
+    };
+  }else{
+    q.kind = 'inputs'; q.count = 1; q.unit = wd.unit; q.answer = [v];
+    q.short = '文章題（' + a + ' と ' + b + ' の' + name + '）';
+    q.explainFn = function(){
+      return '<h4>考え方：' + name + 'をつかう</h4><p class="concl hint">' + why + '</p>' +
+        (sp.w === 'lcm' ? koubaiExplain(a, b) : kouyakuExplain(a, b));
+    };
+  }
+  return q;
 }
+function ansText(q){ return q.answer.join('、') + (q.unit ? ' ' + q.unit : ''); }
 
-/* ---- まちがえ方に合わせた returns ----
+/* ---- まちがえ方に合わせた ことば ----
    この単元のいちばんのつまずきは「公倍数と公約数の取りちがえ」なので、
    ただ×にせず、何とまちがえたのかを名前で伝え、見当のつけ方も添える。 */
 function wrongMessage(q, given){
-  const ans = q.answer.join('、');
-  const v = given && given.length === 1 ? given[0] : null;
-  const nums = (q.text.match(/\d+/g) || []).map(Number);
-
-  if(v !== null && nums.length >= 2){
-    const [a, b] = nums;
-    const G = gcd(a, b), L = lcm(a, b);
-    if(/最大公約数/.test(q.text)){
-      if(v === L) return '❌ それは ' + a + ' と ' + b + ' の「最小公倍数」だよ。さがすのは 公約数（どちらもわりきれる数）。';
-      if(v === a * b) return '❌ かけ算した数だね。公約数は わる数だから、' + Math.min(a,b) + ' より大きくならないよ。';
-      if(v > Math.min(a, b)) return '❌ ちがうよ。最大公約数は ' + Math.min(a,b) + ' より大きくならないよ（どちらもわりきる数だから）。';
-      if(v > 0 && (a % v !== 0 || b % v !== 0)) return '❌ ' + v + ' では ' + (a % v !== 0 ? a : b) + ' をわりきれないよ。こたえは ' + ans;
+  var sp = q.spec, ans = ansText(q), v = (given && given.length === 1) ? given[0] : null;
+  if(v !== null && sp.a && sp.b){
+    var a = sp.a, b = sp.b, G = gcd(a, b), L = lcm(a, b);
+    var wantG = (sp.u === 'kouyaku' && sp.f === 'one') || (sp.u === 'tsukau' && sp.w === 'gcd');
+    var wantL = (sp.u === 'koubai' && sp.f === 'one') || (sp.u === 'tsukau' && sp.w === 'lcm');
+    if(wantG){
+      if(v === L) return 'それは ' + a + ' と ' + b + ' の「最小公倍数」だよ。さがすのは 公約数（どちらもわりきれる数）。';
+      if(v === a * b) return 'かけ算した数だね。公約数は わる数だから、' + Math.min(a, b) + ' より大きくならないよ。';
+      if(v > Math.min(a, b)) return '最大公約数は ' + Math.min(a, b) + ' より大きくならないよ（どちらもわりきる数だから）。';
+      if(v > 0 && (a % v !== 0 || b % v !== 0)) return v + ' では ' + (a % v !== 0 ? a : b) + ' をわりきれないよ。こたえは ' + ans;
+      if(v > 0 && v < G) return v + ' も公約数だけど、いちばん大きくはないよ。こたえは ' + ans;
     }
-    if(/最小公倍数/.test(q.text)){
-      if(v === G) return '❌ それは ' + a + ' と ' + b + ' の「最大公約数」だよ。さがすのは 公倍数（どちらの倍数にもなる数）。';
-      if(v === a * b && v !== L) return '❌ おしい！ ' + (a*b) + ' も公倍数だけど、いちばん小さくはないよ。';
-      if(v > 0 && v < Math.max(a, b)) return '❌ ちがうよ。最小公倍数は ' + Math.max(a,b) + ' より小さくならないよ（どちらの倍数でもあるから）。';
-      if(v > 0 && (v % a !== 0 || v % b !== 0)) return '❌ ' + v + ' は ' + (v % a !== 0 ? a : b) + ' の倍数ではないよ。こたえは ' + ans;
+    if(wantL){
+      if(v === G) return 'それは ' + a + ' と ' + b + ' の「最大公約数」だよ。さがすのは 公倍数（どちらの倍数にもなる数）。';
+      if(v === a * b && v !== L) return 'おしい！ ' + (a * b) + ' も公倍数だけど、いちばん小さくはないよ。こたえは ' + ans;
+      if(v > 0 && v < Math.max(a, b)) return '最小公倍数は ' + Math.max(a, b) + ' より小さくならないよ（どちらの倍数でもあるから）。';
+      if(v > 0 && (v % a !== 0 || v % b !== 0)) return v + ' は ' + (v % a !== 0 ? a : b) + ' の倍数ではないよ。こたえは ' + ans;
     }
   }
-  if(q.kind === 'chips') return '❌ ちがうよ。こたえは ' + ans;
-  return '❌ ちがうよ。こたえは ' + ans;
+  return 'こたえは ' + ans;
 }
 
-/* ---- 画面の数字ボタン ---- */
-let activeInput = null;
-
-function setActiveInput(inp){
-  if(!inp || answered) return;
-  activeInput = inp;
-  const area = document.getElementById('answerArea');
-  Array.from(area.querySelectorAll('.num-input')).forEach(el => {
-    el.classList.toggle('active', el === inp);
-  });
-}
-
-function typeDigit(d){
-  if(answered) return;
-  const area = document.getElementById('answerArea');
-  const inputs = Array.from(area.querySelectorAll('.num-input'));
-  if(!activeInput || inputs.indexOf(activeInput) === -1) setActiveInput(inputs[0]);
-  if(!activeInput) return;
-  if(activeInput.value.length >= 4) return;   // 5年生であつかう数の大きさには十分
-  activeInput.value += d;
-}
-
-function eraseDigit(){
-  if(answered || !activeInput) return;
-  activeInput.value = activeInput.value.slice(0, -1);
-}
-
-function clearInputs(){
-  if(answered) return;
-  const area = document.getElementById('answerArea');
-  const inputs = Array.from(area.querySelectorAll('.num-input'));
-  inputs.forEach(i => { i.value = ''; });
-  setActiveInput(inputs[0]);
-}
-
-function buildNumpad(){
-  const pad = document.createElement('div');
-  pad.className = 'numpad';
-  ['1','2','3','4','5','6','7','8','9','0'].forEach(d => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = d;
-    b.addEventListener('click', () => typeDigit(d));
-    pad.appendChild(b);
-  });
-  const back = document.createElement('button');
-  back.type = 'button';
-  back.className = 'util';
-  back.textContent = '⌫ 1つけす';
-  back.style.gridColumn = 'span 2';
-  back.addEventListener('click', eraseDigit);
-  pad.appendChild(back);
-
-  const clr = document.createElement('button');
-  clr.type = 'button';
-  clr.className = 'util';
-  clr.textContent = 'ぜんぶけす';
-  clr.style.gridColumn = 'span 3';
-  clr.addEventListener('click', clearInputs);
-  pad.appendChild(clr);
-  return pad;
-}
-
-// パソコンのキーボードからも入力できるようにしておく
-document.addEventListener('keydown', e => {
-  if(screens.quiz.classList.contains('hidden')) return;
-  if(answered){
-    if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('nextBtn').click(); }
-    return;
+/* specs：[[単元, はんい], …] を じゅんばんに 使って n 問 つくる（同じ もんだいは さける） */
+function buildList(specs, n){
+  var out = [], seen = {}, loose = {}, guard = 0;
+  while(out.length < n && guard < 4000){
+    guard++;
+    var sp = specs[out.length % specs.length];
+    var s = SPEC[sp[0]](sp[1]), k = specKey(s);
+    /* えらぶ数（選択肢）だけが ちがう「ほぼ同じ問題」も なるべく 重ねない */
+    var lk = [s.u, s.f, s.n || '', s.a || '', s.b || ''].join('|');
+    if(seen[k]){ if(guard % 400 === 399) seen = {}; continue; }
+    if(loose[lk] && guard < 2500) continue;
+    seen[k] = true; loose[lk] = true;
+    out.push(buildQ(s));
   }
-  if(/^[0-9]$/.test(e.key)){ e.preventDefault(); typeDigit(e.key); }
-  else if(e.key === 'Backspace'){ e.preventDefault(); eraseDigit(); }
-  else if(e.key === 'Enter'){ e.preventDefault(); doCheck(); }
-  else if(e.key === 'ArrowRight' || e.key === 'Tab'){
-    const inputs = Array.from(document.getElementById('answerArea').querySelectorAll('.num-input'));
-    const i = inputs.indexOf(activeInput);
-    if(inputs.length > 1 && i !== -1){ e.preventDefault(); setActiveInput(inputs[(i + 1) % inputs.length]); }
-  } else if(e.key === 'ArrowLeft'){
-    const inputs = Array.from(document.getElementById('answerArea').querySelectorAll('.num-input'));
-    const i = inputs.indexOf(activeInput);
-    if(inputs.length > 1 && i !== -1){ e.preventDefault(); setActiveInput(inputs[(i - 1 + inputs.length) % inputs.length]); }
-  }
-});
+  out = shuffle(out);
+  return out;
+}
 
-function doCheck(){
-  if(answered) return;
-  let ok = false;
-  const area = document.getElementById('answerArea');
-  if(currentQ.kind === 'inputs'){
-    const inputs = Array.from(area.querySelectorAll('input'));
-    if(inputs.some(i => i.value === '')) {
-      document.getElementById('feedback').textContent = 'こたえを ぜんぶ 入力してね';
-      document.getElementById('feedback').className = 'feedback ng';
-      return;
+/* ---------- けんてい（10問のテスト。5年生の「倍数と約数」を 内容ごとに） ---------- */
+var TEST_N = 10, TEST_PASS = 8;
+var KYU = [
+  { k:10, g:'九九の中', name:'倍数', specs:[['bai','kuku']] },
+  { k:9,  g:'九九の中', name:'公倍数と最小公倍数', specs:[['koubai','kuku']] },
+  { k:8,  g:'九九の中', name:'約数', specs:[['yaku','kuku']] },
+  { k:7,  g:'九九の中', name:'公約数と最大公約数', specs:[['kouyaku','kuku']] },
+  { k:6,  g:'九九の中', name:'文章題（どちらを使う？）', specs:[['tsukau','kuku']] },
+  { k:5,  g:'100まで', name:'倍数・公倍数', specs:[['bai','wide'],['koubai','wide']] },
+  { k:4,  g:'100まで', name:'約数・公約数', specs:[['yaku','wide'],['kouyaku','wide']] },
+  { k:3,  g:'100まで', name:'文章題', specs:[['tsukau','wide']] },
+  { k:2,  g:'まとめ', name:'ぜんぶ（九九の中）', specs:[['bai','kuku'],['koubai','kuku'],['yaku','kuku'],['kouyaku','kuku'],['tsukau','kuku']] },
+  { k:1,  g:'まとめ', name:'ぜんぶ（100まで）', specs:[['bai','wide'],['koubai','wide'],['yaku','wide'],['kouyaku','wide'],['tsukau','wide']] }
+];
+function kyuOf(k){ for(var i = 0; i < KYU.length; i++){ if(KYU[i].k === k) return KYU[i]; } return null; }
+
+/* ============================================================
+   かずの森（ポイントの見た目）
+   正かいすると「しずく」が たまり、10こ で 木が 1本 そだつ。
+   級が上がると、1問で もらえる しずくが ふえる。
+   ============================================================ */
+var TREE = 10, GAIN0 = 1;
+var GAIN = { 10:2, 9:3, 8:4, 7:5, 6:6, 5:8, 4:10, 3:12, 2:16, 1:20 };
+var MS = [
+  { n:1,   id:'tree',    name:'さいしょの木' },
+  { n:3,   id:'chou',    name:'ちょう' },
+  { n:5,   id:'tori',    name:'小鳥' },
+  { n:10,  id:'kinoko',  name:'きのこ' },
+  { n:20,  id:'risu',    name:'りす' },
+  { n:30,  id:'ogawa',   name:'小川' },
+  { n:50,  id:'shika',   name:'しか' },
+  { n:75,  id:'fukurou', name:'ふくろう' },
+  { n:100, id:'niji',    name:'にじ' },
+  { n:150, id:'hotaru',  name:'ほたる' },
+  { n:200, id:'taiboku', name:'大きな木' }
+];
+function treesOf(w){ return Math.floor(w / TREE); }
+function msBetween(a, b){
+  var out = [], ta = treesOf(a), tb = treesOf(b);
+  for(var i = 0; i < MS.length; i++){ if(ta < MS[i].n && tb >= MS[i].n) out.push(MS[i]); }
+  return out;
+}
+function nextMs(w){
+  var t = treesOf(w);
+  for(var i = 0; i < MS.length; i++){ if(MS[i].n > t) return MS[i]; }
+  return null;
+}
+var INK = '#4A3B32';
+var LN = 'stroke="' + INK + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+function treeG(x, y, s, type){
+  var g = '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">';
+  if(type === 1){
+    g += '<rect x="-3" y="-10" width="6" height="10" fill="#9a6b3f" ' + LN + '/>';
+    g += '<path d="M0 -34 L-19 -8 H19 Z" fill="#2e9e5b" ' + LN + '/><path d="M0 -50 L-14 -24 H14 Z" fill="#37ad66" ' + LN + '/>';
+  }else{
+    g += '<rect x="-4" y="-18" width="8" height="18" fill="#9a6b3f" ' + LN + '/>';
+    g += '<circle cx="0" cy="-32" r="18" fill="' + (type === 2 ? '#6cc46a' : '#57b96b') + '" ' + LN + '/>';
+    if(type === 2) g += '<circle cx="-7" cy="-36" r="3.2" fill="#e0453a"/><circle cx="6" cy="-28" r="3.2" fill="#e0453a"/><circle cx="2" cy="-41" r="3.2" fill="#e0453a"/>';
+  }
+  return g + '</g>';
+}
+/* そだっている とちゅうの 木（st：0〜9） */
+function sproutG(x, y, st){
+  var g = '<g transform="translate(' + x + ' ' + y + ')">';
+  g += '<ellipse cx="0" cy="0" rx="16" ry="5" fill="#b9814d" ' + LN + '/>';
+  if(st === 0){
+    g += '<ellipse cx="0" cy="-4" rx="4" ry="3" fill="#7a5230"/>';
+  }else if(st <= 2){
+    g += '<path d="M0 -2 V-' + (8 + st * 4) + '" ' + LN + ' stroke="#3d9a4f" fill="none"/>';
+    g += '<path d="M0 -' + (8 + st * 4) + ' q-9 -7 -12 2 q8 3 12 -2 Z" fill="#7ccf6a" ' + LN + '/><path d="M0 -' + (8 + st * 4) + ' q9 -7 12 2 q-8 3 -12 -2 Z" fill="#7ccf6a" ' + LN + '/>';
+  }else if(st <= 5){
+    var h = 14 + (st - 3) * 6;
+    g += '<path d="M0 -2 V-' + h + '" stroke="#8a6a3c" stroke-width="3.5" stroke-linecap="round" fill="none"/>';
+    g += '<path d="M0 -' + (h - 6) + ' q-11 -5 -13 4 q9 3 13 -4 Z" fill="#7ccf6a" ' + LN + '/><path d="M0 -' + (h - 6) + ' q11 -5 13 4 q-9 3 -13 -4 Z" fill="#7ccf6a" ' + LN + '/>';
+    g += '<path d="M0 -' + h + ' q-8 -10 -10 0 q6 4 10 0 Z" fill="#8fd97a" ' + LN + '/><path d="M0 -' + h + ' q8 -10 10 0 q-6 4 -10 0 Z" fill="#8fd97a" ' + LN + '/>';
+  }else{
+    var sc = 0.62 + (st - 6) * 0.11;
+    g += '<g transform="scale(' + sc + ')"><rect x="-4" y="-20" width="8" height="18" fill="#9a6b3f" ' + LN + '/><circle cx="0" cy="-34" r="18" fill="#7ccf6a" ' + LN + '/>';
+    if(st === 9) g += '<circle cx="-8" cy="-38" r="3" fill="#ffb3c7"/><circle cx="7" cy="-30" r="3" fill="#ffb3c7"/><circle cx="1" cy="-44" r="3" fill="#ffb3c7"/><circle cx="-3" cy="-27" r="3" fill="#ffb3c7"/>';
+    g += '</g>';
+  }
+  return g + '</g>';
+}
+function msIcon(id){
+  switch(id){
+    case 'tree': return treeG(0, 14, 0.62, 0);
+    case 'chou': return '<ellipse cx="-7" cy="-5" rx="7" ry="9" fill="#ffb3c7" ' + LN + '/><ellipse cx="7" cy="-5" rx="7" ry="9" fill="#ffb3c7" ' + LN + '/><ellipse cx="-5" cy="7" rx="5" ry="6" fill="#ffd27a" ' + LN + '/><ellipse cx="5" cy="7" rx="5" ry="6" fill="#ffd27a" ' + LN + '/><path d="M0 -10 V12" ' + LN + '/>';
+    case 'tori': return '<ellipse cx="0" cy="2" rx="12" ry="10" fill="#6fb7ef" ' + LN + '/><path d="M-2 2 q8 -3 10 5 q-8 2 -10 -5 Z" fill="#3f8fd0" ' + LN + '/><path d="M-11 -1 l-7 2 l7 3 Z" fill="#f5a623" ' + LN + '/><circle cx="-5" cy="-2" r="1.8" fill="' + INK + '"/>';
+    case 'kinoko': return '<rect x="-5" y="0" width="10" height="13" rx="3" fill="#fff3e0" ' + LN + '/><path d="M-15 2 Q-14 -14 0 -14 Q14 -14 15 2 Z" fill="#e0453a" ' + LN + '/><circle cx="-6" cy="-5" r="2.5" fill="#fff"/><circle cx="5" cy="-8" r="2.5" fill="#fff"/><circle cx="8" cy="-2" r="2" fill="#fff"/>';
+    case 'risu': return '<path d="M8 10 Q22 4 16 -10 Q10 -18 4 -10 Q12 -6 6 6 Z" fill="#c98a4b" ' + LN + '/><ellipse cx="-2" cy="5" rx="8" ry="9" fill="#d9a066" ' + LN + '/><circle cx="-6" cy="-7" r="7" fill="#d9a066" ' + LN + '/><path d="M-9 -13 l-1 -5 l4 3 Z" fill="#d9a066" ' + LN + '/><circle cx="-8" cy="-8" r="1.6" fill="' + INK + '"/>';
+    case 'ogawa': return '<path d="M-16 -8 q8 -6 16 0 t16 0 M-16 2 q8 -6 16 0 t16 0 M-16 12 q8 -6 16 0 t16 0" fill="none" stroke="#3f8fd0" stroke-width="3.5" stroke-linecap="round"/>';
+    case 'shika': return '<ellipse cx="2" cy="6" rx="11" ry="7" fill="#c98a4b" ' + LN + '/><path d="M-6 4 L-9 -8" stroke="#c98a4b" stroke-width="6" stroke-linecap="round"/><ellipse cx="-10" cy="-10" rx="5.5" ry="4.5" fill="#c98a4b" ' + LN + '/><path d="M-9 -14 l-2 -7 M-11 -18 l-4 -2 M-7 -14 l4 -7 M-5 -18 l4 -1" ' + LN + ' fill="none"/><path d="M-4 12 v7 M8 12 v7" ' + LN + '/><circle cx="-12" cy="-11" r="1.4" fill="' + INK + '"/>';
+    case 'fukurou': return '<ellipse cx="0" cy="2" rx="12" ry="14" fill="#a9825a" ' + LN + '/><path d="M-10 -9 l-2 -7 l7 4 Z M10 -9 l2 -7 l-7 4 Z" fill="#a9825a" ' + LN + '/><circle cx="-5" cy="-3" r="5" fill="#fff" ' + LN + '/><circle cx="5" cy="-3" r="5" fill="#fff" ' + LN + '/><circle cx="-5" cy="-3" r="2" fill="' + INK + '"/><circle cx="5" cy="-3" r="2" fill="' + INK + '"/><path d="M0 0 l-2.5 4 h5 Z" fill="#f5a623" ' + LN + '/>';
+    case 'niji': return '<path d="M-16 10 A16 16 0 0 1 16 10" fill="none" stroke="#e0453a" stroke-width="4"/><path d="M-12 10 A12 12 0 0 1 12 10" fill="none" stroke="#f5c542" stroke-width="4"/><path d="M-8 10 A8 8 0 0 1 8 10" fill="none" stroke="#3f8fd0" stroke-width="4"/>';
+    case 'hotaru': return '<circle cx="0" cy="4" r="11" fill="#fff4a8" opacity=".75"/><ellipse cx="0" cy="-3" rx="4.5" ry="6" fill="#3a3a3a"/><circle cx="0" cy="5" r="4.5" fill="#f5e04a" ' + LN + '/>';
+    case 'taiboku': return '<rect x="-6" y="-2" width="12" height="16" fill="#9a6b3f" ' + LN + '/><circle cx="0" cy="-8" r="15" fill="#2e9e5b" ' + LN + '/><circle cx="-11" cy="-1" r="8" fill="#37ad66" ' + LN + '/><circle cx="11" cy="-1" r="8" fill="#37ad66" ' + LN + '/>';
+  }
+  return '';
+}
+function msChipSVG(id){ return '<svg viewBox="-22 -24 44 46" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + msIcon(id) + '</svg>'; }
+/* 木を ならべる 場所（おくから 手前へ） */
+var SPOTS = (function(){
+  var p = [], i;
+  for(i = 0; i < 9; i++) p.push({ x:18 + i * 26, y:126, s:0.5 });
+  for(i = 0; i < 7; i++) p.push({ x:30 + i * 30, y:150, s:0.64 });
+  for(i = 0; i < 5; i++) p.push({ x:22 + i * 36, y:180, s:0.8 });
+  return p;
+})();
+function forestSVG(w, av){
+  var W = 340, H = 200, t = treesOf(w), st = w % TREE, i;
+  function has(id){ for(var j = 0; j < MS.length; j++){ if(MS[j].id === id) return t >= MS[j].n; } return false; }
+  var night = has('hotaru');
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="かずの森。木が ' + t + '本">';
+  s += '<rect width="' + W + '" height="' + H + '" fill="#dff1ff"/>';
+  if(has('niji')) s += '<path d="M40 120 A130 130 0 0 1 300 120" fill="none" stroke="#f7a7a0" stroke-width="7"/><path d="M48 120 A122 122 0 0 1 292 120" fill="none" stroke="#fbe08a" stroke-width="7"/><path d="M56 120 A114 114 0 0 1 284 120" fill="none" stroke="#a9d3f5" stroke-width="7"/>';
+  s += '<circle cx="300" cy="34" r="16" fill="#ffca28" stroke="#f9a825" stroke-width="3"/>';
+  s += '<g fill="#fff" opacity=".9"><ellipse cx="170" cy="40" rx="24" ry="8"/><ellipse cx="188" cy="34" rx="15" ry="7"/></g>';
+  s += '<ellipse cx="110" cy="150" rx="200" ry="52" fill="#b7e39a"/><ellipse cx="300" cy="158" rx="130" ry="40" fill="#c5eaa9"/>';
+  s += '<rect y="148" width="' + W + '" height="52" fill="#9ccc65"/>';
+  if(has('ogawa')) s += '<path d="M236 148 Q262 160 250 174 Q240 188 262 200 H286 Q262 186 274 172 Q286 158 258 148 Z" fill="#8ecae6" stroke="#5aa9d6" stroke-width="2"/>';
+  if(has('taiboku')) s += '<g transform="translate(206 138) scale(2.1)">' + msIcon('taiboku') + '</g>';
+  var shown = Math.min(t, SPOTS.length), use = [];
+  for(i = 0; i < shown; i++) use.push((i * 8 + 13) % SPOTS.length);     /* 8 と 21 は たがいに わりきれないので、ぜんぶの 場所を 1回ずつ 通る */
+  use.sort(byNum);
+  for(i = 0; i < use.length; i++){ var p = SPOTS[use[i]]; s += treeG(p.x, p.y, p.s, use[i] % 3); }
+  if(has('fukurou')) s += '<g transform="translate(44 82) scale(.62)">' + msIcon('fukurou') + '</g>';
+  if(has('tori')) s += '<g transform="translate(150 66) scale(.7)">' + msIcon('tori') + '</g>';
+  if(has('chou')) s += '<g transform="translate(206 112) scale(.6)">' + msIcon('chou') + '</g>';
+  if(has('shika')) s += '<g transform="translate(196 160) scale(.95)">' + msIcon('shika') + '</g>';
+  if(has('risu')) s += '<g transform="translate(176 186) scale(.72)">' + msIcon('risu') + '</g>';
+  if(has('kinoko')) s += '<g transform="translate(212 190) scale(.6)">' + msIcon('kinoko') + '</g>';
+  if(night) s += '<g fill="#f5e04a"><circle cx="70" cy="104" r="2.6"/><circle cx="128" cy="92" r="2.2"/><circle cx="186" cy="100" r="2.6"/><circle cx="240" cy="92" r="2.2"/></g>';
+  /* いま そだてている 木 と、どうぶつ */
+  s += sproutG(246, 190, st);
+  s += SG.animal(av, { x:298, y:194, s:0.6, face:'laugh', arms:(st === 0 && w > 0 ? 'up' : 'down') });
+  /* しずくの めもり（10こ で 木が 1本） */
+  for(i = 0; i < TREE; i++){
+    s += '<path d="M' + (16 + i * 12) + ' 10 q-5.5 8 0 11 q5.5 -3 0 -11 Z" fill="' + (i < st ? '#3f8fd0' : '#fff') + '" stroke="#3f8fd0" stroke-width="1.4"/>';
+  }
+  if(t > SPOTS.length) s += '<rect x="8" y="28" width="84" height="22" rx="11" fill="#fff" opacity=".88"/><text x="50" y="44" font-size="13" font-weight="800" fill="#2a3442" text-anchor="middle">木 ' + t + '本</text>';
+  s += '</svg>';
+  return s;
+}
+
+/* ============================================================
+   きろく（この端末の中だけ。SG＝共通部品 を通す）
+   ============================================================ */
+function mkLcm(){
+  return { w:0, kyu:null, pass:{}, weak:[],
+    st:{ best:0, streak:0, totalC:0, totalT:0, day:'', dayC:0, unit:{}, gameBest:0, gameDepth:0 },
+    opt:{ unit:'bai', range:'kuku', count:10, vs:['kuku','kuku'] } };
+}
+function validWeak(arr, max){
+  var out = [], seen = {};
+  if(!Array.isArray(arr)) return out;
+  for(var i = 0; i < arr.length && out.length < max; i++){
+    var v = validSpec(arr[i]);
+    if(v && !seen[specKey(v)]){ seen[specKey(v)] = 1; out.push(v); }
+  }
+  return out;
+}
+/* 読みこんだ記録の 形を たしかめて、おかしい所だけ 初期値にする（知らない項目は のこす） */
+function fixLcm(t){
+  var d = mkLcm(), k;
+  t.w = nonNeg(t.w);
+  if(!isInt(t.kyu, 1, 10)) t.kyu = null;
+  if(!SG.isObj(t.pass)) t.pass = {};
+  for(k in t.pass){
+    if(!kyuOf(Number(k))) continue;
+    var p = t.pass[k];
+    if(!SG.isObj(p)){ delete t.pass[k]; continue; }
+    p.best = Math.min(TEST_N, nonNeg(p.best)); p.n = nonNeg(p.n);
+    if(typeof p.date !== 'string') p.date = '';
+  }
+  t.weak = validWeak(t.weak, 60);
+  if(!SG.isObj(t.st)) t.st = d.st;
+  ['best','streak','totalC','totalT','dayC','gameBest','gameDepth'].forEach(function(f){ t.st[f] = nonNeg(t.st[f]); });
+  if(t.st.totalC > t.st.totalT) t.st.totalC = t.st.totalT;
+  if(typeof t.st.day !== 'string') t.st.day = '';
+  if(!SG.isObj(t.st.unit)) t.st.unit = {};
+  for(k in t.st.unit){
+    if(UNIT_IDS.indexOf(k) < 0) continue;
+    if(!SG.isObj(t.st.unit[k])){ delete t.st.unit[k]; continue; }
+    t.st.unit[k].c = nonNeg(t.st.unit[k].c); t.st.unit[k].t = nonNeg(t.st.unit[k].t);
+    if(t.st.unit[k].c > t.st.unit[k].t) t.st.unit[k].c = t.st.unit[k].t;
+  }
+  if(!SG.isObj(t.opt)) t.opt = d.opt;
+  if(UNIT_IDS.indexOf(t.opt.unit) < 0) t.opt.unit = 'bai';
+  if(!RANGES[t.opt.range]) t.opt.range = 'kuku';
+  if(COUNTS.indexOf(t.opt.count) < 0) t.opt.count = 10;
+  if(!Array.isArray(t.opt.vs) || t.opt.vs.length !== 2) t.opt.vs = ['kuku','kuku'];
+  t.opt.vs = t.opt.vs.map(function(r){ return RANGES[r] ? r : 'kuku'; });
+}
+/* 前の版（2026年12月まで）の きろくを、はじめて えらばれた どうぶつに 引きつぐ。
+   古い保存（lcm-gcd-master-stats-v1 / -best-v1 / -range-v1）は 消さずに のこす。 */
+function importLegacyOnce(){
+  if(SG.isBroken()) return false;
+  if(SG.legacyDone('lcm')) return false;
+  SG.markLegacy('lcm');
+  var got = false;
+  try{
+    var raw = localStorage.getItem('lcm-gcd-master-stats-v1');
+    if(raw){
+      var o = JSON.parse(raw);
+      if(SG.isObj(o)){
+        UNIT_IDS.forEach(function(u){
+          if(!SG.isObj(o[u])) return;
+          var t = nonNeg(o[u].t), c = Math.min(t, nonNeg(o[u].c));
+          if(t <= 0) return;
+          T.st.unit[u] = { c:c, t:t };
+          T.st.totalT += t; T.st.totalC += c;
+        });
+        if(T.st.totalC > 0){ T.w += T.st.totalC * GAIN0; got = true; }
+      }
     }
-    const vals = inputs.map(i => Number(i.value));
-    ok = vals.length === currentQ.answer.length && vals.every((v, i) => v === currentQ.answer[i]);
-    inputs.forEach((inp, i) => {
-      inp.disabled = true;
-      inp.style.borderColor = Number(inp.value) === currentQ.answer[i] ? 'var(--ok)' : 'var(--ng)';
-    });
-  } else {
-    // 選択肢は数（約数など）のときと、ことば（最小公倍数／最大公約数）のときがあるので
-    // どちらも同じ扱いにできるよう、文字列にそろえて見くらべる。
-    const chips = Array.from(area.querySelectorAll('.chip'));
-    const ansArr = currentQ.answer.map(String);
-    const chosen = chips.filter(c => c.classList.contains('on')).map(c => c.dataset.n);
-    ok = chosen.slice().sort().join('|') === ansArr.slice().sort().join('|');
-    chips.forEach(c => {
-      c.disabled = true;
-      const isAns = ansArr.indexOf(c.dataset.n) !== -1;
-      const chose = c.classList.contains('on');
-      c.classList.remove('on');
-      if(isAns) c.classList.add('ans-ok');
-      else if(chose) c.classList.add('ans-ng');
-    });
-  }
-  answered = true;
-  activeInput = null;
-  const pad = area.querySelector('.numpad');
-  if(pad){
-    pad.style.opacity = '.45';
-    Array.from(pad.querySelectorAll('button')).forEach(b => { b.disabled = true; });
-  }
-  Array.from(area.querySelectorAll('.num-input')).forEach(el => el.classList.remove('active'));
-  if(ok) quizCorrect++;
-  const fb = document.getElementById('feedback');
+  }catch(e){}
+  try{
+    var b = Number(localStorage.getItem('lcm-gcd-master-best-v1'));
+    if(isFinite(b) && b > 0){ T.st.gameBest = Math.floor(b); got = true; }
+  }catch(e){}
+  try{
+    var r = localStorage.getItem('lcm-gcd-master-range-v1');
+    if(r === 'wide' || r === 'kuku') T.opt.range = r;
+  }catch(e){}
+  SG.save();
+  return got;
+}
+
+/* ---------- いまの ようす ---------- */
+var T = null;
+var S = { screen:'who', mode:'practice', list:[], idx:0, correct:0, miss:[], results:[], gain:0, startW:0, answered:false, cur:null, kyu:null, vsAv:null, shownAt:0, answeredAt:0 };
+var activeIdx = 0, fresh = false;
+var dynEl = $('screen-dyn');
+
+function show(name){
+  dynEl.classList.toggle('hidden', name !== 'dyn');
+  $('screen-quiz').classList.toggle('hidden', name !== 'quiz');
+  $('screen-game').classList.toggle('hidden', name !== 'game');
+  document.body.classList.toggle('playing', name === 'quiz');
+  window.scrollTo(0, 0);
+}
+function dyn(html, screen){
+  S.screen = screen;
+  dynEl.innerHTML = html;
+  show('dyn');
+}
+function renderHeader(){
+  $('soundBtn').textContent = SG.soundOn() ? '🔊' : '🔇';
+  var wb = $('whoBtn');
+  if(SG.profile()){ wb.innerHTML = SG.avatar(SG.profile()); wb.classList.remove('hidden'); }
+  else { wb.classList.add('hidden'); }
+}
+function touchDay(){
+  if(T.st.day !== SG.today()){ T.st.day = SG.today(); T.st.dayC = 0; }
+}
+function gainW(){ return T.kyu == null ? GAIN0 : GAIN[T.kyu]; }
+function addW(units){
+  var g = units * gainW();
+  T.w += g; S.gain += g;
+  return g;
+}
+function countAnswer(unitId, ok){
+  var st = T.st;
+  touchDay();
+  st.totalT++;
+  if(!st.unit[unitId]) st.unit[unitId] = { c:0, t:0 };
+  st.unit[unitId].t++;
   if(ok){
-    fb.textContent = '⭕ せいかい！';
-  } else {
-    const given = currentQ.kind === 'inputs'
-      ? Array.from(area.querySelectorAll('.num-input')).map(i => Number(i.value))
-      : null;
-    fb.textContent = wrongMessage(currentQ, given);
+    st.totalC++; st.unit[unitId].c++; st.dayC++; st.streak++;
+    if(st.streak > st.best) st.best = st.streak;
+  }else{
+    st.streak = 0;
   }
-  fb.className = 'feedback ' + (ok ? 'ok' : 'ng');
-  document.getElementById('explainArea').innerHTML =
-    '<div class="explain">' + currentQ.explainFn() + '</div>';
-  document.getElementById('checkBtn').classList.add('hidden');
-  document.getElementById('nextBtn').classList.remove('hidden');
-  document.getElementById('quizScore').textContent = 'せいかい ' + quizCorrect;
+}
+function addWeak(sp){
+  var v = validSpec(sp);
+  if(!v) return;
+  var k = specKey(v);
+  for(var i = 0; i < T.weak.length; i++){ if(specKey(T.weak[i]) === k) return; }
+  T.weak.unshift(v);
+  while(T.weak.length > 60) T.weak.pop();
+}
+function removeWeak(sp){
+  var k = specKey(sp);
+  T.weak = T.weak.filter(function(w){ return specKey(w) !== k; });
 }
 
-function nextQuestion(){
-  quizIdx++;
-  if(quizIdx >= quizList.length){
-    recordUnit(selectedUnit, quizCorrect, quizList.length);
-    const rate = quizCorrect / quizList.length;
-    document.getElementById('resultEmoji').textContent = rate === 1 ? '🏆' : rate >= 0.8 ? '🎉' : rate >= 0.5 ? '💪' : '📘';
-    document.getElementById('resultScore').textContent = quizList.length + '問中 ' + quizCorrect + '問 せいかい';
-    document.getElementById('resultMsg').textContent =
-      rate === 1 ? 'ぜんもん せいかい！ レベルアップモードに ちょうせんしてみよう。'
-      : rate >= 0.8 ? 'よくできました！ この調子でつづけよう。'
-      : rate >= 0.5 ? 'あと少し！ 書き出して たしかめる と かくじつだよ。'
-      : 'もういちど「おぼえよう」を読んで、ゆっくりやってみよう。';
-    renderHomeRecord();
-    show('result');
-    return;
+/* ---------- だれが つかう？ ---------- */
+function brokenHTML(){
+  if(!SG.isBroken()) return '';
+  if(SG.isNewer()){
+    return '<div class="card" style="border:3px solid #f3c6c2;"><p class="lead" style="color:#b3261e;margin:0;">この端末の記録は、新しい版のツールで作られたものです。こわさないように、この画面では記録を書きかえません（あそぶことは できますが、今回の分は のこりません）。ページを読みこみ直すと なおることが あります。</p></div>';
   }
+  return '<div class="card" style="border:3px solid #f3c6c2;"><p class="lead" style="color:#b3261e;">【おうちの方・先生へ】この端末にある算数ツールの記録を読みこめませんでした。このままでも使えますが、<b>今回の記録は のこりません</b>。</p>' +
+         '<button class="sub-btn danger" data-act="recover" style="margin-top:0;">読めない記録を べつに のこして、新しく はじめる</button>' +
+         '<p class="mini-note">読めなかった記録は消さずに、べつの名前でこの端末の中に のこします。</p></div>';
+}
+function showWho(){
+  var h = '<div class="card"><h2 class="section-title">使う人の しるしを えらんでね</h2>';
+  h += '<p class="lead">名前は 入れません。すきな どうぶつを えらぶと、その どうぶつの きろくが この タブレット（パソコン）の 中に のこります。</p>';
+  h += '<div class="who-grid">';
+  SG.ANIMALS.forEach(function(a){
+    h += '<button class="who-btn' + (SG.profile() === a.id ? ' on' : '') + '" data-act="pickwho" data-arg="' + a.id + '">' + SG.avatar(a.id) + a.name +
+         '<small>' + (SG.hasProfile(a.id) ? 'つづきから' : 'はじめて') + '</small></button>';
+  });
+  h += '</div></div>' + brokenHTML();
+  dyn(h, 'who');
+  renderHeader();
+}
+function legacyToast(){
+  SG.toast('前の きろくを 引きつぎました。' + (T.w > 0 ? 'しずくが ' + T.w + 'こ たまっています。' : ''), 4200);
+}
+function enterProfile(id){
+  SG.setProfile(id);
+  T = SG.tool();
+  var got = importLegacyOnce();
+  touchDay();
+  renderHeader();
+  showHome();
+  if(got) legacyToast();
+}
+
+/* ---------- ホーム ---------- */
+function heroHTML(fromW){
+  var w = (fromW != null) ? fromW : T.w, t = treesOf(T.w), nx = nextMs(T.w);
+  var h = '<div class="card hero"><div class="hero-top"><h2>🌳 かずの森</h2>';
+  h += '<span class="kyu-pill">🏅 ' + (T.kyu ? T.kyu + '級' : '級なし') + '　1問で 💧' + gainW() + 'こ</span></div>';
+  h += '<div class="hero-h"><small>森の木</small><span id="heroH">' + treesOf(w) + '本</span></div>';
+  h += '<div class="tower-box" id="towerBox">' + forestSVG(w, SG.profile()) + '</div>';
+  h += '<p class="hero-next">💧しずく 10こ で 木が 1本 そだちます。つぎの木まで あと <b>' + (TREE - (T.w % TREE)) + 'こ</b>' +
+       (nx ? '。「' + nx.name + '」まで あと <b>' + (nx.n - t) + '本</b>' : '') + '</p>';
+  h += '<div class="ms-row" aria-label="森に やってくる もの">';
+  MS.forEach(function(m){
+    var got = (t >= m.n);
+    h += '<div class="ms-chip' + (got ? ' got' : '') + '">' + (got ? msChipSVG(m.id) : '<div class="q">？</div>') + m.name + '<small>' + m.n + '本</small></div>';
+  });
+  h += '</div></div>';
+  return h;
+}
+function tile(cls, act, em, title, desc, disabled){
+  return '<button class="tile ' + cls + '" data-act="' + act + '"' + (disabled ? ' disabled' : '') + '><span class="em">' + em + '</span><b>' + title + '</b><span class="d">' + desc + '</span></button>';
+}
+function showHome(){
+  if(!SG.profile()){ showWho(); return; }
+  T = SG.tool(); touchDay();
+  var h = brokenHTML() + heroHTML();
+  h += '<div class="card"><div class="tiles">';
+  h += tile('t1', 'setup', '📘', 'きほんモード', '時間せいげんなし。書き出して 考え方を たしかめられる');
+  h += tile('t5', 'game', '🦈', 'レベルアップモード', '10びょう以内に こたえて、深く もぐる。さいこう ' + T.st.gameBest + '点');
+  h += tile('t2', 'review', '📒', 'まちがいノート', T.weak.length ? (T.weak.length + '問 あるよ。正かいすると しずくが 2ばい！') : 'いまは 0問。まちがえた問題が ここに たまる', !T.weak.length);
+  h += tile('t3', 'kyu', '🏅', 'けんてい', (T.kyu ? ('いま ' + T.kyu + '級。') : 'まだ 級なし。') + 'ごうかくで もらえる しずくが ふえる');
+  h += tile('t4', 'vs', '🤝', '2人で たいせん', '1台を はさんで、向かい合って しょうぶ');
+  h += tile('t6', 'record', '📊', 'きろく', 'おうちの方・先生も 見られます');
+  h += '</div></div>';
+  dyn(h, 'home');
+  renderHeader();
+}
+function rangeHTML(cur, act){
+  var h = '<div class="range-grid">';
+  Object.keys(RANGES).forEach(function(id){
+    h += '<button class="range-btn' + (id === cur ? ' on' : '') + '" data-act="' + act + '" data-arg="' + id + '"><b>' + RANGES[id].label + '</b><span>' + RANGES[id].note + '</span></button>';
+  });
+  return h + '</div>';
+}
+
+/* ---------- きほんモードの じゅんび ---------- */
+function showSetup(){
+  var o = T.opt, h = '';
+  h += '<div class="card"><h2 class="section-title">① どの学習をする？</h2><p class="lead">じゅんばんに すすめると わかりやすいよ。</p><div class="unit-list">';
+  UNITS.forEach(function(u, i){
+    var st = T.st.unit[u.id], acc = (st && st.t > 0) ? Math.round(st.c / st.t * 100) + '%' : '—';
+    h += '<button class="unit-chip' + (u.id === o.unit ? ' on' : '') + '" data-act="optunit" data-arg="' + u.id + '"><span class="no">' + (i + 1) + '</span>' +
+         '<span class="name">' + u.name + '<small>' + u.sub + '</small></span><span class="acc">正かい率<b>' + acc + '</b></span></button>';
+  });
+  h += '</div></div>';
+  h += '<div class="card"><h2 class="section-title">② 数の大きさ</h2>' + rangeHTML(o.range, 'optrange');
+  h += '<h2 class="section-title" style="margin-top:16px;">③ 何問 やる？</h2><div class="pick-grid g3">';
+  COUNTS.forEach(function(n){
+    h += '<button class="pick-btn' + (n === o.count ? ' on' : '') + '" data-act="optcount" data-arg="' + n + '">' + n + '問</button>';
+  });
+  h += '</div><button class="main-btn" data-act="startpractice" style="margin-top:14px;">はじめる</button>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'setup');
+}
+
+/* ============================================================
+   もんだいを とく（きほんモード・まちがいノート・けんてい）
+   ============================================================ */
+function startQuiz(mode, arg){
+  var list = [];
+  if(mode === 'review'){
+    list = shuffle(T.weak).slice(0, 10).map(function(w){ return buildQ(w); });
+  }else if(mode === 'retry'){
+    list = (arg || []).map(function(w){ var v = validSpec(w); return v ? buildQ(v) : null; }).filter(function(q){ return !!q; });
+  }else if(mode === 'test'){
+    list = buildList(arg.specs, TEST_N);
+  }else{
+    list = buildList([[T.opt.unit, T.opt.range]], T.opt.count);
+  }
+  if(!list.length) return;
+  S.mode = mode; S.list = list; S.idx = 0; S.correct = 0; S.miss = []; S.results = [];
+  S.gain = 0; S.startW = T.w; S.kyu = (mode === 'test') ? arg : null;
+  S.screen = 'quiz';
+  show('quiz');
+  renderNumpad();
   renderQuestion();
 }
-
-/* ---------- レベルアップモード（ゲーム） ---------- */
-const TIME_LIMIT = 10000; // 10秒
-let gLives = 3, gScore = 0, gDepth = 0, gCombo = 0, gMissed = [], gRecentLabels = [];
-let gQuestion = null, gDeadline = 0, gTimerId = null, gLocked = false;
-
-function gameQuestion(depth){
-  // 水深が深くなるほど、大きい数・考える手間のある問題になる
-  const level = depth < 60 ? 1 : depth < 150 ? 2 : 3;
-  const types = level === 1 ? ['lcm','gcd','isbai'] : ['lcm','gcd','isbai','isyaku','lcm','gcd'];
-  const type = pick(types);
-
-  if(type === 'isbai'){
-    // 九九の範囲では、もとの数は九九の段（2〜9）、くらべる数も9倍まで。
-    const base = isKuku()
-      ? pick(level === 1 ? [2,3,4,5,6] : [4,6,7,8,9])
-      : pick(level === 1 ? [2,3,4,5,6] : [4,6,7,8,9,12]);
-    let n = base * (2 + Math.floor(Math.random() * 8)) + (Math.random() < 0.5 ? 0 : pick([1,2,3]));
-    // 九九の範囲では、くらべる数も9×9＝81までにおさめる
-    if(isKuku() && n > 81) n = base * (2 + Math.floor(Math.random() * Math.max(1, Math.floor(81 / base) - 1)));
-    const yes = n % base === 0;
-    return {
-      label: (yes || !yes) ? '倍数かな？' : '',
-      text: n + ' は ' + base + ' の倍数？',
-      choices: ['はい', 'いいえ'],
-      answer: yes ? 'はい' : 'いいえ'
-    };
+function renderStrip(popText){
+  var t = treesOf(T.w), st = T.w % TREE;
+  $('stripAv').innerHTML = SG.avatar(SG.profile(), 'smile', 'av');
+  $('stripH').innerHTML = '🌳 木 ' + t + '本　<span style="color:#5f6b7c;font-weight:700;">つぎの木まで 💧あと ' + (TREE - st) + 'こ</span>';
+  $('stripBar').style.width = Math.max(3, st / TREE * 100) + '%';
+  if(popText){
+    var pop = $('stripPop');
+    pop.textContent = popText;
+    pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go');
   }
-  if(type === 'isyaku'){
-    const n = pick(numsDivisor());
-    const d = pick(divisorsOf(n).concat([Math.min(n - 1, 7), 11, 13]));
-    const yes = n % d === 0;
-    return {
-      label:'約数かな？',
-      text: d + ' は ' + n + ' の約数？',
-      choices: ['はい', 'いいえ'],
-      answer: yes ? 'はい' : 'いいえ'
-    };
+}
+function renderQuestion(){
+  var q = S.cur = S.list[S.idx], isTest = (S.mode === 'test'), u = unitOf(q.spec.u), i, h;
+  S.answered = false;
+  S.shownAt = Date.now();
+  $('strip').classList.toggle('hidden', isTest);
+  $('stripPop').classList.remove('go');
+  if(!isTest) renderStrip();
+  $('quizProgress').textContent = (S.idx + 1) + ' / ' + S.list.length + ' 問目';
+  $('quizScore').textContent = isTest ? '' : ('正かい ' + S.correct + ' 問');
+  $('quizBar').style.width = (S.idx / S.list.length * 100) + '%';
+  var badge;
+  if(isTest) badge = '<span class="q-badge test">🏅 けんてい ' + S.kyu.k + '級</span>';
+  else if(S.mode === 'review' || S.mode === 'retry') badge = '<span class="q-badge rev">📒 まちがいノート　/　' + u.name + '</span>';
+  else badge = '<span class="q-badge">' + u.name + '</span>';
+  $('qBadge').innerHTML = badge;
+
+  /* おぼえようカード（きほんモードだけ。1問目は ひらいて 見せる） */
+  var tc = $('teachCard');
+  if(S.mode === 'practice'){
+    $('teachTitle').textContent = '📘 ' + u.teachTitle;
+    $('teachBody').innerHTML = u.teachBody;
+    tc.classList.remove('hidden');
+    tc.open = (S.idx === 0);
+  }else{
+    tc.classList.add('hidden');
   }
-  if(type === 'lcm'){
-    const src = pairsLcm();
-    const pool = level === 1 ? src.filter(p => lcm(p[0],p[1]) <= 36)
-               : level === 2 ? src.filter(p => lcm(p[0],p[1]) <= 72)
-               : src;
-    const [a, b] = pick(pool.length ? pool : src);
-    const L = lcm(a, b);
-    const wrongs = new Set();
-    wrongs.add(a * b);
-    wrongs.add(L + a);
-    wrongs.add(L - Math.min(a, b));
-    wrongs.add(a + b);
-    const opts = shuffle([L].concat(Array.from(wrongs).filter(x => x !== L && x > 0).slice(0, 3)));
-    return { label:'最小公倍数', text: a + ' と ' + b, choices: opts.map(String), answer: String(L) };
+
+  $('qText').textContent = q.text;
+  $('qSub').textContent = (q.sub || '') + (isTest ? (q.sub ? '　' : '') + '（こたえあわせは さいごに まとめて します）' : '');
+
+  h = '';
+  if(q.kind === 'inputs'){
+    h += '<div class="num-row">';
+    for(i = 0; i < q.count; i++){
+      h += '<input class="num-input" type="text" inputmode="none" readonly autocomplete="off" data-act="box" data-arg="' + i + '" aria-label="こたえ ' + (i + 1) + '">';
+      if(i < q.count - 1) h += '<span class="num-unit">、</span>';
+    }
+    if(q.unit) h += '<span class="num-unit">' + q.unit + '</span>';
+    h += '</div>';
+  }else{
+    h += '<div class="chip-grid">';
+    q.chips.forEach(function(c, j){ h += '<button type="button" class="chip" data-act="chip" data-arg="' + j + '">' + c + '</button>'; });
+    h += '</div>';
   }
-  const srcG = pairsGcd();
-  const pool = level === 1 ? srcG.filter(p => p[0] <= 24 && p[1] <= 36) : srcG;
-  const [a, b] = pick(pool.length ? pool : srcG);
-  const G = gcd(a, b);
-  const wrongs = new Set();
-  divisorsOf(G).forEach(d => { if(d !== G) wrongs.add(d); });
-  wrongs.add(G * 2);
-  wrongs.add(Math.min(a, b));
-  const opts = shuffle([G].concat(shuffle(Array.from(wrongs).filter(x => x !== G && x > 0)).slice(0, 3)));
-  return { label:'最大公約数', text: a + ' と ' + b, choices: opts.map(String), answer: String(G) };
+  $('answerArea').innerHTML = h;
+  $('numpad').classList.toggle('hidden', q.kind !== 'inputs');
+  var kn = $('keyNext');
+  if(kn) kn.disabled = !(q.kind === 'inputs' && q.count > 1);
+  activeIdx = 0; fresh = false;
+  markActive();
+
+  $('feedback').innerHTML = '';
+  $('feedback').className = 'feedback';
+  $('explainArea').innerHTML = '';
+  $('checkBtn').textContent = isTest ? 'こたえる' : 'こたえあわせ';
+  $('checkBtn').classList.remove('hidden');
+  $('nextBtn').classList.add('hidden');
+  $('showExplainBtn').classList.add('hidden');
+}
+function boxes(){ return [].slice.call($('answerArea').querySelectorAll('.num-input')); }
+function markActive(){
+  boxes().forEach(function(el, i){ el.classList.toggle('act', i === activeIdx && !S.answered); });
+}
+function setBox(i){
+  var b = boxes();
+  if(!b.length || S.answered) return;
+  activeIdx = ((i % b.length) + b.length) % b.length;
+  fresh = true;
+  markActive();
+}
+function renderNumpad(){
+  var wrap = $('numpad');
+  if(wrap.getAttribute('data-built') === '1') return;
+  var s = '', i;
+  for(i = 1; i <= 9; i++) s += '<button type="button" data-act="key" data-arg="' + i + '">' + i + '</button>';
+  s += '<button type="button" data-act="key" data-arg="0">0</button>';
+  s += '<button type="button" class="util" data-act="key" data-arg="B" style="grid-column:span 2;">← けす</button>';
+  s += '<button type="button" class="util" id="keyNext" data-act="key" data-arg="N" style="grid-column:span 3;">つぎの マスへ →</button>';
+  wrap.innerHTML = s;
+  wrap.setAttribute('data-built', '1');
+}
+function pressKey(k){
+  if(S.screen !== 'quiz' || S.answered || !S.cur || S.cur.kind !== 'inputs') return;
+  var b = boxes(), el = b[activeIdx];
+  if(!el) return;
+  SG.snd('tap');
+  if(k === 'N'){ if(b.length > 1) setBox(activeIdx + 1); return; }
+  if(k === 'P'){ if(b.length > 1) setBox(activeIdx - 1); return; }
+  if(k === 'B'){
+    if(el.value === '' && activeIdx > 0){ setBox(activeIdx - 1); return; }
+    el.value = el.value.slice(0, -1); fresh = false; return;
+  }
+  if(fresh) el.value = '';
+  fresh = false;
+  if(el.value.length >= 3) return;          /* 5年生で あつかう 数の 大きさには 十分 */
+  if(el.value === '0') el.value = '';
+  el.value += k;
+}
+function toggleChip(j){
+  if(S.screen !== 'quiz' || S.answered || !S.cur || S.cur.kind !== 'chips') return;
+  var chips = [].slice.call($('answerArea').querySelectorAll('.chip'));
+  SG.snd('tap');
+  if(S.cur.single){ chips.forEach(function(c, i){ c.classList.toggle('on', i === j); }); }
+  else chips[j].classList.toggle('on');
+  $('feedback').textContent = ''; $('feedback').className = 'feedback';
+}
+function checkAnswer(){
+  if(S.answered || !S.cur) return;
+  if(Date.now() - (S.shownAt || 0) < 450) return;      /* 出た すぐあとの おしまちがいを ふせぐ */
+  var q = S.cur, ok = false, got = '', fb = $('feedback'), given = null, b, chips, chosen;
+  if(q.kind === 'inputs'){
+    b = boxes();
+    if(b.some(function(el){ return el.value === ''; })){
+      fb.className = 'feedback ng'; fb.textContent = (b.length > 1) ? 'こたえを ぜんぶ 入れてね' : '数を 入れてね';
+      for(var i = 0; i < b.length; i++){ if(b[i].value === ''){ activeIdx = i; fresh = false; markActive(); break; } }
+      return;
+    }
+    given = b.map(function(el){ return Number(el.value); });
+    ok = given.length === q.answer.length && given.every(function(v, i2){ return v === q.answer[i2]; });
+    got = given.join('、') + (q.unit ? ' ' + q.unit : '');
+  }else{
+    chips = [].slice.call($('answerArea').querySelectorAll('.chip'));
+    chosen = chips.filter(function(c){ return c.classList.contains('on'); }).map(function(c){ return String(q.chips[Number(c.getAttribute('data-arg'))]); });
+    /* 1つも えらんでいない ときは、まちがいに せず 知らせる */
+    if(!chosen.length){ fb.className = 'feedback ng'; fb.textContent = 'まだ えらんで いないよ。あてはまる ものを おしてね'; return; }
+    ok = chosen.slice().sort().join('|') === q.answer.map(String).sort().join('|');
+    got = chosen.join('、');
+  }
+
+  S.answered = true;
+  S.answeredAt = Date.now();
+  var isTest = (S.mode === 'test'), before = T.w, gained = 0;
+  countAnswer(q.spec.u, ok);
+  S.results.push({ q:q, ok:ok, got:got });
+  if(ok){
+    S.correct++;
+    if(S.mode === 'review' || S.mode === 'retry'){ removeWeak(q.spec); gained = addW(2); }
+    else if(!isTest){ gained = addW(1); }
+  }else{
+    S.miss.push(q.spec);
+    addWeak(q.spec);
+  }
+  SG.save();
+  if(isTest){ nextQuestion(); return; }
+
+  /* こたえの 色わけ */
+  if(q.kind === 'inputs'){
+    boxes().forEach(function(el, i3){ el.classList.remove('act'); el.classList.add(Number(el.value) === q.answer[i3] ? 'good' : 'bad'); });
+  }else{
+    var ansArr = q.answer.map(String);
+    chips.forEach(function(c){
+      var val = String(q.chips[Number(c.getAttribute('data-arg'))]), isAns = ansArr.indexOf(val) !== -1, chose = c.classList.contains('on');
+      c.disabled = true; c.classList.remove('on');
+      if(isAns) c.classList.add('ans-ok'); else if(chose) c.classList.add('ans-ng');
+    });
+  }
+  $('numpad').classList.add('hidden');
+  $('checkBtn').classList.add('hidden');
+  $('nextBtn').classList.remove('hidden');
+  $('nextBtn').textContent = (S.idx + 1 >= S.list.length) ? 'けっかを 見る' : 'つぎの 問題';
+  $('quizScore').textContent = '正かい ' + S.correct + ' 問';
+  if(ok){
+    fb.className = 'feedback ok';
+    fb.innerHTML = SG.avatar(SG.profile(), 'laugh') + '<span>⭕ 正かい！' + (T.st.streak >= 3 ? '　れんぞく ' + T.st.streak + '問！' : '') + '</span>';
+    $('showExplainBtn').classList.remove('hidden');
+    renderStrip('💧＋' + gained);
+    SG.snd('ok');
+    if(treesOf(T.w) > treesOf(before)){
+      var ms = msBetween(before, T.w);
+      SG.toast(ms.length ? '🎉 森に「' + ms[ms.length - 1].name + '」が やってきた！' : '🌳 木が 1本 そだった！', 3000);
+      SG.snd('up');
+    }
+  }else{
+    fb.className = 'feedback ng';
+    fb.innerHTML = SG.avatar(SG.profile(), 'worry') + '<span>❌ ' + esc(wrongMessage(q, given)) + '</span>';
+    $('explainArea').innerHTML = '<div class="explain">' + q.explainFn() + '</div>';
+    SG.snd('ng');
+  }
+}
+function nextQuestion(){
+  S.idx++;
+  if(S.idx >= S.list.length){ showResult(); return; }
+  renderQuestion();
+  var y = $('screen-quiz').getBoundingClientRect().top + window.scrollY - 6;
+  window.scrollTo(0, Math.max(0, y));
 }
 
+/* ---------- けっか ---------- */
+function animateForest(from, to){
+  var box = $('towerBox'), lab = $('heroH');
+  if(!box || from === to) return;
+  var step = 0, steps = Math.min(16, to - from);
+  var timer = setInterval(function(){
+    step++;
+    var v = step >= steps ? to : Math.round(from + (to - from) * (step / steps));
+    if(!document.body.contains(box)){ clearInterval(timer); return; }
+    box.innerHTML = forestSVG(v, SG.profile());
+    if(lab) lab.textContent = treesOf(v) + '本';
+    if(step >= steps) clearInterval(timer);
+  }, 90);
+}
+function gainHTML(){
+  var h = '', ms = msBetween(S.startW, T.w), grown = treesOf(T.w) - treesOf(S.startW);
+  if(S.gain > 0) h += '<div class="gain-line">💧 しずくを <b>' + S.gain + 'こ</b> あつめた！</div>';
+  if(grown > 0) h += '<div class="got-ms">🌳 木が ' + grown + '本 そだった！</div>';
+  ms.forEach(function(m){ h += '<div class="got-ms">🎉 森に「' + m.name + '」が やってきた！</div>'; });
+  return h;
+}
+function showResult(){
+  $('quizBar').style.width = '100%';
+  var n = S.list.length, c = S.correct, h = '';
+  var isTest = (S.mode === 'test'), K = S.kyu, pass = false, rankUp = false, first = false;
+  if(isTest){
+    pass = (c >= TEST_PASS);
+    var rec = T.pass[K.k] || { best:0, n:0, date:'' };
+    var prevBest = rec.best;
+    first = pass && rec.best < TEST_PASS;
+    rec.n++;
+    if(c > rec.best) rec.best = c;
+    if(pass && (c > prevBest || !rec.date)) rec.date = SG.today();
+    T.pass[K.k] = rec;
+    if(pass && (T.kyu == null || K.k < T.kyu)){ T.kyu = K.k; rankUp = true; }
+    addW(c + (pass ? (first ? 10 : 3) : 0));
+  }
+  SG.save();
+
+  h += '<div class="card"><div class="result-big">';
+  var rate = Math.round(c / n * 100);
+  if(isTest){
+    h += '<div class="emoji">' + SG.body(SG.profile(), pass ? 'laugh' : 'smile', pass ? 'up' : 'down') + '</div>';
+    h += '<div class="score">' + (c * 10) + ' 点<span style="font-size:15px;color:#5f6b7c;">（10問中 ' + c + '問 正かい）</span></div></div>';
+    if(pass){
+      h += '<div class="pass-box pass"><div class="t">🏅 ' + K.k + '級 ごうかく！</div><div class="s">' + K.g + '　' + K.name +
+           (rankUp ? '<br>級が上がって、1問で しずくが ' + gainW() + 'こ もらえるように なったよ' : '') + '</div></div>';
+    }else{
+      h += '<div class="pass-box fail"><div class="t">あと ' + (TEST_PASS - c) + '問で ごうかく</div><div class="s">8問 以上で ごうかくです。まちがえた ところを たしかめて、もう一度 ちょうせんしよう。</div></div>';
+    }
+  }else{
+    h += '<div class="emoji">' + SG.body(SG.profile(), rate >= 80 ? 'laugh' : 'smile', rate === 100 ? 'up' : 'down') + '</div>';
+    h += '<div class="score">' + n + '問中 ' + c + '問 正かい</div>';
+    var msg;
+    if(rate === 100) msg = '全問 正かい！ レベルアップモードや けんていに ちょうせんしてみよう。';
+    else if(rate >= 80) msg = 'よくできました！ この調子で つづけよう。';
+    else if(rate >= 50) msg = 'あと少し！ 書き出して たしかめると かくじつだよ。';
+    else msg = 'もう一度「おぼえよう」を読んで、ゆっくり やってみよう。';
+    h += '<div class="msg">' + msg + '</div></div>';
+  }
+  h += gainHTML() + '</div>';
+  h += heroHTML(S.startW);
+
+  h += '<div class="card">';
+  if(isTest){
+    h += '<h2 class="section-title">こたえあわせ</h2><div class="miss-list">';
+    S.results.forEach(function(r, i){
+      h += '<div class="miss' + (r.ok ? ' okk' : '') + '">' + (r.ok ? '⭕' : '❌') + ' ' + '①②③④⑤⑥⑦⑧⑨⑩'.charAt(i) + '　' + esc(r.q.short) + ' → ' + esc(ansText(r.q)) +
+           (r.ok ? '' : '<small>（きみの こたえ：' + esc(r.got) + '）</small>') + '</div>';
+    });
+    h += '</div>';
+  }else if(S.miss.length){
+    h += '<h2 class="section-title">まちがえた 問題</h2><div class="miss-list">';
+    S.results.forEach(function(r){ if(!r.ok) h += '<div class="miss">' + esc(r.q.short) + ' → ' + esc(ansText(r.q)) + '</div>'; });
+    h += '</div>';
+  }
+  if(S.miss.length){
+    h += '<p class="mini-note">まちがえた 問題は「まちがいノート」に 入りました。</p>';
+    h += '<button class="main-btn orange" data-act="retry" style="margin-top:12px;">📒 いま やりなおす（' + S.miss.length + '問）</button>';
+  }
+  if(isTest){
+    if(pass) h += '<button class="main-btn" data-act="cert" data-arg="' + K.k + '" style="margin-top:12px;">🖨 しょうじょうを 印刷</button>';
+    h += '<div class="btn-row"><button class="sub-btn" data-act="kyugo" data-arg="' + K.k + '">もう一度 うける</button><button class="sub-btn" data-act="kyu">けんていの 一らん</button></div>';
+  }else if(S.mode === 'practice'){
+    h += '<button class="main-btn" data-act="startpractice" style="margin-top:12px;">もう一度</button>';
+    h += '<button class="sub-btn" data-act="setup">ほかの 学習を えらぶ</button>';
+  }else if(T.weak.length){
+    h += '<button class="main-btn" data-act="review" style="margin-top:12px;">まちがいノートを つづける（のこり ' + T.weak.length + '問）</button>';
+  }
+  if(T.st.dayC >= 50) h += '<p class="mini-note">今日は ' + T.st.dayC + '問も 正かいしたね。目を 休めて、つづきは また 今度。</p>';
+  h += '<button class="sub-btn" data-act="home">さいしょに もどる</button></div>';
+  dyn(h, 'result');
+  SG.snd((isTest && pass) || treesOf(T.w) > treesOf(S.startW) ? 'up' : 'ok');
+  animateForest(S.startW, T.w);
+}
+
+/* ---------- けんていの 一らん ---------- */
+function showKyu(){
+  var h = '<div class="card"><h2 class="section-title">🏅 けんてい　<span class="kyu-pill">' + (T.kyu ? 'いま ' + T.kyu + '級' : 'まだ 級なし') + '</span></h2>';
+  h += '<p class="lead">5年生の「倍数と約数」の テストです。10問中 8問 以上で ごうかく。ヒントは 出ません。どの級からでも うけられます。ごうかくすると、1問で もらえる しずくが ふえます。</p>';
+  h += '<div class="kyu-list">';
+  var nextShown = false;
+  KYU.forEach(function(K){
+    var rec = T.pass[K.k], passed = rec && rec.best >= TEST_PASS, cls = 'kyu-row';
+    if(passed) cls += ' pass';
+    else if(!nextShown){ cls += ' next'; nextShown = true; }
+    h += '<div class="' + cls + '"><div class="kyu-no">' + K.k + '級<small>' + K.g + '</small></div>';
+    h += '<div class="kyu-mid">' + K.name + '<small>' + (passed ? ('✅ ごうかく（さいこう ' + (rec.best * 10) + '点）') : (rec && rec.n ? ('さいこう ' + (rec.best * 10) + '点') : ('1問で 💧' + GAIN[K.k] + 'こ'))) + '</small></div>';
+    if(passed) h += '<button class="kyu-go again" data-act="cert" data-arg="' + K.k + '" aria-label="' + K.k + '級の しょうじょうを 印刷">🖨</button>';
+    h += '<button class="kyu-go' + (passed ? ' again' : '') + '" data-act="kyugo" data-arg="' + K.k + '">' + (passed ? 'もう一度' : 'うける') + '</button></div>';
+  });
+  h += '</div><button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'kyu');
+}
+
+/* ---------- しょうじょう（印刷） ---------- */
+function printCert(k){
+  var K = kyuOf(k), rec = T.pass[k];
+  if(!K || !rec || rec.best < TEST_PASS) return;
+  var d = (rec.date || SG.today()).split('-');
+  var h = '<div class="cert-frame"><div><h1>しょうじょう</h1><div class="sub">公倍数・公約数マスター けんてい</div></div>';
+  h += '<div><div class="kyu">' + K.k + '級</div><div class="what">' + esc(K.name) + '（' + K.g + '）</div>';
+  h += '<div class="name">名前 <i></i> さん</div></div>';
+  h += '<div class="body">あなたは「倍数と約数」の けんていで<br>10問中 ' + rec.best + '問 正かいして ごうかくしました。<br>よく がんばりました。</div>';
+  h += '<div class="foot"><span>' + Number(d[0]) + '年 ' + Number(d[1]) + '月 ' + Number(d[2]) + '日</span>' + SG.body(SG.profile(), 'laugh', 'up') + '</div></div>';
+  $('cert').innerHTML = h;
+  document.body.classList.add('print-cert');
+  var done = function(){ window.removeEventListener('afterprint', done); document.body.classList.remove('print-cert'); };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+
+/* ============================================================
+   えらぶ もんだい（レベルアップモード と たいせんで 使う）
+   level：1〜3。数が 大きく、考える 手間の ある 問題に なっていく。
+   返す形：{ label, text, choices, answer, spec（まちがいノート用） }
+   ============================================================ */
+function choiceQuestion(level, r){
+  var set = SETS[r];
+  var type = pick(level === 1 ? ['lcm','gcd','isbai'] : ['lcm','gcd','isbai','isyaku','lcm','gcd']);
+  var yes, base, n, d, p, a, b, pool, wr, opts, k;
+  if(type === 'isbai'){
+    /* 「はい」と「いいえ」が 半分ずつ 出るように、先に こたえを きめる */
+    yes = Math.random() < 0.5;
+    base = pick(level === 1 ? [2,3,4,5,6] : (r === 'kuku' ? [4,6,7,8,9] : [4,6,7,8,9,12]));
+    k = 2 + Math.floor(Math.random() * (yes ? 8 : 7));          /* 九九の中では 81 まで */
+    n = base * k + (yes ? 0 : 1 + Math.floor(Math.random() * (base - 1)));
+    return { label:'倍数かな？', text:n + ' は ' + base + ' の倍数？', choices:['はい','いいえ'], answer:(yes ? 'はい' : 'いいえ'), spec:{ u:'bai', f:'yn', n:base, x:n } };
+  }
+  if(type === 'isyaku'){
+    yes = Math.random() < 0.5;
+    n = pick(set.nums);
+    pool = [];
+    for(d = 2; d <= Math.min(n - 1, 13); d++){ if((n % d === 0) === yes) pool.push(d); }
+    if(!pool.length){ yes = !yes; for(d = 2; d <= Math.min(n - 1, 13); d++){ if((n % d === 0) === yes) pool.push(d); } }
+    d = pick(pool);
+    return { label:'約数かな？', text:d + ' は ' + n + ' の約数？', choices:['はい','いいえ'], answer:(yes ? 'はい' : 'いいえ'), spec:{ u:'yaku', f:'yn', n:n, x:d } };
+  }
+  if(type === 'lcm'){
+    pool = level === 1 ? set.lcm.filter(function(q){ return lcm(q[0], q[1]) <= 36; })
+         : level === 2 ? set.lcm.filter(function(q){ return lcm(q[0], q[1]) <= 72; }) : set.lcm;
+    p = pick(pool.length ? pool : set.lcm); a = p[0]; b = p[1];
+    var L = lcm(a, b);
+    wr = [];
+    [a * b, L + a, L - Math.min(a, b), a + b, L + b, L * 2].forEach(function(x){ if(x !== L && x > 0 && wr.indexOf(x) < 0) wr.push(x); });
+    opts = shuffle([L].concat(wr.slice(0, 3)));
+    return { label:'最小公倍数', text:a + ' と ' + b, choices:opts.map(String), answer:String(L), spec:{ u:'koubai', f:'one', a:a, b:b } };
+  }
+  pool = level === 1 ? set.gcd.filter(function(q){ return q[0] <= 24 && q[1] <= 36; }) : set.gcd;
+  p = pick(pool.length ? pool : set.gcd); a = p[0]; b = p[1];
+  var G = gcd(a, b);
+  wr = [];
+  divisorsOf(G).forEach(function(x){ if(x !== G) wr.push(x); });
+  [G * 2, Math.min(a, b), G + 1, G * 3].forEach(function(x){ if(x !== G && x > 0 && wr.indexOf(x) < 0) wr.push(x); });
+  opts = shuffle([G].concat(shuffle(wr).slice(0, 3)));
+  return { label:'最大公約数', text:a + ' と ' + b, choices:opts.map(String), answer:String(G), spec:{ u:'kouyaku', f:'one', a:a, b:b } };
+}
+
+/* ============================================================
+   レベルアップモード（深海）
+   10びょう以内に こたえないと サメに 食べられる。3回で おわり。
+   正かいすると しずくも たまる。まちがえた 問題は まちがいノートに 入る。
+   ============================================================ */
+var TIME_LIMIT = 10000;
+var G = { lives:3, score:0, depth:0, combo:0, missed:[], recent:[], q:null, deadline:0, timer:null, locked:true, on:false };
+function gameLevel(depth){ return depth < 60 ? 1 : depth < 150 ? 2 : 3; }
 function startGame(){
-  gLives = 3; gScore = 0; gDepth = 0; gCombo = 0; gMissed = []; gRecentLabels = [];
+  G.lives = 3; G.score = 0; G.depth = 0; G.combo = 0; G.missed = []; G.recent = []; G.on = true;
+  S.gain = 0; S.startW = T.w; S.miss = [];
+  S.screen = 'game';
   show('game');
   nextGameQuestion();
 }
-
 function renderLives(){
-  document.getElementById('lifeRow').textContent = '❤️'.repeat(gLives) + '🖤'.repeat(Math.max(0, 3 - gLives));
+  var s = '', i;
+  for(i = 0; i < G.lives; i++) s += '❤️';
+  for(i = G.lives; i < 3; i++) s += '🖤';
+  $('lifeRow').textContent = s;
 }
-
 function nextGameQuestion(){
-  gLocked = false;
-  // 同じ種類が続くと、考えずに前と同じやり方で押せてしまう（弁別の練習にならない）。
-  // 3問続いたら、別の種類が出るまで作り直す。
-  let q = gameQuestion(gDepth);
-  if(gRecentLabels.length >= 2 && gRecentLabels[0] === gRecentLabels[1]){
-    let guard = 0;
-    while(q.label === gRecentLabels[0] && guard < 40){ q = gameQuestion(gDepth); guard++; }
+  G.locked = false;
+  /* 同じ種類が続くと、考えずに前と同じやり方で押せてしまう（弁別の練習にならない）。
+     3問続いたら、別の種類が出るまで作り直す。 */
+  var q = choiceQuestion(gameLevel(G.depth), T.opt.range), guard = 0;
+  if(G.recent.length >= 2 && G.recent[0] === G.recent[1]){
+    while(q.label === G.recent[0] && guard < 40){ q = choiceQuestion(gameLevel(G.depth), T.opt.range); guard++; }
   }
-  gRecentLabels.unshift(q.label);
-  gRecentLabels = gRecentLabels.slice(0, 2);
-  gQuestion = q;
-  document.getElementById('gameLabel').textContent = gQuestion.label;
-  document.getElementById('gameText').textContent = gQuestion.text;
-  document.getElementById('gameFeedback').textContent = '';
-  document.getElementById('gameFeedback').className = 'feedback';
-  document.getElementById('depthNum').textContent = gDepth;
-  document.getElementById('gameScore').textContent = gScore;
+  G.recent.unshift(q.label); G.recent = G.recent.slice(0, 2);
+  G.q = q;
+  $('gameLabel').textContent = q.label;
+  $('gameText').textContent = q.text;
+  $('gameFeedback').textContent = '';
+  $('gameFeedback').className = 'feedback';
+  $('depthNum').textContent = G.depth;
+  $('gameScore').textContent = G.score;
   renderLives();
-
-  const wrap = document.getElementById('gameChoices');
-  wrap.innerHTML = '';
-  gQuestion.choices.forEach(c => {
-    const b = document.createElement('button');
-    b.className = 'choice-btn';
-    b.textContent = c;
-    b.addEventListener('click', () => answerGame(c, b));
-    wrap.appendChild(b);
-  });
-
-  const shark = document.getElementById('sharkEl');
+  var h = '';
+  q.choices.forEach(function(c, i){ h += '<button type="button" class="choice-btn" data-act="gchoice" data-arg="' + i + '">' + c + '</button>'; });
+  $('gameChoices').innerHTML = h;
+  var shark = $('sharkEl');
   shark.classList.remove('bite');
   shark.style.left = '0%';
-  document.getElementById('timerInner').style.width = '100%';
-
-  gDeadline = Date.now() + TIME_LIMIT;
-  if(gTimerId) clearInterval(gTimerId);
-  // requestAnimationFrame は画面が隠れていると止まることがあるので、
-  // 残り時間は時刻の差で計算し、表示だけを一定間かくで更新する。
-  gTimerId = setInterval(tickGame, 50);
+  $('timerInner').style.width = '100%';
+  G.deadline = Date.now() + TIME_LIMIT;
+  stopTimer();
+  /* requestAnimationFrame は画面が隠れていると止まることがあるので、
+     残り時間は時刻の差で計算し、表示だけを一定間かくで更新する。 */
+  G.timer = setInterval(tickGame, 50);
+  tickGame();
 }
-
 function tickGame(){
-  const left = gDeadline - Date.now();
-  const ratio = Math.max(0, Math.min(1, left / TIME_LIMIT));
-  document.getElementById('timerInner').style.width = (ratio * 100) + '%';
-  // サメは時間が減るほど右（ダイバー）に近づく
-  document.getElementById('sharkEl').style.left = ((1 - ratio) * 72) + '%';
-  // バーだけだと「あと何秒か」が分からないので、数字でも出す
-  const sec = Math.max(0, Math.ceil(left / 1000));
-  const secNum = document.getElementById('secNum');
-  if(secNum.textContent !== String(sec)) secNum.textContent = String(sec);
-  document.getElementById('secPill').style.color = sec <= 3 ? '#ffd0c4' : '';
-  if(left <= 0 && !gLocked){
-    timeUp();
-  }
+  var left = G.deadline - Date.now();
+  var ratio = Math.max(0, Math.min(1, left / TIME_LIMIT));
+  $('timerInner').style.width = (ratio * 100) + '%';
+  $('sharkEl').style.left = ((1 - ratio) * 72) + '%';
+  var sec = Math.max(0, Math.ceil(left / 1000));
+  if($('secNum').textContent !== String(sec)) $('secNum').textContent = String(sec);
+  $('secPill').style.color = sec <= 3 ? '#ffd0c4' : '';
+  if(left <= 0 && !G.locked) timeUp();
 }
-
-function stopTimer(){
-  if(gTimerId){ clearInterval(gTimerId); gTimerId = null; }
-}
-
-function answerGame(choice, btn){
-  if(gLocked) return;
-  gLocked = true;
+function stopTimer(){ if(G.timer){ clearInterval(G.timer); G.timer = null; } }
+function gameAlive(){ return G.on && S.screen === 'game'; }
+function answerGame(idx){
+  if(G.locked || !gameAlive()) return;
+  G.locked = true;
   stopTimer();
-  const ok = choice === gQuestion.answer;
-  const buttons = Array.from(document.getElementById('gameChoices').children);
-  buttons.forEach(b => {
+  var q = G.q, choice = q.choices[idx], ok = (choice === q.answer), fb = $('gameFeedback');
+  [].forEach.call($('gameChoices').children, function(b, i){
     b.disabled = true;
-    if(b.textContent === gQuestion.answer) b.classList.add('ok');
-    else if(b === btn) b.classList.add('ng');
+    if(q.choices[i] === q.answer) b.classList.add('ok');
+    else if(i === idx) b.classList.add('ng');
   });
-  const fb = document.getElementById('gameFeedback');
+  countAnswer(q.spec.u, ok);
   if(ok){
-    const left = Math.max(0, gDeadline - Date.now());
-    const timeBonus = Math.round(left / 1000) * 10;
-    gCombo++;
-    const comboBonus = gCombo >= 2 ? (gCombo - 1) * 20 : 0;
-    const add = 100 + timeBonus + comboBonus;
-    gScore += add;
-    gDepth += 10;
-    fb.textContent = '⭕ せいかい！ +' + add + '点';
+    var left = Math.max(0, G.deadline - Date.now());
+    var timeBonus = Math.round(left / 1000) * 10;
+    G.combo++;
+    var comboBonus = G.combo >= 2 ? (G.combo - 1) * 20 : 0;
+    var add = 100 + timeBonus + comboBonus;
+    G.score += add; G.depth += 10;
+    var gw = addW(1);
+    SG.save();
+    fb.textContent = '⭕ 正かい！ +' + add + '点　💧＋' + gw;
     fb.className = 'feedback ok';
-    if(gCombo >= 2){
-      const cp = document.getElementById('comboPop');
-      cp.textContent = gCombo + ' れんぞく！';
-      cp.classList.remove('show');
-      void cp.offsetWidth;
-      cp.classList.add('show');
+    if(G.combo >= 2){
+      var cp = $('comboPop');
+      cp.textContent = G.combo + ' れんぞく！';
+      cp.classList.remove('show'); void cp.offsetWidth; cp.classList.add('show');
     }
-    document.getElementById('gameScore').textContent = gScore;
-    document.getElementById('depthNum').textContent = gDepth;
-    setTimeout(() => { if(screens.game.classList.contains('hidden')) return; nextGameQuestion(); }, 850);
-  } else {
-    gCombo = 0;
-    loseLife('❌ ざんねん！ こたえは ' + gQuestion.answer);
+    $('gameScore').textContent = G.score;
+    $('depthNum').textContent = G.depth;
+    SG.snd('ok');
+    gameLater(nextGameQuestion, 850);
+  }else{
+    G.combo = 0;
+    loseLife('❌ ざんねん！ こたえは ' + q.answer);
   }
 }
-
 function timeUp(){
-  gLocked = true;
+  G.locked = true;
   stopTimer();
-  const buttons = Array.from(document.getElementById('gameChoices').children);
-  buttons.forEach(b => {
+  var q = G.q;
+  [].forEach.call($('gameChoices').children, function(b, i){
     b.disabled = true;
-    if(b.textContent === gQuestion.answer) b.classList.add('ok');
+    if(q.choices[i] === q.answer) b.classList.add('ok');
   });
-  gCombo = 0;
-  loseLife('⏰ 時間ぎれ！ こたえは ' + gQuestion.answer);
+  G.combo = 0;
+  countAnswer(q.spec.u, false);
+  loseLife('⏰ 時間ぎれ！ こたえは ' + q.answer);
 }
-
 function loseLife(msg){
-  gLives--;
-  const shark = document.getElementById('sharkEl');
+  G.lives--;
+  var shark = $('sharkEl');
   shark.style.left = '72%';
   shark.classList.add('bite');
   renderLives();
-  const fb = document.getElementById('gameFeedback');
-  fb.textContent = msg + (gLives > 0 ? '（のこり ' + gLives + '）' : '');
+  var fb = $('gameFeedback');
+  fb.textContent = msg + (G.lives > 0 ? '（のこり ' + G.lives + '）' : '');
   fb.className = 'feedback ng';
-  // まちがえた問題は記録しておき、おわったときに見返せるようにする
-  gMissed.push({ text: gQuestion.label + '　' + gQuestion.text, answer: gQuestion.answer });
-  // 正解を読む時間が要るので、正解のときより長めに止める
-  setTimeout(() => {
-    if(screens.game.classList.contains('hidden')) return;
-    if(gLives <= 0) endGame();
-    else nextGameQuestion();
-  }, 2400);
+  /* まちがえた問題は まちがいノートに 入れ、おわったときにも 見返せるようにする */
+  G.missed.push({ text:G.q.label + '　' + G.q.text, answer:G.q.answer });
+  S.miss.push(G.q.spec);
+  addWeak(G.q.spec);
+  SG.save();
+  SG.snd('ng');
+  /* 正解を読む時間が要るので、正解のときより長めに止める */
+  gameLater(function(){ if(G.lives <= 0) endGame(); else nextGameQuestion(); }, 2400);
 }
-
 function endGame(){
   stopTimer();
-  const best = Number(lsGet(KEY_BEST, '0'));
-  const isBest = gScore > best;
-  if(isBest) lsSet(KEY_BEST, String(gScore));
-  document.getElementById('goEmoji').textContent = isBest ? '🏆' : '🦈';
-  document.getElementById('goScore').textContent = gScore + ' 点（水深 ' + gDepth + ' m）';
-  document.getElementById('goMsg').textContent =
-    gDepth >= 200 ? 'すごい！ 深海たんけん たいせい！'
-    : gDepth >= 100 ? 'いいぞ！ もう少しで深海だ。'
-    : gDepth >= 50 ? 'この調子！ 書き出し方をおぼえると もっと速くなるよ。'
-    : 'きほんモードで やり方を たしかめてから もういちど！';
-  document.getElementById('goBest').textContent = isBest
-    ? '🎉 さいこう記録こうしん！'
-    : 'さいこう記録：' + Math.max(best, gScore) + ' 点';
-
-  // まちがえた問題をふり返る（ここが次の学習につながる）
-  const missWrap = document.getElementById('goMissed');
-  missWrap.innerHTML = '';
-  if(gMissed.length){
-    const box = document.createElement('div');
-    box.className = 'explain';
-    box.style.marginTop = '14px';
-    let html = '<h4>まちがえた問題（ここを見直そう）</h4>';
-    gMissed.forEach(m => {
-      html += '<p class="concl" style="margin:0 0 6px;">' + m.text + ' → <em>' + m.answer + '</em></p>';
-    });
-    box.innerHTML = html;
-    missWrap.appendChild(box);
+  G.on = false;
+  var best = T.st.gameBest, isBest = G.score > best;
+  if(isBest) T.st.gameBest = G.score;
+  if(G.depth > T.st.gameDepth) T.st.gameDepth = G.depth;
+  SG.save();
+  var h = '<div class="card"><div class="result-big"><div class="emoji">' + (isBest ? '🏆' : '🦈') + '</div>';
+  h += '<div class="score">' + G.score + ' 点<span style="font-size:15px;color:#5f6b7c;">（水深 ' + G.depth + ' m）</span></div>';
+  h += '<div class="msg">' + (G.depth >= 200 ? 'すごい！ 深海たんけん たっせい！'
+        : G.depth >= 100 ? 'いいぞ！ もう少しで 深海だ。'
+        : G.depth >= 50 ? 'この調子！ 書き出し方を おぼえると もっと速くなるよ。'
+        : 'きほんモードで やり方を たしかめてから もう一度！') + '</div></div>';
+  h += '<p class="mini-note" style="text-align:center;">' + (isBest ? '🎉 さいこう記ろく こうしん！' : 'さいこう記ろく：' + Math.max(best, G.score) + ' 点') + '</p>';
+  h += gainHTML() + '</div>';
+  h += heroHTML(S.startW);
+  h += '<div class="card">';
+  if(G.missed.length){
+    h += '<h2 class="section-title">まちがえた 問題（ここを 見直そう）</h2><div class="miss-list">';
+    G.missed.forEach(function(m){ h += '<div class="miss">' + esc(m.text) + ' → ' + esc(m.answer) + '</div>'; });
+    h += '</div><p class="mini-note">まちがえた 問題は「まちがいノート」に 入りました。書き出して たしかめる 形で ときなおせます。</p>';
+    h += '<button class="main-btn orange" data-act="retry" style="margin-top:12px;">📒 いま やりなおす（' + S.miss.length + '問）</button>';
   }
-  renderHomeRecord();
-  show('gameover');
+  h += '<button class="main-btn" data-act="game" style="margin-top:12px;">もう一度 もぐる</button>';
+  h += '<button class="sub-btn" data-act="home">さいしょに もどる</button></div>';
+  dyn(h, 'gameover');
+  SG.snd(isBest ? 'up' : 'ok');
+  animateForest(S.startW, T.w);
 }
-
-/* ---------- 画面内の確認 ----------
-   学校の端末やiframeの中では window.confirm が止められて必ず false になり、
-   「やめる」を押しても何も起きないことがある。そのため自前の確認を出す。 */
-function askYesNo(message, onYes, onNo){
-  const back = document.createElement('div');
-  back.className = 'ask-back';
-  const box = document.createElement('div');
-  box.className = 'ask-box';
-  const p = document.createElement('p');
-  p.textContent = message;
-  const row = document.createElement('div');
-  row.className = 'ask-row';
-  const no = document.createElement('button');
-  no.type = 'button';
-  no.textContent = 'つづける';
-  const yes = document.createElement('button');
-  yes.type = 'button';
-  yes.className = 'yes';
-  yes.textContent = 'やめる';
-  const close = () => { if(back.parentNode) document.body.removeChild(back); };
-  no.addEventListener('click', () => { close(); if(onNo) onNo(); });
-  yes.addEventListener('click', () => { close(); if(onYes) onYes(); });
-  back.addEventListener('click', e => { if(e.target === back){ close(); if(onNo) onNo(); } });
-  row.appendChild(no); row.appendChild(yes);
-  box.appendChild(p); box.appendChild(row);
-  back.appendChild(box);
-  document.body.appendChild(back);
+/* 少しあとに ゲームを 進める。「やめる？」の 確認中は 進めずに、とじたときに 続きから 進める */
+function gameLater(fn, ms){
+  setTimeout(function(){
+    if(!gameAlive()) return;
+    if(G.paused){ G.pending = fn; return; }
+    fn();
+  }, ms);
 }
-
-/* ---------- イベント ---------- */
-document.getElementById('toBasicBtn').addEventListener('click', () => {
-  renderUnitList(); renderCountGrid(); renderRangeGrids(); show('units');
-});
-document.getElementById('toGameBtn').addEventListener('click', startGame);
-document.getElementById('startBasicBtn').addEventListener('click', startBasic);
-document.getElementById('backHomeFromUnits').addEventListener('click', () => { renderHomeRecord(); show('home'); });
-document.getElementById('checkBtn').addEventListener('click', doCheck);
-document.getElementById('nextBtn').addEventListener('click', nextQuestion);
-document.getElementById('quitQuizBtn').addEventListener('click', () => {
-  if(quizIdx === 0 && !answered){ renderUnitList(); show('units'); return; }
-  askYesNo('とちゅうですが やめますか？', () => { renderUnitList(); show('units'); });
-});
-document.getElementById('againBtn').addEventListener('click', startBasic);
-document.getElementById('toUnitsBtn').addEventListener('click', () => { renderUnitList(); show('units'); });
-document.getElementById('resultHomeBtn').addEventListener('click', () => { renderHomeRecord(); show('home'); });
-document.getElementById('quitGameBtn').addEventListener('click', () => {
-  // 確認の間だけ時計を止め、つづける場合は「止めた時点の残り時間」から再開する。
-  // （時間を満タンに戻すと、やめるボタンが時間かせぎに使えてしまう）
-  const remain = Math.max(0, gDeadline - Date.now());
+function quitGame(){
+  /* 確認の間だけ時計を止め、つづける場合は「止めた時点の残り時間」から再開する。
+     （時間を満タンに戻すと、やめるボタンが時間かせぎに使えてしまう） */
+  var remain = Math.max(0, G.deadline - Date.now());
   stopTimer();
-  askYesNo('とちゅうですが やめますか？',
-    () => { renderHomeRecord(); show('home'); },
-    () => {
-      if(!gLocked && !screens.game.classList.contains('hidden')){
-        gDeadline = Date.now() + remain;
-        gTimerId = setInterval(tickGame, 50);
-      }
+  G.paused = true; G.pending = null;
+  SG.ask('とちゅうですが やめますか？', 'やめる', function(){ G.on = false; SG.save(); showHome(); }, 'つづける');
+  var iv = setInterval(function(){
+    if(document.getElementById('sgDlg')) return;
+    clearInterval(iv);
+    G.paused = false;
+    if(G.pending){ var f = G.pending; G.pending = null; if(gameAlive()) f(); return; }
+    if(gameAlive() && !G.locked && !G.timer){
+      G.deadline = Date.now() + remain;
+      G.timer = setInterval(tickGame, 50);
+    }
+  }, 120);
+}
+
+/* ============================================================
+   2人で たいせん（1台を はさんで 向かい合わせ）
+   もんだいを 見て、こたえを えらぶ。先に 5問 正かいした ほうの 勝ち。
+   同じ「数の大きさ」を えらんだときは、2人に 同じ 問題が 同じ じゅんばんで 出る。
+   まちがえると 少しの間 おせなくなる。きろくには のこらない。
+   ============================================================ */
+var B = null, VS_TARGET = 5;
+function bSeqQ(r, n){
+  if(!B.seq[r]) B.seq[r] = [];
+  var list = B.seq[r];
+  while(list.length <= n){
+    var lv = list.length < 2 ? 1 : (list.length < 5 ? 2 : 3), q = choiceQuestion(lv, r), guard = 0;
+    while(guard < 40 && (list.slice(-6).some(function(o){ return o.text === q.text && o.label === q.label; }) ||
+          (list.length >= 2 && list[list.length - 1].label === q.label && list[list.length - 2].label === q.label))){
+      q = choiceQuestion(lv, r); guard++;
+    }
+    list.push(q);
+  }
+  return list[n];
+}
+function showVsSetup(){
+  if(!S.vsAv || S.vsAv === SG.profile()){
+    S.vsAv = SG.ANIMALS.filter(function(a){ return a.id !== SG.profile(); })[0].id;
+  }
+  var g = T.opt.vs, h = '<div class="card"><h2 class="section-title">🤝 2人で たいせん</h2>';
+  h += '<p class="lead">タブレットを つくえに おいて、向かい合って すわります。問題を 見て、こたえを えらびます。先に ' + VS_TARGET + '問 正かいした ほうの 勝ち！</p><div class="vs-setup">';
+  h += '<div class="vs-side p2"><h3>' + SG.avatar(S.vsAv) + '向こうがわの 人</h3><div class="vs-av">';
+  SG.ANIMALS.forEach(function(a){
+    if(a.id === SG.profile()) return;
+    h += '<button data-act="vsav" data-arg="' + a.id + '"' + (a.id === S.vsAv ? ' class="on"' : '') + ' aria-label="' + a.name + '">' + SG.avatar(a.id) + '</button>';
+  });
+  h += '</div><div class="pick-grid">' + vsRangeBtns(1, g[1]) + '</div></div>';
+  h += '<div class="vs-side p1"><h3>' + SG.avatar(SG.profile()) + '手前の 人（' + SG.animalName(SG.profile()) + '）</h3><div class="pick-grid">' + vsRangeBtns(0, g[0]) + '</div></div>';
+  h += '</div><p class="hero-next" style="text-align:center;">' + (g[0] === g[1]
+        ? '2人に <b>同じ 問題</b>が、同じ じゅんばんで 出ます。'
+        : '数の大きさが ちがうので、それぞれ <b>自分の 大きさの 問題</b>が 出ます（ハンデ）。') + '</p>';
+  h += '<button class="main-btn orange" data-act="vsstart" style="margin-top:8px;">たいせんを はじめる</button>';
+  h += '<p class="mini-note">たいせんの けっかは きろくに のこりません。しずくも たまりません。</p>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'vs');
+}
+function vsRangeBtns(side, cur){
+  var h = '';
+  Object.keys(RANGES).forEach(function(k){
+    h += '<button class="pick-btn' + (k === cur ? ' on' : '') + '" data-act="vsrange" data-arg="' + side + ':' + k + '">' + RANGES[k].label + '</button>';
+  });
+  return h;
+}
+function bHalfHTML(i){
+  var p = B.p[i], dots = '';
+  for(var d = 0; d < VS_TARGET; d++) dots += '<i></i>';
+  return '<div class="b-half p' + (i + 1) + '" data-side="' + i + '" id="bh' + i + '"><div class="b-head">' + SG.avatar(p.av) +
+    '<div class="b-dots" id="bd' + i + '">' + dots + '</div><span class="b-grade" id="bg' + i + '"></span></div>' +
+    '<div class="b-body cl"><div class="b-qbox"><div class="lb" id="bl' + i + '"></div><div class="tx" id="bt' + i + '"></div></div>' +
+    '<div class="b-right"><div class="b-msg" id="bm' + i + '"></div><div class="b-choices" id="bx' + i + '"></div></div></div></div>';
+}
+function startBattle(){
+  var g = T.opt.vs;
+  B = { over:false, endAt:0, seq:{}, p:[ { av:SG.profile(), r:g[0], sc:0, miss:0, lock:false, q:null, n:0 }, { av:S.vsAv, r:g[1], sc:0, miss:0, lock:false, q:null, n:0 } ] };
+  var el = $('battle');
+  el.innerHTML = bHalfHTML(1) + '<div class="b-mid"><span>先に ' + VS_TARGET + '問 正かいで 勝ち</span><button data-bact="quit">やめる</button></div>' + bHalfHTML(0);
+  el.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  S.screen = 'battle';
+  bNext(0); bNext(1);
+}
+function bNext(i){
+  var p = B.p[i], h = '';
+  p.q = bSeqQ(p.r, p.n); p.n++; p.miss = 0; p.lock = false;
+  $('bh' + i).classList.remove('lock');
+  $('bg' + i).textContent = RANGES[p.r].label + '・' + p.n + '問目';
+  $('bl' + i).textContent = p.q.label;
+  $('bt' + i).textContent = p.q.text;
+  $('bm' + i).textContent = '';
+  p.q.choices.forEach(function(c, j){ h += '<button data-c="' + j + '">' + c + '</button>'; });
+  $('bx' + i).innerHTML = h;
+  bDots(i);
+}
+function bDots(i){
+  var dots = $('bd' + i).children;
+  for(var d = 0; d < dots.length; d++) dots[d].className = d < B.p[i].sc ? 'on' : '';
+}
+function bChoose(i, c){
+  var game = B;
+  if(!B || B.over) return;
+  var p = B.p[i];
+  if(p.lock) return;
+  var btn = $('bx' + i).children[c], half = $('bh' + i);
+  if(!btn || btn.classList.contains('ng')) return;
+  var ok = (p.q.choices[c] === p.q.answer);
+  p.lock = true; half.classList.add('lock');
+  if(ok){
+    p.sc++;
+    btn.classList.add('ok');
+    bDots(i);
+    SG.snd('ok');
+    if(p.sc >= VS_TARGET){ bEnd(i); return; }
+    setTimeout(function(){ if(B === game && !B.over) bNext(i); }, 550);
+  }else{
+    p.miss++;
+    btn.classList.add('ng');
+    SG.snd('ng');
+    /* 2つから えらぶ 問題は 1回、4つから えらぶ 問題は 2回 まちがえたら つぎへ（こたえは 見せない） */
+    if(p.miss >= (p.q.choices.length <= 2 ? 1 : 2)){
+      $('bm' + i).textContent = 'つぎの 問題へ いくよ';
+      setTimeout(function(){ if(B === game && !B.over) bNext(i); }, 1600);
+    }else{
+      $('bm' + i).textContent = 'ちがうよ。もう一度！';
+      setTimeout(function(){
+        if(B !== game || B.over) return;
+        p.lock = false; half.classList.remove('lock'); $('bm' + i).textContent = '';
+      }, 1300);
+    }
+  }
+}
+function bEnd(winner){
+  B.over = true; B.endAt = Date.now();
+  SG.snd('up');
+  [0, 1].forEach(function(i){
+    var p = B.p[i], win = (i === winner);
+    var d = document.createElement('div');
+    d.className = 'b-end';
+    d.innerHTML = SG.body(p.av, win ? 'laugh' : 'smile', win ? 'up' : 'down') +
+      '<div class="t">' + (win ? '🎉 勝ち！' : 'おしい！') + '</div><div class="s">' + B.p[i].sc + ' 対 ' + B.p[1 - i].sc + (win ? '' : '　つぎは 勝てるよ') + '</div>' +
+      '<div class="btn-row"><button class="sub-btn" data-bact="close">おわる</button><button class="main-btn orange" data-bact="again" style="font-size:16px;padding:12px;">もう一度</button></div>';
+    $('bh' + i).appendChild(d);
+  });
+}
+function closeBattle(){
+  B = null;
+  $('battle').classList.add('hidden');
+  $('battle').innerHTML = '';
+  document.body.style.overflow = '';
+  showVsSetup();
+}
+/* 2人が 同時に おしても きくように、pointerdown で うける */
+$('battle').addEventListener('pointerdown', function(e){
+  var key = e.target.closest('[data-c]');
+  if(key && B){
+    e.preventDefault();
+    var half = key.closest('.b-half');
+    bChoose(Number(half.getAttribute('data-side')), Number(key.getAttribute('data-c')));
+  }
+});
+$('battle').addEventListener('click', function(e){
+  var b = e.target.closest('[data-bact]');
+  if(!b || !B) return;
+  var a = b.getAttribute('data-bact');
+  if(a === 'quit'){ SG.ask('たいせんを やめますか？', 'やめる', closeBattle, 'つづける'); return; }
+  if(Date.now() - B.endAt < 600) return;   /* おわった しゅんかんの おしまちがいを ふせぐ */
+  if(a === 'again') startBattle();
+  else if(a === 'close') closeBattle();
+});
+
+/* ---------- きろく（おうちの方・先生も 見られる） ---------- */
+var ADULT_NOTE = '学習指導要領（平成29年告示）では、倍数・約数（公倍数・最小公倍数、公約数・最大公約数）は第5学年で扱います。このツールは、書き出して たしかめられる大きさの数（おおむね100まで）だけを出します。「九九の中だけ」は、九九を思い出せば書き出せる数にしぼった やさしい設定です。';
+function showRecord(){
+  var st = T.st, h = '';
+  h += '<div class="card"><h2 class="section-title">📊 ' + SG.animalName(SG.profile()) + ' の きろく</h2>';
+  h += '<div class="rec-grid"><div class="rec"><b>' + st.dayC + '</b><span>今日の 正かい</span></div><div class="rec"><b>' + st.streak + '</b><span>いま れんぞく</span></div><div class="rec"><b>' + st.best + '</b><span>さいこう れんぞく</span></div></div>';
+  h += '<p class="mini-note">' + (st.totalT > 0 ? ('今までに といた 問題：' + st.totalT + '問（正かい ' + Math.round(st.totalC / st.totalT * 100) + '％）') : 'まだ といて いません。') +
+       '　／　森の木：' + treesOf(T.w) + '本　／　' + (T.kyu ? T.kyu + '級' : '級なし') + '　／　まちがいノート：' + T.weak.length + '問　／　🦈 さいこう ' + st.gameBest + '点' + (st.gameDepth ? '（水深 ' + st.gameDepth + ' m）' : '') + '</p>';
+  h += '<table class="stat-tbl">';
+  UNITS.forEach(function(u){
+    var d = st.unit[u.id], pct = (d && d.t) ? Math.round(d.c / d.t * 100) : null;
+    h += '<tr><th>' + u.name + '</th><td><div class="stat-bar"><i style="width:' + (pct == null ? 0 : pct) + '%"></i></div></td><td class="r">' + (pct == null ? '—' : (pct + '％（' + d.t + '問）')) + '</td></tr>';
+  });
+  h += '</table><p class="mini-note">学習ごとの 正かいの わりあいです（レベルアップモードの 分も 入ります）。</p></div>';
+
+  h += '<div class="card"><h2 class="section-title">おうちの方・先生へ</h2>';
+  h += '<p class="lead">名前の入力はありません。記録は、えらんだ動物ごとに、この端末の中だけに保存されます（インターネットには送りません）。' + ADULT_NOTE + '</p>';
+  h += '<details class="fold"><summary>きろくを ほかの端末へ うつす（引きつぎコード）</summary>';
+  h += '<p class="mini-note">下のコードには、この端末にある 算数ツールの記録（全部の動物の分）が入っています。コピーして、うつしたい端末の「コードを読みこむ」に はりつけてください。名前などの個人情報は入っていません。</p>';
+  h += '<textarea class="code" id="codeOut" readonly></textarea>';
+  h += '<div class="btn-row"><button class="sub-btn" data-act="codecopy">コードを コピー</button><button class="sub-btn" data-act="codefile">ファイルに 保存</button></div>';
+  h += '<p class="mini-note" style="margin-top:14px;">ほかの端末で作ったコードを、ここに はりつけて読みこみます。<b>この端末の 算数ツールの記録は、コードの内容に おきかわります。</b></p>';
+  h += '<textarea class="code" id="codeIn" placeholder="SANSU1: から はじまる コードを はりつける"></textarea>';
+  h += '<div class="btn-row"><button class="sub-btn" data-act="codeload">コードを 読みこむ</button><button class="sub-btn" data-act="codepick">ファイルから 読みこむ</button></div>';
+  h += '<input type="file" id="codeFile" accept=".txt,text/plain" class="hidden"></details>';
+  h += '<button class="sub-btn danger" data-act="reset">' + SG.animalName(SG.profile()) + ' の 公倍数・公約数マスターの きろくを けす</button>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'record');
+  $('codeOut').value = SG.exportCode();
+  $('codeFile').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){ $('codeIn').value = String(rd.result || ''); loadCode(); };
+    rd.readAsText(f);
+  });
+}
+function loadCode(){
+  if(SG.isNewer()){ SG.toast('この端末の記録は 新しい版の ものなので、読みこみは できません。ページを 読みこみ直してください。', 4500); return; }
+  var r = SG.importCode($('codeIn').value);
+  if(!r.ok){ SG.toast(r.msg, 4500); return; }
+  SG.ask('コードを 読みこみます。この端末の 算数ツールの きろくは、コードの 内容に おきかわります。よろしいですか？', '読みこむ', function(){
+    if(SG.applyImport(r.data)){
+      T = SG.profile() ? SG.tool() : null;
+      renderHeader();
+      if(T) showHome(); else showWho();
+      SG.toast('きろくを 読みこみました（どうぶつ ' + r.count + 'ひきの 分）。', 3500);
+    }else{
+      SG.toast('読みこめませんでした。', 4500);
+    }
+  });
+}
+
+/* ---------- おしたときの うごき（まとめて うける） ---------- */
+function goHome(){
+  if(S.screen === 'game' && G.on){ quitGame(); return; }
+  if(S.screen === 'quiz' && S.idx < S.list.length && (S.idx > 0 || S.answered)){
+    SG.ask(S.mode === 'test' ? 'けんていを とちゅうで やめますか？（ごうかくには なりません）' : 'とちゅうですが やめますか？', 'やめる', showHome, 'つづける');
+    return;
+  }
+  showHome();
+}
+function showSetupKeep(){ var y = window.scrollY; showSetup(); window.scrollTo(0, y); }
+var ACT = {
+  home: goHome,
+  quit: goHome,
+  quitgame: quitGame,
+  who: function(){ if(S.screen === 'quiz' || S.screen === 'game'){ SG.toast('問題が おわってから かえられます。'); return; } showWho(); },
+  pickwho: function(arg){ enterProfile(arg); },
+  sound: function(){ SG.setSound(!SG.soundOn()); renderHeader(); SG.toast(SG.soundOn() ? '音を 出します。' : '音を けしました。', 1500); },
+  setup: showSetup,
+  optunit: function(arg){ if(UNIT_IDS.indexOf(arg) >= 0){ T.opt.unit = arg; SG.save(); showSetupKeep(); } },
+  optrange: function(arg){ if(RANGES[arg]){ T.opt.range = arg; SG.save(); showSetupKeep(); } },
+  optcount: function(arg){ if(COUNTS.indexOf(Number(arg)) >= 0){ T.opt.count = Number(arg); SG.save(); showSetupKeep(); } },
+  startpractice: function(){ startQuiz('practice'); },
+  review: function(){ if(T.weak.length) startQuiz('review'); },
+  retry: function(){ if(S.miss.length) startQuiz('retry', S.miss.slice()); },
+  game: startGame,
+  gchoice: function(arg){ answerGame(Number(arg)); },
+  key: function(arg){ pressKey(arg); },
+  box: function(arg){ setBox(Number(arg)); },
+  chip: function(arg){ toggleChip(Number(arg)); },
+  check: checkAnswer,
+  next: function(){ if(Date.now() - (S.answeredAt || 0) < 450) return; nextQuestion(); },
+  explain: function(){ $('explainArea').innerHTML = '<div class="explain">' + S.cur.explainFn() + '</div>'; $('showExplainBtn').classList.add('hidden'); },
+  kyu: showKyu,
+  kyugo: function(arg){ var K = kyuOf(Number(arg)); if(K) startQuiz('test', K); },
+  cert: function(arg){ printCert(Number(arg)); },
+  vs: showVsSetup,
+  vsav: function(arg){ S.vsAv = arg; showVsSetup(); },
+  vsrange: function(arg){ var p = arg.split(':'); if(RANGES[p[1]]){ T.opt.vs[Number(p[0])] = p[1]; SG.save(); } var y = window.scrollY; showVsSetup(); window.scrollTo(0, y); },
+  vsstart: startBattle,
+  record: showRecord,
+  codecopy: function(){
+    var ta = $('codeOut');
+    ta.focus(); ta.select();
+    var done = false;
+    try{ done = document.execCommand('copy'); }catch(e){}
+    if(!done && navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(ta.value).then(function(){ SG.toast('コピーしました。'); }, function(){ SG.toast('コピーできませんでした。コードを 長おしして コピーしてください。', 4000); }); return; }
+    SG.toast(done ? 'コピーしました。' : 'コピーできませんでした。コードを 長おしして コピーしてください。', done ? 2000 : 4000);
+  },
+  codefile: function(){
+    try{
+      var blob = new Blob([$('codeOut').value], { type:'text/plain' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'sansu-kiroku-' + SG.today() + '.txt';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 500);
+    }catch(e){ SG.toast('保存できませんでした。コードを コピーして ください。', 4000); }
+  },
+  codeload: loadCode,
+  codepick: function(){ $('codeFile').click(); },
+  recover: function(){
+    SG.ask('読めない記録を べつの名前で のこして、新しく はじめます。よろしいですか？', 'はじめる', function(){
+      if(SG.recoverBroken()){ T = null; renderHeader(); showWho(); SG.toast('新しく はじめられます。どうぶつを えらんでね。', 3500); }
+      else { SG.toast('この端末では 記録を 保存できないようです（プライベートモードなど）。', 4500); }
     });
+  },
+  reset: function(){
+    if(SG.isNewer()){ SG.toast('この端末の記録は 新しい版の ものなので、ここでは けせません。ページを 読みこみ直してください。', 4500); return; }
+    SG.ask(SG.animalName(SG.profile()) + ' の 公倍数・公約数マスターの きろく（森・級・まちがいノート）を ぜんぶ けします。もとには もどせません。', 'けす', function(){
+      var okReset = SG.resetTool(); T = SG.tool(); touchDay(); SG.save(); showHome();
+      SG.toast(okReset ? 'きろくを けしました。' : 'この端末では 記録を 書きかえられないため、けせませんでした。', okReset ? 2600 : 4500);
+    });
+  }
+};
+document.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('[data-act]') : null;
+  if(!b || b.disabled) return;
+  var fn = ACT[b.getAttribute('data-act')];
+  if(fn) fn(b.getAttribute('data-arg'));
 });
-document.getElementById('retryGameBtn').addEventListener('click', startGame);
-document.getElementById('goHomeBtn').addEventListener('click', () => { renderHomeRecord(); show('home'); });
-document.getElementById('homeBtn').addEventListener('click', () => {
-  stopTimer();
-  renderHomeRecord(); show('home');
+/* キーボードでも こたえられる（パソコン・キーボードつきタブレット） */
+document.addEventListener('keydown', function(e){
+  if(S.screen !== 'quiz' || document.getElementById('sgDlg')) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.key === 'Enter'){ e.preventDefault(); if(e.repeat) return; if(S.answered) ACT.next(); else checkAnswer(); return; }
+  if(/^[0-9]$/.test(e.key)){ pressKey(e.key); e.preventDefault(); }
+  else if(e.key === 'Backspace'){ pressKey('B'); e.preventDefault(); }
+  else if(e.key === 'Tab' || e.key === 'ArrowRight'){ if(S.cur && S.cur.kind === 'inputs' && S.cur.count > 1 && !S.answered){ pressKey('N'); e.preventDefault(); } }
+  else if(e.key === 'ArrowLeft'){ if(S.cur && S.cur.kind === 'inputs' && S.cur.count > 1 && !S.answered){ pressKey('P'); e.preventDefault(); } }
 });
 
-renderHomeRecord();
-renderUnitList();
-renderCountGrid();
-renderRangeGrids();
+/* ============================================================
+   はじめる
+   ============================================================ */
+SG.init('lcm', mkLcm, fixLcm);
+/* ほかのタブで きろくが かわったら、こちらも 新しい きろくに そろえる */
+SG.onChange(function(){
+  if(!SG.profile()){ T = null; if(S.screen !== 'who') showWho(); return; }
+  T = SG.tool(); touchDay();
+  renderHeader();
+  if(S.screen === 'home') showHome();
+  else if(S.screen === 'quiz' && S.mode !== 'test') renderStrip();
+});
+renderHeader();
+if(SG.profile()){
+  T = SG.tool();
+  var gotLegacy = importLegacyOnce();
+  touchDay(); showHome();
+  if(gotLegacy) legacyToast();
+}
+else { showWho(); }
+/* 検査用（動作確認のときだけ使う。子どもの画面には出ない） */
+window.__lcm = { S:S, G:G, T:function(){ return T; }, SG:SG, KYU:KYU, UNITS:UNITS, SETS:SETS, MS:MS, SPEC:SPEC, buildQ:buildQ, buildList:buildList, validSpec:validSpec, specKey:specKey, choiceQuestion:choiceQuestion, forestSVG:forestSVG, startQuiz:startQuiz, showHome:showHome, B:function(){ return B; }, gcd:gcd, lcm:lcm, divisorsOf:divisorsOf };
 </script>
 </body>
 </html>
