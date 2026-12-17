@@ -1863,7 +1863,9 @@ function printCert(k){
 }
 
 /* ---------- 2人で たいせん（1だいを はさんで むかいあわせ） ----------
-   それぞれが 自分の学年の もんだいを とき、先に 5もん せいかいした ほうの かち。
+   同じ学年を えらんだときは、2人に 同じ もんだいが 同じ じゅんばんで 出る（公平に くらべられる）。
+   学年を かえたとき（ハンデ）は、それぞれ 自分の学年の もんだいが 出る。
+   先に 5もん せいかいした ほうの かち。
    まちがえると 少しの あいだ おせなくなる（あてずっぽうを ふせぐ）。きろくには のこらない。
 ------------------------------------------------------------------ */
 var B = null, VS_TARGET = 5;
@@ -1872,7 +1874,7 @@ function showVsSetup(){
     S.vsAv = SG.ANIMALS.filter(function(a){ return a.id !== SG.profile(); })[0].id;
   }
   var g = T.opt.vs, h = '<div class="card"><h2 class="section-title">🤝 ' + rb('2{人|り}で たいせん') + '</h2>';
-  h += '<p class="lead">' + rb('タブレットを つくえに おいて、むかいあって すわります。それぞれ じぶんの {学年|がくねん}の もんだいが {出|で}ます。{先|さき}に ' + VS_TARGET + 'もん せいかいした ほうの かち！') + '</p><div class="vs-setup">';
+  h += '<p class="lead">' + rb('タブレットを つくえに おいて、むかいあって すわります。{先|さき}に ' + VS_TARGET + 'もん せいかいした ほうの かち！') + '</p><div class="vs-setup">';
   h += '<div class="vs-side p2"><h3>' + SG.avatar(S.vsAv) + rb('むこうがわの {人|ひと}') + '</h3><div class="vs-av">';
   SG.ANIMALS.forEach(function(a){
     if(a.id === SG.profile()) return;
@@ -1880,7 +1882,10 @@ function showVsSetup(){
   });
   h += '</div><div class="pick-grid g5">' + vsGradeBtns(1, g[1]) + '</div></div>';
   h += '<div class="vs-side p1"><h3>' + SG.avatar(SG.profile()) + rb('てまえの {人|ひと}（' + SG.animalName(SG.profile()) + '）') + '</h3><div class="pick-grid g5">' + vsGradeBtns(0, g[0]) + '</div></div>';
-  h += '</div><button class="main-btn orange" data-act="vsstart" style="margin-top:14px;">たいせんを はじめる</button>';
+  h += '</div><p class="hero-next" style="text-align:center;">' + (g[0] === g[1]
+        ? rb('2{人|り}に <b>おなじ もんだい</b>が、おなじ じゅんばんで {出|で}ます。')
+        : rb('{学年|がくねん}が ちがうので、それぞれ <b>じぶんの {学年|がくねん}の もんだい</b>が {出|で}ます（ハンデ）。')) + '</p>';
+  h += '<button class="main-btn orange" data-act="vsstart" style="margin-top:8px;">たいせんを はじめる</button>';
   h += '<p class="mini-note">' + rb('たいせんの けっかは きろくに のこりません。タワーも のびません。') + '</p>';
   h += '<button class="sub-btn" data-act="home">もどる</button></div>';
   dyn(h, 'vs');
@@ -1895,19 +1900,31 @@ function vsGradeBtns(side, cur){
 function bNewQ(g){
   return makeQuestion(PAIRS.filter(function(p){ return p.g <= g; }), 0, easyFor(g));
 }
+/* 学年ごとに 1本の「問題の列」を作り、n ばんめの問題を かえす。
+   同じ学年の 2人は 同じ列を 見るので、同じ問題が 同じ順番で 出る。 */
+function bSeqQ(g, n){
+  if(!B.seq[g]) B.seq[g] = [];
+  var list = B.seq[g];
+  while(list.length <= n){
+    var q = bNewQ(g), guard = 0;
+    while(guard < 30 && list.some(function(o){ return weakKey(o) === weakKey(q); })){ q = bNewQ(g); guard++; }
+    list.push(q);
+  }
+  return list[n];
+}
 function bHalfHTML(i){
   var p = B.p[i], dots = '', keys = '';
   for(var d = 0; d < VS_TARGET; d++) dots += '<i></i>';
   ['1','2','3','4','5','6','7','8','9','0'].forEach(function(k){ keys += '<button data-k="' + k + '">' + k + '</button>'; });
   keys += '<button data-k="C" class="util" aria-label="ぜんぶ けす">C</button><button data-k="←" class="util" aria-label="1つ けす">←</button><button data-k="OK" class="k-ok">こたえる</button>';
   return '<div class="b-half p' + (i + 1) + '" data-side="' + i + '" id="bh' + i + '"><div class="b-head">' + SG.avatar(p.av) +
-    '<div class="b-dots" id="bd' + i + '">' + dots + '</div><span class="b-grade">' + p.g + '年</span></div>' +
+    '<div class="b-dots" id="bd' + i + '">' + dots + '</div><span class="b-grade" id="bg' + i + '">' + p.g + '年</span></div>' +
     '<div class="b-body"><div class="b-left"><div class="b-q" id="bq' + i + '"></div><div class="b-ans"><span class="box" id="bb' + i + '"></span><span class="u" id="bu' + i + '"></span></div><div class="b-msg" id="bm' + i + '"></div></div>' +
     '<div class="b-pad">' + keys + '</div></div></div>';
 }
 function startBattle(){
   var g = T.opt.vs;
-  B = { over:false, endAt:0, p:[ { av:SG.profile(), g:g[0], sc:0, miss:0, lock:false, inp:'', q:null }, { av:S.vsAv, g:g[1], sc:0, miss:0, lock:false, inp:'', q:null } ] };
+  B = { over:false, endAt:0, seq:{}, p:[ { av:SG.profile(), g:g[0], sc:0, miss:0, lock:false, inp:'', q:null, n:0 }, { av:S.vsAv, g:g[1], sc:0, miss:0, lock:false, inp:'', q:null, n:0 } ] };
   var el = $('battle');
   el.innerHTML = bHalfHTML(1) + '<div class="b-mid"><span>' + rb('{先|さき}に ' + VS_TARGET + 'もん せいかいで かち') + '</span><button data-bact="quit">やめる</button></div>' + bHalfHTML(0);
   el.classList.remove('hidden');
@@ -1917,7 +1934,8 @@ function startBattle(){
 }
 function bNext(i){
   var p = B.p[i];
-  p.q = bNewQ(p.g); p.inp = ''; p.miss = 0; p.lock = false;
+  p.q = bSeqQ(p.g, p.n); p.n++; p.inp = ''; p.miss = 0; p.lock = false;
+  $('bg' + i).textContent = p.g + '年・' + p.n + 'もん目';
   $('bh' + i).classList.remove('lock');
   $('bq' + i).innerHTML = '<b>' + comma(p.q.v) + esc(p.q.f) + '</b> は <span style="white-space:nowrap">なん' + esc(p.q.t) + '？</span>';
   $('bu' + i).textContent = p.q.t;
@@ -1956,7 +1974,8 @@ function bJudge(i){
     box.className = 'box ng';
     SG.snd('ng');
     if(p.miss >= 2){
-      $('bm' + i).textContent = 'こたえは ' + comma(p.q.ans) + p.q.t;
+      /* 同じ問題を といているとき（同じ学年）は、相手に 答えが 見えないように 答えを 出さない */
+      $('bm' + i).textContent = (B.p[0].g === B.p[1].g) ? 'つぎの もんだいへ いくよ' : ('こたえは ' + comma(p.q.ans) + p.q.t);
       setTimeout(function(){ if(B === game && !B.over) bNext(i); }, 2200);
     }else{
       $('bm' + i).textContent = 'ちがうよ。もういちど！';
@@ -2267,7 +2286,7 @@ renderHeader();
 if(SG.profile()){ T = SG.tool(); touchDay(); showHome(); }
 else { showWho(); }
 /* 検査用（動作確認のときだけ使う。子どもの画面には出ない） */
-window.__unit = { S:S, T:function(){ return T; }, SG:SG, KYU:KYU, PAIRS:PAIRS, MS:MS, makeQuestion:makeQuestion, genList:genList, kyuPairs:kyuPairs, answerFor:answerFor, explainHTML:explainHTML, towerSVG:towerSVG, fmtH:fmtH, startQuiz:startQuiz, showHome:showHome, B:function(){ return B; } };
+window.__unit = { S:S, T:function(){ return T; }, SG:SG, KYU:KYU, PAIRS:PAIRS, MS:MS, makeQuestion:makeQuestion, genList:genList, kyuPairs:kyuPairs, answerFor:answerFor, explainHTML:explainHTML, towerSVG:towerSVG, fmtH:fmtH, startQuiz:startQuiz, showHome:showHome, B:function(){ return B; }, bSeqQ:function(g, n){ return bSeqQ(g, n); } };
 </script>
 </body>
 </html>
