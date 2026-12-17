@@ -150,7 +150,6 @@
   body.fs-on .animal .a-emoji{font-size:44px;}
   body.fs-on .animal .a-word{font-size:18px;}
   body.fs-on .animal .a-meter{height:11px;}
-  body.fs-on .tower-block{height:22px;font-size:12px;}
   body.fs-on .town-scene{font-size:30px;}
   body.fs-on .stat-box b{font-size:30px;}
   body.fs-on .stat-box span{font-size:13px;}
@@ -590,7 +589,7 @@
     transition:transform 0.25s;
   }
   .tower-block{
-    height:17px;
+    height:calc(17px * var(--u,1));
     border-radius:5px;
     margin-top:2px;
     border:2px solid rgba(0,0,0,0.06);
@@ -598,7 +597,7 @@
     display:flex;
     align-items:center;
     justify-content:center;
-    font-size:10px;
+    font-size:calc(10px * var(--u,1));
     font-weight:800;
     color:rgba(0,0,0,0.45);
     animation:blockDrop 0.25s;
@@ -671,6 +670,277 @@
     border-color:#d64545;
     background:#fff2f2;
   }
+
+  /* --- ことばロケット（うちゅうのゲーム） --- */
+  .btn-main.space{background:#27307a;box-shadow:0 3px 8px rgba(39,48,122,0.35);}
+  #spaceCard{background:#0b1030;color:#cfd8ff;}
+  .space-hud{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    font-size:12.5px;
+    font-weight:800;
+    color:#9aa7d8;
+    margin-bottom:8px;
+    gap:4px 10px;
+  }
+  .space-hud b{color:#fff;font-size:17px;margin-left:3px;}
+  .sp-prog{letter-spacing:2px;color:#ffd76a;white-space:nowrap;}
+  .sp-shields{letter-spacing:1px;font-size:15px;white-space:nowrap;}
+  .space-field{
+    position:relative;
+    height:min(50vh,340px);
+    border-radius:16px;
+    overflow:hidden;
+    border:2px solid #2a3570;
+    background:radial-gradient(ellipse at 50% 30%,#27307a 0%,#131a4a 45%,#070a22 100%);
+  }
+  .space-field canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;}
+  .space-field.shake{animation:shakeAnim 0.35s;}
+  .sp-planet{
+    position:absolute;
+    left:50%;top:30%;
+    width:clamp(64px,15vmin,170px);
+    aspect-ratio:1;
+    border-radius:50%;
+    transform:translate(-50%,-50%) scale(0.3);
+    transition:transform 0.8s ease-out, opacity 0.6s;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(40px,10vmin,110px);
+    line-height:1;
+    box-shadow:inset -12px -10px 20px rgba(0,0,0,0.45), 0 0 26px rgba(160,190,255,0.25);
+  }
+  .sp-planet.emoji{box-shadow:none;background:none !important;}
+  .sp-planet.ring::after{
+    content:"";
+    position:absolute;
+    left:-34%;right:-34%;top:37%;height:26%;
+    border:4px solid rgba(240,220,170,0.85);
+    border-radius:50%;
+    transform:rotate(-14deg);
+  }
+  .sp-planet.arrive{transition:transform 0.6s ease-in, opacity 0.6s;opacity:0;}
+  .meteor{
+    position:absolute;
+    left:0;top:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    will-change:transform;
+    pointer-events:none;
+  }
+  .m-rock{
+    width:44px;height:40px;
+    border-radius:46% 54% 58% 42% / 52% 44% 56% 48%;
+    background:
+      radial-gradient(circle at 30% 30%,#cdbca8 0 12%,transparent 13%),
+      radial-gradient(circle at 66% 62%,#6d5f52 0 14%,transparent 15%),
+      radial-gradient(circle at 38% 74%,#75675a 0 9%,transparent 10%),
+      linear-gradient(140deg,#a8957f,#5d5045);
+    box-shadow:inset -5px -5px 8px rgba(0,0,0,0.4);
+  }
+  .meteor:not(.comet) .m-rock{animation:rockSpin 7s linear infinite;}
+  @keyframes rockSpin{from{transform:rotate(0);}to{transform:rotate(360deg);}}
+  .sp-flash small{font-size:0.6em;color:#9feaff;}
+  .meteor.comet .m-rock{
+    width:58px;height:58px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#fff 0 10%,#bff3ff 30%,#49b6e8 70%,#2468b8 100%);
+    box-shadow:0 0 18px 6px rgba(120,220,255,0.55);
+  }
+  .meteor.hitflash .m-rock{filter:brightness(1.8);}
+  .m-word{
+    background:#fff;
+    border:2px solid #cdd6ee;
+    border-radius:11px;
+    padding:3px 10px;
+    font-size:18px;
+    font-weight:800;
+    letter-spacing:1px;
+    white-space:nowrap;
+    color:#2a2a2a;
+  }
+  .m-word .kchar{color:#2a2a2a;}
+  .m-word .kchar.done{color:#2e9e6b;}
+  .m-word .kchar.active{color:var(--accent);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;}
+  .meteor.comet .m-word{background:#eafaff;border-color:#8fdcf5;}
+  .meteor.locked .m-word{border-color:#6ea8ff;box-shadow:0 0 0 4px rgba(110,168,255,0.4);}
+  .meteor.danger .m-word{border-color:#ff7a7a;animation:dangerPulse 0.5s infinite;}
+  @keyframes dangerPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,110,110,0.0);}50%{box-shadow:0 0 0 6px rgba(255,110,110,0.45);}}
+  .sp-ship{
+    position:absolute;
+    left:50%;bottom:6px;
+    font-size:clamp(30px,6vmin,56px);
+    line-height:1;
+    transform:translateX(-50%) rotate(-45deg);
+    z-index:40;
+    filter:drop-shadow(0 0 6px rgba(140,200,255,0.7));
+    pointer-events:none;
+  }
+  .sp-shield{
+    position:absolute;
+    left:6%;right:6%;
+    bottom:-70px;height:150px;
+    border-top:4px solid #6fe0ff;
+    border-radius:50%;
+    box-shadow:0 -6px 18px rgba(111,224,255,0.45);
+    z-index:35;
+    transition:opacity 0.3s, border-color 0.3s;
+    pointer-events:none;
+  }
+  .sp-shield.s2{opacity:0.65;}
+  .sp-shield.s1{opacity:0.4;border-color:#ff9a7a;box-shadow:0 -6px 18px rgba(255,150,120,0.45);}
+  .sp-shield.s0{opacity:0;}
+  .sp-shield.hit{animation:shieldHit 0.45s;}
+  @keyframes shieldHit{0%,100%{filter:none;}30%{filter:brightness(2.4) hue-rotate(150deg);}}
+  .sp-flash{
+    position:absolute;
+    left:50%;top:46%;
+    transform:translate(-50%,-50%);
+    font-size:clamp(20px,3.4vw,40px);
+    font-weight:800;
+    color:#ffe08a;
+    text-shadow:0 2px 8px #000;
+    white-space:nowrap;
+    opacity:0;
+    pointer-events:none;
+    z-index:50;
+  }
+  .sp-flash.show{animation:levelPop 1.4s forwards;}
+  .sp-combo{
+    position:absolute;top:8px;left:10px;
+    background:rgba(20,28,74,0.85);
+    border:1px solid #3a4890;
+    border-radius:12px;
+    padding:4px 10px;
+    font-size:13px;
+    font-weight:800;
+    color:#ffb46a;
+    opacity:0;
+    transition:opacity 0.2s;
+    z-index:45;
+  }
+  .sp-combo.show{opacity:1;}
+  .sp-float{
+    position:absolute;
+    font-size:16px;
+    font-weight:800;
+    color:#ffe08a;
+    text-shadow:0 1px 3px #000;
+    pointer-events:none;
+    animation:floatUp 0.8s forwards;
+    z-index:46;
+  }
+  #spaceCard .guide-line{color:#6f7cb3;}
+  #spaceCard .guide-line .g-done{color:#6fe0a0;}
+  #spaceCard .guide-line .g-next{color:#8fc0ff;}
+  #spaceCard .type-input{background:#141b45;border-color:#33407f;color:#fff;}
+  #spaceCard .type-input:focus{border-color:#6ea8ff;}
+  #spaceCard .type-input::placeholder{color:#6f7cb3;}
+  #spaceCard .type-input.shake{border-color:#ff7a7a;background:#3a1630;}
+  #spaceCard .arcade-hint{color:#9aa7d8;}
+
+  /* =========================================================
+     プレイ中は、カードをウィンドウいっぱいにひろげる
+     （ボタンをおさなくても、ゲームがはじまると自動で大きくなる）
+     ========================================================= */
+  .card.play{flex-direction:column;}
+  body.playing{padding:0;overflow:hidden;}
+  body.playing .wrap{max-width:none;}
+  body.playing h1,
+  body.playing .privacy-note{display:none;}
+  body.playing .card.play{
+    position:fixed;
+    left:0;right:0;
+    top:var(--vv-top,0px);
+    height:var(--vv-h,100vh);
+    z-index:40;
+    margin:0;
+    border-radius:0;
+    box-shadow:none;
+    padding:12px clamp(12px,3vw,44px) 14px;
+    overflow:auto;
+  }
+  /* 右上の「がめんいっぱい」ボタンとかさならないように */
+  body.playing .arcade-hud,
+  body.playing .zoo-hud,
+  body.playing .tower-hud,
+  body.playing .space-hud,
+  body.playing .game-topbar{
+    padding-right:150px;
+    min-height:34px;
+    font-size:clamp(13px,1.5vw,19px);
+  }
+  body.playing .arcade-hud b,
+  body.playing .zoo-hud b,
+  body.playing .tower-hud b,
+  body.playing .space-hud b{font-size:clamp(17px,2.2vw,27px);}
+  body.playing .hud-lives,
+  body.playing .zoo-lives,
+  body.playing .sp-shields{font-size:clamp(15px,1.9vw,24px);}
+  body.playing .game-topbar .timer{font-size:clamp(16px,2.2vw,28px);}
+  body.playing .arcade-field,
+  body.playing .tower-field,
+  body.playing .space-field{
+    flex:1 1 auto;
+    height:auto;
+    min-height:170px;
+  }
+  body.playing .zoo-field{
+    flex:1 1 auto;
+    min-height:170px;
+    align-items:center;
+    align-content:center;
+    gap:clamp(8px,1.2vw,20px);
+  }
+  body.playing .animal{width:clamp(92px,17vw,230px);padding:clamp(6px,1vw,14px) 4px clamp(7px,1vw,14px);border-radius:clamp(14px,1.6vw,22px);}
+  body.playing .animal .a-emoji{font-size:clamp(30px,min(7.4vw,15vh),104px);}
+  body.playing .animal .a-word{font-size:clamp(14px,1.7vw,23px);}
+  body.playing .animal .a-meter{height:clamp(8px,1vw,14px);}
+  body.playing .fw{font-size:clamp(17px,2.1vw,30px);padding:clamp(6px,0.7vw,10px) clamp(11px,1.3vw,18px);}
+  body.playing .category-tag{font-size:clamp(12px,1.5vw,20px);margin-top:6px;}
+  body.playing .kana-display{
+    flex:1 1 auto;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    align-content:center;
+    justify-content:center;
+    font-size:clamp(36px,7vw,104px);
+    padding:10px 0;
+  }
+  body.playing .type-panel .kana-line{font-size:clamp(28px,5vw,66px);}
+  body.playing .guide-line{font-size:clamp(17px,2.1vw,28px);min-height:1.5em;}
+  body.playing #romajiInput,
+  body.playing #arcadeInput,
+  body.playing .type-input{
+    max-width:920px;
+    margin-left:auto;
+    margin-right:auto;
+    font-size:clamp(24px,3vw,38px);
+    padding:clamp(12px,1.4vw,18px) 10px;
+    flex:0 0 auto;
+  }
+  body.playing .feedback-row{font-size:clamp(15px,1.9vw,24px);min-height:1.9em;}
+  body.playing .arcade-hint,
+  body.playing .score-mini{font-size:clamp(11.5px,1.3vw,16px);}
+  body.playing .btn-small{font-size:clamp(13px,1.3vw,16px);}
+  body.playing .arcade-footer,
+  body.playing .game-footer{max-width:920px;width:100%;margin-left:auto;margin-right:auto;}
+  body.playing .m-word{font-size:18px;}
+  @media (max-width:620px){
+    body.playing .arcade-hud,
+    body.playing .zoo-hud,
+    body.playing .tower-hud,
+    body.playing .space-hud,
+    body.playing .game-topbar{padding-right:46px;}
+    body.playing .arcade-field,
+    body.playing .tower-field,
+    body.playing .space-field,
+    body.playing .zoo-field{min-height:150px;}
+  }
 </style>
 </head>
 <body>
@@ -684,7 +954,7 @@
     <h2>モードをえらぼう</h2>
     <p class="lead">2つのあそびかたがあるよ。すきなほうをえらんでね。</p>
     <button class="btn-main" id="toSimpleBtn">📝 シンプルモード<span class="btn-desc">じぶんのペースで、1つずつことばを打つ</span></button>
-    <button class="btn-main arcade" id="toArcadeBtn">🏘 ゲームモード「ことばのまち」<span class="btn-desc">3つのゲームであそんで、じぶんのまちをそだてよう</span></button>
+    <button class="btn-main arcade" id="toArcadeBtn">🏘 ゲームモード「ことばのまち」<span class="btn-desc">4つのゲームであそんで、じぶんのまちをそだてよう</span></button>
     <div class="toolbar-row">
       <button class="icon-toggle" id="soundToggleBtn">🔈 音: オフ</button>
       <button class="icon-toggle" id="hardToggleBtn">📚 むずかしいことば: オン</button>
@@ -716,6 +986,7 @@
     </div>
     <button class="btn-main zoo" id="toZooBtn">🐾 どうぶつ広場<span class="btn-desc">おなかをすかせた子に ことばをあげよう</span></button>
     <button class="btn-main tower" id="toTowerBtn">🧱 ことばタワー<span class="btn-desc">ことばをつんで たかいとうを たてよう</span></button>
+    <button class="btn-main space" id="toSpaceBtn">🚀 ことばロケット<span class="btn-desc">せまってくる いんせきを打って うちゅうをたびしよう</span></button>
     <button class="btn-main arcade" id="toCatchBtn">☄️ ことばキャッチ<span class="btn-desc">そらからふってくることばを うけとめよう</span></button>
     <div class="btn-row">
       <button class="btn-sub" id="gameHubBackBtn">← モードをえらびなおす</button>
@@ -735,7 +1006,7 @@
   </div>
 
   <!-- どうぶつ広場：プレイ画面 -->
-  <div class="card" id="zooCard" style="display:none;">
+  <div class="card play" id="zooCard" style="display:none;">
     <div class="zoo-hud">
       <span>おせわ<b id="zooCare">0</b>かい</span>
       <span>れんぞく<b id="zooCombo">0</b></span>
@@ -765,7 +1036,7 @@
   </div>
 
   <!-- ことばタワー：プレイ画面 -->
-  <div class="card" id="towerCard" style="display:none;">
+  <div class="card play" id="towerCard" style="display:none;">
     <div class="tower-hud">
       <span>たかさ<b id="towerHeight">0</b>だん</span>
       <span class="tower-wobble-label">ぐらつき</span>
@@ -787,6 +1058,44 @@
     </div>
   </div>
 
+  <!-- ことばロケット：はやさえらび -->
+  <div class="card" id="spaceMenuCard" style="display:none;">
+    <h2>🚀 ことばロケット</h2>
+    <p class="lead">まちのロケットで、うちゅうのたびに出よう。とおくから「ことばいんせき」がせまってくるよ。ロケットにぶつかる前にローマ字で打って、ビームでこわそう！<br><b>1文字打つたびにビームが出て、いんせきを少しおしかえせる。</b><br>いんせきを5ここわすと、長いことばの「大すいせい」があらわれる。こわせば つぎの星に とうちゃく！<br>バリアは3まい。ぜんぶなくなったら おしまい。</p>
+    <button class="btn-main diff" data-space="easy">🛰 ゆっくり<span class="btn-desc">いんせきは2こまで／ゆっくりせまってくる</span></button>
+    <button class="btn-main diff" data-space="normal">🚀 ふつう<span class="btn-desc">いんせきは3こまで／ちょうどいいはやさ</span></button>
+    <button class="btn-main diff" data-space="hard">☄️ ぜんそくりょく<span class="btn-desc">いんせきは4こまで／ぐんぐんせまってくる</span></button>
+    <div class="btn-row">
+      <button class="btn-sub" id="spaceBackBtn">← ゲームをえらびなおす</button>
+    </div>
+  </div>
+
+  <!-- ことばロケット：プレイ画面 -->
+  <div class="card play" id="spaceCard" style="display:none;">
+    <div class="space-hud">
+      <span>つぎの星<b id="spaceDest">つき</b></span>
+      <span class="sp-prog" id="spaceProg"></span>
+      <span>⭐<b id="spaceStars">0</b></span>
+      <span class="sp-shields" id="spaceShields">🛡🛡🛡</span>
+    </div>
+    <div class="space-field" id="spaceField">
+      <canvas id="spaceCanvas"></canvas>
+      <div class="sp-planet" id="spacePlanet"></div>
+      <div class="sp-shield" id="spaceShield"></div>
+      <div class="sp-ship" id="spaceShip">🚀</div>
+      <div class="sp-combo" id="spaceCombo"></div>
+      <div class="sp-flash" id="spaceFlash"></div>
+    </div>
+    <div class="type-panel compact">
+      <div class="guide-line" id="spaceGuide"></div>
+    </div>
+    <input type="text" id="spaceInput" class="type-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ローマ字で打ってビームをうとう">
+    <div class="arcade-footer">
+      <span class="arcade-hint" id="spaceHint">さいしょの1文字で、ねらういんせきがきまるよ</span>
+      <button class="btn-small" id="spaceQuitBtn">やめる</button>
+    </div>
+  </div>
+
   <!-- ことばキャッチ：むずかしさえらび -->
   <div class="card" id="arcadeMenuCard" style="display:none;">
     <h2>☄️ ことばキャッチ</h2>
@@ -800,7 +1109,7 @@
   </div>
 
   <!-- ゲーム画面 -->
-  <div class="card" id="gameCard" style="display:none;">
+  <div class="card play" id="gameCard" style="display:none;">
     <div class="game-topbar">
       <span id="progressLabel"></span>
       <span class="timer" id="timerLabel"></span>
@@ -816,7 +1125,7 @@
   </div>
 
   <!-- ゲームモードのプレイ画面 -->
-  <div class="card" id="arcadeCard" style="display:none;">
+  <div class="card play" id="arcadeCard" style="display:none;">
     <div class="arcade-hud">
       <span>スコア<b id="arcScore">0</b></span>
       <span>レベル<b id="arcLevel">1</b></span>
@@ -1231,6 +1540,27 @@ const TOWN_LEVELS = [
   { need:1700, name:'ことばのみやこ',    add:['🌆','🚄','🎆'] },
 ];
 
+/* ことばロケットの設定
+   time: いんせきがとどくまでの秒数／spawn: つぎが出るまでのミリ秒／perKana: 大すいせいの1文字あたりの秒数 */
+const SPACE_DIFF = {
+  easy:   { label:'ゆっくり',       time:16,  spawn:3600, minSpawn:2200, maxOnField:2, maxLen:8, cometLen:9,  perKana:2.4, gain:1.07 },
+  normal: { label:'ふつう',         time:12,  spawn:2800, minSpawn:1700, maxOnField:3, maxLen:8, cometLen:11, perKana:1.9, gain:1.08 },
+  hard:   { label:'ぜんそくりょく', time:8.5, spawn:2100, minSpawn:1300, maxOnField:4, maxLen:6, cometLen:13, perKana:1.5, gain:1.09 },
+};
+const SPACE_STAGE_ROCKS = 5; // いんせきをいくつこわすと 大すいせいが来るか
+/* たびのとちゅうで立ちよる星（じゅんばんに とうちゃくする） */
+const SPACE_STOPS = [
+  { name:'つき',         bg:'radial-gradient(circle at 35% 35%,#fffbe0,#e9dfa6 55%,#b3a565)' },
+  { name:'かせい',       bg:'radial-gradient(circle at 35% 35%,#f6b088,#cf5a32 55%,#84301a)' },
+  { name:'もくせい',     bg:'linear-gradient(180deg,#ead0aa 0 18%,#c98f5a 18% 32%,#efdcbc 32% 50%,#b9743f 50% 62%,#e8c9a0 62% 80%,#c98f5a 80%)' },
+  { name:'どせい',       bg:'radial-gradient(circle at 35% 35%,#fbf0c8,#dcc078 55%,#a98a44)', ring:true },
+  { name:'てんのうせい', bg:'radial-gradient(circle at 35% 35%,#dcfbf8,#86d9d9 55%,#3f9aa5)' },
+  { name:'かいおうせい', bg:'radial-gradient(circle at 35% 35%,#a9cbff,#416fe0 55%,#20378c)' },
+  { name:'ほしのうみ',     emoji:'✨' },
+  { name:'ぎんが',         emoji:'🌌' },
+  { name:'うちゅうのはて', emoji:'🌠' },
+];
+
 const BEST_KEY = 'typing-practice-best-v1';
 function loadBest(){
   try{ return JSON.parse(lsGet(BEST_KEY)) || {}; }
@@ -1260,6 +1590,18 @@ function renderBestScores(){
       }
     });
   }
+  if(best.space){
+    ['easy','normal','hard'].forEach(key => {
+      const rec = best.space[key];
+      if(rec){
+        const where = rec.stage > 0
+          ? (SPACE_STOPS[rec.stage - 1] ? SPACE_STOPS[rec.stage - 1].name : 'みちのぎんが' + (rec.stage - SPACE_STOPS.length))
+          : null;
+        parts.push(`ことばロケット（${SPACE_DIFF[key].label}）：` +
+          (where ? `<b>${where}</b>まで ` : '') + `⭐<b>${rec.stars}</b>`);
+      }
+    });
+  }
   if(best.arcade){
     ['easy','normal','hard'].forEach(key => {
       if(best.arcade[key] != null){
@@ -1283,16 +1625,22 @@ const SCREENS = {
   arcadeMenu: document.getElementById('arcadeMenuCard'),
   zooMenu: document.getElementById('zooMenuCard'),
   towerMenu: document.getElementById('towerMenuCard'),
+  spaceMenu: document.getElementById('spaceMenuCard'),
+  space: document.getElementById('spaceCard'),
   game: document.getElementById('gameCard'),
   arcade: document.getElementById('arcadeCard'),
   zoo: document.getElementById('zooCard'),
   tower: document.getElementById('towerCard'),
   result: document.getElementById('resultCard'),
 };
+/* プレイ画面は、ウィンドウいっぱいにひろげて表示する */
+const PLAY_SCREENS = new Set(['game', 'arcade', 'zoo', 'tower', 'space']);
 function showScreen(name){
   Object.keys(SCREENS).forEach(key => {
-    SCREENS[key].style.display = (key === name) ? 'block' : 'none';
+    SCREENS[key].style.display = (key === name) ? (PLAY_SCREENS.has(key) ? 'flex' : 'block') : 'none';
   });
+  document.body.classList.toggle('playing', PLAY_SCREENS.has(name));
+  if(!PLAY_SCREENS.has(name)) window.scrollTo(0, 0);
 }
 document.getElementById('toSimpleBtn').addEventListener('click', () => showScreen('simple'));
 document.getElementById('toArcadeBtn').addEventListener('click', () => {
@@ -1307,6 +1655,8 @@ document.getElementById('towerBackBtn').addEventListener('click', () => showScre
 document.getElementById('toCatchBtn').addEventListener('click', () => showScreen('arcadeMenu'));
 document.getElementById('toZooBtn').addEventListener('click', () => showScreen('zooMenu'));
 document.getElementById('toTowerBtn').addEventListener('click', () => showScreen('towerMenu'));
+document.getElementById('toSpaceBtn').addEventListener('click', () => showScreen('spaceMenu'));
+document.getElementById('spaceBackBtn').addEventListener('click', () => showScreen('gameHub'));
 
 /* =========================================================
    ことばのまち（ぜんぶのゲームできょうつうの成長）
@@ -1614,7 +1964,7 @@ function startArcade(diffKey){
 
   showScreen('arcade');
   arcadeInput.classList.remove('shake');
-  arc.fieldH = arcField.clientHeight || 320; // 画面が非表示のときの保険
+  arcMeasure();
   arcadeInput.value = '';
   arcadeInput.disabled = false;
   arcComboEl.classList.remove('show');
@@ -1625,6 +1975,14 @@ function startArcade(diffKey){
   arc.running = true;
   cancelAnimationFrame(arc.raf);
   arc.raf = requestAnimationFrame(arcLoop);
+}
+
+/* フィールドの高さを取りなおす。高い画面では そのぶん はやくおとして、
+   地面につくまでの時間が かわらないようにする */
+function arcMeasure(){
+  arc.fieldH = arcField.clientHeight || arc.fieldH || 320; // 画面が非表示のときの保険
+  arc.speedScale = Math.max(1, arc.fieldH / 320);
+  arc.words.forEach(w => { w.maxY = Math.max(0, arc.fieldH - 18 - w.h); });
 }
 
 function arcUpdateHud(){
@@ -1693,7 +2051,7 @@ function arcLoop(ts){
   }
   for(let i = arc.words.length - 1; i >= 0; i--){
     const w = arc.words[i];
-    w.y += arc.speed * dt;
+    w.y += arc.speed * dt * (arc.speedScale || 1);
     w.el.style.transform = `translate(-50%, ${w.y}px)`;
     if(w.y >= w.maxY) arcMiss(w);
   }
@@ -1837,11 +2195,6 @@ arcadeInput.addEventListener('input', () => {
 });
 arcadeInput.addEventListener('keydown', () => { arcadeInput.classList.remove('shake'); });
 arcField.addEventListener('click', () => { if(arc.running) arcadeInput.focus(); });
-window.addEventListener('resize', () => {
-  if(!arc.running) return;
-  arc.fieldH = arcField.clientHeight || arc.fieldH;
-  arc.words.forEach(w => { w.maxY = Math.max(0, arc.fieldH - 18 - w.h); });
-});
 
 /* けっか画面を出さずにゲームだけ止める（モードをぬけるとき用） */
 function stopArcade(){
@@ -1914,6 +2267,7 @@ function stopAllGames(){
   stopArcade();
   stopZoo();
   stopTower();
+  stopSpace();
 }
 
 /* =========================================================
@@ -2247,7 +2601,7 @@ const windBanner = document.getElementById('windBanner');
 
 const tower = {
   running:false, diff:'normal', height:0, tilt:0, word:null, typed:'',
-  wordStart:0, typedChars:0, missType:0, perfect:0, quit:false, startTime:0, stackH:0,
+  wordStart:0, typedChars:0, missType:0, perfect:0, quit:false, startTime:0, stackH:0, unit:1,
 };
 
 function startTower(diffKey){
@@ -2267,6 +2621,7 @@ function startTower(diffKey){
   tower.running = true;
 
   showScreen('tower');
+  towerMeasure();
   towerStack.innerHTML = '';
   towerStack.classList.remove('fall');
   towerInput.value = '';
@@ -2282,6 +2637,15 @@ function stopTower(){
   tower.running = false;
   tower.typed = '';
   towerInput.value = '';
+}
+
+/* 画面の高さに合わせて、ブロックの大きさ（--u）をきめる */
+function towerMeasure(){
+  const h = towerField.clientHeight || 300;
+  tower.unit = Math.max(1, Math.min(2.2, h / 300));
+  towerStack.style.setProperty('--u', tower.unit);
+  // つみあがって画面からはみ出す分だけ、とうを下にずらして上を見せる
+  tower.stackH = Math.max(0, tower.height * (17 * tower.unit + 2) - (h - 60));
 }
 
 function towerNextWord(){
@@ -2318,15 +2682,12 @@ function towerAddBlock(word){
   const len = Array.from(word.kana).length;
   const block = document.createElement('div');
   block.className = 'tower-block';
-  block.style.width = (46 + len * 15) + 'px';
+  block.style.width = `calc(${46 + len * 15}px * var(--u,1))`;
   block.style.background = TOWER_COLORS[tower.height % TOWER_COLORS.length];
   block.textContent = word.kana;
   towerStack.appendChild(block);
   tower.height += 1;
-  // つみあがって画面からはみ出す分だけ、とうを下にずらして上を見せる
-  const limit = towerField.clientHeight - 60;
-  const stackHeight = tower.height * 19;
-  tower.stackH = Math.max(0, stackHeight - limit);
+  towerMeasure();
   if(towerStack.children.length > 26) towerStack.removeChild(towerStack.firstChild);
 }
 
@@ -2437,6 +2798,607 @@ function endTower(quit){
 }
 
 /* =========================================================
+   ゲーム4：ことばロケット
+   とおくからせまってくる「ことばいんせき」を、打ってビームでこわす。
+   5ここわすと長いことばの「大すいせい」が来て、こわすとつぎの星にとうちゃく。
+   きろくは「どの星までとどいたか」。
+   ========================================================= */
+const spaceField = document.getElementById('spaceField');
+const spaceCanvas = document.getElementById('spaceCanvas');
+const spaceCtx = spaceCanvas.getContext('2d');
+const spaceInput = document.getElementById('spaceInput');
+const spaceGuide = document.getElementById('spaceGuide');
+const spaceDestEl = document.getElementById('spaceDest');
+const spaceProgEl = document.getElementById('spaceProg');
+const spaceStarsEl = document.getElementById('spaceStars');
+const spaceShieldsEl = document.getElementById('spaceShields');
+const spacePlanet = document.getElementById('spacePlanet');
+const spaceShieldEl = document.getElementById('spaceShield');
+const spaceShip = document.getElementById('spaceShip');
+const spaceComboEl = document.getElementById('spaceCombo');
+const spaceFlashEl = document.getElementById('spaceFlash');
+const spaceHint = document.getElementById('spaceHint');
+
+/* いんせきがとんでくる5本の道すじ（x: 手前でのよこ位置／y: とおくでのたて位置） */
+const SPACE_LANES = [
+  { x:0.14, y:0.16 }, { x:0.32, y:0.31 }, { x:0.50, y:0.14 }, { x:0.68, y:0.31 }, { x:0.86, y:0.16 },
+];
+const SPACE_VANISH_Y = 0.30; // とおくの一点（星のある高さ）
+
+const space = {
+  running:false, diff:'normal', rocks:[], nextId:1, lockedId:null, typed:'',
+  stage:0, stageKills:0, cometPending:false, stars:0, destroyed:0, combo:0, maxCombo:0,
+  shields:3, speedMul:1, spawnInterval:0, spawnTimer:0, lastTs:0, raf:0,
+  typedChars:0, missType:0, startTime:0, quit:false,
+  W:600, H:340, unit:1, shipY:300, warp:0, bgStars:[], beams:[], sparks:[],
+};
+
+function spaceStop(i){
+  return SPACE_STOPS[i] || { name:'みちのぎんが' + (i - SPACE_STOPS.length + 1), emoji:'🌌' };
+}
+function spaceCometOn(){
+  return space.cometPending || space.rocks.some(r => r.comet);
+}
+function beepLaser(){ beep(1150, 40, 'triangle'); }
+
+/* 画面の大きさを取りなおす（ウィンドウの大きさがかわったときにもよぶ） */
+function spaceMeasure(){
+  const W = spaceField.clientWidth || 600;
+  const H = spaceField.clientHeight || 340;
+  space.W = W;
+  space.H = H;
+  space.unit = Math.max(0.85, Math.min(1.7, Math.min(W / 640, H / 360)));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  spaceCanvas.width = Math.round(W * dpr);
+  spaceCanvas.height = Math.round(H * dpr);
+  spaceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  space.shipY = H - Math.max(30, (spaceShip.offsetHeight || 40) * 0.8);
+}
+
+function spaceInitStars(){
+  space.bgStars = [];
+  for(let i = 0; i < 110; i++){
+    space.bgStars.push({ a:Math.random() * Math.PI * 2, d:Math.random(), v:0.02 + Math.random() * 0.05 });
+  }
+}
+
+/* つぎにめざす星を、とおくにおく */
+function spaceSetPlanet(){
+  const stop = spaceStop(space.stage);
+  spacePlanet.style.transition = 'none';
+  spacePlanet.className = 'sp-planet' + (stop.emoji ? ' emoji' : '') + (stop.ring ? ' ring' : '');
+  spacePlanet.textContent = stop.emoji || '';
+  spacePlanet.style.background = stop.bg || 'none';
+  spacePlanet.style.transform = 'translate(-50%,-50%) scale(0.3)';
+  void spacePlanet.offsetWidth;
+  spacePlanet.style.transition = '';
+  spaceUpdateHud();
+}
+
+function spaceUpdateHud(){
+  const stop = spaceStop(space.stage);
+  spaceDestEl.textContent = stop.name;
+  const k = Math.min(SPACE_STAGE_ROCKS, space.stageKills);
+  const cometOn = spaceCometOn();
+  spaceProgEl.textContent = '◆'.repeat(k) + '◇'.repeat(SPACE_STAGE_ROCKS - k) + (cometOn ? ' ☄️!' : ' ☄️');
+  spaceStarsEl.textContent = space.stars;
+  const sh = Math.max(0, space.shields);
+  spaceShieldsEl.textContent = '🛡'.repeat(sh) + '▫️'.repeat(3 - sh);
+  spaceShieldEl.classList.remove('s0', 's1', 's2', 's3');
+  spaceShieldEl.classList.add('s' + sh);
+  if(space.combo >= 2){
+    spaceComboEl.textContent = '🔥 ' + space.combo + 'れんぞく';
+    spaceComboEl.classList.add('show');
+  }else{
+    spaceComboEl.classList.remove('show');
+  }
+  // 星は、すすむほど大きく見えてくる
+  if(!spacePlanet.classList.contains('arrive')){
+    const p = cometOn ? 1 : k / SPACE_STAGE_ROCKS;
+    spacePlanet.style.transform = `translate(-50%,-50%) scale(${(0.3 + 0.8 * p).toFixed(3)})`;
+  }
+}
+
+function spaceFlash(html){
+  spaceFlashEl.innerHTML = html;
+  spaceFlashEl.classList.remove('show');
+  void spaceFlashEl.offsetWidth;
+  spaceFlashEl.classList.add('show');
+}
+
+function startSpace(diffKey){
+  const key = SPACE_DIFF[diffKey] ? diffKey : 'normal';
+  const conf = SPACE_DIFF[key];
+  stopAllGames();
+  mode = 'space';
+  space.diff = key;
+  space.rocks = [];
+  space.nextId = 1;
+  space.lockedId = null;
+  space.typed = '';
+  space.stage = 0;
+  space.stageKills = 0;
+  space.cometPending = false;
+  space.stars = 0;
+  space.destroyed = 0;
+  space.combo = 0;
+  space.maxCombo = 0;
+  space.shields = 3;
+  space.speedMul = 1;
+  space.spawnInterval = conf.spawn;
+  space.spawnTimer = conf.spawn - 600; // はじまってすぐ1つ出す
+  space.typedChars = 0;
+  space.missType = 0;
+  space.quit = false;
+  space.warp = 0;
+  space.beams = [];
+  space.sparks = [];
+  space.lastTs = 0;
+  space.startTime = Date.now();
+
+  showScreen('space');
+  spaceMeasure();
+  spaceInitStars();
+  spaceInput.value = '';
+  spaceInput.classList.remove('shake');
+  spaceInput.disabled = false;
+  spaceGuide.textContent = '';
+  spaceHint.textContent = 'さいしょの1文字で、ねらういんせきがきまるよ';
+  spaceFlashEl.classList.remove('show');
+  spaceSetPlanet();
+  spaceInput.focus();
+
+  space.running = true;
+  cancelAnimationFrame(space.raf);
+  space.raf = requestAnimationFrame(spaceLoop);
+}
+
+/* いんせき（comet が true なら大すいせい）を1つ出す */
+function spaceSpawn(comet){
+  const conf = SPACE_DIFF[space.diff];
+  // 画面に出ていることばと「打ちはじめの文字」がかぶらないようにえらぶ
+  const others = space.rocks.map(r => r.word);
+  let word, lane;
+  if(comet){
+    // 長いことばをえらぶ。「むずかしいことば」がオフで長い語が少ないときは、4文字までゆるめる
+    let opt = { minLen:6, maxLen:conf.cometLen };
+    for(let min = 5; min >= 4 && wordPool(opt).length < 6; min--) opt = { minLen:min, maxLen:conf.cometLen };
+    word = pickWordNoClash(others, opt);
+    lane = 2;
+  }else{
+    if(space.rocks.length >= conf.maxOnField) return;
+    word = pickWordNoClash(others, { maxLen:conf.maxLen });
+    const free = [0, 1, 2, 3, 4].filter(i => !space.rocks.some(r => r.lane === i));
+    lane = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * 5);
+  }
+  const len = Array.from(word.kana).length;
+  const el = document.createElement('div');
+  el.className = 'meteor' + (comet ? ' comet' : '');
+  el.innerHTML = '<div class="m-rock"></div><div class="m-word">' +
+    Array.from(word.kana).map(c => `<span class="kchar">${c}</span>`).join('') + '</div>';
+  spaceField.appendChild(el);
+  const r = {
+    id: space.nextId++, word, el, lane, comet: !!comet, len, z: 1, x: 0, y: 0, flashT: 0,
+    // 長いことばほど、とどくまでの時間を長くする
+    time: comet ? Math.max(conf.time * 1.6, len * conf.perKana) : conf.time * (0.75 + len * 0.07),
+    baseW: el.offsetWidth || (len * 20 + 26),
+  };
+  space.rocks.push(r);
+  spacePlace(r);
+  if(comet){
+    spaceFlash('☄️ 大すいせい！');
+    spaceUpdateHud();
+  }
+}
+
+/* おくゆき z（1＝とおい、0＝目の前）から、画面の位置と大きさをきめる */
+function spacePlace(r){
+  const W = space.W, H = space.H;
+  const lane = SPACE_LANES[r.lane];
+  const t = Math.pow(1 - Math.max(0, Math.min(1, r.z)), 1.5);
+  const vx = W * 0.5;
+  const tx = W * lane.x, ty = H * 0.70;
+  const sx = vx + (tx - vx) * 0.55, sy = H * lane.y;
+  const s = (0.72 + 0.68 * t) * space.unit * (r.comet ? 1.12 : 1);
+  const half = r.baseW * s / 2;
+  let x = sx + (tx - sx) * t;
+  x = Math.max(half + 4, Math.min(W - half - 4, x));
+  const y = sy + (ty - sy) * t;
+  r.x = x;
+  r.y = y;
+  r.s = s;
+  r.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(3)})`;
+  r.el.style.zIndex = 10 + Math.round(t * 20);
+}
+
+/* 1コマぶん すすめる */
+function spaceStep(dt){
+  if(!space.running) return;
+  const conf = SPACE_DIFF[space.diff];
+  if(space.cometPending){
+    // のこりのいんせきがなくなったら、大すいせいが来る
+    if(space.rocks.length === 0){
+      space.cometPending = false;
+      spaceSpawn(true);
+    }
+  }else if(!space.rocks.some(r => r.comet)){
+    space.spawnTimer += dt * 1000;
+    const idle = space.rocks.length === 0 && space.spawnTimer > 700; // 何もいないなら早めに出す
+    if(space.spawnTimer >= space.spawnInterval || idle){
+      space.spawnTimer = 0;
+      spaceSpawn(false);
+    }
+  }
+  for(let i = space.rocks.length - 1; i >= 0; i--){
+    const r = space.rocks[i];
+    if(!r) continue;
+    r.z -= dt / r.time * (r.comet ? 1 : space.speedMul);
+    if(r.z <= 0){
+      spaceHit(r);
+      if(!space.running) return;
+      continue;
+    }
+    r.el.classList.toggle('danger', r.z < 0.28);
+    spacePlace(r);
+  }
+  spaceDraw(dt);
+}
+
+function spaceLoop(ts){
+  if(!space.running) return;
+  if(!space.lastTs) space.lastTs = ts;
+  const dt = Math.max(0, Math.min((ts - space.lastTs) / 1000, 0.05));
+  space.lastTs = ts;
+  spaceStep(dt);
+  if(space.running) space.raf = requestAnimationFrame(spaceLoop);
+}
+
+/* ほし・ビーム・ひばなを かく */
+function spaceDraw(dt){
+  const ctx = spaceCtx, W = space.W, H = space.H;
+  const vx = W * 0.5, vy = H * SPACE_VANISH_Y;
+  ctx.clearRect(0, 0, W, H);
+  const maxR = Math.hypot(Math.max(vx, W - vx), Math.max(vy, H - vy));
+  const warp = space.warp > 0 ? 9 : 1;
+  for(const st of space.bgStars){
+    const d0 = st.d;
+    st.d += dt * (st.v + st.d * 0.22) * warp;
+    if(st.d > 1){
+      st.d = Math.random() * 0.08;
+      st.a = Math.random() * Math.PI * 2;
+      continue;
+    }
+    const cos = Math.cos(st.a), sin = Math.sin(st.a);
+    const x = vx + cos * st.d * maxR, y = vy + sin * st.d * maxR;
+    const alpha = Math.min(1, 0.25 + st.d * 1.1);
+    if(warp > 1){
+      ctx.strokeStyle = `rgba(210,225,255,${alpha.toFixed(2)})`;
+      ctx.lineWidth = 1 + st.d * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(vx + cos * d0 * maxR, vy + sin * d0 * maxR);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }else{
+      const size = 0.7 + st.d * 1.9;
+      ctx.fillStyle = `rgba(225,235,255,${alpha.toFixed(2)})`;
+      ctx.fillRect(x, y, size, size);
+    }
+  }
+  if(space.warp > 0) space.warp -= dt;
+
+  space.beams = space.beams.filter(b => (b.life -= dt) > 0);
+  ctx.lineCap = 'round';
+  for(const b of space.beams){
+    const k = Math.max(0, b.life / 0.14);
+    ctx.strokeStyle = `rgba(120,230,255,${(0.85 * k).toFixed(2)})`;
+    ctx.lineWidth = (2 + 4 * k) * space.unit;
+    ctx.beginPath();
+    ctx.moveTo(b.x1, b.y1);
+    ctx.lineTo(b.x2, b.y2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${k.toFixed(2)})`;
+    ctx.lineWidth = 1.5 * space.unit;
+    ctx.beginPath();
+    ctx.moveTo(b.x1, b.y1);
+    ctx.lineTo(b.x2, b.y2);
+    ctx.stroke();
+  }
+
+  space.sparks = space.sparks.filter(p => (p.life -= dt) > 0);
+  for(const p of space.sparks){
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    const k = Math.max(0, p.life / p.max);
+    ctx.fillStyle = `rgba(${p.color},${k.toFixed(2)})`;
+    const size = (2 + 3 * k) * space.unit;
+    ctx.fillRect(p.x - size / 2, p.y - size / 2, size, size);
+  }
+}
+
+function spaceFloat(text, x, y, color){
+  const el = document.createElement('div');
+  el.className = 'sp-float';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = Math.max(4, y) + 'px';
+  if(color) el.style.color = color;
+  spaceField.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+function spaceRemoveRock(r){
+  const idx = space.rocks.indexOf(r);
+  if(idx >= 0) space.rocks.splice(idx, 1);
+  clearTimeout(r.flashT);
+}
+
+function spaceUnlock(){
+  const r = space.rocks.find(x => x.id === space.lockedId);
+  if(r){
+    r.el.classList.remove('locked');
+    r.el.querySelectorAll('.kchar').forEach(sp => { sp.className = 'kchar'; });
+  }
+  space.lockedId = null;
+  space.typed = '';
+  spaceGuide.textContent = '';
+}
+
+function spacePaintRock(r, res){
+  const segs = r.word.segments;
+  let activeStart = -1, activeEnd = -1;
+  if(res.segIndex < segs.length){
+    activeStart = res.confirmedChars;
+    activeEnd = res.confirmedChars + segs[res.segIndex].kanaSpan.length;
+  }
+  r.el.querySelectorAll('.kchar').forEach((sp, i) => {
+    let cls = 'kchar';
+    if(i < res.confirmedChars) cls += ' done';
+    else if(i >= activeStart && i < activeEnd) cls += ' active';
+    sp.className = cls;
+  });
+  const g = buildGuide(segs, space.typed);
+  if(g){
+    spaceGuide.innerHTML = `<span class="g-done">${g.done}</span><span class="g-next">${g.rest.slice(0, 1)}</span>${g.rest.slice(1)}`;
+  }
+}
+
+/* 1文字打つたびにビームをうち、いんせきを少しおしかえす */
+function spaceFire(r, n){
+  r.z = Math.min(1, r.z + 0.012 * n);
+  space.beams.push({ x1: space.W / 2, y1: space.shipY, x2: r.x, y2: r.y - 10 * (r.s || 1), life: 0.14 });
+  r.el.classList.add('hitflash');
+  clearTimeout(r.flashT);
+  r.flashT = setTimeout(() => r.el.classList.remove('hitflash'), 90);
+  spacePlace(r);
+  beepLaser();
+}
+
+function spaceDestroy(r){
+  spaceRemoveRock(r);
+  const gain = r.comet ? 3 : 1;
+  space.stars += gain;
+  space.destroyed += 1;
+  space.combo += 1;
+  space.maxCombo = Math.max(space.maxCombo, space.combo);
+  space.typedChars += space.typed.length;
+
+  const n = r.comet ? 36 : 16;
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2;
+    const v = (60 + Math.random() * 200) * space.unit;
+    const life = 0.35 + Math.random() * 0.4;
+    space.sparks.push({
+      x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life,
+      color: r.comet ? '150,235,255' : (i % 2 ? '255,224,138' : '255,170,110'),
+    });
+  }
+  spaceFloat('⭐+' + gain, r.x, r.y - 30, r.comet ? '#9feaff' : '#ffe08a');
+  r.el.classList.remove('locked', 'danger');
+  r.el.style.transition = 'transform 0.25s ease-out, opacity 0.25s ease-out';
+  r.el.style.transform = `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) translate(-50%,-50%) scale(${((r.s || 1) * 1.5).toFixed(3)})`;
+  r.el.style.opacity = '0';
+  setTimeout(() => r.el.remove(), 270);
+
+  space.lockedId = null;
+  space.typed = '';
+  spaceInput.value = '';
+  spaceGuide.textContent = '';
+  beepWordDone();
+
+  if(r.comet){
+    spaceArrive();
+  }else{
+    space.stageKills += 1;
+    if(space.stageKills >= SPACE_STAGE_ROCKS) space.cometPending = true;
+  }
+  spaceUpdateHud();
+}
+
+/* 大すいせいをこわした → つぎの星に とうちゃく */
+function spaceArrive(){
+  const conf = SPACE_DIFF[space.diff];
+  const stop = spaceStop(space.stage);
+  space.stage += 1;
+  space.stageKills = 0;
+  space.speedMul *= conf.gain;
+  space.spawnInterval = Math.max(conf.minSpawn, space.spawnInterval * 0.94);
+  space.spawnTimer = -900; // ひといきつく時間
+  const repaired = space.shields < 3;
+  if(repaired) space.shields += 1;
+  space.warp = 0.9;
+  spaceFlash(`${stop.name}に とうちゃく！` + (repaired ? '<br><small>🛡 バリアが1まい なおった</small>' : ''));
+  // 星がぐっと近づいて通りすぎ、つぎの星がとおくに見えてくる
+  spacePlanet.classList.add('arrive');
+  spacePlanet.style.transform = 'translate(-50%,-50%) scale(3.4)';
+  const stageNow = space.stage;
+  setTimeout(() => {
+    if(space.stage === stageNow && mode === 'space') spaceSetPlanet();
+  }, 650);
+  beepLevelUp();
+}
+
+/* いんせきがロケットにとどいた → バリアが1まいへる */
+function spaceHit(r){
+  spaceRemoveRock(r);
+  if(space.lockedId === r.id){
+    space.lockedId = null;
+    space.typed = '';
+    spaceInput.value = '';
+    spaceGuide.textContent = '';
+  }
+  r.el.classList.remove('locked', 'danger');
+  r.el.style.transition = 'transform 0.3s ease-in, opacity 0.3s ease-in';
+  r.el.style.transform = `translate(${(space.W / 2).toFixed(1)}px,${space.shipY.toFixed(1)}px) translate(-50%,-50%) scale(0.4)`;
+  r.el.style.opacity = '0';
+  setTimeout(() => r.el.remove(), 320);
+
+  space.shields -= 1;
+  space.combo = 0;
+  spaceField.classList.remove('shake');
+  spaceShieldEl.classList.remove('hit');
+  void spaceField.offsetWidth;
+  spaceField.classList.add('shake');
+  spaceShieldEl.classList.add('hit');
+  spaceFloat('バリア -1', space.W / 2, space.shipY - 50, '#ff9a8a');
+  beepMiss();
+  if(r.comet){
+    // すいせいにおしもどされた：少しもどってやりなおし
+    space.stageKills = Math.max(0, SPACE_STAGE_ROCKS - 2);
+    if(space.shields > 0) spaceFlash('すいせいに おしもどされた…');
+  }
+  spaceUpdateHud();
+  if(space.shields <= 0) endSpace(false);
+}
+
+function spaceReject(){
+  spaceInput.value = space.typed;
+  spaceInput.classList.remove('shake');
+  void spaceInput.offsetWidth;
+  spaceInput.classList.add('shake');
+  space.missType += 1;
+  if(space.combo){
+    space.combo = 0;
+    spaceUpdateHud();
+  }
+  beepWrong();
+}
+
+spaceInput.addEventListener('input', () => {
+  if(!space.running) return;
+  const raw = spaceInput.value.toLowerCase().replace(/[^a-z]/g, '');
+  if(raw === ''){
+    spaceUnlock();
+    spaceInput.value = '';
+    return;
+  }
+  let target = space.rocks.find(r => r.id === space.lockedId) || null;
+  if(!target){
+    const cands = space.rocks
+      .filter(r => evaluateTyped(raw, r.word.segments).status !== 'error')
+      .sort((a, b) => a.z - b.z); // いちばん近いものからねらう
+    if(!cands.length){ spaceReject(); return; }
+    target = cands[0];
+    space.lockedId = target.id;
+    target.el.classList.add('locked');
+  }
+  const res = evaluateTyped(raw, target.word.segments);
+  if(res.status === 'error'){ spaceReject(); return; }
+  const added = raw.length - space.typed.length;
+  space.typed = raw;
+  spaceInput.value = raw;
+  spacePaintRock(target, res);
+  if(added > 0) spaceFire(target, added);
+  if(res.complete) spaceDestroy(target);
+});
+spaceInput.addEventListener('keydown', () => { spaceInput.classList.remove('shake'); });
+spaceField.addEventListener('click', () => { if(space.running) spaceInput.focus(); });
+document.getElementById('spaceQuitBtn').addEventListener('click', () => {
+  if(space.running) endSpace(true);
+});
+document.querySelectorAll('#spaceMenuCard .btn-main.diff').forEach(btn => {
+  btn.addEventListener('click', () => startSpace(btn.dataset.space));
+});
+
+/* けっか画面を出さずにゲームだけ止める */
+function stopSpace(){
+  space.running = false;
+  cancelAnimationFrame(space.raf);
+  space.rocks.forEach(r => { clearTimeout(r.flashT); r.el.remove(); });
+  space.rocks = [];
+  space.beams = [];
+  space.sparks = [];
+  space.lockedId = null;
+  space.typed = '';
+  spaceInput.value = '';
+  spaceGuide.textContent = '';
+  spaceComboEl.classList.remove('show');
+}
+
+function endSpace(quit){
+  stopSpace();
+  space.quit = !!quit;
+
+  const best = loadBest();
+  if(!best.space) best.space = {};
+  const prev = best.space[space.diff];
+  let isNewBest = false;
+  if(!prev || space.stage > prev.stage || (space.stage === prev.stage && space.stars > prev.stars)){
+    best.space[space.diff] = { stage: space.stage, stars: space.stars };
+    isNewBest = space.stars > 0;
+  }
+  saveBest(best);
+
+  const reached = space.stage > 0 ? spaceStop(space.stage - 1).name : null;
+  let emoji, msg;
+  if(space.quit){
+    emoji = '👋'; msg = reached ? `${reached}まで とんだよ。おつかれさま！` : 'おつかれさま！ とちゅうまでのけっかだよ。';
+  }else if(space.stage >= 6){
+    emoji = '👑'; msg = 'たいようけいを とびだした！ うちゅうの大ぼうけんかだ！';
+  }else if(space.stage >= 3){
+    emoji = '🌟'; msg = `${reached}まで とどいた！ みごとなそうじゅうだ！`;
+  }else if(space.stage >= 1){
+    emoji = '😊'; msg = `${reached}に とうちゃく！ つぎは もっととおくへ。`;
+  }else{
+    emoji = '💪'; msg = 'つぎは つきまで いってみよう！';
+  }
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultMsg').textContent = msg + (isNewBest ? '（新記録！）' : '');
+  document.getElementById('resultStats').innerHTML = `
+    <div class="stat-box"><b>${reached || 'しゅっぱつ'}</b><span>とどいた星（${SPACE_DIFF[space.diff].label}）</span></div>
+    <div class="stat-box"><b>⭐${space.stars}</b><span>あつめた星のかけら</span></div>
+    <div class="stat-box"><b>${space.destroyed}</b><span>こわしたいんせき</span></div>
+    <div class="stat-box"><b>${space.maxCombo}</b><span>さいだいれんぞく</span></div>
+  `;
+  addTownWords(space.destroyed);
+  renderBestScores();
+  showScreen('result');
+}
+
+/* ウィンドウの大きさがかわったら、うごいているゲームの大きさを取りなおす */
+function remeasureGames(){
+  if(arc.running) arcMeasure();
+  if(tower.running){ towerMeasure(); towerUpdateHud(); }
+  if(space.running) spaceMeasure();
+}
+window.addEventListener('resize', remeasureGames);
+
+/* スマホやタブレットで画面キーボードが出たとき、のこった広さにカードを合わせる */
+function syncViewport(){
+  const vv = window.visualViewport;
+  if(vv){
+    const root = document.documentElement.style;
+    root.setProperty('--vv-h', vv.height + 'px');
+    root.setProperty('--vv-top', vv.offsetTop + 'px');
+  }
+  remeasureGames();
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', syncViewport);
+  window.visualViewport.addEventListener('scroll', syncViewport);
+  syncViewport();
+}
+
+/* =========================================================
    けっか画面
    ========================================================= */
 function tierMessage(cpm){
@@ -2501,12 +3463,13 @@ document.getElementById('retryBtn').addEventListener('click', () => {
   if(mode === 'arcade') startArcade(arc.diff);
   else if(mode === 'zoo') startZoo(zoo.diff);
   else if(mode === 'tower') startTower(tower.diff);
+  else if(mode === 'space') startSpace(space.diff);
   else if(mode === 'practice') startPractice();
   else startChallenge();
 });
 document.getElementById('backBtn').addEventListener('click', () => {
   stopAllGames();
-  const menus = { arcade:'arcadeMenu', zoo:'zooMenu', tower:'towerMenu' };
+  const menus = { arcade:'arcadeMenu', zoo:'zooMenu', tower:'towerMenu', space:'spaceMenu' };
   showScreen(menus[mode] || 'simple');
 });
 
@@ -2526,11 +3489,7 @@ function applyBigMode(){
   document.body.classList.toggle('fs-on', bigMode);
   document.getElementById('fsLabel').textContent = bigMode ? 'もとにもどす' : 'がめんいっぱい';
   // ひろがった画面にあわせて、うごいているゲームの大きさを取りなおす
-  if(arc.running){
-    arc.fieldH = arcField.clientHeight || arc.fieldH;
-    arc.words.forEach(w => { w.maxY = Math.max(0, arc.fieldH - 18 - w.h); });
-  }
-  if(tower.running) towerUpdateHud();
+  remeasureGames();
 }
 
 fsBtn.addEventListener('click', () => {
