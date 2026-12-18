@@ -2,10 +2,391 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>さわってわかる算数</title>
+<!-- 外部への通信はしません。フォントも端末にあるものだけを使います。 -->
 <style>
-:root{
+  :root{
+    --accent:#2d6cdf;
+    --accent-dark:#1f54b8;
+    --ok:#18a058;
+    --ok-dark:#0f7a42;
+    --ng:#e0453a;
+    --ng-dark:#b3261e;
+    --ink:#2a3442;
+    --sub:#5f6b7c;
+    --line:#e2e8f0;
+  }
+  *{box-sizing:border-box;}
+  html{color-scheme:light;}
+  body{
+    margin:0;
+    font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic",sans-serif;
+    background:linear-gradient(180deg,#f4f8ff 0%, #eef3fb 100%);
+    color:#333;
+    min-height:100vh;
+    -webkit-text-size-adjust:100%;
+  }
+  button{touch-action:manipulation;}
+  rt{font-size:10px;color:#6b7889;font-weight:700;}
+  .wrap{max-width:860px;margin:0 auto;padding:12px 12px 70px;}
+  .hidden{display:none !important;}
+
+  .app-header{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 10px;gap:8px;}
+  .app-title{font-size:19px;font-weight:800;color:var(--accent-dark);display:flex;align-items:center;gap:7px;line-height:1.4;flex:1;min-width:0;}
+  .icon-btn{background:#fff;border:2px solid var(--line);border-radius:50%;width:46px;height:46px;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.06);font-family:inherit;flex:none;padding:0;}
+  .icon-btn:active{transform:scale(0.92);}
+  .icon-btn svg{width:36px;height:36px;display:block;}
+  .who-chip{border-color:#cfe0ff;}
+
+  .card{background:#fff;border-radius:18px;padding:16px 14px;box-shadow:0 4px 16px rgba(30,50,90,0.08);margin-bottom:14px;}
+  h2.section-title{margin:0 0 10px;font-size:15.5px;color:#44506a;font-weight:800;line-height:1.7;}
+  .lead{font-size:14px;color:#55607a;line-height:1.95;margin:0 0 12px;font-weight:700;}
+  .mini-note{font-size:13px;color:var(--sub);font-weight:700;line-height:1.85;margin:8px 0 0;}
+
+  /* ---- だれが つかう？ ---- */
+  .who-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .who-btn{border:3px solid var(--line);background:#fafcff;border-radius:16px;padding:8px 2px 6px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:800;color:var(--ink);min-height:92px;}
+  .who-btn svg{width:100%;max-width:64px;height:auto;display:block;margin:0 auto 2px;}
+  .who-btn.on{border-color:var(--accent);background:#eaf2ff;}
+  .who-btn small{display:block;font-size:11.5px;color:var(--sub);font-weight:700;}
+  @media (max-width:420px){ .who-grid{grid-template-columns:repeat(3,1fr);} }
+
+  /* ---- たんいタワー ---- */
+  .hero{padding:12px 12px 14px;}
+  .hero-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+  .hero-top h2{margin:0;font-size:16px;font-weight:800;color:var(--accent-dark);}
+  .hero-h{font-size:22px;font-weight:800;color:var(--ink);}
+  .hero-h small{font-size:13px;color:var(--sub);font-weight:800;margin-right:6px;}
+  .tower-box{border-radius:14px;overflow:hidden;border:2px solid #d8e6fb;background:#dff1ff;max-width:540px;margin:0 auto;}
+  .tower-box svg{display:block;width:100%;height:auto;}
+  .hero-next{font-size:14px;font-weight:800;color:#44506a;margin:9px 0 0;line-height:1.8;}
+  .hero-next b{color:var(--ng-dark);}
+  .ms-row{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;-webkit-overflow-scrolling:touch;}
+  .ms-chip{flex:none;width:74px;border:2px solid var(--line);border-radius:12px;background:#f7f9fc;text-align:center;padding:5px 2px 6px;font-size:11.5px;font-weight:800;color:#8a97a8;line-height:1.45;}
+  .ms-chip svg{width:44px;height:44px;display:block;margin:0 auto;}
+  .ms-chip.got{border-color:#ffd37a;background:#fff8e6;color:#7a5200;}
+  .ms-chip .q{font-size:26px;line-height:44px;height:44px;color:#c3ccd8;}
+  .kyu-pill{display:inline-flex;align-items:center;gap:5px;background:#fff3d6;border:2px solid #ffd37a;color:#7a5200;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:800;}
+
+  /* ---- メニュー ---- */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .tile{border:3px solid var(--line);background:#fafcff;border-radius:16px;padding:12px 10px;cursor:pointer;text-align:left;font-family:inherit;min-height:92px;display:flex;flex-direction:column;gap:3px;}
+  .tile:active{transform:scale(0.98);}
+  .tile .em{font-size:26px;line-height:1.2;}
+  .tile b{font-size:16.5px;color:var(--ink);line-height:1.5;}
+  .tile span.d{font-size:12.5px;color:var(--sub);line-height:1.6;font-weight:700;}
+  .tile.t1{border-color:#cfe0ff;}
+  .tile.t2{border-color:#ffd7b0;background:#fffaf5;}
+  .tile.t3{border-color:#ffe08a;background:#fffdf2;}
+  .tile.t4{border-color:#f5c2d6;background:#fff7fa;}
+  .tile.t5{border-color:#cfe9d8;background:#f7fcf9;}
+  .tile.t6{border-color:#dcd5f5;background:#faf8ff;}
+  .tile:disabled{opacity:.55;cursor:default;}
+  .tile.wide{grid-column:1 / -1;min-height:64px;flex-direction:row;align-items:center;gap:10px;}
+  @media (max-width:360px){ .tiles{grid-template-columns:1fr;} }
+
+  /* ---- えらぶボタン共通 ---- */
+  .pick-grid{display:grid;gap:8px;}
+  .g6{grid-template-columns:repeat(6,1fr);}
+  .g5{grid-template-columns:repeat(5,1fr);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .pick-btn{
+    border:3px solid var(--line);background:#fafcff;border-radius:13px;padding:10px 2px;
+    font-size:13.5px;font-weight:800;color:#55607a;cursor:pointer;font-family:inherit;
+    min-height:50px;line-height:1.45;
+  }
+  .pick-btn:active{transform:scale(0.96);}
+  .pick-btn.on{border-color:var(--accent);background:#eaf2ff;color:var(--accent-dark);}
+  .pick-btn:disabled{opacity:.4;cursor:default;}
+  .pick-btn .em{display:block;font-size:17px;margin-bottom:1px;}
+  @media (max-width:480px){ .g6{grid-template-columns:repeat(3,1fr);} }
+
+  .toggle-row{
+    display:flex;align-items:center;gap:10px;margin-top:12px;border:3px solid var(--line);
+    border-radius:13px;padding:10px 12px;background:#fafcff;cursor:pointer;min-height:50px;
+    font-family:inherit;width:100%;text-align:left;
+  }
+  .toggle-row .box{
+    width:26px;height:26px;border-radius:7px;border:3px solid #cbd5e1;background:#fff;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;font-weight:800;
+  }
+  .toggle-row.on{border-color:var(--accent);background:#eaf2ff;}
+  .toggle-row.on .box{background:var(--accent);border-color:var(--accent);}
+  .toggle-row b{font-size:14px;color:var(--ink);font-weight:800;display:block;line-height:1.5;}
+  .toggle-row small{font-size:12.5px;color:var(--sub);font-weight:700;display:block;margin-top:2px;line-height:1.7;}
+  .toggle-row:disabled{opacity:.5;cursor:default;}
+
+  .main-btn{width:100%;border:none;border-radius:15px;background:linear-gradient(180deg,var(--accent),var(--accent-dark));color:#fff;font-size:18px;font-weight:800;padding:16px;cursor:pointer;box-shadow:0 4px 0 #1a459b;font-family:inherit;min-height:56px;}
+  .main-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1a459b;}
+  .main-btn.green{background:linear-gradient(180deg,#34c07a,#18a058);box-shadow:0 4px 0 #0f7a42;}
+  .main-btn.green:active{box-shadow:0 1px 0 #0f7a42;}
+  .main-btn.orange{background:linear-gradient(180deg,#ff9f45,#f07c10);box-shadow:0 4px 0 #c96406;}
+  .main-btn.orange:active{box-shadow:0 1px 0 #c96406;}
+  .main-btn:disabled{opacity:.5;box-shadow:none;}
+  .sub-btn{width:100%;border:2px solid var(--line);border-radius:13px;background:#fff;color:#55607a;font-size:14.5px;font-weight:800;padding:13px;cursor:pointer;margin-top:9px;font-family:inherit;min-height:48px;}
+  .sub-btn:active{background:#f3f6fb;}
+  .sub-btn.danger{color:var(--ng-dark);border-color:#f3c6c2;}
+  .btn-row{display:flex;gap:9px;}
+  .btn-row > *{flex:1;margin-top:9px;}
+
+  /* ---- きろく ---- */
+  .rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .rec{background:#f6f9ff;border-radius:13px;padding:11px 4px;text-align:center;}
+  .rec b{display:block;font-size:22px;color:var(--accent-dark);font-weight:800;line-height:1.3;}
+  .rec span{display:block;font-size:12px;color:var(--sub);font-weight:800;margin-top:2px;}
+  .stat-tbl{width:100%;border-collapse:collapse;margin-top:10px;}
+  .stat-tbl th,.stat-tbl td{padding:8px 6px;font-size:14px;font-weight:800;border-bottom:1px solid #e9eef6;text-align:left;color:var(--ink);}
+  .stat-tbl td.r{text-align:right;white-space:nowrap;}
+  .stat-bar{height:10px;background:#e9eef6;border-radius:99px;overflow:hidden;min-width:70px;}
+  .stat-bar i{display:block;height:100%;background:linear-gradient(90deg,#5b9cff,#2d6cdf);border-radius:99px;}
+  textarea.code{width:100%;min-height:90px;border:2px solid #d8dfea;border-radius:12px;padding:9px;font-size:12px;font-family:ui-monospace,Consolas,monospace;word-break:break-all;color:#44506a;}
+  details.fold > summary{cursor:pointer;font-size:15px;font-weight:800;color:#44506a;padding:6px 0;list-style-position:inside;}
+
+  /* ---- 問題 ---- */
+  .strip{display:flex;align-items:center;gap:9px;background:#f6f9ff;border:2px solid #d8e6fb;border-radius:14px;padding:6px 10px;margin-bottom:10px;position:relative;}
+  .strip svg.av{width:38px;height:38px;flex:none;}
+  .strip .st-main{flex:1;min-width:0;}
+  .strip .st-h{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .strip .st-bar{height:9px;background:#dbe6f7;border-radius:99px;overflow:hidden;margin-top:3px;}
+  .strip .st-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffc34d,#ff8f1f);border-radius:99px;transition:width .5s;}
+  .strip .pop{position:absolute;right:10px;top:-8px;background:#ff8f1f;color:#fff;font-size:14px;font-weight:800;border-radius:99px;padding:2px 11px;opacity:0;pointer-events:none;}
+  .strip .pop.go{animation:popup 1.1s ease-out;}
+  @keyframes popup{0%{opacity:0;transform:translateY(10px) scale(.8);}20%{opacity:1;transform:translateY(0) scale(1.1);}80%{opacity:1;}100%{opacity:0;transform:translateY(-12px);}}
+
+  .q-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;}
+  .q-progress{font-size:13.5px;font-weight:800;color:var(--sub);}
+  .progress-bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px;}
+  .progress-inner{height:100%;background:linear-gradient(90deg,#5b9cff,#2d6cdf);border-radius:99px;transition:width .3s;}
+
+  .q-badge{display:inline-block;font-size:12.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:99px;padding:4px 11px;margin-bottom:9px;}
+  .q-badge.rev{background:#f07c10;}
+  .q-badge.test{background:#8a5cd6;}
+  .q-text{font-size:24px;font-weight:800;color:var(--ink);line-height:1.8;margin-bottom:4px;word-break:break-all;}
+  .q-text .big{color:var(--accent-dark);}
+  .q-sub{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:12px;line-height:1.8;}
+
+  .ans-row{display:flex;gap:9px;align-items:center;margin-bottom:12px;}
+  .num-input{
+    flex:1;min-width:0;padding:13px 10px;border:3px solid #d8dfea;border-radius:14px;
+    font-size:26px;font-weight:800;text-align:center;font-family:inherit;color:var(--ink);
+    background:#fff;min-height:58px;
+  }
+  .num-input:focus{outline:none;border-color:var(--accent);background:#f7faff;}
+  .num-input.done{background:#f3f6fb;color:#66717f;}
+  .num-unit{font-size:20px;font-weight:800;color:#44506a;flex:none;}
+
+  .numpad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:12px;}
+  .numpad button{
+    border:3px solid #d8dfea;background:#fff;border-radius:13px;padding:0;
+    font-size:22px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit;min-height:52px;
+  }
+  .numpad button:active{transform:scale(0.95);background:#eaf2ff;}
+  .numpad button.util{font-size:15px;color:#55607a;background:#f4f7fb;}
+  .numpad button:disabled{opacity:.35;}
+  .numpad button[data-arg="C"],.numpad button[data-arg="←"]{grid-column:span 2;}
+  .q-badge rt{color:#fff;}
+
+  .feedback{font-size:18px;font-weight:800;margin:2px 0 10px;min-height:24px;line-height:1.7;display:flex;align-items:center;gap:8px;}
+  .feedback svg{width:46px;height:46px;flex:none;}
+  .feedback.ok{color:var(--ok-dark);}
+  .feedback.ng{color:var(--ng-dark);}
+
+  /* ---- 絵と 位取りの表 ---- */
+  .explain{background:#fffdf5;border:3px solid #ffe3a3;border-radius:15px;padding:13px 12px;margin-bottom:12px;}
+  .explain h4{margin:0 0 9px;font-size:14.5px;color:#8a5a00;font-weight:800;line-height:1.6;}
+  .explain p{margin:0 0 7px;font-size:14px;line-height:1.95;color:#4a5668;font-weight:700;}
+  .explain p:last-child{margin-bottom:0;}
+  .explain .hl-f{color:var(--accent-dark);}
+  .explain .hl-t{color:var(--ok-dark);}
+  .pic{background:#fff;border-radius:12px;padding:8px 8px 6px;margin-bottom:10px;}
+  .pic svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;}
+  .pic .cap{font-size:14px;font-weight:800;color:#44506a;line-height:1.8;margin:6px 2px 0;}
+  .pic .cap b{color:var(--ng-dark);}
+
+  .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:5px;margin-bottom:8px;}
+  .tbl-scroll::-webkit-scrollbar{height:7px;}
+  .tbl-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px;}
+  .ptbl{display:flex;gap:0;min-width:min-content;border-radius:11px;overflow:hidden;border:2px solid #d8dfea;background:#fff;}
+  .pcol{
+    flex:none;width:36px;border-right:1px solid #e9eef6;display:flex;flex-direction:column;
+    text-align:center;background:#fff;
+  }
+  .pcol:last-child{border-right:none;}
+  .pcol .u{
+    font-size:11px;font-weight:800;color:#6b7889;height:26px;display:flex;align-items:center;
+    justify-content:center;background:#f6f9ff;border-bottom:1px solid #e9eef6;white-space:nowrap;
+  }
+  .pcol .d{font-size:21px;font-weight:800;color:var(--ink);height:40px;display:flex;align-items:center;justify-content:center;}
+  .pcol.has-u .u{color:#44506a;background:#eef3fb;}
+  .pcol.from{background:#eaf2ff;}
+  .pcol.from .u{background:var(--accent);color:#fff;}
+  .pcol.from .d{color:var(--accent-dark);}
+  .pcol.to{background:#e8f7ee;}
+  .pcol.to .u{background:var(--ok);color:#fff;}
+  .pcol.to .d{color:var(--ok-dark);}
+  .pcol.zero .d{color:#b6c0ce;}
+  .pdot{flex:none;width:11px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font-size:22px;font-weight:800;color:var(--ng);background:#fff;}
+  .tbl-hint{font-size:12.5px;color:var(--sub);font-weight:700;margin:0 0 8px;line-height:1.7;}
+
+  .shift-note{
+    background:#fff;border-radius:11px;padding:9px 12px;font-size:14.5px;font-weight:800;
+    color:#44506a;line-height:1.85;margin-bottom:8px;
+  }
+  .shift-note em{font-style:normal;color:var(--ng-dark);font-size:17px;}
+  .eq-line{
+    background:#fff;border-radius:11px;padding:11px 12px;font-size:17px;font-weight:800;
+    color:var(--ink);line-height:1.8;text-align:center;word-break:break-all;
+  }
+  .eq-line .a{color:var(--ok-dark);}
+
+  .fact-list{display:grid;gap:6px;margin:8px 0 0;}
+  .fact{background:#fff;border-radius:10px;padding:8px 11px;font-size:14px;font-weight:800;color:#44506a;line-height:1.7;}
+  .fact.key{background:#fff4f3;color:var(--ng-dark);}
+
+  /* ---- 結果 ---- */
+  .result-big{text-align:center;padding:4px 0 2px;}
+  .result-big .emoji{font-size:50px;line-height:1.2;}
+  .result-big .emoji svg{width:84px;height:84px;}
+  .result-big .score{font-size:27px;font-weight:800;color:var(--accent-dark);margin-top:3px;}
+  .result-big .msg{font-size:15px;font-weight:800;color:#55607a;margin-top:7px;line-height:1.85;}
+  .gain-line{text-align:center;font-size:16px;font-weight:800;color:#b25a00;margin:10px 0 6px;line-height:1.8;}
+  .gain-line b{font-size:21px;}
+  .got-ms{background:#fff8e6;border:2px solid #ffd37a;border-radius:13px;padding:9px 12px;font-size:15px;font-weight:800;color:#7a5200;margin:8px 0;line-height:1.8;text-align:center;}
+  .pass-box{border-radius:16px;padding:14px 12px;text-align:center;margin:10px 0;font-weight:800;line-height:1.8;}
+  .pass-box.pass{background:linear-gradient(180deg,#fff6d8,#ffe9a8);border:3px solid #ffc94a;color:#7a5200;}
+  .pass-box.fail{background:#f3f6fb;border:3px solid #d8dfea;color:#44506a;}
+  .pass-box .t{font-size:24px;}
+  .pass-box .s{font-size:15px;}
+  .miss-list{display:grid;gap:7px;margin-top:10px;}
+  .miss{background:#fdf1f0;border-radius:11px;padding:9px 12px;font-size:14.5px;font-weight:800;color:#8a4a44;line-height:1.7;word-break:break-all;}
+  .miss.okk{background:#eef9f2;color:#2c6a47;}
+  .miss small{font-weight:800;color:#a66;margin-left:6px;}
+
+  /* ---- けんてい ---- */
+  .kyu-list{display:grid;gap:8px;}
+  .kyu-row{display:flex;align-items:center;gap:10px;border:3px solid var(--line);border-radius:15px;padding:9px 10px;background:#fafcff;}
+  .kyu-row.pass{border-color:#ffd37a;background:#fffbee;}
+  .kyu-row.next{border-color:#b9a3ee;background:#faf8ff;}
+  .kyu-no{flex:none;width:58px;text-align:center;font-size:19px;font-weight:800;color:#5b3fb0;line-height:1.3;}
+  .kyu-no small{display:block;font-size:11.5px;color:var(--sub);font-weight:800;}
+  .kyu-mid{flex:1;min-width:0;font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.6;}
+  .kyu-mid small{display:block;font-size:12.5px;color:var(--sub);font-weight:700;}
+  .kyu-go{flex:none;border:none;border-radius:12px;background:#8a5cd6;color:#fff;font-size:14.5px;font-weight:800;padding:0 14px;min-height:48px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 #6a41b5;}
+  .kyu-go:active{transform:translateY(2px);box-shadow:0 1px 0 #6a41b5;}
+  .kyu-go.again{background:#fff;color:#5b3fb0;border:2px solid #cdbdf3;box-shadow:none;}
+
+  /* ---- 換算表モード ---- */
+  .inp-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+  .conv-tbl{width:100%;border-collapse:collapse;border-radius:12px;overflow:hidden;border:2px solid #d8dfea;}
+  .conv-tbl th,.conv-tbl td{padding:11px 8px;font-size:15px;font-weight:800;text-align:right;border-bottom:1px solid #e9eef6;}
+  .conv-tbl th{background:#f6f9ff;color:#51607a;text-align:left;width:74px;white-space:nowrap;font-size:14px;}
+  .conv-tbl td{color:var(--ink);word-break:break-all;}
+  .conv-tbl tr:last-child th,.conv-tbl tr:last-child td{border-bottom:none;}
+  .conv-tbl tr.cur th{background:var(--accent);color:#fff;}
+  .conv-tbl tr.cur td{background:#eaf2ff;color:var(--accent-dark);}
+  .conv-tbl td small{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-top:2px;}
+
+  /* ---- 2人で たいせん ---- */
+  .vs-setup{display:grid;gap:12px;}
+  .vs-side{border:3px solid var(--line);border-radius:16px;padding:10px;}
+  .vs-side.p1{border-color:#cfe0ff;background:#f7faff;}
+  .vs-side.p2{border-color:#ffd7b0;background:#fffaf5;}
+  .vs-side h3{margin:0 0 8px;font-size:15px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px;}
+  .vs-side h3 svg{width:44px;height:44px;}
+  .vs-av{display:flex;gap:6px;margin-bottom:8px;}
+  .vs-av button{flex:1;border:3px solid var(--line);border-radius:12px;background:#fff;padding:2px;cursor:pointer;min-height:50px;}
+  .vs-av button svg{width:40px;height:40px;display:block;margin:0 auto;}
+  .vs-av button.on{border-color:#f07c10;background:#fff3e6;}
+
+  #battle{position:fixed;inset:0;z-index:50;background:#1d2738;display:flex;flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+  .b-half{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 8px;gap:5px;position:relative;}
+  .b-half.p2{transform:rotate(180deg);background:#fff4e8;}
+  .b-half.p1{background:#eaf2ff;}
+  .b-mid{flex:none;height:46px;background:#1d2738;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:12.5px;font-weight:800;}
+  .b-mid button{border:2px solid #56627a;background:#2b3750;color:#fff;border-radius:99px;font-size:13.5px;font-weight:800;padding:3px 18px;min-height:40px;cursor:pointer;font-family:inherit;}
+  .b-mid rt{color:#c8d2e4;}
+  .b-head{display:flex;align-items:center;gap:7px;flex:none;}
+  .b-head svg{width:40px;height:40px;flex:none;}
+  .b-dots{display:flex;gap:5px;flex:1;}
+  .b-dots i{flex:1;height:14px;border-radius:99px;background:rgba(0,0,0,.1);max-width:60px;}
+  .b-dots i.on{background:#ffb020;}
+  .b-grade{font-size:12.5px;font-weight:800;color:#55607a;flex:none;}
+  .b-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;}
+  .b-q{flex:none;font-size:clamp(17px,4.6vw,26px);font-weight:800;color:var(--ink);text-align:center;line-height:1.35;}
+  .b-q b{color:var(--accent-dark);}
+  .b-ans{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;}
+  .b-ans .box{min-width:150px;max-width:70%;flex:1;border:3px solid #c5d0e2;border-radius:12px;background:#fff;font-size:clamp(20px,5vw,28px);font-weight:800;text-align:center;min-height:42px;line-height:38px;color:var(--ink);}
+  .b-ans .u{font-size:18px;font-weight:800;color:#44506a;}
+  .b-ans .box.ok{border-color:var(--ok);background:#e8f7ee;color:var(--ok-dark);}
+  .b-ans .box.ng{border-color:var(--ng);background:#fdeceb;color:var(--ng-dark);animation:shake .3s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+  .b-pad{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:5px;}
+  .b-pad button{border:2px solid #c5d0e2;background:#fff;border-radius:11px;font-size:clamp(18px,4.4vw,24px);font-weight:800;color:var(--ink);font-family:inherit;padding:0;min-height:36px;cursor:pointer;}
+  .b-pad button.k-ok{grid-column:span 3;background:linear-gradient(180deg,#34c07a,#18a058);color:#fff;border-color:#0f7a42;}
+  .b-pad button.util{background:#f1f4f9;color:#55607a;font-size:15px;}
+  .b-pad button.hit{background:#dbe8ff;transform:scale(.95);}
+  .b-half.lock .b-pad{opacity:.45;}
+  .b-msg{flex:none;height:20px;line-height:20px;text-align:center;font-size:15px;font-weight:800;color:var(--ng-dark);white-space:nowrap;overflow:hidden;}
+  .b-end{position:absolute;inset:0;background:rgba(255,255,255,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;}
+  .b-end svg{width:92px;height:92px;}
+  .b-end .t{font-size:30px;font-weight:800;color:var(--ink);}
+  .b-end .s{font-size:15px;font-weight:800;color:#55607a;}
+  .b-end .btn-row{width:100%;max-width:420px;}
+  @media (orientation:landscape) and (max-height:430px){
+    .b-mid{height:34px;font-size:11.5px;}
+    .b-mid button{min-height:30px;padding:2px 14px;}
+    .b-msg{height:13px;line-height:13px;font-size:11.5px;}
+    .b-half{padding:3px 8px;gap:3px;}
+    .b-head svg{width:30px;height:30px;}
+    .b-pad{gap:3px;}
+    .b-pad button{min-height:30px;}
+  }
+  @media (orientation:landscape) and (max-height:620px){
+    .b-body{flex-direction:row;align-items:stretch;gap:8px;}
+    .b-left{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;}
+    .b-pad{flex:1.2;}
+  }
+
+  /* ---- ひとこと・たしかめの まど ---- */
+  #sgToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(40,48,64,.94);color:#fff;font-size:15px;font-weight:800;border-radius:99px;padding:10px 20px;z-index:80;max-width:92vw;text-align:center;line-height:1.6;}
+  #sgDlg{position:fixed;inset:0;background:rgba(20,28,44,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;}
+  #sgDlg .dbox{background:#fff;border-radius:18px;padding:18px 16px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25);}
+  #sgDlg .dmsg{font-size:16px;font-weight:800;color:var(--ink);line-height:1.9;margin:0 0 6px;}
+
+  /* ---- しょうじょう（印刷） ---- */
+  #cert{display:none;}
+  @media print{
+    @page{size:A4 portrait;margin:14mm;}
+    body{background:#fff;}
+    body.print-cert .wrap, body.print-cert #battle, body.print-cert #sgToast, body.print-cert #sgDlg{display:none !important;}
+    body.print-cert #cert{display:block;}
+    #cert{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+  .cert-frame{border:6px double #b8860b;border-radius:6mm;padding:14mm 12mm;text-align:center;min-height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;color:#222;font-family:"UD デジタル 教科書体 N","UD デジタル 教科書体 N-R","UD Digi Kyokasho N","UD Digi Kyokasho N-R","YuKyokasho","BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;}
+  .cert-frame h1{font-size:44pt;letter-spacing:.3em;margin:6mm 0 0;font-weight:800;}
+  .cert-frame .sub{font-size:18pt;font-weight:800;margin-top:4mm;}
+  .cert-frame .kyu{font-size:60pt;font-weight:800;color:#8a5a00;margin:6mm 0 2mm;}
+  .cert-frame .what{font-size:17pt;font-weight:800;}
+  .cert-frame .name{font-size:16pt;margin:10mm 0 4mm;display:flex;align-items:flex-end;gap:5mm;justify-content:center;}
+  .cert-frame .name i{display:inline-block;width:95mm;border-bottom:1.2pt solid #222;height:14mm;}
+  .cert-frame .body{font-size:16pt;line-height:2.1;font-weight:700;}
+  .cert-frame .foot{font-size:13pt;display:flex;justify-content:space-between;width:100%;align-items:flex-end;}
+  .cert-frame .foot svg{width:34mm;height:34mm;}
+
+  @media (max-width:420px){
+    .app-title{font-size:17px;}
+    .q-text{font-size:21px;}
+    .pcol{width:32px;}
+    .pcol .d{font-size:19px;}
+    .rec b{font-size:19px;}
+    .pick-btn{font-size:12.5px;}
+    .numpad button{min-height:48px;}
+  }
+
+  /* ==== 前の版の見た目（さわる部屋・わかったことメモ） ==== */
+
+.tm-old{
   --bg:#f3f7fc; --card:#ffffff; --ink:#1f2937; --muted:#566377; --line:#d3dce9;
   --blue:#2563eb; --blue-d:#1d4ed8; --blue-l:#dbe8ff;
   --orange:#e8820c; --orange-l:#ffe6c7;
@@ -16,8 +397,8 @@
 html{font-size:16px;-webkit-text-size-adjust:100%}
 html.proj{font-size:22px}
 @media (min-width:900px){ html.proj{font-size:28px} }
-body{
-  margin:0;background:var(--bg);color:var(--ink);line-height:1.6;
+.tm-old{
+  color:var(--ink);line-height:1.6;
   font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",system-ui,sans-serif;
 }
 .app{max-width:min(56rem,100%);margin:0 auto;padding:.9rem 1rem 3rem}
@@ -41,7 +422,7 @@ button{font-family:inherit}
 .btn.on{background:var(--blue);color:#fff}
 .btn.pulse{animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{box-shadow:0 0 0 .5rem rgba(37,99,235,.28)}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem;box-shadow:0 2px 8px rgba(30,50,90,.06)}
+.tm-old .card{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem;box-shadow:0 2px 8px rgba(30,50,90,.06);margin-bottom:0}
 .hello{font-size:1.05rem;margin:.2rem 0 1rem;color:var(--muted)}
 .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}
 .card-btn{
@@ -65,7 +446,7 @@ button{font-family:inherit}
 .tab .no{display:inline-block;min-width:1.5rem;height:1.5rem;line-height:1.5rem;border-radius:50%;background:var(--blue-l);color:var(--blue-d);margin-right:.3rem;font-size:.9rem}
 .tab.cur{border-color:var(--blue);background:var(--blue-l)}
 .tab.done .no{background:var(--green);color:#fff}
-.lead{font-size:1.1rem;margin:.1rem 0 .8rem}
+.tm-old .lead{font-size:1.1rem;margin:.1rem 0 .8rem;color:inherit;font-weight:400;line-height:inherit}
 .editor{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin-bottom:.6rem}
 .stepper{display:inline-flex;align-items:center;gap:.35rem}
 .stepper .sl{font-weight:700;font-size:.95rem;min-width:3.2rem}
@@ -126,12 +507,14 @@ html.proj .scene svg{max-height:46vh}
 .sheet .q{margin:2mm 0 1mm;font-weight:700;font-size:11pt}
 @media print{
   @page{size:A4 portrait;margin:12mm}
-  html,body{background:#fff!important}
   html{font-size:16px!important}
-  .app,.toast,.memo-bar{display:none!important}
-  .memo-overlay{position:static!important;display:block!important;background:none!important;overflow:visible!important}
-  .memo-stage{padding:0!important}
-  .sheet{zoom:1!important;box-shadow:none!important;margin:0!important;width:auto!important}
+  body.print-memo:not(.print-cert){background:#fff!important}
+  body.print-memo:not(.print-cert) .wrap, body.print-memo:not(.print-cert) .toast, body.print-memo:not(.print-cert) #sgToast,
+  body.print-memo:not(.print-cert) #sgDlg, body.print-memo:not(.print-cert) #cardView, body.print-memo:not(.print-cert) .memo-bar{display:none!important}
+  body.print-memo:not(.print-cert) .memo-overlay{position:static!important;display:block!important;background:none!important;overflow:visible!important}
+  body.print-memo:not(.print-cert) .memo-stage{padding:0!important}
+  body.print-memo:not(.print-cert) .sheet{zoom:1!important;box-shadow:none!important;margin:0!important;width:auto!important}
+  body:not(.print-memo) .memo-overlay, body.print-cert .memo-overlay, body.print-cert .toast, body.print-cert #cardView{display:none!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media (max-width:540px){
@@ -142,21 +525,212 @@ html.proj .scene svg{max-height:46vh}
   .top h1{font-size:1.25rem}
 }
 @media (prefers-reduced-motion:reduce){.btn.pulse{animation:none}}
+
+  /* ==== 新しい版で 足した分 ==== */
+  body.rooming .wrap{max-width:min(56rem,100%);}
+  html.proj body.rooming .wrap{max-width:min(80rem,100%);}
+  .room-top{display:flex;justify-content:flex-end;margin:0 0 8px;}
+  .tm-old .room{margin-bottom:8px;}
+  /* ---- ホームの 部屋 ---- */
+  .room-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .room-btn{border:3px solid #cfe0ff;background:#f7faff;border-radius:16px;padding:12px 11px;cursor:pointer;text-align:left;font-family:inherit;display:flex;flex-direction:column;gap:3px;min-height:110px;color:var(--ink);}
+  .room-btn:active{transform:scale(0.98);}
+  .room-btn.r2{border-color:#cfe9d8;background:#f7fcf9;}
+  .room-btn .em{font-size:28px;line-height:1.2;}
+  .room-btn b{font-size:17px;line-height:1.5;}
+  .room-btn .d{font-size:12.5px;color:var(--sub);font-weight:700;line-height:1.6;}
+  .room-btn .pg{font-size:13px;font-weight:800;color:#12875a;letter-spacing:.06em;}
+  .room-btn .pg small{color:var(--sub);letter-spacing:0;margin-left:4px;}
+  @media (max-width:420px){ .room-grid{grid-template-columns:1fr;} .room-btn{min-height:0;} }
+  /* ---- はっけんカード ---- */
+  .album{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:4px;}
+  @media (max-width:600px){ .album{grid-template-columns:repeat(4,1fr);} }
+  .hk-card{border:2px solid #e2c98a;border-radius:11px;background:#fffaf0;padding:3px 3px 5px;text-align:center;font-size:11px;font-weight:800;line-height:1.35;color:#6b4a00;cursor:pointer;font-family:inherit;min-height:48px;}
+  .hk-card svg{display:block;width:100%;height:auto;border-radius:7px;}
+  .hk-card.back{border-color:#c9d3e3;background:#eef3fb;color:#8a97a8;cursor:default;}
+  .hk-card.back .bk{display:block;aspect-ratio:80/64;border-radius:7px;background:repeating-linear-gradient(45deg,#dfe7f4 0 6px,#e9eff8 6px 12px);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;color:#9aa8bd;}
+  .hk-card.new{animation:hkpop .9s ease-out 2;}
+  @keyframes hkpop{50%{transform:scale(1.08);box-shadow:0 0 0 5px rgba(255,190,60,.45);}}
+  .hk-card .nm{display:block;margin-top:3px;}
+  .hk-shine{font-size:13px;font-weight:800;color:#8a5a00;margin:8px 0 0;}
+  #cardView{position:fixed;inset:0;background:rgba(20,28,44,.55);z-index:85;display:flex;align-items:center;justify-content:center;padding:16px;}
+  #cardView .cv-box{background:#fff;border-radius:18px;padding:16px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.25);}
+  #cardView .cv-art svg{width:100%;max-width:260px;height:auto;display:block;margin:0 auto;border-radius:12px;}
+  #cardView h3{margin:10px 0 4px;font-size:19px;color:#8a5a00;}
+  #cardView p{margin:0 0 6px;font-size:15px;font-weight:800;color:var(--ink);line-height:1.8;}
+  /* ---- れんしゅうの じゅんび ---- */
+  .unit-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+  .unit-chip{display:flex;align-items:center;gap:9px;border:3px solid var(--line);background:#fafcff;border-radius:14px;padding:10px 11px;cursor:pointer;font-family:inherit;text-align:left;width:100%;}
+  .unit-chip.on{border-color:var(--accent);background:#eaf2ff;}
+  .unit-chip .box{width:24px;height:24px;border-radius:7px;border:3px solid #cfd8e3;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;font-weight:800;}
+  .unit-chip.on .box{background:var(--accent);border-color:var(--accent);}
+  .unit-chip .name{font-weight:800;font-size:15px;color:#3b4a5c;line-height:1.35;}
+  .unit-chip .grade{font-size:11.5px;font-weight:800;color:#6b7889;display:block;margin-top:2px;}
+  .unit-chip .acc{margin-left:auto;font-size:12.5px;font-weight:800;color:#6b7889;white-space:nowrap;}
+  .unit-head{font-size:13.5px;font-weight:800;color:#55607a;margin:4px 0 6px;}
+  .preset-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;}
+  .preset-btn{border:3px solid var(--line);background:#fafcff;border-radius:14px;padding:11px 4px;font-size:14.5px;font-weight:800;cursor:pointer;color:#555;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;}
+  .preset-btn .emoji{font-size:22px;}
+  .preset-btn.selected{border-color:var(--accent);background:#eaf2ff;color:var(--accent-dark);}
+  .pick-grid.g2{grid-template-columns:repeat(2,1fr);}
+  @media (max-width:520px){ .unit-list{grid-template-columns:1fr;} .preset-grid{grid-template-columns:repeat(2,1fr);} }
+  /* ---- 問題 ---- */
+  .q-top{flex-wrap:nowrap;}
+  .q-top .q-badge{margin-bottom:0;flex:none;}
+  .q-top .progress-bar{flex:1;margin-bottom:0;}
+  .tq-tag{display:inline-block;font-size:12.5px;font-weight:800;color:#44506a;background:#eef3fb;border-radius:99px;padding:3px 11px;margin:8px 0 2px;}
+  .tq-tag.test{background:#efe8fb;color:#5b3fb0;}
+  .tq-tag.rev{background:#fff1e3;color:#a65400;}
+  .tq-q{font-size:18px;font-weight:800;color:var(--ink);line-height:1.9;margin:4px 0 8px;}
+  .tq-q .fr{font-size:1.15em;}
+  .tq-eq{white-space:nowrap;display:inline-block;}
+  .tq-main{display:flex;flex-direction:column;gap:10px;}
+  .tq-left,.tq-right{min-width:0;}
+  .tq-right{display:flex;flex-direction:column;gap:8px;}
+  .tq-right .sub-btn,.tq-right .main-btn{margin-top:0;}
+  .tq-fig{background:#fbfdff;border:2px solid var(--line);border-radius:14px;padding:4px;overflow:hidden;}
+  .tq-fig svg{display:block;width:100%;height:auto;max-height:46vh;margin:0 auto;}
+  .tq-fig .bench-svg text,.tq-fig .area-svg text{font-family:inherit;}
+  .tq-cap{background:#fff8e1;border:2px solid #ffe3a3;border-radius:12px;padding:8px 11px;font-size:14.5px;font-weight:800;color:#6b4a00;line-height:1.75;margin-top:8px;min-height:2.2em;}
+  .tq-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .tq-choices.one{grid-template-columns:1fr;}
+  .tq-ch{position:relative;border:3px solid #c5d0e2;background:#fff;border-radius:14px;min-height:62px;font-size:21px;font-weight:800;color:var(--ink);font-family:inherit;cursor:pointer;padding:8px 8px 8px 28px;line-height:1.35;display:flex;align-items:center;justify-content:center;text-align:center;}
+  .tq-ch .no{position:absolute;left:8px;top:5px;font-size:12px;color:#8a97a8;}
+  .tq-ch.txt{font-size:15.5px;}
+  .tq-ch:active{transform:scale(.98);}
+  .tq-ch.ok{border-color:var(--ok);background:#e8f7ee;color:var(--ok-dark);}
+  .tq-ch.ng{border-color:var(--ng);background:#fdeceb;color:var(--ng-dark);}
+  .tq-ch.dim{opacity:.5;}
+  .tq-ch:disabled{cursor:default;}
+  .tq-ch .whos{position:absolute;right:4px;top:-14px;display:flex;gap:2px;}
+  .tq-ch .whos svg{width:32px;height:32px;background:#fff;border-radius:50%;border:2px solid #c5d0e2;}
+  .fint{font-weight:800;font-size:1.1em;}
+  .tq-judge{display:flex;align-items:center;justify-content:center;gap:8px;font-size:19px;font-weight:800;text-align:center;line-height:1.45;}
+  .tq-judge svg{width:46px;height:46px;flex:none;}
+  .tq-judge.ok{color:var(--ok-dark);}
+  .tq-judge.ng{color:var(--ng-dark);}
+  .tq-gain{font-size:13.5px;font-weight:800;color:#b25a00;text-align:center;}
+  .explain .eqs{font-size:17px;font-weight:800;color:var(--ink);line-height:2.2;margin:0 0 6px;overflow-wrap:anywhere;}
+  .explain .eqs .ln{display:block;}
+  .tq-pass{border:3px dashed #ff8f1f;background:#fff6e8;border-radius:16px;padding:14px 12px;text-align:center;}
+  .tq-pass svg{width:64px;height:64px;display:block;margin:0 auto;}
+  .tq-pass p{margin:4px 0 10px;font-size:16px;font-weight:800;color:#7a4200;line-height:1.8;}
+  /* たいせん（こうたい） */
+  .vs-turn{display:flex;gap:8px;margin-bottom:8px;}
+  .vs-p{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:3px solid var(--line);border-radius:14px;padding:5px 10px;background:#fff;opacity:.55;}
+  .vs-p svg{width:40px;height:40px;flex:none;}
+  .vs-p .nm{font-size:13px;font-weight:800;color:#55607a;line-height:1.3;min-width:0;}
+  .vs-p .nm b{display:block;font-size:12px;color:#c25e00;visibility:hidden;}
+  .vs-p .sc{font-size:24px;font-weight:800;color:var(--ink);margin-left:auto;flex:none;}
+  .vs-p .sc small{font-size:12px;color:#6b7889;}
+  .vs-p.turn{opacity:1;border-color:#ff8f1f;background:#fff6e8;box-shadow:0 0 0 3px rgba(255,143,31,.2);}
+  .vs-p.turn .nm b{visibility:visible;}
+  .vs-p.p2.turn{border-color:#2d6cdf;background:#eaf2ff;box-shadow:0 0 0 3px rgba(45,108,223,.2);}
+  .vs-p.p2.turn .nm b{color:var(--accent-dark);}
+  .vs-p.all{opacity:1;}
+  .vs-win{text-align:center;}
+  .vs-win svg{width:110px;height:110px;}
+  .vs-score{display:flex;justify-content:center;align-items:center;gap:14px;font-size:30px;font-weight:800;color:var(--ink);margin:6px 0 4px;}
+  .vs-score svg{width:54px;height:54px;}
+  .vs-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .vs-res div{display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:12px;padding:5px 8px;font-size:14.5px;font-weight:800;line-height:1.4;}
+  .vs-res div svg{width:34px;height:34px;flex:none;}
+  .vs-res div.ok{border-color:var(--ok);background:#e8f7ee;color:var(--ok-dark);}
+  .vs-res div.ng{border-color:#f3c6c2;background:#fff6f5;color:var(--ng-dark);}
+  /* けっかの 一らん */
+  .tq-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+  .tq-item{border:2px solid var(--line);border-radius:12px;padding:7px 10px;font-size:14.5px;font-weight:800;color:var(--ink);background:#fff;line-height:1.7;overflow-wrap:anywhere;}
+  .tq-item.ng{border-color:#f3c6c2;background:#fff6f5;}
+  .tq-item small{color:#6b7889;}
+  .rooms-rec{font-size:14px;font-weight:800;color:#44506a;line-height:1.9;margin:6px 0 0;}
+  /* よこ向き：図を 左、えらぶ ボタンを 右に ならべる */
+  @media (min-width:600px) and (orientation:landscape){
+    .tq-main{flex-direction:row;align-items:flex-start;gap:14px;}
+    .tq-left{flex:1.35;}
+    .tq-right{flex:1;}
+    .tq-fig svg{max-height:calc(100vh - 230px);min-height:120px;}
+  }
+  @media (min-width:900px) and (orientation:landscape){
+    body.playing .wrap{max-width:1080px;}
+    .tq-main{gap:16px;}
+    .tq-fig svg{max-height:calc(100vh - 300px);min-height:200px;}
+  }
+  @media (orientation:landscape) and (max-height:430px){
+    .tq-ch{min-height:46px;font-size:18px;padding:4px 6px 4px 24px;}
+    .tq-ch.txt{font-size:13.5px;}
+    .tq-q{font-size:15.5px;line-height:1.7;margin:2px 0 4px;}
+    .strip{padding:3px 10px;margin-bottom:6px;}
+    .tq-fig svg{max-height:calc(100vh - 150px);min-height:90px;}
+  }
+  @media (max-width:420px){
+    .tq-q{font-size:16.5px;}
+    .tq-ch{font-size:19px;min-height:56px;}
+    .tq-ch.txt{font-size:14px;}
+  }
 </style>
 </head>
 <body>
-<div class="app" id="app">
-  <header class="top">
-    <h1>🖐 さわってわかる算数</h1>
-    <button class="btn" id="btn-proj" type="button" aria-pressed="false">🔍 投影モード</button>
-  </header>
-  <main id="view"></main>
-  <footer class="foot">
-    名前を入れなくても つかえます。のこすのは「どこまで すすんだか」だけで、この たんまつの中にだけ ほぞんされます。インターネットには 送りません。
-  </footer>
+<div class="wrap">
+
+  <div class="app-header">
+    <div class="app-title">🖐 さわってわかる算数</div>
+    <button class="icon-btn" data-act="sound" id="soundBtn" title="音のオン・オフ" aria-label="音のオン・オフ">🔇</button>
+    <button class="icon-btn who-chip hidden" data-act="who" id="whoBtn" title="使う人をかえる" aria-label="使う人をかえる"></button>
+    <button class="icon-btn" data-act="home" id="homeBtn" title="さいしょの画面にもどる" aria-label="さいしょの画面にもどる">🏠</button>
+  </div>
+
+  <!-- うごきで 中身を つくる画面（だれが使う／ホーム／れんしゅうのじゅんび／けっか／けんてい／たいせんのじゅんび／きろく） -->
+  <div id="screen-dyn"></div>
+
+  <!-- ============ さわる部屋（前の版のまま） ============ -->
+  <section id="scRoom" class="hidden tm-old">
+    <div class="room-top"><button class="btn" id="btn-proj" type="button" aria-pressed="false">🔍 投影モード</button></div>
+    <main id="view"></main>
+  </section>
+
+  <!-- ============ 問題の画面（れんしゅう・まちがいノート・けんてい・たいせん） ============ -->
+  <section id="scPlay" class="hidden">
+    <div class="card">
+      <div class="strip" id="strip">
+        <span id="stripAv"></span>
+        <div class="st-main">
+          <div class="st-h" id="stripH"></div>
+          <div class="st-bar"><i id="stripBar" style="width:0%"></i></div>
+        </div>
+        <span class="pop" id="stripPop"></span>
+      </div>
+      <div class="vs-turn hidden" id="vsTurn"></div>
+      <div class="q-top">
+        <span class="q-badge" id="qCount">1 / 5</span>
+        <div class="progress-bar"><div class="progress-inner" id="qBar"></div></div>
+      </div>
+      <div class="tq-tag" id="qTag"></div>
+
+      <div class="tq-main">
+        <div class="tq-left">
+          <p class="tq-q" id="qText"></p>
+          <div class="tq-fig" id="qFig"></div>
+          <div class="tq-cap hidden" id="qCap" aria-live="polite"></div>
+        </div>
+        <div class="tq-right">
+          <div class="tq-choices" id="qChoices"></div>
+          <div class="tq-pass hidden" id="passBox"></div>
+          <div id="afterWrap" class="hidden">
+            <div class="tq-judge" id="judge" aria-live="polite"></div>
+            <div class="tq-gain" id="gainRow"></div>
+            <div class="explain" id="solBox" style="margin:8px 0;"></div>
+            <button class="sub-btn" id="replayBtn" data-act="replay">▶ もう一度 うごかして 見る</button>
+            <button class="main-btn green" id="nextBtn" data-act="next" style="margin-top:8px;">つぎの問題 →</button>
+          </div>
+          <button class="sub-btn" id="quitBtn" data-act="quit">やめる</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </div>
 
-<div class="memo-overlay" id="memo" role="dialog" aria-label="わかったことメモ">
+<div class="memo-overlay tm-old" id="memo" role="dialog" aria-label="わかったことメモ">
   <div class="memo-bar">
     <button class="btn primary" id="memo-print" type="button">🖨 印刷する</button>
     <button class="btn" id="memo-close" type="button">とじる</button>
@@ -165,23 +739,296 @@ html.proj .scene svg{max-height:46vh}
   <div class="memo-stage"><div class="sheet" id="sheet"></div></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="cert"></div>
 <noscript>このページは JavaScript を オンに すると つかえます。</noscript>
 
 <script>
-(function(){
-'use strict';
+/* =====================================================================
+   ==== 算数ツール 共通部品（ここから） ====
+   6本の算数ツール（たんい・とけい・公倍数・角度・筆算・さわってわかる算数）で
+   同じものを使う。ほかのツールに入れるときは「ここから」〜「ここまで」を写す。
+   - つかう人は 動物のしるしで えらぶ（名前は入力させない）
+   - 保存は この端末の中だけ（localStorage の sansu_tools_v1）。外へは送らない
+   - 保存キーの名前は変えない。形を変えるときは v を上げて、読みこみ時に変換する
+   ===================================================================== */
+var SG = (function(){
+  'use strict';
+  var KEY = 'sansu_tools_v1';
+  var ANIMALS = [ {id:'cat',name:'ねこ'}, {id:'dog',name:'いぬ'}, {id:'monkey',name:'さる'}, {id:'rabbit',name:'うさぎ'}, {id:'bear',name:'くま'} ];
+  var data = { v:1, cur:null, sound:false, profiles:{} };
+  var toolId = '', mkTool = null, fixTool = null;
+  var broken = false;      /* 保存データが 読めなかった（上書きしない） */
+  var newer = false;       /* 保存データが 新しい版の ものだった（読むだけ。書きかえない） */
+  var onChangeFn = null;
+  var fixed = {};          /* 形の検査を すませた しるし（プロフィールごと） */
+
+  function isObj(o){ return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function isAnimal(id){ for(var i = 0; i < ANIMALS.length; i++){ if(ANIMALS[i].id === id) return true; } return false; }
+  function today(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  /* 保存を読む。無い → null、こわれている → false */
+  function readStore(){
+    var raw;
+    try{ raw = localStorage.getItem(KEY); }catch(e){ return false; }
+    if(!raw) return null;
+    try{
+      var o = JSON.parse(raw);
+      if(isObj(o) && isObj(o.profiles)) return o;
+      return false;
+    }catch(e){ return false; }
+  }
+  function clean(o){
+    if(typeof o.sound !== 'boolean') o.sound = false;
+    if(!isObj(o.profiles)) o.profiles = {};
+    /* 知らない しるし（将来 ふえた 動物など）は 消さずに そのまま のこす */
+    for(var k in o.profiles){
+      if(!isObj(o.profiles[k])){ delete o.profiles[k]; continue; }
+      if(!isObj(o.profiles[k].tools)) o.profiles[k].tools = {};
+    }
+    if(!o.cur || !isAnimal(o.cur) || !o.profiles[o.cur]) o.cur = null;
+    if(!isObj(o.legacy)) o.legacy = {};
+    if(typeof o.v !== 'number') o.v = 1;
+    return o;
+  }
+  function init(id, make, fix){
+    toolId = id; mkTool = make; fixTool = fix;
+    var o = readStore();
+    if(o === false){ broken = true; }
+    else if(o && typeof o.v === 'number' && o.v > 1){ broken = true; newer = true; data = o; }
+    else if(o){ data = o; }
+    clean(data);
+    /* ほかのタブ（ほかの算数ツール）が 保存したら、こちらも 読み直す */
+    window.addEventListener('storage', function(e){
+      if(e.key !== KEY && e.key !== null) return;
+      var n = readStore();
+      if(!n || broken) return;
+      if(typeof n.v === 'number' && n.v > 1){ broken = true; newer = true; return; }
+      clean(n);
+      var mine = data.cur;
+      if(mine && n.profiles[mine]) n.cur = mine;
+      data = n; fixed = {};
+      if(onChangeFn){ try{ onChangeFn(); }catch(err){} }
+    });
+  }
+  /* 読めなかった保存を べつの名前で のこして、新しく はじめる（おうちの方が えらんだときだけ） */
+  function recoverBroken(){
+    if(newer) return false;
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw != null) localStorage.setItem(KEY + '_yomenai_' + today() + '_' + Date.now(), raw);
+      data = clean({ v:1, cur:null, sound:false, profiles:{} });
+      localStorage.setItem(KEY, JSON.stringify(data));
+      broken = false; fixed = {};
+      return true;
+    }catch(e){ return false; }
+  }
+  function profile(){ return data.cur; }
+  function setProfile(id){
+    if(!isAnimal(id)) return;
+    if(!isObj(data.profiles[id])) data.profiles[id] = { created: today(), tools:{} };
+    data.cur = id;
+    save();
+  }
+  /* いまの人の、このツールの記録（なければ作る） */
+  function tool(){
+    var p = data.cur ? data.profiles[data.cur] : null;
+    if(!p) return null;
+    if(!isObj(p.tools)) p.tools = {};
+    if(!isObj(p.tools[toolId])){
+      if(p.tools[toolId] != null) p.tools[toolId + '_yomenai'] = p.tools[toolId];   /* 形が おかしい 記録は すてずに よけておく */
+      p.tools[toolId] = mkTool(); fixed[data.cur] = true;
+    }
+    else if(!fixed[data.cur]){ fixTool(p.tools[toolId]); fixed[data.cur] = true; }
+    return p.tools[toolId];
+  }
+  function resetTool(){
+    var p = data.cur ? data.profiles[data.cur] : null;
+    if(!p) return;
+    p.tools[toolId] = mkTool();
+    return save();
+  }
+  /* 保存。ほかのタブ・ほかのツールが書いた分を落とさないよう、
+     いちど読み直して「いまの人の、このツールの分」だけを差しかえる。 */
+  function save(){
+    if(broken) return false;
+    try{
+      var latest = readStore();
+      if(latest === false) return false;
+      if(latest && typeof latest.v === 'number' && latest.v > 1){ broken = true; newer = true; return false; }
+      if(latest){
+        clean(latest);
+        var k;
+        for(k in data.profiles){ if(!latest.profiles[k]) latest.profiles[k] = data.profiles[k]; }
+        var pid = data.cur;
+        if(pid && data.profiles[pid] && isObj(data.profiles[pid].tools) && data.profiles[pid].tools[toolId]){
+          latest.profiles[pid].tools[toolId] = data.profiles[pid].tools[toolId];
+          if(data.profiles[pid].tools[toolId + '_yomenai'] != null) latest.profiles[pid].tools[toolId + '_yomenai'] = data.profiles[pid].tools[toolId + '_yomenai'];
+        }
+        latest.cur = data.cur;
+        latest.sound = data.sound;
+        for(k in data.legacy){ latest.legacy[k] = data.legacy[k]; }
+        data = latest;
+      }
+      localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
+    }catch(e){ return false; }
+  }
+  function legacyDone(name){ return !!data.legacy[name]; }
+  function markLegacy(name){ data.legacy[name] = true; }
+
+  /* ---- 引きつぎコード（ほかの端末へ うつす） ---- */
+  function exportCode(){
+    return 'SANSU1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  }
+  function importCode(s){
+    s = String(s || '').replace(/\s+/g, '');
+    if(s.indexOf('SANSU1:') !== 0) return { ok:false, msg:'コードの はじめが ちがいます。「SANSU1:」から はじまる コードを ぜんぶ はりつけてください。' };
+    try{
+      var o = JSON.parse(decodeURIComponent(escape(atob(s.slice(7)))));
+      if(!isObj(o) || !isObj(o.profiles)) throw new Error('shape');
+      if(typeof o.v === 'number' && o.v > 1) return { ok:false, msg:'この コードは 新しい版の ツールで 作られた ものです。この端末の ページを 読みこみ直してから ためしてください。' };
+      clean(o);
+      var n = 0; for(var k in o.profiles){ if(isAnimal(k)) n++; }
+      if(n === 0) return { ok:false, msg:'この コードには きろくが 入っていません。' };
+      return { ok:true, data:o, count:n };
+    }catch(e){
+      return { ok:false, msg:'コードを 読みとれませんでした。とちゅうで 切れていないか たしかめてください。' };
+    }
+  }
+  function applyImport(o){
+    if(newer) return false;
+    try{
+      localStorage.setItem(KEY, JSON.stringify(o));
+      data = o; broken = false; fixed = {};
+      return true;
+    }catch(e){ return false; }
+  }
+
+  /* ---- 動物の絵（すべて このサイトのために かいた オリジナル） ---- */
+  var C = { line:'#4A3B32', cat:'#F4B860', dog:'#D9B38C', dogEar:'#B88A5E', monkey:'#A9744F', monkeyFace:'#F6D9B8', rabbit:'#F6F1E8', rabbitEar:'#F4B8C4', bear:'#8B6A4F', bearMuzzle:'#C4A484', pink:'#F4B8C4', blue:'#6FA8DC' };
+  var ST = 'stroke="' + C.line + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  var ST2 = 'stroke="' + C.line + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  function faceSvg(k, f){
+    var s = '';
+    if(f === 'surprise'){ s += '<circle cx="-7" cy="-53" r="3" fill="' + C.line + '"/><circle cx="7" cy="-53" r="3" fill="' + C.line + '"/><ellipse cx="0" cy="-43" rx="3.5" ry="4.5" fill="' + C.line + '"/>'; }
+    else if(f === 'laugh'){ s += '<path d="M-10 -52 Q-7 -57 -4 -52 M4 -52 Q7 -57 10 -52" fill="none" ' + ST + '/><path d="M-6 -45 Q0 -37 6 -45 Z" fill="' + C.line + '"/>'; }
+    else if(f === 'worry'){ s += '<circle cx="-7" cy="-53" r="2.2" fill="' + C.line + '"/><circle cx="7" cy="-53" r="2.2" fill="' + C.line + '"/><path d="M-11 -58 L-4 -60 M11 -58 L4 -60" ' + ST + '/><path d="M-5 -43 Q0 -46 5 -43" fill="none" ' + ST + '/>'; }
+    else if(f === 'proud'){ s += '<path d="M-10 -53 L-4 -53 M4 -53 L10 -53" ' + ST + '/><path d="M-5 -45 Q0 -40 5 -45" fill="none" ' + ST + '/>'; }
+    else { s += '<circle cx="-7" cy="-53" r="2.2" fill="' + C.line + '"/><circle cx="7" cy="-53" r="2.2" fill="' + C.line + '"/><path d="M-5 -45 Q0 -40 5 -45" fill="none" ' + ST + '/>'; }
+    s += '<circle cx="-13" cy="-46" r="2.5" fill="' + C.pink + '" opacity=".8"/><circle cx="13" cy="-46" r="2.5" fill="' + C.pink + '" opacity=".8"/>';
+    if(k === 'cat') s += '<path d="M-2 -48 L2 -48 L0 -46 Z" fill="' + C.line + '"/><path d="M-22 -48 L-14 -47 M-22 -43 L-14 -45 M22 -48 L14 -47 M22 -43 L14 -45" ' + ST2 + '/>';
+    if(k === 'dog') s += '<ellipse cx="0" cy="-47.5" rx="3" ry="2.2" fill="' + C.line + '"/>';
+    if(k === 'bear') s += '<ellipse cx="0" cy="-46" rx="2.8" ry="2" fill="' + C.line + '"/>';
+    return s;
+  }
+  /* o: x,y（足もと） s（大きさ） face arms（down|up） */
+  function animal(k, o){
+    o = o || {};
+    var s = o.s || 1, x = o.x || 0, y = o.y || 0, c = C[k] || C.cat, p = '';
+    if(k === 'cat') p += '<path d="M-17 -60 L-14 -78 L-3 -66 Z M17 -60 L14 -78 L3 -66 Z" fill="' + c + '" ' + ST + '/>';
+    if(k === 'dog') p += '<ellipse cx="-19" cy="-52" rx="6" ry="12" transform="rotate(12 -19 -52)" fill="' + C.dogEar + '" ' + ST + '/><ellipse cx="19" cy="-52" rx="6" ry="12" transform="rotate(-12 19 -52)" fill="' + C.dogEar + '" ' + ST + '/>';
+    if(k === 'monkey') p += '<circle cx="-21" cy="-50" r="6.5" fill="' + c + '" ' + ST + '/><circle cx="21" cy="-50" r="6.5" fill="' + c + '" ' + ST + '/>';
+    if(k === 'rabbit') p += '<ellipse cx="-9" cy="-80" rx="5.5" ry="15" fill="' + c + '" ' + ST + '/><ellipse cx="9" cy="-80" rx="5.5" ry="15" fill="' + c + '" ' + ST + '/><ellipse cx="-9" cy="-80" rx="2.5" ry="10" fill="' + C.rabbitEar + '"/><ellipse cx="9" cy="-80" rx="2.5" ry="10" fill="' + C.rabbitEar + '"/>';
+    if(k === 'bear') p += '<circle cx="-15" cy="-66" r="6.5" fill="' + c + '" ' + ST + '/><circle cx="15" cy="-66" r="6.5" fill="' + c + '" ' + ST + '/>';
+    p += '<ellipse cx="-7" cy="-3" rx="6" ry="5" fill="' + c + '" ' + ST + '/><ellipse cx="7" cy="-3" rx="6" ry="5" fill="' + c + '" ' + ST + '/>';
+    p += '<ellipse cx="0" cy="-20" rx="15" ry="19" fill="' + c + '" ' + ST + '/>';
+    if(o.arms === 'up') p += '<circle cx="-19" cy="-37" r="5" fill="' + c + '" ' + ST + '/><circle cx="19" cy="-37" r="5" fill="' + c + '" ' + ST + '/>';
+    else p += '<circle cx="-17" cy="-20" r="5" fill="' + c + '" ' + ST + '/><circle cx="17" cy="-20" r="5" fill="' + c + '" ' + ST + '/>';
+    p += '<circle cx="0" cy="-50" r="20" fill="' + c + '" ' + ST + '/>';
+    if(k === 'monkey') p += '<ellipse cx="0" cy="-47" rx="13" ry="11" fill="' + C.monkeyFace + '"/>';
+    if(k === 'bear') p += '<ellipse cx="0" cy="-44" rx="8" ry="5.5" fill="' + C.bearMuzzle + '"/>';
+    p += faceSvg(k, o.face || 'smile');
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + p + '</g>';
+  }
+  /* 顔だけの しるし */
+  function avatar(k, face, cls){
+    return '<svg viewBox="-30 -82 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + animal(k, { face: face || 'smile' }) + '</svg>';
+  }
+  /* 全身（ばんざい など） */
+  function body(k, face, arms){
+    return '<svg viewBox="-32 -100 64 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + animal(k, { face: face || 'smile', arms: arms || 'down' }) + '</svg>';
+  }
+  function animalName(id){ for(var i = 0; i < ANIMALS.length; i++){ if(ANIMALS[i].id === id) return ANIMALS[i].name; } return ''; }
+
+  /* ---- 音（音のファイルは使わず、その場で作る。さいしょは オフ） ---- */
+  var ac = null;
+  function tone(freq, t0, dur, type, vol){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function snd(name){
+    if(!data.sound) return;
+    try{
+      if(!ac){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; ac = new AC(); }
+      if(ac.state === 'suspended') ac.resume();
+      var t = ac.currentTime + 0.01;
+      if(name === 'ok'){ tone(660, t, 0.10); tone(880, t + 0.10, 0.16); }
+      else if(name === 'ng'){ tone(233, t, 0.22, 'triangle', 0.14); }
+      else if(name === 'up'){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, t + i * 0.11, 0.18); }); }
+      else if(name === 'tap'){ tone(520, t, 0.04, 'square', 0.03); }
+    }catch(e){}
+  }
+  function soundOn(){ return !!data.sound; }
+  function setSound(on){ data.sound = !!on; save(); if(on) snd('ok'); }
+
+  /* ---- ひとこと（下に出て すぐ消える） ---- */
+  var toastTimer = null;
+  function toast(msg, ms){
+    var el = document.getElementById('sgToast');
+    if(!el){ el = document.createElement('div'); el.id = 'sgToast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.style.display = 'none'; }, ms || 2600);
+  }
+  /* ---- たしかめの まど（はい／やめる） ---- */
+  function ask(msg, yesLabel, onYes, noLabel){
+    var old = document.getElementById('sgDlg'); if(old) old.parentNode.removeChild(old);
+    var d = document.createElement('div'); d.id = 'sgDlg';
+    d.innerHTML = '<div class="dbox" role="dialog" aria-modal="true"><p class="dmsg"></p><div class="btn-row"><button class="sub-btn" data-d="no"></button><button class="main-btn" data-d="yes" style="font-size:16px;padding:12px;"></button></div></div>';
+    d.querySelector('.dmsg').textContent = msg;
+    d.querySelector('[data-d=no]').textContent = noLabel || 'やめる';
+    d.querySelector('[data-d=yes]').textContent = yesLabel || 'はい';
+    d.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('[data-d]') : null;
+      if(!b && e.target !== d) return;
+      d.parentNode.removeChild(d);
+      if(b && b.getAttribute('data-d') === 'yes') onYes();
+    });
+    document.body.appendChild(d);
+  }
+
+  return {
+    ANIMALS:ANIMALS, init:init, profile:profile, setProfile:setProfile, tool:tool, resetTool:resetTool, save:save,
+    hasProfile:function(id){ return isObj(data.profiles[id]); },
+    isBroken:function(){ return broken; },
+    isNewer:function(){ return newer; },
+    recoverBroken:recoverBroken,
+    onChange:function(fn){ onChangeFn = fn; },
+    legacyDone:legacyDone, markLegacy:markLegacy,
+    exportCode:exportCode, importCode:importCode, applyImport:applyImport,
+    avatar:avatar, body:body, animal:animal, animalName:animalName,
+    snd:snd, soundOn:soundOn, setSound:setSound, toast:toast, ask:ask, today:today, isObj:isObj
+  };
+})();
+/* ==== 算数ツール 共通部品（ここまで） ==== */
 
 /* =====================================================================
-   ざっくり地図
+   さわってわかる算数：さわって動かす部分（前の版から そのまま）
    1. 道具（DOMを作る・数の計算・アニメーション）
-   2. 進度の保存（touch_math_progress_v1）
+   2. 進度の保存（新しい版で 差しかえ）
    3. ぶんすうのおび（帯の図の描きかた → 5つの段階）
    4. 面積のひみつ（図の描きかた → 平行四辺形・三角形）
    5. わかったことメモ（A4印刷）
-   6. トップ画面（部屋の一覧）と起動
-   部屋を足すときは、6.のROOMSに1つ足し、openXxx()を作る。
+   トップ画面と 起動は、下の「あそびの しくみ」に うつした。
    ===================================================================== */
-
 /* ---------- 1. 道具 ---------- */
 var SVGNS='http://www.w3.org/2000/svg';
 var REDUCED=false;
@@ -262,33 +1109,17 @@ function stepper(o){
   return wrap;
 }
 
-/* ---------- 2. 進度の保存 ---------- */
-var KEY='touch_math_progress_v1';
-var progress=loadProgress();
-function loadProgress(){
-  var fresh={v:1,frac:0,area:{para:false,tri:false}};
-  var raw=null;
-  try{ raw=window.localStorage.getItem(KEY); }catch(e){ return fresh; }
-  if(raw===null||raw===undefined) return fresh;
-  try{
-    var o=JSON.parse(raw);
-    if(!o||typeof o!=='object'||Array.isArray(o)) return fresh;
-    var out=Object.assign({},o);           // 知らない項目（将来の部屋）もそのまま残す
-    out.v=(Number.isInteger(o.v)&&o.v>1)?o.v:1;   // 将来の版の印は書きかえない
-    out.frac=(Number.isInteger(o.frac)&&o.frac>=0&&o.frac<=5)?o.frac:0;
-    var ar=(o.area&&typeof o.area==='object'&&!Array.isArray(o.area))?o.area:{};
-    out.area=Object.assign({},ar,{para:ar.para===true,tri:ar.tri===true});
-    return out;
-  }catch(e){ return fresh; }
-}
-function saveProgress(){
-  try{ window.localStorage.setItem(KEY,JSON.stringify(progress)); }catch(e){}
-}
+/* ---------- 2. 進度の保存（新しい版） ----------
+   前の版は この端末に 1人分（touch_math_progress_v1）だけ のこしていた。
+   新しい版は 動物ごとの記録（sansu_tools_v1 の profiles.<動物>.tools.touch.rooms）に のこす。
+   progress は「いまの動物の rooms」を指す（下の あそびの部分が bindRooms で差しかえる）。
+   古いキーは 読むだけで、ここでは もう書かない。 */
+var progress={frac:0,area:{para:false,tri:false}};
 function markFrac(stage){
-  if(progress.frac<stage){ progress.frac=stage; saveProgress(); }
+  if(progress.frac<stage){ var was=progress.frac; progress.frac=stage; onRoomClear('frac',was,stage); }
 }
 function markArea(shape){
-  if(progress.area[shape]!==true){ progress.area[shape]=true; saveProgress(); }
+  if(progress.area[shape]!==true){ progress.area[shape]=true; onRoomClear(shape,0,1); }
 }
 
 /* =====================================================================
@@ -1197,60 +2028,1958 @@ function openMemo(room){
   memoRoom=room;
   buildMemoSheet(room);
   $('#memo').classList.add('open');
+  document.body.classList.add('print-memo');
   fitSheet();
   $('#memo').scrollTop=0;
   $('#memo-close').focus();
 }
-function closeMemo(){ $('#memo').classList.remove('open'); }
+function closeMemo(){ $('#memo').classList.remove('open'); document.body.classList.remove('print-memo'); }
 window.addEventListener('resize',function(){ if($('#memo').classList.contains('open')) fitSheet(); });
 
-/* =====================================================================
-   6. トップ画面と起動
-   ===================================================================== */
-var ROOMS=[
-  {id:'frac',icon:'📏',title:'ぶんすうのおび',grade:'小5',
-   desc:'帯を うごかして、「どうして 分母を そろえるのか」を 見つけよう。',
-   progress:function(){ return {done:progress.frac,total:5,label:'5だんかい'}; },
-   open:function(){ openFrac(); }},
-  {id:'area',icon:'📐',title:'面積のひみつ',grade:'小5',
-   desc:'図形を 切ったり 回したりして、「どうして 底辺×高さ、÷2 なのか」を 見つけよう。',
-   progress:function(){ var n=(progress.area.para?1:0)+(progress.area.tri?1:0); return {done:n,total:2,label:'2つの かたち'}; },
-   open:function(){ openArea(progress.area.para&&!progress.area.tri?'tri':'para'); }}
-];
-function showTop(){
-  cancelAnim();
-  var view=$('#view'); clear(view);
-  view.appendChild(el('p',{class:'hello',html:'図を <b>さわって うごかして</b>、「どうして そうなるの？」を 目で たしかめよう。「じどうで動かす」ボタンを おせば、ドラッグしなくても 見られるよ。'}));
-  var grid=el('div',{class:'rooms'});
-  ROOMS.forEach(function(r){
-    var pr=r.progress(), dots='';
-    for(var i=0;i<pr.total;i++) dots+=i<pr.done?'●':'○';
-    grid.appendChild(el('button',{type:'button',class:'card-btn',onclick:r.open},[
-      el('div',{class:'ic',text:r.icon}),
-      el('h2',{},[r.title+' ',el('span',{class:'badge',text:r.grade})]),
-      el('p',{text:r.desc}),
-      el('p',{},[el('span',{class:'dots','aria-label':pr.label+'のうち '+pr.done+'つ すすんだ',text:dots}),' ',el('span',{text:pr.done+' / '+pr.total})])
-    ]));
-  });
-  view.appendChild(grid);
+
+/* ============================================================
+   さわってわかる算数（小学5年「分数のたし算・ひき算」「面積」）：あそびの しくみ
+   ・外部への通信はしません（画像・フォント・通信なし）
+   ・きろくは この端末のブラウザの中だけに のこします（動物ごと）
+   ・さわって動かす部屋（帯の図・面積の図・メモ印刷・投影モード）は、上の部分（前の版のまま）
+   ・クイズの図と「よそうの たしかめ」は、上の部分の 作業台（createBench・benchAlign・benchAdd・
+     benchNaive・drawSame・drawArea・countCells）を そのまま 使って 動かす
+   ============================================================ */
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function isInt(n, lo, hi){
+  return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= lo && n <= hi;
+}
+function nonNeg(v){ return (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.floor(v) : 0; }
+function byId(id){ return document.getElementById(id); }
+function shuffleM(a){
+  a = a.slice();
+  for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
 }
 
-(function init(){
-  var btn=$('#btn-proj');
-  btn.addEventListener('click',function(){
-    var on=document.documentElement.classList.toggle('proj');
-    btn.setAttribute('aria-pressed',on?'true':'false');
-    btn.classList.toggle('on',on);
-    btn.textContent=on?'🔍 投影モード：オン':'🔍 投影モード';
-    if($('#memo').classList.contains('open')) fitSheet();
-  });
-  $('#memo-close').addEventListener('click',closeMemo);
-  $('#memo-print').addEventListener('click',function(){ try{ window.print(); }catch(e){ toast('この画面からは 印刷できませんでした'); } });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeMemo(); });
-  showTop();
-})();
+/* ---------- 同じ問題を 出しなおす しくみ ----------
+   問題は「しゅるい（u）」と「たねの数（s）」で きまる。たねが 同じなら、同じ 数・同じ 図・同じ ならびの 問題に なる。
+   まちがいノートには {u, s} だけを 入れておく。 */
+var RNG = Math.random;
+function rnd(){ return RNG(); }
+function ri(lo, hi){ return lo + Math.floor(rnd() * (hi - lo + 1)); }
+function pickR(a){ return a[Math.floor(rnd() * a.length)]; }
+function shuffleR(a){
+  a = a.slice();
+  for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function seeded(seed){
+  var a = seed >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function newSeed(){ return 1 + Math.floor(Math.random() * 2147483646); }
 
+/* ---------- 分数の 道具 ---------- */
+function redF(n, d){ var g = gcd(Math.abs(n), Math.abs(d)) || 1; return [n / g, d / g]; }
+function fkey(n, d){ var r = redF(n, d); return r[0] + '/' + r[1]; }
+/* いちばん かんたんな 形で 見せる（1より 大きいときは 帯分数） */
+function fhtml(n, d){
+  var r = redF(n, d); n = r[0]; d = r[1];
+  if(d === 1) return '<span class="fint">' + n + '</span>';
+  if(n > d){ var w = Math.floor(n / d); return mixed(w, n - w * d, d); }
+  return fr(n, d);
+}
+function fC(n, d){ if(!(n > 0) || !(d > 0)) return null; return { k:fkey(n, d), h:fhtml(n, d) }; }
+function nC(v, unit){ if(!isInt(v, 1, 9999)) return null; return { k:String(v), h:v + (unit || '') }; }
+function tC(k, h){ return { k:k, h:h }; }
+/* 正かい1つ＋まちがい（さきに よくある まちがい、のこりは まぜて）で n こ。たりなければ null */
+function choiceSet(ans, typical, rest, n){
+  var out = [ans], seen = {};
+  seen[ans.k] = 1;
+  var cands = (typical || []).concat(shuffleR(rest || []));
+  for(var i = 0; i < cands.length && out.length < n; i++){
+    var c = cands[i];
+    if(!c || seen[c.k]) continue;
+    seen[c.k] = 1; out.push(c);
+  }
+  if(out.length < n) return null;
+  return shuffleR(out);
+}
+function fracPairR(maxL){
+  var b = ri(2, 9), d = ri(2, 9);
+  if(b === d || lcm(b, d) > maxL) return null;
+  return [b, d];
+}
+function multiples(b, L){ var out = []; for(var m = b; m <= L; m += b) out.push(m); return out.join('、'); }
+
+/* ============================================================
+   クイズの しゅるい（学習指導要領 5年：分数の相等・約分・通分・異分母の加減／三角形・平行四辺形・ひし形・台形の面積）
+   ============================================================ */
+var UNITS = [
+  { id:'same',   g:'frac', name:'おなじ大きさの分数' },
+  { id:'red',    g:'frac', name:'約分' },
+  { id:'lcd',    g:'frac', name:'通分（分母をそろえる）' },
+  { id:'add',    g:'frac', name:'分数のたし算' },
+  { id:'add2',   g:'frac', name:'たし算（1をこえる・約分）' },
+  { id:'sub',    g:'frac', name:'分数のひき算' },
+  { id:'pred',   g:'frac', name:'よそうクイズ（分数）' },
+  { id:'para',   g:'area', name:'平行四辺形の面積' },
+  { id:'tri',    g:'area', name:'三角形の面積' },
+  { id:'height', g:'area', name:'どれが 高さ？' },
+  { id:'rhom',   g:'area', name:'ひし形の面積' },
+  { id:'trap',   g:'area', name:'台形の面積' },
+  { id:'eqarea', g:'area', name:'面積が 同じ 図形' },
+  { id:'apred',  g:'area', name:'よそうクイズ（面積）' }
+];
+var UNIT_BY_ID = {};
+UNITS.forEach(function(u){ UNIT_BY_ID[u.id] = u; });
+var UNIT_IDS = UNITS.map(function(u){ return u.id; });
+var U_FRAC = UNITS.filter(function(u){ return u.g === 'frac'; }).map(function(u){ return u.id; });
+var U_AREA = UNITS.filter(function(u){ return u.g === 'area'; }).map(function(u){ return u.id; });
+var COUNTS = [5, 10];
+var AL = ['ア','イ','ウ','エ'];
+var TRIPLES = [[3,4,5],[4,3,5],[6,8,10],[8,6,10]];
+
+var GEN = {};
+/* おなじ大きさ：□を うめる */
+GEN.same = function(){
+  var d = ri(2, 6), n = ri(1, d - 1), kmax = Math.floor(12 / d);
+  if(kmax < 2) return null;
+  var k = ri(2, kmax), D = d * k, N = n * k, mode = rnd() < 0.7 ? 'num' : 'den';
+  var ans, typ, rest, q;
+  if(mode === 'num'){
+    ans = nC(N); typ = [nC(n + (D - d))];
+    rest = [nC(N + 1), nC(N - 1), nC(n), nC(N + k), nC(D - N)];
+    q = fr(n, d) + ' ＝ ' + fr('□', D);
+  }else{
+    ans = nC(D); typ = [nC(d + (N - n))];
+    rest = [nC(D + 1), nC(D - 1), nC(d), nC(D + d), nC(N + d)];
+    q = fr(n, d) + ' ＝ ' + fr(N, '□');
+  }
+  var ch = choiceSet(ans, typ, rest, 4);
+  if(!ch) return null;
+  return {
+    d:{ n:n, d:d, k:k, mode:mode }, ch:ch, ans:ans.k, ansH:ans.h,
+    q:'<span class="tq-eq">' + q + '</span>　□に 入る 数は？',
+    short:q,
+    fig:{ t:'fracq', kind:'same', n:n, d:d, k:k, mode:mode },
+    demo:{ t:'same', S:{ n:n, d:d, k:k } },
+    sol:'<p class="eqs"><span class="ln">' + fr(n, d) + ' ＝ ' + fr(n + '×' + k, d + '×' + k) + ' ＝ ' + fr(N, D) + '</span></p>' +
+        '<p>分母と 分子に 同じ数（' + k + '）を かけても、大きさは かわりません。帯を かさねると、ぴったり 同じ 長さです。</p>'
+  };
+};
+/* 約分 */
+GEN.red = function(){
+  var b = ri(2, 8), a = ri(1, b - 1);
+  if(gcd(a, b) !== 1) return null;
+  var k = ri(2, 6), D = b * k, N = a * k;
+  if(D > 24) return null;
+  var ans = fC(a, b);
+  var typ = [];
+  var x = N - a;                       /* 同じ数を「ひいて」しまう まちがい */
+  if(D - x > 0 && a < D - x) typ.push(fC(a, D - x));
+  var rest = [fC(a, b + 1), (a + 1 < b ? fC(a + 1, b) : null), (b - 1 > a ? fC(a, b - 1) : null), fC(a, D), (N < D * 1 && k > 2 ? fC(N / 1, b * (k - 1)) : null)];
+  rest = rest.filter(function(c){ if(!c) return false; var p = c.k.split('/'); return Number(p[0]) < Number(p[1]); });
+  var ch = choiceSet(ans, typ, rest, 4);
+  if(!ch) return null;
+  return {
+    d:{ a:a, b:b, k:k }, ch:ch, ans:ans.k, ansH:ans.h,
+    q:'<span class="tq-eq">' + fr(N, D) + '</span> を 約分すると？（いちばん かんたんな 分数に）',
+    short:fr(N, D) + ' を 約分',
+    fig:{ t:'fracq', kind:'red', N:N, D:D },
+    demo:{ t:'same', S:{ n:a, d:b, k:k } },
+    sol:'<p class="eqs"><span class="ln">' + fr(N, D) + ' ＝ ' + fr(N + '÷' + k, D + '÷' + k) + ' ＝ ' + fr(a, b) + '</span></p>' +
+        '<p>' + N + ' と ' + D + ' の 最大公約数は ' + k + '。分母と 分子を ' + k + ' で わると、いちばん かんたんな 分数に なります。わっても 帯の 長さは かわりません。</p>'
+  };
+};
+/* 通分：いちばん 小さい 公倍数 */
+GEN.lcd = function(){
+  var pr = fracPairR(24);
+  if(!pr) return null;
+  var b = pr[0], d = pr[1], L = lcm(b, d);
+  if(rnd() < 0.7 && L === b * d) return null;
+  var a = ri(1, b - 1), c = ri(1, d - 1);
+  if(gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
+  var ans = nC(L);
+  var ch = choiceSet(ans, [nC(b * d)], [nC(Math.max(b, d)), nC(b + d), nC(2 * L), nC(L + Math.min(b, d))], 4);
+  if(!ch) return null;
+  var k1 = L / b, k2 = L / d;
+  return {
+    d:{ a:a, b:b, c:c, d:d }, ch:ch, ans:ans.k, ansH:ans.h,
+    q:'<span class="tq-eq">' + fr(a, b) + ' と ' + fr(c, d) + '</span> を 通分します。分母を いくつに そろえると いちばん かんたん？',
+    short:fr(a, b) + ' と ' + fr(c, d) + ' の 通分（分母）',
+    fig:{ t:'bench', a:a, b:b, c:c, d:d, H:146 },
+    demo:{ t:'align' },
+    sol:'<p>' + b + ' の 倍数：' + multiples(b, L) + '…<br>' + d + ' の 倍数：' + multiples(d, L) + '…<br>いちばん 小さい 公倍数は <b>' + L + '</b>。</p>' +
+        '<p class="eqs"><span class="ln">' + fr(a, b) + ' ＝ ' + fr(a * k1, L) + '　' + fr(c, d) + ' ＝ ' + fr(c * k2, L) + '</span></p>' +
+        '<p>分母を ' + L + ' に そろえると、どちらの 帯も 1ますの 大きさが 同じに なります。' + (L !== b * d ? '（' + (b * d) + ' でも そろうけれど、数が 大きく なります）' : '') + '</p>'
+  };
+};
+function addSol(a, b, c, d){
+  var L = lcm(b, d), nA = a * L / b, nB = c * L / d, S = nA + nB, g = gcd(S, L);
+  var s = '<p class="eqs"><span class="ln">' + fr(a, b) + ' ＋ ' + fr(c, d) + ' ＝ ' + fr(nA, L) + ' ＋ ' + fr(nB, L) + ' ＝ ' + fr(S, L) + '</span>';
+  if(g > 1 || S > L) s += '<span class="ln">' + fr(S, L) + ' ＝ ' + (g > 1 ? fr(S / g, L / g) + (S > L && L / g > 1 ? ' ＝ ' + fhtml(S, L) : '') : fhtml(S, L)) + '</span>';
+  s += '</p><p>分母を ' + L + ' に そろえると 1ますの 大きさが 同じに なるので、分子どうしを たせます。';
+  if(g > 1) s += S + ' と ' + L + ' は ' + g + ' で われるので 約分します。';
+  if(S > L) s += '分子が 分母より 大きいので、1より 大きい 数です（帯分数で 書けます）。';
+  return s + '</p>';
+}
+function makeAdd(kind){
+  var pr = fracPairR(24);
+  if(!pr) return null;
+  var b = pr[0], d = pr[1], a = ri(1, b - 1), c = ri(1, d - 1);
+  if(gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
+  var L = lcm(b, d), nA = a * L / b, nB = c * L / d, S = nA + nB;
+  if(S % L === 0) return null;
+  var reducible = gcd(S, L) > 1;
+  if(kind === 'add' && (S > L || reducible)) return null;
+  if(kind === 'add2' && !(S > L || reducible)) return null;
+  var ans = fC(S, L);
+  var typ = [fC(a + c, b + d), fC(a + c, L)];
+  var rest = [(b * d !== L ? fC(S, b * d) : null), fC(S + 1, L), fC(S - 1, L), (S > L ? fC(S - L, L) : null), (reducible ? fC(S, L + 1) : null)];
+  var ch = choiceSet(ans, typ, rest, 4);
+  if(!ch) return null;
+  return {
+    d:{ a:a, b:b, c:c, d:d }, ch:ch, ans:ans.k, ansH:ans.h,
+    q:'<span class="tq-eq">' + fr(a, b) + ' ＋ ' + fr(c, d) + ' ＝ ？</span>' + (kind === 'add2' ? '（約分して、1より 大きいときは 帯分数で）' : ''),
+    short:fr(a, b) + ' ＋ ' + fr(c, d),
+    fig:{ t:'bench', a:a, b:b, c:c, d:d, H:232 },
+    demo:{ t:'add' },
+    sol:addSol(a, b, c, d)
+  };
+}
+GEN.add = function(){ return makeAdd('add'); };
+GEN.add2 = function(){ return makeAdd('add2'); };
+GEN.sub = function(){
+  var pr = fracPairR(24);
+  if(!pr) return null;
+  var b = pr[0], d = pr[1], a = ri(1, b - 1), c = ri(1, d - 1);
+  if(gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
+  if(a * d <= c * b) return null;
+  var L = lcm(b, d), nA = a * L / b, nB = c * L / d, R = nA - nB, g = gcd(R, L);
+  var ans = fC(R, L);
+  var typ = [(a > c && b !== d ? fC(a - c, Math.abs(b - d)) : null), (a > c ? fC(a - c, L) : null)];
+  var rest = [fC(nA + nB, L), fC(R + 1, L), (R > 1 ? fC(R - 1, L) : null), (b * d !== L ? fC(R, b * d) : null)];
+  var ch = choiceSet(ans, typ, rest, 4);
+  if(!ch) return null;
+  var s = '<p class="eqs"><span class="ln">' + fr(a, b) + ' － ' + fr(c, d) + ' ＝ ' + fr(nA, L) + ' － ' + fr(nB, L) + ' ＝ ' + fr(R, L) + '</span>' +
+          (g > 1 ? '<span class="ln">' + fr(R, L) + ' ＝ ' + fr(R / g, L / g) + '</span>' : '') + '</p>' +
+          '<p>ひき算も、分母を ' + L + ' に そろえてから 分子どうしを ひきます。' + (g > 1 ? R + ' と ' + L + ' は ' + g + ' で われるので 約分します。' : '') + '</p>';
+  return {
+    d:{ a:a, b:b, c:c, d:d }, ch:ch, ans:ans.k, ansH:ans.h,
+    q:'<span class="tq-eq">' + fr(a, b) + ' － ' + fr(c, d) + ' ＝ ？</span>（約分できるときは 約分して）',
+    short:fr(a, b) + ' － ' + fr(c, d),
+    fig:{ t:'bench', a:a, b:b, c:c, d:d, H:232, one:true },
+    demo:{ t:'sub' },
+    sol:s
+  };
+};
+/* よそう（分数） */
+GEN.pred = function(){
+  var kind = rnd() < 0.5 ? 'naive' : 'over1';
+  var pr = fracPairR(24);
+  if(!pr) return null;
+  var b = pr[0], d = pr[1], a = ri(1, b - 1), c = ri(1, d - 1);
+  var L = lcm(b, d), nA = a * L / b, nB = c * L / d, S = nA + nB;
+  if(kind === 'naive'){
+    if(gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
+    var ch = choiceSet(tC('small', 'ほんとうの 答えより 小さく なる'), [tC('same', 'ほんとうの 答えと 同じ')], [tC('big', 'ほんとうの 答えより 大きく なる')], 3);
+    return {
+      d:{ kind:kind, a:a, b:b, c:c, d:d }, ch:ch, ans:'small', ansH:'ほんとうの 答えより 小さく なる', txt:true,
+      q:'<span class="tq-eq">' + fr(a, b) + ' ＋ ' + fr(c, d) + '</span> を「分子どうし・分母どうし」で たして <span class="tq-eq">' + fr(a + c, b + d) + '</span> に すると、どうなるかな？ よそうしよう。',
+      short:fr(a, b) + ' ＋ ' + fr(c, d) + ' と ' + fr(a + c, b + d),
+      fig:{ t:'bench', a:a, b:b, c:c, d:d, H:232 },
+      demo:{ t:'naive' },
+      sol:'<p>' + fr(a + c, b + d) + ' は、ほんとうの 答え ' + fhtml(S, L) + ' より 小さく なります。たしたのに、' + (a * d >= c * b ? fr(a, b) : fr(c, d)) + ' よりも 小さく なって しまうのは おかしいね。</p>' +
+          addSol(a, b, c, d)
+    };
+  }
+  var want = ri(0, 2);                    /* 0:1より大きい 1:ちょうど1 2:1より小さい */
+  var got = S > L ? 0 : (S === L ? 1 : 2);
+  if(got !== want) return null;
+  var labels = ['1より 大きい', 'ちょうど 1', '1より 小さい'], keys = ['gt','eq','lt'];
+  var ch2 = shuffleR([0, 1, 2].map(function(i){ return tC(keys[i], labels[i]); }));
+  return {
+    d:{ kind:kind, a:a, b:b, c:c, d:d }, ch:ch2, ans:keys[got], ansH:labels[got], txt:true,
+    q:'<span class="tq-eq">' + fr(a, b) + ' ＋ ' + fr(c, d) + '</span> は 1より 大きい？ 帯の 長さを よそうしよう。',
+    short:fr(a, b) + ' ＋ ' + fr(c, d) + ' と 1',
+    fig:{ t:'bench', a:a, b:b, c:c, d:d, H:232 },
+    demo:{ t:'add' },
+    sol:'<p>分母を ' + L + ' に そろえて たすと ' + fr(S, L) + '。' + (got === 0 ? '分子が 分母より 大きいので 1より 大きい' : got === 1 ? '分子と 分母が 同じなので ちょうど 1' : '分子が 分母より 小さいので 1より 小さい') + 'です。</p>' + addSol(a, b, c, d)
+  };
+};
+/* 平行四辺形：ななめの 辺ではなく 高さを つかう */
+GEN.para = function(){
+  var t = pickR(TRIPLES), o = t[0], h = t[1], s = t[2];
+  var b = ri(o + 1, Math.min(o + 6, 12));
+  var A = b * h;
+  var ch = choiceSet(nC(A, ' cm²'), [nC(b * s, ' cm²')], [(A % 2 === 0 ? nC(A / 2, ' cm²') : null), nC(s * h, ' cm²'), nC((b + s) * 2, ' cm²'), nC(b + h, ' cm²')], 4);
+  if(!ch) return null;
+  return {
+    d:{ b:b, h:h, o:o, s:s }, ch:ch, ans:String(A), ansH:A + ' cm²',
+    q:'この 平行四辺形の 面積は 何 cm²？',
+    short:'平行四辺形（底辺 ' + b + ' cm・高さ ' + h + ' cm・ななめの辺 ' + s + ' cm）',
+    fig:{ t:'str', kind:'para', b:b, h:h, o:o, s:s },
+    demo:{ t:'area', M:{ kind:'para', b:b, h:h, o:o } },
+    sol:'<p class="eqs"><span class="ln">底辺 × 高さ ＝ ' + b + ' × ' + h + ' ＝ ' + A + '（cm²）</span></p>' +
+        '<p>ななめの 辺（' + s + ' cm）は つかいません。高さの 線で 切って 三角形を ずらすと 長方形に なり、たてが 高さ、よこが 底辺に なります。</p>'
+  };
+};
+/* 三角形 */
+GEN.tri = function(){
+  var t = pickR(TRIPLES), p = t[0], h = t[1], s = t[2];
+  var b = ri(p + 1, Math.min(p + 6, 12));
+  if((b * h) % 2 !== 0) return null;
+  var A = b * h / 2;
+  var bs = (b * s) % 2 === 0 ? b * s / 2 : null;
+  var ch = choiceSet(nC(A, ' cm²'), [nC(b * h, ' cm²')], [(bs ? nC(bs, ' cm²') : null), nC(b * s, ' cm²'), nC(b + h, ' cm²'), (A % 2 === 0 ? nC(A / 2, ' cm²') : null)], 4);
+  if(!ch) return null;
+  return {
+    d:{ b:b, h:h, p:p, s:s }, ch:ch, ans:String(A), ansH:A + ' cm²',
+    q:'この 三角形の 面積は 何 cm²？',
+    short:'三角形（底辺 ' + b + ' cm・高さ ' + h + ' cm・ななめの辺 ' + s + ' cm）',
+    fig:{ t:'str', kind:'tri', b:b, h:h, p:p, s:s },
+    demo:{ t:'area', M:{ kind:'tri', b:b, h:h, p:p, copied:true } },
+    sol:'<p class="eqs"><span class="ln">底辺 × 高さ ÷ 2 ＝ ' + b + ' × ' + h + ' ÷ 2 ＝ ' + A + '（cm²）</span></p>' +
+        '<p>同じ 三角形を 2つ あわせると、平行四辺形（' + b + ' × ' + h + ' ＝ ' + (b * h) + ' cm²）に なります。三角形は その 半分なので ÷2 します。</p>'
+  };
+};
+/* どれが 高さ？ */
+GEN.height = function(){
+  var kind = rnd() < 0.5 ? 'para' : 'tri', poly, cands = [], ext = null, b, h, foot, note = '';
+  if(kind === 'para'){
+    b = ri(4, 7); h = ri(3, 5);
+    var o = ri(2, 3);
+    if(o + 1 > b - 1) return null;
+    poly = [[0,0],[b,0],[b+o,h],[o,h]];
+    var x1 = ri(o + 1, b - 1);
+    foot = [x1, 0];
+    cands.push({ pts:[[x1,h],[x1,0]], dash:true, ok:true, f:0.5 });
+    cands.push({ pts:[[0,0],[o,h]], dash:false, f:0.5, side:-1 });
+    cands.push({ pts:[[b,0],[b+o,h]], dash:false, f:0.5, side:1 });
+    var opts = [];
+    for(var xt = o + 1; xt < b + o; xt++){
+      [-2, -1.5, 1.5, 2].forEach(function(dl){
+        var xb = xt + dl;
+        if(xb < 0.5 || xb > b - 0.5) return;
+        if(Math.abs(xb - xt + o) < 1) return;            /* ななめの 辺と ほぼ 同じ むきは さける */
+        if(Math.abs((xt + xb) / 2 - x1) < 1.3) return;
+        if(Math.abs(xt - x1) < 1 || Math.abs(xb - x1) < 1) return;
+        opts.push([xt, xb]);
+      });
+    }
+    if(!opts.length) return null;
+    var sl = pickR(opts);
+    cands.push({ pts:[[sl[0],h],[sl[1],0]], dash:true, f:0.7 });
+  }else{
+    b = ri(4, 7); h = ri(3, 5);
+    var out = rnd() < 0.4, p = out ? b + ri(1, 2) : ri(1, b - 1);
+    poly = [[0,0],[b,0],[p,h]];
+    foot = [p, 0];
+    if(out){ ext = [[b,0],[p,0]]; note = '三角形の 外に 高さが ある ときは、底辺を のばした 線に 直角に なる 線が 高さです。'; }
+    /* 記号の 丸が 重ならないように：高さの 線は 近い 辺と 反対がわ、外に 高さが ある ときは 右の 辺の 記号を 左に 出す */
+    cands.push({ pts:[[p,h],[p,0]], dash:true, ok:true, f:0.45, side:(out ? 1 : (p > b / 2 ? -1 : 1)) });
+    cands.push({ pts:[[0,0],[p,h]], dash:false, f:0.5, side:-1 });
+    cands.push({ pts:[[b,0],[p,h]], dash:false, f:0.5, side:1 });
+    var ms = [];
+    for(var m = 1; m <= b - 1; m += 0.5){ if(Math.abs(m - p) >= 1.5) ms.push(m); }   /* 辺と かさならない 位置 */
+    if(!ms.length) return null;
+    cands.push({ pts:[[p,h],[pickR(ms),0]], dash:true, f:0.7 });
+  }
+  placeHeightLabels(cands);
+  var letters = shuffleR(AL.slice());
+  cands.forEach(function(c, i){ c.lab = letters[i]; });
+  var ansL = cands[0].lab;
+  return {
+    d:{ kind:kind, poly:poly, cands:cands.map(function(c){ return { pts:c.pts, ok:!!c.ok, lab:c.lab }; }) },
+    ch:AL.map(function(l){ return tC(l, l + ' の 線'); }), ans:ansL, ansH:ansL + ' の 線', txt:true,
+    q:'下の 太い 辺を 底辺と したとき、<b>高さ</b>は どの 線？',
+    short:(kind === 'para' ? '平行四辺形' : '三角形') + 'の 高さ',
+    fig:{ t:'str', kind:'height', poly:poly, b:b, h:h, cands:cands, ext:ext, foot:foot },
+    demo:{ t:'str' },
+    sol:'<p>高さは、底辺に <b>直角に まじわる 線</b>です（底辺から まっすぐ 上へ はかった 長さ）。ななめの 辺や ななめの 線は 高さでは ありません。' + note + '</p>'
+  };
+};
+/* 記号（ア〜エ）の 丸は 線の 上に のせる（どの 線の 記号か 迷わないように）。
+   丸どうしが 重ならない 高さを、線の 上で 順に さがす（乱数は つかわない） */
+function placeHeightLabels(cands){
+  var placed = [];
+  cands.forEach(function(c){
+    var tries = [c.f || 0.5, 0.5, 0.35, 0.65, 0.25, 0.75, 0.2, 0.8, 0.15];
+    var best = null, bestD = -1;
+    for(var k = 0; k < tries.length; k++){
+      var f = tries[k], q0 = c.pts[0], q1 = c.pts[1];
+      var x = lerp(q1[0], q0[0], f), y = lerp(q1[1], q0[1], f);
+      var dmin = placed.reduce(function(m, P){ return Math.min(m, Math.hypot(P[0] - x, P[1] - y)); }, 99);
+      if(dmin >= 1.1){ best = [f, x, y]; break; }
+      if(dmin > bestD){ bestD = dmin; best = [f, x, y]; }
+    }
+    c.f = best[0]; c.side = 0; placed.push([best[1], best[2]]);
+  });
+}
+/* ひし形 */
+GEN.rhom = function(){
+  var d1 = 2 * ri(2, 6), d2 = 2 * ri(2, 5);
+  if(d1 === d2) return null;
+  var A = d1 * d2 / 2;
+  var ch = choiceSet(nC(A, ' cm²'), [nC(d1 * d2, ' cm²')], [nC(A / 2, ' cm²'), nC(d1 + d2, ' cm²'), nC((d1 + d2) * 2, ' cm²'), nC(A + d1, ' cm²')], 4);
+  if(!ch) return null;
+  return {
+    d:{ d1:d1, d2:d2 }, ch:ch, ans:String(A), ansH:A + ' cm²',
+    q:'対角線が ' + d1 + ' cm と ' + d2 + ' cm の ひし形。面積は 何 cm²？',
+    short:'ひし形（対角線 ' + d1 + ' cm・' + d2 + ' cm）',
+    fig:{ t:'str', kind:'rhom', d1:d1, d2:d2 },
+    demo:{ t:'str' },
+    sol:'<p class="eqs"><span class="ln">対角線 × 対角線 ÷ 2 ＝ ' + d1 + ' × ' + d2 + ' ÷ 2 ＝ ' + A + '（cm²）</span></p>' +
+        '<p>まわりの 長方形（' + d1 + ' × ' + d2 + ' ＝ ' + (d1 * d2) + ' cm²）の 4すみを おりかえすと、ひし形に ぴったり かさなります。ひし形は 長方形の 半分です。</p>'
+  };
+};
+/* 台形 */
+GEN.trap = function(){
+  var a = ri(2, 6), b = ri(a + 2, Math.min(a + 6, 12)), h = ri(2, 6), o = ri(1, b - a - 1);
+  if(((a + b) * h) % 2 !== 0) return null;
+  var A = (a + b) * h / 2;
+  var ch = choiceSet(nC(A, ' cm²'), [nC((a + b) * h, ' cm²')], [nC(b * h, ' cm²'), ((b * h) % 2 === 0 ? nC(b * h / 2, ' cm²') : null), nC(a * h, ' cm²'), nC(a + b + h, ' cm²')], 4);
+  if(!ch) return null;
+  return {
+    d:{ a:a, b:b, h:h, o:o }, ch:ch, ans:String(A), ansH:A + ' cm²',
+    q:'この 台形の 面積は 何 cm²？',
+    short:'台形（上底 ' + a + ' cm・下底 ' + b + ' cm・高さ ' + h + ' cm）',
+    fig:{ t:'str', kind:'trap', a:a, b:b, h:h, o:o },
+    demo:{ t:'str' },
+    sol:'<p class="eqs"><span class="ln">（上底 ＋ 下底）× 高さ ÷ 2 ＝ （' + a + ' ＋ ' + b + '）× ' + h + ' ÷ 2 ＝ ' + A + '（cm²）</span></p>' +
+        '<p>同じ 台形を さかさまに して ならべると、底辺が（上底＋下底）＝ ' + (a + b) + ' cm の 平行四辺形に なります。台形は その 半分です。</p>'
+  };
+};
+/* 面積が 同じ 図形（方眼の上の 4つから） */
+function eqShape(type, A){
+  var c = [], w, h, b, o, p;
+  if(type === 'rect'){ for(w = 1; w <= 6; w++) for(h = 1; h <= 4; h++) if(w * h === A) c.push({ type:type, w:w, h:h }); }
+  if(type === 'para'){ for(b = 2; b <= 5; b++) for(h = 2; h <= 4; h++) for(o = 1; o <= 2; o++) if(b + o <= 6 && b * h === A) c.push({ type:type, b:b, h:h, o:o }); }
+  if(type === 'tri'){ for(b = 2; b <= 6; b++) for(h = 2; h <= 4; h++) if(b * h === 2 * A) c.push({ type:type, b:b, h:h }); }
+  if(type === 'rhom'){ [2,4,6].forEach(function(d1){ [2,4].forEach(function(d2){ if(d1 !== d2 && d1 * d2 === 2 * A) c.push({ type:type, d1:d1, d2:d2 }); }); }); }
+  if(!c.length) return null;
+  var s = pickR(c);
+  if(s.type === 'tri') s.p = ri(0, s.b);
+  return s;
+}
+function eqPts(s){
+  if(s.type === 'rect') return [[0,0],[s.w,0],[s.w,s.h],[0,s.h]];
+  if(s.type === 'para') return [[0,0],[s.b,0],[s.b+s.o,s.h],[s.o,s.h]];
+  if(s.type === 'tri') return [[0,0],[s.b,0],[s.p,s.h]];
+  return [[0,s.d2/2],[s.d1/2,0],[s.d1,s.d2/2],[s.d1/2,s.d2]];
+}
+function eqCalc(s){
+  if(s.type === 'rect') return '長方形：たて ' + s.h + ' × よこ ' + s.w + ' ＝ ' + (s.w * s.h);
+  if(s.type === 'para') return '平行四辺形：底辺 ' + s.b + ' × 高さ ' + s.h + ' ＝ ' + (s.b * s.h);
+  if(s.type === 'tri') return '三角形：底辺 ' + s.b + ' × 高さ ' + s.h + ' ÷ 2 ＝ ' + (s.b * s.h / 2);
+  return 'ひし形：対角線 ' + s.d1 + ' × ' + s.d2 + ' ÷ 2 ＝ ' + (s.d1 * s.d2 / 2);
+}
+var EQ_SLOT = [[0,6],[7,6],[0,0],[7,0]];
+GEN.eqarea = function(){
+  var A = pickR([6, 8, 10, 12]);
+  var right = null, tps = shuffleR(['para','tri','rhom']);
+  for(var i = 0; i < tps.length && !right; i++) right = eqShape(tps[i], A);
+  if(!right) return null;
+  var shapes = [right], areas = [];
+  if(rnd() < 0.5){ var tr = eqShape('tri', A / 2); if(tr && A / 2 !== A){ shapes.push(tr); } }   /* ÷2 を わすれると A に なる 三角形 */
+  var pool = shuffleR([A + 2, A - 2, A + 4, A - 4, 2 * A, A / 2]).filter(function(v){ return isInt(v, 2, 24) && v !== A; });
+  var types = ['rect','para','tri','rhom'];
+  for(var j = 0; j < pool.length && shapes.length < 4; j++){
+    var ts = shuffleR(types), sh = null;
+    for(var k = 0; k < ts.length && !sh; k++) sh = eqShape(ts[k], pool[j]);
+    if(sh) shapes.push(sh);
+  }
+  if(shapes.length < 4) return null;
+  shapes = shuffleR(shapes);
+  var ansL = '';
+  shapes.forEach(function(s, i){
+    var pts = eqPts(s), wmax = 0;
+    pts.forEach(function(q){ wmax = Math.max(wmax, q[0]); });
+    var dx = EQ_SLOT[i][0] + Math.floor((6 - wmax) / 2), dy = EQ_SLOT[i][1];
+    s.pts = pts.map(function(q){ return [q[0] + dx, q[1] + dy]; });
+    s.lab = AL[i];
+    s.area = polyArea(s.pts);
+    if(s === right) ansL = AL[i];
+  });
+  var sol = '<p>' + shapes.map(function(s){ return s.lab + '　' + eqCalc(s) + '（cm²）'; }).join('<br>') + '</p><p>面積が ' + A + ' cm² なのは <b>' + ansL + '</b>。形が ちがっても、面積が 同じ ことが あります。</p>';
+  return {
+    d:{ A:A, shapes:shapes.map(function(s){ var c = Object.assign({}, s); delete c.pts; return c; }) },
+    ch:AL.map(function(l){ return tC(l, l); }), ans:ansL, ansH:ansL,
+    q:'方眼の 1ますは 1 cm²。面積が <b>' + A + ' cm²</b> の 図形は どれ？',
+    short:'面積が ' + A + ' cm² の 図形',
+    fig:{ t:'str', kind:'eq', shapes:shapes, ans:ansL },
+    demo:{ t:'str' },
+    sol:sol
+  };
+};
+/* よそう（面積） */
+GEN.apred = function(){
+  var kind = ri(0, 4), b, h, o, p;
+  var SHAPE = { rect:'長方形', para:'平行四辺形', trap:'台形', tri:'三角形', rhom:'ひし形' };
+  function shapeCh(ans, others){ return choiceSet(tC(ans, SHAPE[ans]), [], others.map(function(k){ return tC(k, SHAPE[k]); }), 4); }
+  if(kind === 0 || kind === 3){
+    b = ri(4, 7); h = ri(2, 5); o = ri(1, Math.min(3, b - 1));
+    var M = { kind:'para', b:b, h:h, o:o };
+    if(kind === 0){
+      return {
+        d:{ kind:kind, b:b, h:h, o:o }, ch:shapeCh('rect', ['tri','trap','rhom']), ans:'rect', ansH:'長方形', txt:true,
+        q:'オレンジの 三角形を 高さの 線で 切って、右へ ずらすと、どんな 形に なるかな？',
+        short:'平行四辺形を 切って ずらすと',
+        fig:{ t:'area', M:M }, demo:{ t:'area', M:M },
+        sol:'<p>長方形に なります。たてが 高さ（' + h + ' cm）、よこが 底辺（' + b + ' cm）なので、平行四辺形の 面積は 底辺 × 高さ ＝ ' + (b * h) + ' cm² です。</p>'
+      };
+    }
+    return {
+      d:{ kind:kind, b:b, h:h, o:o }, ch:shuffleR([tC('same','かわらない'), tC('more','ふえる'), tC('less','へる')]), ans:'same', ansH:'かわらない', txt:true,
+      q:'オレンジの 三角形を 切って、右へ ずらしても、ぜんたいの 面積は かわらないかな？',
+      short:'切って ずらしたときの 面積',
+      fig:{ t:'area', M:M }, demo:{ t:'area', M:M },
+      sol:'<p>かわりません。切って うごかした だけで、ふえた ところも へった ところも ないからです。だから 長方形の 面積（' + b + ' × ' + h + '）が そのまま 平行四辺形の 面積です。</p>'
+    };
+  }
+  if(kind === 1){
+    b = ri(3, 7); h = ri(2, 5); p = ri(1, b - 1);
+    var M1 = { kind:'tri', b:b, h:h, p:p, copied:true };
+    return {
+      d:{ kind:kind, b:b, h:h, p:p }, ch:shapeCh('para', ['rect','trap','tri']), ans:'para', ansH:'平行四辺形', txt:true,
+      q:'同じ 三角形（オレンジ）を くるっと 回して、青い 三角形に くっつけると、どんな 形に なるかな？',
+      short:'三角形 2つを あわせると',
+      fig:{ t:'area', M:M1 }, demo:{ t:'area', M:M1 },
+      sol:'<p>平行四辺形に なります。三角形は、その 平行四辺形（底辺 × 高さ）の 半分なので、三角形の 面積は 底辺 × 高さ ÷ 2 です。</p>'
+    };
+  }
+  if(kind === 2){
+    var a = ri(2, 4); b = ri(a + 2, a + 4); h = ri(2, 4); o = ri(1, b - a - 1);
+    return {
+      d:{ kind:kind, a:a, b:b, h:h, o:o }, ch:shapeCh('para', ['rect','tri','trap']), ans:'para', ansH:'平行四辺形', txt:true,
+      q:'同じ 台形（オレンジ）を さかさまに して、青い 台形に くっつけると、どんな 形に なるかな？',
+      short:'台形 2つを あわせると',
+      fig:{ t:'str', kind:'trap', a:a, b:b, h:h, o:o, copy:true }, demo:{ t:'str' },
+      sol:'<p>平行四辺形に なります。底辺は 上底＋下底（' + a + '＋' + b + '）、高さは そのまま。台形は その 半分なので（上底＋下底）× 高さ ÷ 2 です。</p>'
+    };
+  }
+  var d1 = 2 * ri(2, 5), d2 = 2 * ri(2, 4);
+  if(d1 === d2) return null;
+  return {
+    d:{ kind:kind, d1:d1, d2:d2 }, ch:shuffleR([tC('half','長方形の 半分'), tC('same','長方形と 同じ'), tC('twice','長方形の 2ばい'), tC('quarter','長方形の 4分の1')]), ans:'half', ansH:'長方形の 半分', txt:true,
+    q:'ひし形の 面積は、まわりの 長方形（点線）と くらべると どれくらい？',
+    short:'ひし形と まわりの 長方形',
+    fig:{ t:'str', kind:'rhom', d1:d1, d2:d2, rect:true }, demo:{ t:'str' },
+    sol:'<p>長方形の 半分です。長方形の 4すみの 三角形を おりかえすと、ひし形に ぴったり かさなります。だから ひし形の 面積は 対角線 × 対角線 ÷ 2 です。</p>'
+  };
+};
+
+function makeQ(u){
+  for(var t = 0; t < 80; t++){
+    var p = GEN[u]();
+    if(p) return p;
+  }
+  return null;
+}
+function problemOf(u, s){
+  var p = null;
+  if(!GEN[u] || !isInt(s, 1, 2147483647)) return null;
+  RNG = seeded(s);
+  try{ p = makeQ(u); }catch(e){ p = null; }
+  RNG = Math.random;
+  if(p){ p.unit = u; p.spec = { u:u, s:s }; p.key = u + '|' + JSON.stringify(p.d); }
+  return p;
+}
+function validSpec(it){
+  if(!it || typeof it !== 'object') return null;
+  if(typeof it.u !== 'string' || !UNIT_BY_ID[it.u]) return null;
+  if(!isInt(it.s, 1, 2147483647)) return null;
+  return { u:it.u, s:it.s };
+}
+function specKey(sp){ return sp.u + '|' + sp.s; }
+function buildList(units, n){
+  var list = [], bag = [], last = null, guard = n * 8 + 40, seen = {};
+  while(list.length < n && guard-- > 0){
+    if(!bag.length) bag = shuffleM(units);
+    var u = bag.shift();
+    if(u === last && bag.length > 0 && units.length > 1){ var t = bag.shift(); bag.unshift(u); u = t; }
+    var p = problemOf(u, newSeed());
+    if(!p || seen[p.key]) continue;
+    seen[p.key] = 1; last = u; list.push(p);
+  }
+  return list;
+}
+
+/* ============================================================
+   クイズの 図（作業台・帯・面積の図）と「たしかめ」の うごき
+   ============================================================ */
+/* 文字の図（方眼・三角形・台形・ひし形など）。x, y は cm（上が +） */
+var FIG_W = 600;
+function n1(v){ return String(Math.round(v * 10) / 10); }
+function figBounds(items){
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  items.forEach(function(it){
+    (it.pts || []).forEach(function(q){ x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+  });
+  return [x0, y0, x1, y1];
+}
+function figSVG(items, opt){
+  opt = opt || {};
+  var bx = opt.bounds || figBounds(items);
+  var pl = opt.pad ? opt.pad[0] : 96, pr = opt.pad ? opt.pad[1] : 96, pt = opt.pad ? opt.pad[2] : 30, pb = opt.pad ? opt.pad[3] : 54;
+  var ww = Math.max(1, bx[2] - bx[0]), wh = Math.max(1, bx[3] - bx[1]);
+  var U = (FIG_W - pl - pr) / ww, maxH = opt.maxH || 400;
+  if(U > 64) U = 64;
+  var H = wh * U + pt + pb;
+  if(H > maxH){ U = (maxH - pt - pb) / wh; H = maxH; }
+  var offX = pl + (FIG_W - pl - pr - ww * U) / 2;
+  function X(x){ return offX + (x - bx[0]) * U; }
+  function Y(y){ return pt + (bx[3] - y) * U; }
+  function P(pts){ return pts.map(function(q){ return n1(X(q[0])) + ',' + n1(Y(q[1])); }).join(' '); }
+  var s = '<svg viewBox="0 0 ' + FIG_W + ' ' + n1(H) + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(opt.label || '図') + '">';
+  s += '<rect width="' + FIG_W + '" height="' + n1(H) + '" fill="#fbfdff"/>';
+  if(opt.grid){
+    for(var gx = Math.ceil(bx[0] - offX / U); gx <= bx[2] + (FIG_W - X(bx[2])) / U; gx++) s += '<line x1="' + n1(X(gx)) + '" x2="' + n1(X(gx)) + '" y1="0" y2="' + n1(H) + '" stroke="#5b7299" stroke-opacity=".28" stroke-width="1"/>';
+    for(var gy = Math.floor(bx[1] - pb / U); gy <= bx[3] + pt / U; gy++) s += '<line x1="0" x2="' + FIG_W + '" y1="' + n1(Y(gy)) + '" y2="' + n1(Y(gy)) + '" stroke="#5b7299" stroke-opacity=".28" stroke-width="1"/>';
+  }
+  items.forEach(function(it){
+    var op = it.op == null ? 1 : it.op;
+    if(op <= 0) return;
+    if(it.k === 'poly'){
+      s += '<polygon points="' + P(it.pts) + '" fill="' + (it.fill || 'none') + '" fill-opacity="' + (it.fop == null ? 1 : it.fop) + '" stroke="' + (it.stroke || '#0f172a') + '" stroke-width="' + (it.sw || 3) + '" stroke-linejoin="round"' + (it.dash ? ' stroke-dasharray="' + it.dash + '"' : '') + ' opacity="' + op + '"/>';
+    }else if(it.k === 'line'){
+      s += '<line x1="' + n1(X(it.pts[0][0])) + '" y1="' + n1(Y(it.pts[0][1])) + '" x2="' + n1(X(it.pts[1][0])) + '" y2="' + n1(Y(it.pts[1][1])) + '" stroke="' + (it.stroke || '#0f172a') + '" stroke-width="' + (it.sw || 2.4) + '" stroke-linecap="round"' + (it.dash ? ' stroke-dasharray="' + it.dash + '"' : '') + ' opacity="' + op + '"/>';
+    }else if(it.k === 'rect'){
+      s += '<rect x="' + n1(X(it.x)) + '" y="' + n1(Y(it.y + 1)) + '" width="' + n1(U) + '" height="' + n1(U) + '" fill="' + it.fill + '" fill-opacity="' + it.fop + '"/>';
+    }else if(it.k === 'ra'){
+      var x = X(it.at[0]), y = Y(it.at[1]), z = 14;
+      s += '<polyline points="' + n1(x + it.dx * z) + ',' + n1(y) + ' ' + n1(x + it.dx * z) + ',' + n1(y - z) + ' ' + n1(x) + ',' + n1(y - z) + '" fill="none" stroke="' + (it.stroke || '#0f172a') + '" stroke-width="2" opacity="' + op + '"/>';
+    }else if(it.k === 'txt'){
+      var tx = X(it.at[0]) + (it.dx || 0), ty = Y(it.at[1]) + (it.dy || 0), fs = it.fs || 24;
+      if(it.bub){
+        s += '<circle cx="' + n1(tx) + '" cy="' + n1(ty) + '" r="17" fill="#fff" stroke="' + (it.c || '#7a3fc4') + '" stroke-width="2.6" opacity="' + op + '"/>';
+        s += '<text x="' + n1(tx) + '" y="' + n1(ty + 8) + '" text-anchor="middle" font-size="22" font-weight="800" fill="' + (it.c || '#7a3fc4') + '" opacity="' + op + '">' + esc(it.s) + '</text>';
+      }else{
+        s += '<text x="' + n1(tx) + '" y="' + n1(ty) + '" text-anchor="' + (it.a || 'middle') + '" font-size="' + fs + '" font-weight="800" fill="' + (it.c || '#0f172a') + '" stroke="#fbfdff" stroke-width="5" paint-order="stroke" opacity="' + op + '">' + esc(it.s) + '</text>';
+      }
+    }
+  });
+  return s + '</svg>';
+}
+function rotPoly(P, c, th, to){
+  var cos = Math.cos(th), sin = Math.sin(th);
+  return P.map(function(v){ var dx = v[0] - c[0], dy = v[1] - c[1]; return [to[0] + dx * cos - dy * sin, to[1] + dx * sin + dy * cos]; });
+}
+function centerOf(P){ var x = 0, y = 0; P.forEach(function(q){ x += q[0]; y += q[1]; }); return [x / P.length, y / P.length]; }
+/* 台形の コピー（u:0 は 右に おいた まま、1 で さかさまに なって ぴったり くっつく） */
+function trapCopy(F, u){
+  var P = [[0,0],[F.b,0],[F.o+F.a,F.h],[F.o,F.h]], c = centerOf(P);
+  var M = [(F.b + F.o + F.a) / 2, F.h / 2];
+  var cEnd = [2 * M[0] - c[0], 2 * M[1] - c[1]], cStart = [c[0] + F.b + 1.6, c[1]];
+  return rotPoly(P, c, Math.PI * u, [lerp(cStart[0], cEnd[0], u), lerp(cStart[1], cEnd[1], u)]);
+}
+var C_FILL = '#cfe0ff', C_FILL2 = '#ffd7a3', C_PURP = '#7a3fc4';
+/* t が null のときは 問題の図。0〜1 のときは たしかめの うごき */
+function strFig(F, t){
+  var it = [], opt = {}, demo = (t != null);
+  var tt = demo ? t : 0;
+  if(F.kind === 'para' || F.kind === 'tri'){
+    var poly = F.kind === 'para' ? [[0,0],[F.b,0],[F.b+F.o,F.h],[F.o,F.h]] : [[0,0],[F.b,0],[F.p,F.h]];
+    var hx = F.kind === 'para' ? F.o : F.p, sx = F.kind === 'para' ? F.o : F.p;
+    it.push({ k:'poly', pts:poly, fill:C_FILL, stroke:BLUE });
+    it.push({ k:'line', pts:[[hx,F.h],[hx,0]], dash:'7 5' });
+    it.push({ k:'ra', at:[hx,0], dx:1 });
+    it.push({ k:'txt', at:[F.b / 2,0], dy:34, s:'底辺 ' + F.b + ' cm' });
+    it.push({ k:'txt', at:[sx / 2,F.h / 2], dx:-12, dy:8, s:F.s + ' cm', a:'end', c:'#475569' });
+    it.push({ k:'txt', at:[hx,F.h / 2], dx:10, dy:8, s:'高さ ' + F.h + ' cm', a:'start' });
+    opt.label = F.kind === 'para' ? '平行四辺形の図' : '三角形の図';
+  }else if(F.kind === 'height'){
+    opt.grid = true; opt.label = '高さを えらぶ図';
+    it.push({ k:'poly', pts:F.poly, fill:C_FILL, fop:.55, stroke:BLUE, sw:2.4 });
+    if(F.ext) it.push({ k:'line', pts:F.ext, dash:'4 5', stroke:'#1e3a8a', sw:2.4 });
+    it.push({ k:'line', pts:[[0,0],[F.b,0]], stroke:'#1e3a8a', sw:7 });
+    F.cands.forEach(function(c){
+      var on = demo && c.ok, fade = demo && !c.ok;
+      it.push({ k:'line', pts:c.pts, dash:c.dash ? '8 6' : null, stroke:on ? GREEN : C_PURP, sw:on ? 3 + 3 * tt : 3.2, op:fade ? 1 - 0.7 * tt : 1 });
+      var q0 = c.pts[0], q1 = c.pts[1], f = c.f || 0.5;
+      var px = lerp(q1[0], q0[0], f), py = lerp(q1[1], q0[1], f);
+      it.push({ k:'txt', bub:true, at:[px,py], dx:(c.side === 0 ? 0 : (c.side || 1) * 24), s:c.lab, c:on ? GREEN : C_PURP, op:fade ? 1 - 0.7 * tt : 1 });
+    });
+    /* 記号の 丸は 線の 上に のるので、ほかの 線より あとに かく（線に かくれないように） */
+    it = it.filter(function(x){ return !x.bub; }).concat(it.filter(function(x){ return x.bub; }));
+    if(demo){
+      it.push({ k:'ra', at:F.foot, dx:F.foot[0] > F.b ? -1 : 1, stroke:GREEN, op:tt });
+      var ok = F.cands[0];
+      it.push({ k:'txt', at:[ok.pts[0][0], F.h], dy:-10, s:'高さ', c:GREEN, op:tt > 0.5 ? (tt - 0.5) * 2 : 0 });
+    }
+    opt.pad = [60, 60, 40, 30];
+  }else if(F.kind === 'rhom'){
+    var d1 = F.d1, d2 = F.d2, C = [d1 / 2, d2 / 2];
+    var R = [[0,d2/2],[d1/2,0],[d1,d2/2],[d1/2,d2]];
+    var rectOp = demo ? Math.min(1, tt / 0.3) : (F.rect ? 1 : 0);
+    var u = demo ? clamp((tt - 0.35) / 0.65, 0, 1) : 0;
+    it.push({ k:'poly', pts:[[0,0],[d1,0],[d1,d2],[0,d2]], fill:'none', stroke:'#475569', sw:2.4, dash:'7 6', op:rectOp });
+    it.push({ k:'poly', pts:R, fill:C_FILL, stroke:BLUE });
+    if(demo){
+      var corners = [[[0,0],R[1],R[0]], [[d1,0],R[2],R[1]], [[d1,d2],R[3],R[2]], [[0,d2],R[0],R[3]]];
+      corners.forEach(function(cn){
+        var m = [lerp(cn[0][0], C[0], u), lerp(cn[0][1], C[1], u)];
+        it.push({ k:'poly', pts:[m, cn[1], cn[2]], fill:C_FILL2, fop:.85, stroke:ORANGE, sw:2.4, op:rectOp });
+      });
+    }
+    it.push({ k:'line', pts:[[0,d2/2],[d1,d2/2]], dash:'7 5' });
+    it.push({ k:'line', pts:[[d1/2,0],[d1/2,d2]], dash:'7 5' });
+    it.push({ k:'txt', at:[d1 * 0.75, d2 / 2], dy:-10, s:d1 + ' cm' });
+    it.push({ k:'txt', at:[d1 / 2, d2 * 0.72], dx:10, s:d2 + ' cm', a:'start' });
+    if(demo && tt >= 1) it.push({ k:'txt', at:[d1 / 2, 0], dy:34, s:'長方形の 半分！', c:GREEN });
+    opt.label = 'ひし形の図';
+  }else if(F.kind === 'trap'){
+    var P = [[0,0],[F.b,0],[F.o+F.a,F.h],[F.o,F.h]];
+    it.push({ k:'poly', pts:P, fill:C_FILL, stroke:BLUE });
+    if(demo || F.copy){
+      var cp = trapCopy(F, demo ? tt : 0);
+      it.push({ k:'poly', pts:cp, fill:C_FILL2, fop:.92, stroke:ORANGE });
+      var bs = [];
+      for(var i = 0; i <= 10; i++) bs = bs.concat(trapCopy(F, i / 10));
+      opt.bounds = figBounds([{ pts:bs.concat(P) }]);
+      if(demo && tt >= 1) it.push({ k:'poly', pts:[[0,0],[F.a+F.b,0],[F.a+F.b+F.o,F.h],[F.o,F.h]], fill:'none', stroke:GREEN, sw:5 });
+    }
+    it.push({ k:'line', pts:[[F.o,F.h],[F.o,0]], dash:'7 5' });
+    it.push({ k:'ra', at:[F.o,0], dx:1 });
+    it.push({ k:'txt', at:[F.o + F.a / 2, F.h], dy:-10, s:'上底 ' + F.a + ' cm' });
+    it.push({ k:'txt', at:[F.b / 2, 0], dy:34, s:(demo && tt >= 1) ? '上底＋下底 ＝ ' + (F.a + F.b) + ' cm' : '下底 ' + F.b + ' cm', c:(demo && tt >= 1) ? GREEN : null });
+    if(demo && tt >= 1) it[it.length - 1].at = [(F.a + F.b) / 2, 0];
+    it.push({ k:'txt', at:[F.o, F.h / 2], dx:10, dy:8, s:'高さ ' + F.h + ' cm', a:'start' });
+    opt.label = '台形の図';
+    opt.pad = [120, 40, 36, 54];
+  }else if(F.kind === 'eq'){
+    opt.grid = true; opt.label = '方眼の上の 4つの 図形'; opt.pad = [28, 28, 36, 14];
+    var colors = [['#cfe0ff',BLUE],['#ffd7a3',ORANGE],['#d8f3e5',GREEN],['#f3dcff',C_PURP]];
+    F.shapes.forEach(function(s, i){
+      var hit = demo && s.lab === F.ans;
+      it.push({ k:'poly', pts:s.pts, fill:colors[i][0], fop:demo && !hit ? .35 : .8, stroke:hit ? GREEN : colors[i][1], sw:hit ? 5 : 3 });
+      var top = -1e9, left = 1e9;
+      s.pts.forEach(function(q){ top = Math.max(top, q[1]); left = Math.min(left, q[0]); });
+      it.push({ k:'txt', bub:true, at:[EQ_SLOT[i][0] + 0.2, EQ_SLOT[i][1] + 4.45], dx:12, s:s.lab, c:hit ? GREEN : '#334155' });
+    });
+    if(demo){
+      var ans = null;
+      F.shapes.forEach(function(s){ if(s.lab === F.ans) ans = s; });
+      var cc = countCells([ans.pts]), keys = Object.keys(cc.cells);
+      keys.sort(function(a, b){ var A = a.split(','), B = b.split(','); return (+A[1] - +B[1]) || (+A[0] - +B[0]); });
+      var show = Math.ceil(tt * keys.length);
+      keys.slice(0, show).forEach(function(kk){
+        var ij = kk.split(','), ar = cc.cells[kk];
+        it.push({ k:'rect', x:+ij[0], y:+ij[1], fill:GREEN, fop:ar > 0.99999 ? .55 : .15 + .35 * ar });
+      });
+    }
+    opt.bounds = [0, 0, 13, 10.6];
+  }
+  return figSVG(it, opt);
+}
+/* 約分・おなじ大きさの 問題の図（答えは まだ 見せない） */
+function drawFracQ(svg, F){
+  NUMSCALE = benchScale(svg);
+  clear(svg);
+  if(F.kind === 'red'){
+    svg.setAttribute('viewBox', '0 0 ' + VW + ' 84');
+    drawBar(svg, { x:X0, y:20, w:BW, h:BH, wholes:1, per:F.D, oldEvery:1, newT:1, parts:[{ v0:0, v1:F.N / F.D, color:ORANGE }] });
+    drawNums(svg, X0, 20, BH, F.N, BW / F.D, 1);
+    drawOutline(svg, X0, 20, BW, BH, 1, false);
+    drawFrac(svg, 50, 20 + BH / 2, F.N, F.D, 30, ORANGE);
+    return;
+  }
+  var D = F.d * F.k, N = F.n * F.k;
+  svg.setAttribute('viewBox', '0 0 ' + VW + ' 150');
+  drawBar(svg, { x:X0, y:14, w:BW, h:BH, wholes:1, per:F.d, oldEvery:1, newT:1, parts:[{ v0:0, v1:F.n / F.d, color:BLUE }] });
+  drawNums(svg, X0, 14, BH, F.n, BW / F.d, 1);
+  drawOutline(svg, X0, 14, BW, BH, 1, false);
+  drawFrac(svg, 50, 14 + BH / 2, F.n, F.d, 30, BLUE);
+  if(F.mode === 'num'){
+    drawBar(svg, { x:X0, y:84, w:BW, h:BH, wholes:1, per:D, oldEvery:1, newT:1, parts:[] });
+    drawOutline(svg, X0, 84, BW, BH, 1, false);
+    drawFrac(svg, 50, 84 + BH / 2, '？', D, 30, ORANGE);
+  }else{
+    sv('rect', { x:X0, y:84, width:BW, height:BH, fill:'#fff' }, svg);
+    sv('rect', { x:X0, y:84, width:F.n / F.d * BW, height:BH, fill:ORANGE }, svg);
+    drawOutline(svg, X0, 84, BW, BH, 1, false);
+    drawFrac(svg, 50, 84 + BH / 2, N, '？', 30, ORANGE);
+  }
+}
+/* ひき算の 作業台：そろえたあと、ひく分を 上に かさねて「とる」 */
+function drawSubRow(svg, M){
+  var D = M.D, nA = M.a * (D / M.b), nB = M.c * (D / M.d), cw = BW / (D * M.wholes), t = M.modeT;
+  drawBar(svg, { x:X0, y:YR, w:BW, h:BH, wholes:M.wholes, per:D, oldEvery:1, newT:1, parts:[] });
+  var gA = sv('g', { opacity:t }, svg);
+  fillBlock(gA, X0, YR, nA, cw, BH, BLUE, 1);
+  var gB = sv('g', { transform:'translate(' + ((nA - nB) * cw * t) + ',' + ((YR - YB) * t) + ')', opacity:1 - 0.4 * t }, svg);
+  fillBlock(gB, X0, YB, nB, cw, BH, ORANGE, 0);
+  if(t === 1){
+    sv('rect', { x:X0 + (nA - nB) * cw, y:YR, width:nB * cw, height:BH, fill:'#fff', 'fill-opacity':.75, stroke:ROSE, 'stroke-width':3, 'stroke-dasharray':'7 5' }, svg);
+    sv('text', { x:X0 + (nA - nB / 2) * cw, y:YR + BH / 2 + 8, 'text-anchor':'middle', 'font-size':20, 'font-weight':800, fill:ROSE, text:'とる' }, svg);
+  }
+  drawOutline(svg, X0, YR, BW, BH, M.wholes, false);
+  drawFrac(svg, 50, YR + BH / 2, nA - nB, D, 30, GREEN, t);
+}
+function benchSub(B){ B.mode = 'sub'; B.modeT = 0; return tween(1300, function(t){ B.modeT = t; B.render(); }); }
+function benchReset(ctx){
+  var F = ctx.p.fig, B = ctx.B;
+  B.set(F.a, F.b, F.c, F.d, false);
+  if(F.one){ B.wholes = 1; B.render(); }
+}
+function mountFig(host, p){
+  cancelAnim();
+  clear(host);
+  var F = p.fig, ctx = { p:p, host:host };
+  if(F.t === 'bench'){
+    var B = createBench(host, F.H);
+    B.render = function(){ drawBench(this.svg, this); if(this.mode === 'sub') drawSubRow(this.svg, this); };
+    ctx.B = B;
+    benchReset(ctx);
+  }else if(F.t === 'fracq'){
+    ctx.svg = sv('svg', { class:'bench-svg', role:'img', 'aria-label':'分数の帯の図', preserveAspectRatio:'xMidYMid meet' }, host);
+    drawFracQ(ctx.svg, F);
+  }else if(F.t === 'area'){
+    ctx.svg = sv('svg', { class:'area-svg', role:'img', 'aria-label':'図形の図', preserveAspectRatio:'xMidYMid meet' }, host);
+    ctx.M = Object.assign({ grid:false, count:false, static:true }, F.M, { u:0 });
+    drawArea(ctx.svg, ctx.M);
+  }else{
+    host.innerHTML = strFig(F, null);
+  }
+  return ctx;
+}
+/* たしかめの うごき。とちゅうで つぎの問題へ いったら（cancelAnim）そこで やめる */
+async function runDemo(ctx, say){
+  var p = ctx.p, D = p.demo, F = p.fig, d = p.d, host = ctx.host;
+  say = say || function(){};
+  if(D.t === 'align' || D.t === 'add' || D.t === 'sub'){
+    var B = ctx.B;
+    cancelAnim(); benchReset(ctx);
+    say('帯で たしかめよう。分母を ' + B.D + ' に そろえるよ…');
+    if(!(await wait(500))) return;
+    if(!(await benchAlign(B))) return;
+    if(D.t === 'align'){ say('どちらの 帯も 1ますが ' + B.D + '分の1 に なった！ 長さは かわらないね。'); return; }
+    var nA = d.a * B.D / d.b, nB = d.c * B.D / d.d;
+    say(D.t === 'add' ? 'ますの 大きさが そろったね。2本の 帯を つなげると…' : 'ますの 大きさが そろったね。' + fr(nB, B.D) + ' ぶんを とると…');
+    if(!(await wait(600))) return;
+    if(D.t === 'add'){
+      if(!(await benchAdd(B))) return;
+      var S = nA + nB;
+      say('ますは ' + nA + 'こ ＋ ' + nB + 'こ ＝ ' + S + 'こ。だから ' + fr(S, B.D) + (redF(S, B.D)[1] !== B.D || S > B.D ? ' ＝ ' + fhtml(S, B.D) : '') + (S > B.D ? '（1を こえたね）' : S === B.D ? '（ちょうど 1）' : ''));
+    }else{
+      if(!(await benchSub(B))) return;
+      var R = nA - nB;
+      say('ますは ' + nA + 'こ － ' + nB + 'こ ＝ ' + R + 'こ。だから ' + fr(R, B.D) + (redF(R, B.D)[1] !== B.D ? ' ＝ ' + fhtml(R, B.D) : ''));
+    }
+    return;
+  }
+  if(D.t === 'naive'){
+    var Bn = ctx.B;
+    cancelAnim(); benchReset(ctx);
+    Bn.H = 372; Bn.render();      /* 下に「分子どうし・分母どうし」の 帯を かく ぶん、図を のばす */
+    say('分子どうし・分母どうしを たした 帯と、ほんとうの 長さを くらべるよ…');
+    if(!(await wait(400))) return;
+    if(!(await benchNaive(Bn))) return;
+    say('ますの 大きさが ちがうから、そのまま たせない！ ' + fr(d.a + d.c, d.b + d.d) + ' は、ほんとうの 長さより みじかい。');
+    return;
+  }
+  if(D.t === 'same'){
+    if(!ctx.svg){ clear(host); ctx.svg = sv('svg', { class:'bench-svg', role:'img', 'aria-label':'分数の帯の図', preserveAspectRatio:'xMidYMid meet' }, host); }
+    var Sm = D.S, svg = ctx.svg;
+    cancelAnim();
+    drawSame(svg, Sm, 0);
+    say('2本の 帯を かさねて、長さを くらべるよ…');
+    if(!(await wait(700))) return;
+    if(!(await tween(1000, function(t){ drawSame(svg, Sm, t); }))) return;
+    drawSame(svg, Sm, 1);
+    say('ぴったり かさなった！ ' + fr(Sm.n, Sm.d) + ' と ' + fr(Sm.n * Sm.k, Sm.d * Sm.k) + ' は 同じ 大きさ。');
+    return;
+  }
+  if(D.t === 'area'){
+    clear(host);
+    var M = Object.assign({ grid:false, count:false, static:true }, D.M, { u:0 });
+    var asv = sv('svg', { class:'area-svg', role:'img', 'aria-label':'図形を うごかす図', preserveAspectRatio:'xMidYMid meet' }, host);
+    ctx.svg = asv; ctx.M = M;
+    cancelAnim();
+    drawArea(asv, M);
+    say(M.kind === 'para' ? '高さの 線（点線）で 切って、三角形を 右へ ずらすよ…' : '同じ 三角形を まわしながら くっつけるよ…');
+    if(!(await wait(700))) return;
+    if(!(await tween(M.kind === 'para' ? 2400 : 2800, function(t){ M.u = t; drawArea(asv, M); }))) return;
+    M.u = 1; drawArea(asv, M);
+    if(M.kind === 'para') say('長方形に なった！ たてが 高さ ' + M.h + ' cm、よこが 底辺 ' + M.b + ' cm。面積は ' + M.b + ' × ' + M.h + ' ＝ ' + (M.b * M.h) + ' cm²');
+    else say('平行四辺形に なった！ ' + M.b + ' × ' + M.h + ' ＝ ' + (M.b * M.h) + ' cm² の 半分が 三角形（' + fmt(M.b * M.h / 2) + ' cm²）');
+    return;
+  }
+  /* 文字の図の うごき（高さ・ひし形・台形・方眼） */
+  cancelAnim();
+  host.innerHTML = strFig(F, 0);
+  var msg0 = { height:'底辺に まっすぐ（直角に）おりる 線を さがすよ…', rhom:'まわりの 長方形の 4すみを、おりかえして みるよ…', trap:'同じ 台形を さかさまに して、くっつけるよ…', eq:'答えの 図形の ますを 数えるよ…' };
+  say(msg0[F.kind] || '');
+  if(!(await wait(500))) return;
+  var ms = F.kind === 'eq' ? 2200 : F.kind === 'height' ? 1200 : 2600;
+  if(!(await tween(ms, function(t){ host.innerHTML = strFig(F, t); }))) return;
+  host.innerHTML = strFig(F, 1);
+  if(F.kind === 'height') say('底辺と 直角に なっている 線が 高さ。');
+  else if(F.kind === 'rhom') say('4すみの 三角形が、ひし形に ぴったり かさなった！ ひし形は 長方形（' + F.d1 + ' × ' + F.d2 + '）の 半分。');
+  else if(F.kind === 'trap') say('平行四辺形に なった！ 底辺は ' + F.a + ' ＋ ' + F.b + ' ＝ ' + (F.a + F.b) + ' cm。台形は その 半分。');
+  else if(F.kind === 'eq'){
+    var an = null; F.shapes.forEach(function(s){ if(s.lab === F.ans) an = s; });
+    var cc = countCells([an.pts]);
+    say(an.lab + ' の ますを 数えると：まるごとの ます ' + cc.full + 'こ' + (cc.part > 1e-6 ? ' ＋ はんぱを あわせて ' + fmt(cc.part) + 'こ分' : '') + ' ＝ ' + fmt(cc.total) + ' cm²');
+  }
+}
+
+/* ============================================================
+   けんてい（10問のテスト。すべて 5年の 内容）
+   ============================================================ */
+var TEST_N = 10, TEST_PASS = 8;
+var KYU = [
+  { k:10, g:'5年', name:'おなじ大きさの分数', units:['same'] },
+  { k:9,  g:'5年', name:'約分', units:['red'] },
+  { k:8,  g:'5年', name:'通分', units:['lcd'] },
+  { k:7,  g:'5年', name:'分数のたし算', units:['add'] },
+  { k:6,  g:'5年', name:'たし算（1をこえる・約分）', units:['add2'] },
+  { k:5,  g:'5年', name:'分数のひき算', units:['sub'] },
+  { k:4,  g:'5年', name:'平行四辺形の面積', units:['para'] },
+  { k:3,  g:'5年', name:'三角形の面積', units:['tri'] },
+  { k:2,  g:'5年', name:'高さ・いろいろな 図形の 面積', units:['height','rhom','trap','eqarea'] },
+  { k:1,  g:'まとめ', name:'分数と 面積 ぜんぶ', units:UNIT_IDS.slice() }
+];
+function kyuOf(k){ for(var i = 0; i < KYU.length; i++){ if(KYU[i].k === k) return KYU[i]; } return null; }
+
+/* ============================================================
+   はっけんカード（ポイントの見た目）
+   正かいすると「ひらめき」が たまり、たまった数で カードが 1まいずつ 表に なる。
+   カードの 絵は、この ツールで 見つける ことがらを かいた オリジナル。
+   ============================================================ */
+var GAIN0 = 1;
+var GAIN = { 10:2, 9:2, 8:3, 7:3, 6:4, 5:4, 4:5, 3:6, 2:8, 1:10 };
+var ROOM_BONUS = 3;          /* 部屋の 段階を はじめて クリアしたときの おまけ */
+var SHINE = 50;              /* カードが ぜんぶ そろった あとは 50こ ごとに きらきら */
+function cellsSvg(x, y, w, h, n, fillN, col){
+  var s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff" stroke="#334155" stroke-width="1.2"/>';
+  if(fillN > 0) s += '<rect x="' + x + '" y="' + y + '" width="' + (w * fillN / n) + '" height="' + h + '" fill="' + col + '"/>';
+  for(var i = 1; i < n; i++) s += '<line x1="' + (x + w * i / n) + '" x2="' + (x + w * i / n) + '" y1="' + y + '" y2="' + (y + h) + '" stroke="#334155" stroke-width=".8"/>';
+  return s + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="none" stroke="#0f172a" stroke-width="1.4"/>';
+}
+function tx(x, y, s, col, fs){ return '<text x="' + x + '" y="' + y + '" font-size="' + (fs || 8.5) + '" font-weight="800" fill="' + (col || '#334155') + '" text-anchor="middle">' + s + '</text>'; }
+var CARDS = [
+  { id:'onaji', name:'おなじ大きさ', need:3, desc:'分母と 分子に 同じ数を かけても、大きさは かわらない（1/2 ＝ 2/4）',
+    art:function(){ return cellsSvg(8,8,64,13,2,1,'#5b8def') + cellsSvg(8,30,64,13,4,2,'#f0902a') + '<line x1="40" x2="40" y1="4" y2="47" stroke="#d6204f" stroke-width="1.6" stroke-dasharray="3 2"/>' + tx(40,58,'1/2 ＝ 2/4'); } },
+  { id:'yaku', name:'わっても おなじ', need:8, desc:'分母と 分子を 同じ数で わると、かんたんな 分数に なる（約分）',
+    art:function(){ return cellsSvg(8,8,64,13,6,4,'#f0902a') + '<path d="M40 24 v6 m-3 -3 l3 3 l3 -3" stroke="#334155" stroke-width="1.4" fill="none"/>' + cellsSvg(8,33,64,13,3,2,'#5b8def') + tx(40,58,'4/6 ＝ 2/3'); } },
+  { id:'masu', name:'ますの 大きさ', need:15, desc:'分母が ちがうと、1ますの 大きさが ちがう。だから そのままでは たせない',
+    art:function(){ return cellsSvg(8,8,64,13,2,1,'#5b8def') + cellsSvg(8,30,64,13,3,1,'#f0902a') + '<path d="M8 47 h32 M8 50 h21" stroke="#d6204f" stroke-width="1.6"/>' + tx(52,58,'ちがう！','#d6204f'); } },
+  { id:'soroe', name:'ますを そろえる', need:24, desc:'公倍数で 分母を そろえると、ますの 大きさが 同じに なる（通分）',
+    art:function(){ return cellsSvg(8,8,64,13,6,3,'#5b8def') + cellsSvg(8,30,64,13,6,2,'#f0902a') + tx(40,58,'6に そろえる'); } },
+  { id:'bunshi', name:'分子だけ たす', need:35, desc:'分母が そろえば、分子どうしを たす。分母は そのまま',
+    art:function(){ return cellsSvg(8,8,64,13,6,3,'#5b8def') + '<rect x="40" y="8" width="21.3" height="13" fill="#f0902a"/>' + cellsSvg(8,30,64,13,6,5,'#1f9d6a') + tx(40,58,'3/6＋2/6＝5/6'); } },
+  { id:'koeru', name:'1を こえる', need:50, desc:'1を こえた 答えは、帯分数でも あらわせる（5/4 ＝ 1と1/4）',
+    art:function(){ return cellsSvg(6,16,34,14,4,4,'#1f9d6a') + cellsSvg(40,16,34,14,4,1,'#1f9d6a') + '<line x1="40" x2="40" y1="10" y2="36" stroke="#0f172a" stroke-width="2.4"/>' + tx(6,44,'0',null,8) + tx(40,44,'1',null,8) + tx(74,44,'2',null,8) + tx(40,58,'5/4 ＝ 1と1/4'); } },
+  { id:'hiku', name:'ひき算も そろえて', need:70, desc:'ひき算も、分母を そろえてから 分子どうしを ひく',
+    art:function(){ return cellsSvg(8,16,64,14,6,5,'#5b8def') + '<rect x="39" y="16" width="22" height="14" fill="#fff" fill-opacity=".7" stroke="#d6204f" stroke-width="1.6" stroke-dasharray="3 2"/>' + tx(50,42,'とる','#d6204f') + tx(40,58,'5/6 － 2/6 ＝ 3/6'); } },
+  { id:'takasa', name:'高さは まっすぐ', need:95, desc:'高さは、底辺に 直角な 線。ななめの 辺では ない',
+    art:function(){ return '<polygon points="8,46 50,46 70,14 28,14" fill="#cfe0ff" stroke="#2f6fe0" stroke-width="1.6"/><line x1="28" x2="28" y1="14" y2="46" stroke="#1f9d6a" stroke-width="2.2" stroke-dasharray="3 2"/><polyline points="32,46 32,42 28,42" fill="none" stroke="#1f9d6a" stroke-width="1.2"/><path d="M14 26 l8 8 M22 26 l-8 8" stroke="#d6204f" stroke-width="1.8"/>' + tx(40,58,'高さ ＝ 直角の 線'); } },
+  { id:'kiru', name:'切って ずらすと', need:125, desc:'平行四辺形を 切って ずらすと 長方形。面積は 底辺 × 高さ',
+    art:function(){ return '<polygon points="22,44 50,44 64,14 22,14" fill="#cfe0ff" stroke="#2f6fe0" stroke-width="1.4"/><polygon points="50,44 64,44 64,14" fill="#ffd7a3" stroke="#f0902a" stroke-width="1.4"/><polygon points="8,44 22,44 22,14" fill="#ffd7a3" stroke="#f0902a" stroke-width="1.2" stroke-dasharray="2 2" opacity=".55"/><path d="M14 8 h40 m-4 -3 l4 3 l-4 3" stroke="#f0902a" stroke-width="1.4" fill="none"/>' + tx(40,58,'底辺 × 高さ'); } },
+  { id:'half', name:'÷2の ひみつ', need:160, desc:'同じ 三角形 2つで 平行四辺形。だから 三角形は ÷2',
+    art:function(){ return '<polygon points="10,44 44,44 30,12" fill="#cfe0ff" stroke="#2f6fe0" stroke-width="1.6"/><polygon points="44,44 64,12 30,12" fill="#ffd7a3" stroke="#f0902a" stroke-width="1.6"/>' + tx(40,58,'底辺 × 高さ ÷ 2'); } },
+  { id:'hishi', name:'ひし形は 半分', need:200, desc:'ひし形は、まわりの 長方形の 半分。対角線 × 対角線 ÷ 2',
+    art:function(){ return '<rect x="12" y="8" width="56" height="38" fill="#fff4e0" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 2"/><polygon points="12,27 40,8 68,27 40,46" fill="#cfe0ff" stroke="#2f6fe0" stroke-width="1.6"/><line x1="12" x2="68" y1="27" y2="27" stroke="#334155" stroke-width="1" stroke-dasharray="2 2"/><line x1="40" x2="40" y1="8" y2="46" stroke="#334155" stroke-width="1" stroke-dasharray="2 2"/>' + tx(40,58,'対角線×対角線÷2'); } },
+  { id:'daikei', name:'台形 2つで', need:250, desc:'同じ 台形 2つで 平行四辺形。（上底＋下底）× 高さ ÷ 2',
+    art:function(){ return '<polygon points="6,44 40,44 30,14 14,14" fill="#cfe0ff" stroke="#2f6fe0" stroke-width="1.6"/><polygon points="40,44 56,44 72,14 30,14" fill="#ffd7a3" stroke="#f0902a" stroke-width="1.6"/>' + tx(40,58,'(上底＋下底)×高さ÷2',null,7.5); } }
+];
+var ALL_CARDS = CARDS[CARDS.length - 1].need;
+function cardSVG(c, big){
+  return '<svg viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="78" height="62" rx="6" fill="#fffdf6" stroke="#e2b84a" stroke-width="' + (big ? 1.4 : 2) + '"/>' + c.art() + '</svg>';
+}
+function cardsDone(w){ var n = 0; CARDS.forEach(function(c){ if(w >= c.need) n++; }); return n; }
+function cardsBetween(a, b){ return CARDS.filter(function(c){ return a < c.need && b >= c.need; }); }
+function nextCard(w){ for(var i = 0; i < CARDS.length; i++){ if(w < CARDS[i].need) return CARDS[i]; } return null; }
+function shineOf(w){ return w > ALL_CARDS ? Math.floor((w - ALL_CARDS) / SHINE) : 0; }
+function cardById(id){ for(var i = 0; i < CARDS.length; i++){ if(CARDS[i].id === id) return CARDS[i]; } return null; }
+
+/* ============================================================
+   きろく（この端末の中だけ。SG＝共通部品 を通す）
+   ============================================================ */
+function mkRooms(){ return { frac:0, area:{ para:false, tri:false } }; }
+function mkTouch(){
+  return { w:0, kyu:null, pass:{}, weak:[], rooms:mkRooms(), rb:{},
+    st:{ best:0, streak:0, totalC:0, totalT:0, day:'', dayC:0, unit:{} },
+    opt:{ units:[], count:5, preset:null, vs:'frac' } };
+}
+var RB_KEYS = ['f1','f2','f3','f4','f5','para','tri'];
+var VS_GROUPS = { frac:{ label:'分数', units:U_FRAC }, area:{ label:'面積', units:U_AREA }, all:{ label:'ぜんぶ', units:UNIT_IDS } };
+function validWeak(arr, max){
+  var out = [], seen = {};
+  if(!Array.isArray(arr)) return out;
+  for(var i = 0; i < arr.length && out.length < max; i++){
+    var v = validSpec(arr[i]);
+    if(v && !seen[specKey(v)]){ seen[specKey(v)] = 1; out.push(v); }
+  }
+  return out;
+}
+/* 読みこんだ記録の 形を たしかめて、おかしい所だけ 初期値にする（知らない項目は のこす） */
+function fixTouch(t){
+  var d = mkTouch(), k;
+  t.w = nonNeg(t.w);
+  if(!isInt(t.kyu, 1, 10)) t.kyu = null;
+  if(!SG.isObj(t.pass)) t.pass = {};
+  for(k in t.pass){
+    if(!kyuOf(Number(k))) continue;
+    var p = t.pass[k];
+    if(!SG.isObj(p)){ delete t.pass[k]; continue; }
+    p.best = Math.min(TEST_N, nonNeg(p.best)); p.n = nonNeg(p.n);
+    if(typeof p.date !== 'string') p.date = '';
+  }
+  t.weak = validWeak(t.weak, 60);
+  if(!SG.isObj(t.rooms)) t.rooms = mkRooms();
+  if(!isInt(t.rooms.frac, 0, 5)) t.rooms.frac = 0;
+  if(!SG.isObj(t.rooms.area)) t.rooms.area = { para:false, tri:false };
+  t.rooms.area.para = (t.rooms.area.para === true);
+  t.rooms.area.tri = (t.rooms.area.tri === true);
+  if(!SG.isObj(t.rb)) t.rb = {};
+  RB_KEYS.forEach(function(key){ if(key in t.rb && t.rb[key] !== true) delete t.rb[key]; });
+  if(!SG.isObj(t.st)) t.st = d.st;
+  ['best','streak','totalC','totalT','dayC'].forEach(function(f){ t.st[f] = nonNeg(t.st[f]); });
+  if(t.st.totalC > t.st.totalT) t.st.totalC = t.st.totalT;
+  if(typeof t.st.day !== 'string') t.st.day = '';
+  if(!SG.isObj(t.st.unit)) t.st.unit = {};
+  for(k in t.st.unit){
+    if(UNIT_IDS.indexOf(k) < 0) continue;
+    if(!SG.isObj(t.st.unit[k])){ delete t.st.unit[k]; continue; }
+    t.st.unit[k].c = nonNeg(t.st.unit[k].c); t.st.unit[k].t = nonNeg(t.st.unit[k].t);
+    if(t.st.unit[k].c > t.st.unit[k].t) t.st.unit[k].c = t.st.unit[k].t;
+  }
+  if(!SG.isObj(t.opt)) t.opt = d.opt;
+  if(!Array.isArray(t.opt.units)) t.opt.units = [];
+  t.opt.units = t.opt.units.filter(function(id, i, arr){ return typeof id === 'string' && !!UNIT_BY_ID[id] && arr.indexOf(id) === i; });
+  if(COUNTS.indexOf(t.opt.count) < 0) t.opt.count = 5;
+  if(['frac','area','all','weak'].indexOf(t.opt.preset) < 0) t.opt.preset = null;
+  if(!VS_GROUPS[t.opt.vs]) t.opt.vs = 'frac';
+}
+/* 部屋の ✓ が はじめて ついた ぶんだけ、おまけの ひらめきを あげる（動物ごとに 1回だけ） */
+function roomBonus(keys){
+  var got = 0;
+  keys.forEach(function(k){ if(RB_KEYS.indexOf(k) >= 0 && T.rb[k] !== true){ T.rb[k] = true; got++; } });
+  if(got) T.w += got * ROOM_BONUS;
+  return got * ROOM_BONUS;
+}
+function clearedKeys(){
+  var keys = [];
+  for(var i = 1; i <= T.rooms.frac; i++) keys.push('f' + i);
+  if(T.rooms.area.para) keys.push('para');
+  if(T.rooms.area.tri) keys.push('tri');
+  return keys;
+}
+/* 前の版（2026年12月まで）の 進み具合を、はじめて えらばれた どうぶつに 引きつぐ。
+   古い保存（touch_math_progress_v1）は 消さない・書きかえない（読むだけ）。 */
+function importLegacyOnce(){
+  if(SG.isBroken()) return false;
+  if(SG.legacyDone('touch')) return false;
+  SG.markLegacy('touch');
+  var got = false;
+  try{
+    var raw = localStorage.getItem('touch_math_progress_v1');
+    if(raw){
+      var o = JSON.parse(raw);
+      if(SG.isObj(o)){
+        var f = isInt(o.frac, 0, 5) ? o.frac : 0;
+        var ar = SG.isObj(o.area) ? o.area : {};
+        if(f > T.rooms.frac){ T.rooms.frac = f; got = true; }
+        if(ar.para === true && T.rooms.area.para !== true){ T.rooms.area.para = true; got = true; }
+        if(ar.tri === true && T.rooms.area.tri !== true){ T.rooms.area.tri = true; got = true; }
+        if(got) roomBonus(clearedKeys());
+      }
+    }
+  }catch(e){}
+  SG.save();
+  return got;
+}
+
+/* ---------- いまの ようす ---------- */
+var T = null;
+var S = { screen:'who', vsAv:null, lastMiss:null };
+var game = null;        /* れんしゅう・まちがいノート・けんてい */
+var V = null;           /* 2人で たいせん */
+var figCtx = null;      /* いま 出している 図 */
+var dynEl = byId('screen-dyn');
+
+/* 部屋の ✓（前の版の progress）を いまの 動物の 記録に つなぐ */
+function bindRooms(){ progress = T ? T.rooms : mkRooms(); }
+/* 前の版の markFrac / markArea から よばれる */
+function onRoomClear(kind, was, now){
+  if(!T) return;
+  var keys = [];
+  if(kind === 'frac'){ for(var i = was + 1; i <= now; i++) keys.push('f' + i); }
+  else keys.push(kind);
+  var before = T.w, g = roomBonus(keys);
+  SG.save();
+  if(g > 0){
+    var cs = cardsBetween(before, T.w);
+    SG.toast('💡 はっけん！ ひらめき ＋' + g + (cs.length ? '　カード「' + cs[cs.length - 1].name + '」が 表に なった！' : ''), 3400);
+    SG.snd('up');
+  }
+}
+function showTop(){ showHome(); }   /* 前の版の「← トップへ」 */
+
+function show(name){
+  if(S.shown !== name) cancelAnim();
+  S.shown = name;
+  dynEl.classList.toggle('hidden', name !== 'dyn');
+  byId('scRoom').classList.toggle('hidden', name !== 'room');
+  byId('scPlay').classList.toggle('hidden', name !== 'play');
+  document.body.classList.toggle('playing', name === 'play');
+  document.body.classList.toggle('rooming', name === 'room');
+  window.scrollTo(0, 0);
+}
+function dyn(html, screen){
+  S.screen = screen;
+  dynEl.innerHTML = html;
+  show('dyn');
+}
+function renderHeader(){
+  byId('soundBtn').textContent = SG.soundOn() ? '🔊' : '🔇';
+  var wb = byId('whoBtn');
+  if(SG.profile()){ wb.innerHTML = SG.avatar(SG.profile()); wb.classList.remove('hidden'); }
+  else { wb.classList.add('hidden'); }
+}
+function touchDay(){
+  if(T.st.day !== SG.today()){ T.st.day = SG.today(); T.st.dayC = 0; }
+}
+function gainW(){ return T.kyu == null ? GAIN0 : GAIN[T.kyu]; }
+function addW(units){
+  var g = units * gainW();
+  T.w += g;
+  if(game) game.gain += g;
+  return g;
+}
+function countAnswer(unitId, ok){
+  var st = T.st;
+  touchDay();
+  st.totalT++;
+  if(!st.unit[unitId]) st.unit[unitId] = { c:0, t:0 };
+  st.unit[unitId].t++;
+  if(ok){
+    st.totalC++; st.unit[unitId].c++; st.dayC++; st.streak++;
+    if(st.streak > st.best) st.best = st.streak;
+  }else{
+    st.streak = 0;
+  }
+}
+function addWeak(sp){
+  var v = validSpec(sp);
+  if(!v) return;
+  var k = specKey(v);
+  for(var i = 0; i < T.weak.length; i++){ if(specKey(T.weak[i]) === k) return; }
+  T.weak.unshift(v);
+  while(T.weak.length > 60) T.weak.pop();
+}
+function removeWeak(sp){
+  var k = specKey(sp);
+  T.weak = T.weak.filter(function(w){ return specKey(w) !== k; });
+}
+function unitAcc(id){
+  var u = T.st.unit[id];
+  if(!u || !u.t) return null;
+  return u.c / u.t;
+}
+function weakUnits(){
+  var arr = UNITS.map(function(u){ return { id:u.id, t:(T.st.unit[u.id] || { t:0 }).t, acc:unitAcc(u.id) }; });
+  var tried = arr.filter(function(x){ return x.t >= 3; });
+  if(!tried.length) return UNIT_IDS.slice();
+  tried.sort(function(a, b){ return a.acc - b.acc; });
+  var weak = tried.filter(function(x){ return x.acc < 0.9; }).slice(0, 4).map(function(x){ return x.id; });
+  if(!weak.length) return tried.slice(0, 3).map(function(x){ return x.id; });
+  return weak;
+}
+
+/* ---------- だれが つかう？ ---------- */
+function brokenHTML(){
+  if(!SG.isBroken()) return '';
+  if(SG.isNewer()){
+    return '<div class="card" style="border:3px solid #f3c6c2;"><p class="lead" style="color:#b3261e;margin:0;">この端末の記録は、新しい版のツールで作られたものです。こわさないように、この画面では記録を書きかえません（あそぶことは できますが、今回の分は のこりません）。ページを読みこみ直すと なおることが あります。</p></div>';
+  }
+  return '<div class="card" style="border:3px solid #f3c6c2;"><p class="lead" style="color:#b3261e;">【おうちの方・先生へ】この端末にある算数ツールの記録を読みこめませんでした。このままでも使えますが、<b>今回の記録は のこりません</b>。</p>' +
+         '<button class="sub-btn danger" data-act="recover" style="margin-top:0;">読めない記録を べつに のこして、新しく はじめる</button>' +
+         '<p class="mini-note">読めなかった記録は消さずに、べつの名前でこの端末の中に のこします。</p></div>';
+}
+function showWho(){
+  var h = '<div class="card"><h2 class="section-title">使う人の しるしを えらんでね</h2>';
+  h += '<p class="lead">名前は 入れません。すきな どうぶつを えらぶと、その どうぶつの きろくが この タブレット（パソコン）の 中に のこります。</p>';
+  h += '<div class="who-grid">';
+  SG.ANIMALS.forEach(function(a){
+    h += '<button class="who-btn' + (SG.profile() === a.id ? ' on' : '') + '" data-act="pickwho" data-arg="' + a.id + '">' + SG.avatar(a.id) + a.name +
+         '<small>' + (SG.hasProfile(a.id) ? 'つづきから' : 'はじめて') + '</small></button>';
+  });
+  h += '</div></div>' + brokenHTML();
+  dyn(h, 'who');
+  renderHeader();
+}
+function legacyToast(){
+  SG.toast('前の 進み具合を 引きつぎました。' + (T.w > 0 ? 'ひらめきが ' + T.w + 'こ あります。' : ''), 4200);
+}
+function enterProfile(id){
+  SG.setProfile(id);
+  T = SG.tool();
+  bindRooms();
+  var got = importLegacyOnce();
+  touchDay();
+  renderHeader();
+  showHome();
+  if(got) legacyToast();
+}
+
+/* ---------- ホーム ---------- */
+function albumHTML(w, fresh){
+  var h = '<div class="album" aria-label="はっけんカード">';
+  CARDS.forEach(function(c){
+    var got = w >= c.need;
+    if(got) h += '<button class="hk-card' + (fresh && fresh.indexOf(c.id) >= 0 ? ' new' : '') + '" data-act="card" data-arg="' + c.id + '" aria-label="カード ' + c.name + '">' + cardSVG(c) + '<span class="nm">' + c.name + '</span></button>';
+    else h += '<div class="hk-card back"><span class="bk">？</span><span class="nm">ひらめき ' + c.need + '</span></div>';
+  });
+  return h + '</div>';
+}
+function heroHTML(fromW, fresh){
+  var w = (fromW != null) ? fromW : T.w, nx = nextCard(T.w);
+  var h = '<div class="card hero"><div class="hero-top"><h2>🃏 はっけんカード</h2>';
+  h += '<span class="kyu-pill">🏅 ' + (T.kyu ? T.kyu + '級' : '級なし') + '　1問で 💡' + gainW() + '</span></div>';
+  h += '<div class="hero-h"><small>ひらめき</small><span id="heroH">' + w + 'こ</span></div>';
+  h += '<div id="albumBox">' + albumHTML(w, fresh) + '</div>';
+  if(nx) h += '<p class="hero-next">クイズに 正かいすると「ひらめき」が たまって、カードが 1まいずつ 表に なります。つぎの カードまで あと <b>' + (nx.need - T.w) + 'こ</b></p>';
+  else h += '<p class="hero-next">カードが ぜんぶ そろった！ ここからは ひらめき ' + SHINE + 'こ ごとに きらきらが ふえるよ（つぎまで あと <b>' + (SHINE - ((T.w - ALL_CARDS) % SHINE)) + 'こ</b>）</p>';
+  if(shineOf(T.w) > 0) h += '<p class="hk-shine">✨ きらきら ' + shineOf(T.w) + 'こ</p>';
+  return h + '</div>';
+}
+function tile(cls, act, em, title, desc, disabled){
+  return '<button class="tile ' + cls + '" data-act="' + act + '"' + (disabled ? ' disabled' : '') + '><span class="em">' + em + '</span><b>' + title + '</b><span class="d">' + desc + '</span></button>';
+}
+function dotsOf(done, total){ var s = ''; for(var i = 0; i < total; i++) s += i < done ? '●' : '○'; return s; }
+function roomsHTML(){
+  var r = T.rooms, na = (r.area.para ? 1 : 0) + (r.area.tri ? 1 : 0);
+  var h = '<div class="card"><h2 class="section-title">🖐 さわって たしかめる へや</h2><div class="room-grid">';
+  h += '<button class="room-btn" data-act="room" data-arg="frac"><span class="em">📏</span><b>ぶんすうのおび</b><span class="d">帯を うごかして、「どうして 分母を そろえるのか」を 見つけよう。</span><span class="pg" aria-label="5だんかいのうち ' + r.frac + 'つ すすんだ">' + dotsOf(r.frac, 5) + '<small>' + r.frac + ' / 5</small></span></button>';
+  h += '<button class="room-btn r2" data-act="room" data-arg="area"><span class="em">📐</span><b>面積のひみつ</b><span class="d">図形を 切ったり 回したりして、「どうして 底辺×高さ、÷2 なのか」を 見つけよう。</span><span class="pg" aria-label="2つの かたちのうち ' + na + 'つ すすんだ">' + dotsOf(na, 2) + '<small>' + na + ' / 2</small></span></button>';
+  h += '</div><p class="mini-note">「じどうで動かす」ボタンを おせば、ドラッグしなくても 見られます。だんかいを はじめて クリアすると、ひらめきの おまけ（＋' + ROOM_BONUS + '）が あります。</p></div>';
+  return h;
+}
+function showHome(){
+  if(!SG.profile()){ showWho(); return; }
+  T = SG.tool(); bindRooms(); touchDay();
+  game = null; V = null;
+  var h = brokenHTML() + heroHTML() + roomsHTML();
+  h += '<div class="card"><div class="tiles">';
+  h += tile('t1', 'setup', '🎯', 'れんしゅう', 'クイズに こたえて、図が うごくのを 見て たしかめる');
+  h += tile('t2', 'review', '📒', 'まちがいノート', T.weak.length ? (T.weak.length + '問 あるよ。正かいすると ひらめき 2ばい！') : 'いまは 0問。まちがえた 問題が ここに たまる', !T.weak.length);
+  h += tile('t3', 'kyu', '🏅', 'けんてい', (T.kyu ? ('いま ' + T.kyu + '級。') : 'まだ 級なし。') + 'ごうかくで もらえる ひらめきが ふえる');
+  h += tile('t4', 'vs', '🤝', '2人で たいせん', '同じ 問題に こうたいで こたえて、くらべっこ');
+  h += tile('t6 wide', 'record', '📊', 'きろく', 'おうちの方・先生も 見られます');
+  h += '</div><p class="mini-note">名前を 入れなくても つかえます。きろくは この たんまつの中にだけ ほぞんされます。インターネットには 送りません。</p></div>';
+  dyn(h, 'home');
+  renderHeader();
+}
+function openRoom(which){
+  if(!T) return;
+  bindRooms();
+  S.screen = 'room';
+  show('room');
+  if(which === 'frac') openFrac();
+  else openArea(progress.area.para && !progress.area.tri ? 'tri' : 'para');
+}
+function showCard(id){
+  var c = cardById(id);
+  if(!c || T.w < c.need) return;
+  closeCard();
+  var d = document.createElement('div');
+  d.id = 'cardView';
+  d.innerHTML = '<div class="cv-box" role="dialog" aria-modal="true" aria-label="はっけんカード"><div class="cv-art">' + cardSVG(c, true) + '</div><h3>' + esc(c.name) + '</h3><p>' + esc(c.desc) + '</p><button class="main-btn" data-cv="close" style="font-size:16px;padding:12px;min-height:48px;">とじる</button></div>';
+  d.addEventListener('click', function(e){ if(e.target === d || (e.target.closest && e.target.closest('[data-cv]'))) closeCard(); });
+  document.body.appendChild(d);
+}
+function closeCard(){ var o = byId('cardView'); if(o) o.parentNode.removeChild(o); }
+
+/* ---------- れんしゅうの じゅんび ---------- */
+function unitsLabel(ids){
+  if(ids.length >= UNITS.length) return 'ぜんぶ';
+  var names = ids.map(function(id){ return UNIT_BY_ID[id].name; });
+  return names.length <= 2 ? names.join('・') : names[0] + ' ほか' + (names.length - 1) + 'つ';
+}
+function showSetup(){
+  var o = T.opt, h = '<div class="card">';
+  h += '<h2 class="section-title">① どれを れんしゅうする？</h2><div class="preset-grid">';
+  [['frac','🍰','分数'],['area','📐','面積'],['all','🌏','ぜんぶ'],['weak','🔥','にがて']].forEach(function(p){
+    h += '<button class="preset-btn' + (o.preset === p[0] ? ' selected' : '') + '" data-act="preset" data-arg="' + p[0] + '"><span class="emoji">' + p[1] + '</span>' + p[2] + '</button>';
+  });
+  h += '</div>';
+  [['frac','分数（5年）'],['area','面積（5年）']].forEach(function(gp){
+    h += '<div class="unit-head">' + gp[1] + '</div><div class="unit-list">';
+    UNITS.filter(function(u){ return u.g === gp[0]; }).forEach(function(u){
+      var on = o.units.indexOf(u.id) >= 0, acc = unitAcc(u.id);
+      h += '<button type="button" class="unit-chip' + (on ? ' on' : '') + '" data-act="unit" data-arg="' + u.id + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="box">' + (on ? '✓' : '') + '</span>' +
+           '<span class="name">' + u.name + '</span><span class="acc">' + (acc === null ? '' : Math.round(acc * 100) + '%') + '</span></button>';
+    });
+    h += '</div>';
+  });
+  h += '<h2 class="section-title">② 何問 やる？</h2><div class="pick-grid g2">';
+  COUNTS.forEach(function(n){
+    h += '<button class="pick-btn' + (n === o.count ? ' on' : '') + '" data-act="count" data-arg="' + n + '">' + n + '問</button>';
+  });
+  h += '</div><button class="main-btn" data-act="startpractice" style="margin-top:14px;"' + (o.units.length ? '' : ' disabled') + '>' + (o.units.length ? 'スタート！（' + esc(unitsLabel(o.units)) + '・' + o.count + '問）' : '↑ しゅるいを えらんでね') + '</button>';
+  h += '<p class="mini-note">こたえると、図が うごいて「やっぱり！」「そうだったのか」を たしかめられます。</p>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'setup');
+}
+function showSetupKeep(){ var y = window.scrollY; showSetup(); window.scrollTo(0, y); }
+
+/* ============================================================
+   問題を とく（れんしゅう・まちがいノート・けんてい）
+   ============================================================ */
+function startPlay(mode, arg){
+  var list = [];
+  if(mode === 'review') list = shuffleM(T.weak).slice(0, 10).map(function(w){ return problemOf(w.u, w.s); });
+  else if(mode === 'retry') list = (arg || []).map(function(w){ var v = validSpec(w); return v ? problemOf(v.u, v.s) : null; });
+  else if(mode === 'test') list = buildList(arg.units, TEST_N);
+  else list = buildList(T.opt.units.length ? T.opt.units : UNIT_IDS, T.opt.count);
+  list = list.filter(function(p){ return !!p; });
+  if(!list.length){ SG.toast('問題を つくれませんでした。もう一度 おためしください。', 3500); return; }
+  V = null;
+  game = { qs:list, i:0, res:[], combo:0, mode:mode, kyu:(mode === 'test' ? arg : null), gain:0, startW:T.w,
+           answering:false, miss:[], shownAt:0, answeredAt:0 };
+  S.screen = 'play';
+  show('play');
+  renderQ();
+}
+function renderStrip(popText){
+  var nx = nextCard(T.w), prev = 0;
+  CARDS.forEach(function(c){ if(T.w >= c.need) prev = c.need; });
+  byId('stripAv').innerHTML = SG.avatar(SG.profile(), 'smile', 'av');
+  if(nx){
+    byId('stripH').innerHTML = '💡 ' + T.w + 'こ　<span style="color:#5f6b7c;font-weight:700;">カード「？」まで あと ' + (nx.need - T.w) + 'こ</span>';
+    byId('stripBar').style.width = Math.max(3, (T.w - prev) / (nx.need - prev) * 100) + '%';
+  }else{
+    var r = (T.w - ALL_CARDS) % SHINE;
+    byId('stripH').innerHTML = '💡 ' + T.w + 'こ　<span style="color:#5f6b7c;font-weight:700;">つぎの きらきらまで あと ' + (SHINE - r) + 'こ</span>';
+    byId('stripBar').style.width = Math.max(3, r / SHINE * 100) + '%';
+  }
+  if(popText){
+    var pop = byId('stripPop');
+    pop.textContent = popText;
+    pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go');
+  }
+}
+function say(html){
+  var c = byId('qCap');
+  if(!html){ c.classList.add('hidden'); c.innerHTML = ''; return; }
+  c.innerHTML = html; c.classList.remove('hidden');
+}
+function renderChoices(p, enabled){
+  var h = '';
+  p.ch.forEach(function(c, i){
+    h += '<button type="button" class="tq-ch' + (p.txt ? ' txt' : '') + '" data-act="choose" data-arg="' + i + '"' + (enabled ? '' : ' disabled') + '><span class="no">' + (i + 1) + '</span>' + c.h + '</button>';
+  });
+  var box = byId('qChoices');
+  box.innerHTML = h;
+  box.classList.toggle('one', !!p.txt && p.ch.length === 3);
+  box.classList.remove('hidden');
+}
+/* 問題の画面の 共通部分（れんしゅう・けんてい・たいせん） */
+function paintQuestion(p, tag, tagCls){
+  byId('qTag').textContent = tag;
+  byId('qTag').className = 'tq-tag' + (tagCls ? ' ' + tagCls : '');
+  byId('qText').innerHTML = p.q;
+  say('');
+  figCtx = mountFig(byId('qFig'), p);
+  renderChoices(p, true);
+  byId('afterWrap').classList.add('hidden');
+  byId('passBox').classList.add('hidden');
+  byId('judge').innerHTML = '';
+  byId('gainRow').textContent = '';
+  byId('quitBtn').classList.remove('hidden');
+}
+function renderQ(){
+  var p = game.qs[game.i], isTest = (game.mode === 'test');
+  game.answering = true;
+  game.shownAt = Date.now();
+  byId('vsTurn').classList.add('hidden');
+  byId('strip').classList.toggle('hidden', isTest);
+  byId('stripPop').classList.remove('go');
+  if(!isTest) renderStrip();
+  byId('qCount').textContent = (game.i + 1) + ' / ' + game.qs.length;
+  byId('qBar').style.width = (game.i / game.qs.length * 100) + '%';
+  var tag = UNIT_BY_ID[p.unit].name, cls = '';
+  if(isTest){ tag = '🏅 けんてい ' + game.kyu.k + '級　' + tag + '（こたえあわせは さいごに）'; cls = 'test'; }
+  else if(game.mode === 'review' || game.mode === 'retry'){ tag = '📒 まちがいノート　' + tag; cls = 'rev'; }
+  paintQuestion(p, tag, cls);
+}
+function setJudge(txt, ok, av){
+  var j = byId('judge');
+  j.className = 'tq-judge ' + (ok ? 'ok' : 'ng');
+  j.innerHTML = SG.avatar(av || SG.profile(), ok ? 'laugh' : 'surprise') + '<span>' + txt + '</span>';
+}
+function markChoices(p, picks){
+  var btns = byId('qChoices').children;
+  for(var i = 0; i < btns.length; i++){
+    var b = btns[i], k = p.ch[i].k;
+    b.disabled = true;
+    if(k === p.ans) b.classList.add('ok');
+    else if(picks.indexOf(i) >= 0) b.classList.add('ng');
+    else b.classList.add('dim');
+  }
+}
+function choose(i){
+  if(V){ vsChoose(i); return; }
+  if(!game || !game.answering || S.screen !== 'play') return;
+  if(Date.now() - game.shownAt < 450) return;          /* 出た すぐあとの おしまちがいを ふせぐ */
+  var p = game.qs[game.i];
+  if(!p.ch[i]) return;
+  var ok = (p.ch[i].k === p.ans), isTest = (game.mode === 'test'), before = T.w, gained = 0;
+  game.answering = false;
+  game.answeredAt = Date.now();
+  game.res.push({ p:p, pick:i, ok:ok });
+  if(ok){ game.combo++; } else game.combo = 0;
+  countAnswer(p.spec.u, ok);
+  if(ok){
+    if(game.mode === 'review' || game.mode === 'retry'){ removeWeak(p.spec); gained = addW(2); }
+    else if(!isTest){ gained = addW(1); }
+  }else{
+    game.miss.push(p.spec);
+    addWeak(p.spec);
+  }
+  SG.save();
+  if(isTest){ SG.snd('tap'); nextQ(); return; }
+
+  markChoices(p, [i]);
+  byId('afterWrap').classList.remove('hidden');
+  if(ok) setJudge(game.combo >= 3 ? '⭕ やっぱり！ せいかい ' + game.combo + '連続🔥' : '⭕ やっぱり！ せいかい', true);
+  else setJudge('❌ そうだったのか… 正しくは ' + p.ansH, false);
+  byId('gainRow').textContent = ok ? '💡 ひらめき ＋' + gained : 'まちがいノートに 入れたよ。図で たしかめよう。';
+  byId('solBox').innerHTML = p.sol;
+  byId('nextBtn').textContent = (game.i === game.qs.length - 1) ? 'けっかを 見る →' : 'つぎの問題 →';
+  if(ok){
+    renderStrip('💡＋' + gained);
+    SG.snd('ok');
+    var cs = cardsBetween(before, T.w);
+    if(cs.length){ SG.toast('🃏 カード「' + cs[cs.length - 1].name + '」が 表に なった！', 3000); SG.snd('up'); }
+  }else{
+    SG.snd('ng');
+  }
+  runDemo(figCtx, say);
+}
+function nextQ(){
+  game.i++;
+  if(game.i >= game.qs.length){ showResult(); return; }
+  renderQ();
+  var y = byId('scPlay').getBoundingClientRect().top + window.scrollY - 6;
+  window.scrollTo(0, Math.max(0, y));
+}
+function replay(){
+  if(!figCtx) return;
+  if(V ? V.phase !== 3 : (!game || game.answering)) return;
+  figCtx = mountFig(figCtx.host, figCtx.p);
+  runDemo(figCtx, say);
+}
+
+/* ---------- けっか ---------- */
+function animateAlbum(from, to){
+  var lab = byId('heroH'), box = byId('albumBox');
+  if(!lab || from === to) return;
+  var step = 0, steps = Math.min(16, to - from), fresh = cardsBetween(from, to).map(function(c){ return c.id; });
+  var timer = setInterval(function(){
+    step++;
+    var v = step >= steps ? to : Math.round(from + (to - from) * (step / steps));
+    if(!document.body.contains(lab)){ clearInterval(timer); return; }
+    lab.textContent = v + 'こ';
+    if(step >= steps){ clearInterval(timer); if(box) box.innerHTML = albumHTML(to, fresh); }
+  }, 80);
+}
+function showResult(){
+  var n = game.res.length, c = game.res.filter(function(r){ return r.ok; }).length, h = '';
+  var isTest = (game.mode === 'test'), K = game.kyu, pass = false, rankUp = false, first = false;
+  if(isTest){
+    pass = (c >= TEST_PASS);
+    var rec = T.pass[K.k] || { best:0, n:0, date:'' };
+    var prevBest = rec.best;
+    first = pass && rec.best < TEST_PASS;
+    rec.n++;
+    if(c > rec.best) rec.best = c;
+    if(pass && (c > prevBest || !rec.date)) rec.date = SG.today();
+    T.pass[K.k] = rec;
+    if(pass && (T.kyu == null || K.k < T.kyu)){ T.kyu = K.k; rankUp = true; }
+    addW(c + (pass ? (first ? 10 : 3) : 0));
+  }
+  SG.save();
+  cancelAnim();
+  var rate = Math.round(c / n * 100);
+  h += '<div class="card"><div class="result-big">';
+  if(isTest){
+    h += '<div class="emoji">' + SG.body(SG.profile(), pass ? 'laugh' : 'smile', pass ? 'up' : 'down') + '</div>';
+    h += '<div class="score">' + (c * 10) + ' 点<span style="font-size:15px;color:#5f6b7c;">（10問中 ' + c + '問 正かい）</span></div></div>';
+    if(pass){
+      h += '<div class="pass-box pass"><div class="t">🏅 ' + K.k + '級 ごうかく！</div><div class="s">' + K.g + '　' + K.name +
+           (rankUp ? '<br>級が上がって、1問で ひらめきが ' + gainW() + 'こ もらえるように なったよ' : '') + '</div></div>';
+    }else{
+      h += '<div class="pass-box fail"><div class="t">あと ' + (TEST_PASS - c) + '問で ごうかく</div><div class="s">8問 以上で ごうかくです。まちがえた ところを 図で たしかめて、もう一度 ちょうせんしよう。</div></div>';
+    }
+  }else{
+    h += '<div class="emoji">' + SG.body(SG.profile(), rate >= 80 ? 'laugh' : 'smile', rate === 100 ? 'up' : 'down') + '</div>';
+    h += '<div class="score">' + n + '問中 ' + c + '問 正かい</div>';
+    var msg;
+    if(rate === 100) msg = '全問 正かい！ かんぺき！';
+    else if(rate >= 80) msg = 'よく できました！ この調子！';
+    else if(rate >= 50) msg = 'あと すこし！ まちがえた ところを 図で 見なおそう。';
+    else msg = 'へやで 図を さわってから、もう一度 やってみよう。';
+    h += '<div class="msg">' + msg + '</div></div>';
+  }
+  if(game.gain > 0) h += '<div class="gain-line">💡 ひらめきを <b>' + game.gain + 'こ</b> あつめた！</div>';
+  cardsBetween(game.startW, T.w).forEach(function(cn){ h += '<div class="got-ms">🃏 カード「' + cn.name + '」が 表に なった！</div>'; });
+  h += '</div>';
+  h += heroHTML(game.startW);
+  h += '<div class="card">';
+  if(isTest){
+    h += '<h2 class="section-title">こたえあわせ</h2><div class="tq-list">';
+    game.res.forEach(function(r, i){
+      h += '<div class="tq-item' + (r.ok ? '' : ' ng') + '">' + (r.ok ? '⭕' : '❌') + ' ' + '①②③④⑤⑥⑦⑧⑨⑩'.charAt(i) + '　' + r.p.short + ' → <b>' + r.p.ansH + '</b>' +
+           (r.ok ? '' : '<br><small>（きみの こたえ：' + r.p.ch[r.pick].h + '）</small>') + '</div>';
+    });
+    h += '</div>';
+  }else{
+    var wrong = game.res.filter(function(r){ return !r.ok; });
+    if(wrong.length){
+      h += '<h2 class="section-title">まちがえた 問題</h2><div class="tq-list">';
+      wrong.forEach(function(r){
+        h += '<div class="tq-item ng">' + UNIT_BY_ID[r.p.unit].name + '：' + r.p.short + '<br>じぶんの答え ' + r.p.ch[r.pick].h + ' ／ 正しい答え <b>' + r.p.ansH + '</b></div>';
+      });
+      h += '</div>';
+    }
+  }
+  if(game.miss.length){
+    h += '<p class="mini-note">まちがえた 問題は「まちがいノート」に 入りました。同じ 問題を ときなおせます（正かいで ひらめき 2ばい）。</p>';
+    h += '<button class="main-btn orange" data-act="retry" style="margin-top:12px;">📒 いま やりなおす（' + game.miss.length + '問）</button>';
+  }
+  if(isTest){
+    if(pass) h += '<button class="main-btn" data-act="cert" data-arg="' + K.k + '" style="margin-top:12px;">🖨 しょうじょうを 印刷</button>';
+    h += '<div class="btn-row"><button class="sub-btn" data-act="kyugo" data-arg="' + K.k + '">もう一度 うける</button><button class="sub-btn" data-act="kyu">けんていの 一らん</button></div>';
+  }else if(game.mode === 'practice'){
+    h += '<button class="main-btn" data-act="startpractice" style="margin-top:12px;">もう一度 同じ設定で</button>';
+    h += '<button class="sub-btn" data-act="setup">ほかの しゅるいを えらぶ</button>';
+  }else if(T.weak.length){
+    h += '<button class="main-btn" data-act="review" style="margin-top:12px;">まちがいノートを つづける（のこり ' + T.weak.length + '問）</button>';
+  }
+  if(T.st.dayC >= 50) h += '<p class="mini-note">今日は ' + T.st.dayC + '問も 正かいしたね。目を 休めて、つづきは また 今度。</p>';
+  h += '<button class="sub-btn" data-act="home">さいしょに もどる</button></div>';
+  var sw = game.startW, upSnd = (isTest && pass) || cardsDone(T.w) > cardsDone(sw);
+  S.lastMiss = game.miss.slice();
+  dyn(h, 'result');
+  SG.snd(upSnd ? 'up' : 'ok');
+  animateAlbum(sw, T.w);
+}
+
+/* ---------- けんていの 一らん ---------- */
+function showKyu(){
+  var h = '<div class="card"><h2 class="section-title">🏅 けんてい　<span class="kyu-pill">' + (T.kyu ? 'いま ' + T.kyu + '級' : 'まだ 級なし') + '</span></h2>';
+  h += '<p class="lead">5年の 分数と 面積の テストです。10問中 8問 以上で ごうかく。ヒントも 図の うごきも 出ません。こたえあわせは さいごに まとめて します。どの級からでも うけられます。ごうかくすると、1問で もらえる ひらめきが ふえます。</p>';
+  h += '<div class="kyu-list">';
+  var nextShown = false;
+  KYU.forEach(function(K){
+    var rec = T.pass[K.k], passed = rec && rec.best >= TEST_PASS, cls = 'kyu-row';
+    if(passed) cls += ' pass';
+    else if(!nextShown){ cls += ' next'; nextShown = true; }
+    h += '<div class="' + cls + '"><div class="kyu-no">' + K.k + '級<small>' + K.g + '</small></div>';
+    h += '<div class="kyu-mid">' + K.name + '<small>' + (passed ? ('✅ ごうかく（さいこう ' + (rec.best * 10) + '点）') : (rec && rec.n ? ('さいこう ' + (rec.best * 10) + '点') : ('1問で 💡' + GAIN[K.k]))) + '</small></div>';
+    if(passed) h += '<button class="kyu-go again" data-act="cert" data-arg="' + K.k + '" aria-label="' + K.k + '級の しょうじょうを 印刷">🖨</button>';
+    h += '<button class="kyu-go' + (passed ? ' again' : '') + '" data-act="kyugo" data-arg="' + K.k + '">' + (passed ? 'もう一度' : 'うける') + '</button></div>';
+  });
+  h += '</div><button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'kyu');
+}
+
+/* ---------- しょうじょう（印刷） ---------- */
+function printCert(k){
+  var K = kyuOf(k), rec = T.pass[k];
+  if(!K || !rec || rec.best < TEST_PASS) return;
+  var d = (rec.date || SG.today()).split('-');
+  var h = '<div class="cert-frame"><div><h1>しょうじょう</h1><div class="sub">さわってわかる算数 けんてい</div></div>';
+  h += '<div><div class="kyu">' + K.k + '級</div><div class="what">' + esc(K.name) + '（' + K.g + '）</div>';
+  h += '<div class="name">名前 <i></i> さん</div></div>';
+  h += '<div class="body">あなたは 分数と 面積の けんていで<br>10問中 ' + rec.best + '問 正かいして ごうかくしました。<br>よく がんばりました。</div>';
+  h += '<div class="foot"><span>' + Number(d[0]) + '年 ' + Number(d[1]) + '月 ' + Number(d[2]) + '日</span>' + SG.body(SG.profile(), 'laugh', 'up') + '</div></div>';
+  byId('cert').innerHTML = h;
+  document.body.classList.add('print-cert');
+  var done = function(){ window.removeEventListener('afterprint', done); document.body.classList.remove('print-cert'); };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+
+/* ============================================================
+   2人で たいせん（こうたい制。同じ 問題）
+   1ラウンドごとに、まず 1人目が こたえる（けっかは まだ 見せない）→「つぎは ○○の ばん」→
+   2人目が 同じ 問題に こたえる → 2人の けっかと 図の たしかめを いっしょに 見る。正かいで 1点。
+   5ラウンド。先に こたえる 人は ラウンドごとに 入れかわる。きろく・ひらめきには 入らない。
+   ============================================================ */
+var VS_ROUNDS = 5;
+function showVsSetup(){
+  if(!S.vsAv || S.vsAv === SG.profile()){
+    S.vsAv = SG.ANIMALS.filter(function(a){ return a.id !== SG.profile(); })[0].id;
+  }
+  var h = '<div class="card"><h2 class="section-title">🤝 2人で たいせん（こうたい）</h2>';
+  h += '<p class="lead">2人で ならんで すわります。<b>同じ 問題</b>に、ひとりずつ こうたいで こたえます。さきに こたえた 人の こたえは、あとの 人が こたえるまで ひみつ。' + VS_ROUNDS + 'ラウンドで、正かいが 多い ほうの 勝ち！</p>';
+  h += '<div class="vs-setup"><div class="vs-side p1"><h3>' + SG.avatar(SG.profile()) + '1人目（' + SG.animalName(SG.profile()) + '）</h3></div>';
+  h += '<div class="vs-side p2"><h3>' + SG.avatar(S.vsAv) + '2人目の しるし</h3><div class="vs-av">';
+  SG.ANIMALS.forEach(function(a){
+    if(a.id === SG.profile()) return;
+    h += '<button data-act="vsav" data-arg="' + a.id + '"' + (a.id === S.vsAv ? ' class="on"' : '') + ' aria-label="' + a.name + '">' + SG.avatar(a.id) + '</button>';
+  });
+  h += '</div></div></div>';
+  h += '<h2 class="section-title" style="margin-top:12px;">問題の しゅるい</h2><div class="pick-grid g3">';
+  Object.keys(VS_GROUPS).forEach(function(k){
+    h += '<button class="pick-btn' + (T.opt.vs === k ? ' on' : '') + '" data-act="vsgrp" data-arg="' + k + '">' + VS_GROUPS[k].label + '</button>';
+  });
+  h += '</div><button class="main-btn orange" data-act="vsstart" style="margin-top:14px;">たいせんを はじめる</button>';
+  h += '<p class="mini-note">たいせんの けっかは きろくに のこりません。ひらめきも ふえません。</p>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'vs');
+}
+function startVs(){
+  if(!S.vsAv || S.vsAv === SG.profile()) return;
+  game = null;
+  V = { av:[SG.profile(), S.vsAv], sc:[0, 0], round:0, grp:T.opt.vs, seen:{}, phase:0, picks:[null, null], shownAt:0, answeredAt:0, last:null };
+  S.screen = 'vsplay';
+  show('play');
+  vsRound();
+}
+function vsWho(k){ return V.av[k]; }
+function vsOrder(){ var f = V.round % 2; return [f, 1 - f]; }
+function vsRound(){
+  var units = VS_GROUPS[V.grp].units, p = null, guard = 0;
+  while(!p && guard++ < 40){
+    var u = pickR(units);
+    if(units.length > 1 && u === V.last) continue;
+    var q = problemOf(u, newSeed());
+    if(q && !V.seen[q.key]) p = q;
+  }
+  if(!p){ SG.toast('問題を つくれませんでした。', 3000); showVsSetup(); return; }
+  V.seen[p.key] = 1; V.last = p.unit;
+  V.p = p; V.phase = 0; V.picks = [null, null];
+  byId('strip').classList.add('hidden');
+  byId('vsTurn').classList.remove('hidden');
+  byId('qCount').textContent = 'ラウンド ' + (V.round + 1) + ' / ' + VS_ROUNDS;
+  byId('qBar').style.width = (V.round / VS_ROUNDS * 100) + '%';
+  paintQuestion(p, '🤝 ' + UNIT_BY_ID[p.unit].name);
+  V.shownAt = Date.now();
+  renderVsTurn();
+}
+function renderVsTurn(){
+  var cur = V.phase === 0 ? vsOrder()[0] : V.phase === 2 ? vsOrder()[1] : -1, h = '';
+  [0, 1].forEach(function(i){
+    h += '<div class="vs-p p' + (i + 1) + (cur === i ? ' turn' : '') + (cur < 0 ? ' all' : '') + '">' + SG.avatar(V.av[i]) +
+         '<span class="nm">' + SG.animalName(V.av[i]) + '<b>▶ いま この人の ばん</b></span><span class="sc">' + V.sc[i] + '<small> 点</small></span></div>';
+  });
+  byId('vsTurn').innerHTML = h;
+}
+function vsChoose(i){
+  if(!V || S.screen !== 'vsplay') return;
+  if(V.phase !== 0 && V.phase !== 2) return;
+  if(Date.now() - V.shownAt < 450) return;
+  if(!V.p.ch[i]) return;
+  SG.snd('tap');
+  var ord = vsOrder();
+  if(V.phase === 0){
+    V.picks[ord[0]] = i;
+    V.phase = 1;
+    byId('qChoices').classList.add('hidden');
+    var pb = byId('passBox');
+    pb.innerHTML = SG.avatar(vsWho(ord[1])) + '<p>' + SG.animalName(vsWho(ord[0])) + ' は こたえたよ（こたえは まだ ひみつ）。<br>つぎは <b>' + SG.animalName(vsWho(ord[1])) + '</b> の ばん。</p><button class="main-btn orange" data-act="vsgo">' + SG.animalName(vsWho(ord[1])) + '、はじめる</button>';
+    pb.classList.remove('hidden');
+    V.answeredAt = Date.now();
+    renderVsTurn();
+    return;
+  }
+  V.picks[ord[1]] = i;
+  vsReveal();
+}
+function vsGo(){
+  if(!V || V.phase !== 1) return;
+  if(Date.now() - V.answeredAt < 450) return;
+  V.phase = 2;
+  byId('passBox').classList.add('hidden');
+  renderChoices(V.p, true);
+  V.shownAt = Date.now();
+  renderVsTurn();
+}
+function vsReveal(){
+  var p = V.p, oks = [0, 1].map(function(k){ return p.ch[V.picks[k]].k === p.ans; });
+  V.phase = 3; V.answeredAt = Date.now();
+  oks.forEach(function(ok, k){ if(ok) V.sc[k]++; });
+  markChoices(p, [V.picks[0], V.picks[1]]);
+  var btns = byId('qChoices').children;
+  [0, 1].forEach(function(k){
+    var b = btns[V.picks[k]], w = b.querySelector('.whos');
+    if(!w){ w = document.createElement('span'); w.className = 'whos'; b.appendChild(w); }
+    w.insertAdjacentHTML('beforeend', SG.avatar(V.av[k]));
+  });
+  byId('afterWrap').classList.remove('hidden');
+  var j = byId('judge');
+  j.className = 'tq-judge';
+  j.innerHTML = '<div class="vs-res" style="width:100%;">' + [0, 1].map(function(k){
+    return '<div class="' + (oks[k] ? 'ok' : 'ng') + '">' + SG.avatar(V.av[k], oks[k] ? 'laugh' : 'surprise') + '<span>' + (oks[k] ? '⭕ せいかい ＋1' : '❌ ざんねん') + '</span></div>';
+  }).join('') + '</div>';
+  byId('gainRow').innerHTML = '正しい こたえ：' + p.ansH;
+  byId('solBox').innerHTML = p.sol;
+  byId('nextBtn').textContent = V.round >= VS_ROUNDS - 1 ? 'けっかを 見る →' : 'つぎの ラウンド →';
+  renderVsTurn();
+  SG.snd(oks[0] || oks[1] ? 'ok' : 'ng');
+  runDemo(figCtx, say);
+}
+function vsNext(){
+  if(!V || V.phase !== 3) return;
+  if(Date.now() - V.answeredAt < 450) return;
+  V.round++;
+  if(V.round >= VS_ROUNDS){ showVsResult(); return; }
+  vsRound();
+  window.scrollTo(0, 0);
+}
+function showVsResult(){
+  cancelAnim();
+  var a = V.sc[0], b = V.sc[1], win = a === b ? -1 : (a > b ? 0 : 1), h = '<div class="card vs-win">';
+  if(win < 0){
+    h += '<div>' + SG.body(V.av[0], 'laugh', 'up') + SG.body(V.av[1], 'laugh', 'up') + '</div><h2 class="section-title" style="font-size:24px;">ひきわけ！</h2>';
+  }else{
+    h += '<div>' + SG.body(V.av[win], 'laugh', 'up') + '</div><h2 class="section-title" style="font-size:24px;">🎉 ' + SG.animalName(V.av[win]) + ' の 勝ち！</h2>';
+  }
+  h += '<div class="vs-score">' + SG.avatar(V.av[0]) + '<span>' + a + ' 対 ' + b + '</span>' + SG.avatar(V.av[1]) + '</div>';
+  h += '<p class="lead">' + VS_ROUNDS + 'ラウンド、2人とも よく 考えました。図で たしかめた ことを おぼえておこう。</p>';
+  h += '<button class="main-btn orange" data-act="vsstart">もう一度</button>';
+  h += '<button class="sub-btn" data-act="vs">しゅるいを えらびなおす</button><button class="sub-btn" data-act="home">おわる</button></div>';
+  V = null;
+  dyn(h, 'vsresult');
+  SG.snd('up');
+}
+
+/* ---------- きろく（おうちの方・先生も 見られる） ---------- */
+var ADULT_NOTE = '学習指導要領（平成29年告示）では、5年の「数と計算」に「一つの分数の分子及び分母に同じ数を乗除してできる分数は，元の分数と同じ大きさを表すこと」と、分母のちがう分数のたし算・ひき算（用語：通分・約分）、5年の「図形」に、三角形・平行四辺形・ひし形・台形の面積の計算による求め方があります。大きさの等しい分数（簡単な場合）と同分母の分数のたし算・ひき算は4年、正方形・長方形の面積は4年の内容です。このツールのクイズと けんていは、すべて5年の内容です（1より大きい答えは帯分数で表示します）。';
+function showRecord(){
+  var st = T.st, h = '';
+  var r = T.rooms;
+  h += '<div class="card"><h2 class="section-title">📊 ' + SG.animalName(SG.profile()) + ' の きろく</h2>';
+  h += '<div class="rec-grid"><div class="rec"><b>' + st.dayC + '</b><span>今日の 正かい</span></div><div class="rec"><b>' + st.streak + '</b><span>いま れんぞく</span></div><div class="rec"><b>' + st.best + '</b><span>さいこう れんぞく</span></div></div>';
+  h += '<p class="mini-note">' + (st.totalT > 0 ? ('今までに といた 問題：' + st.totalT + '問（正かい ' + Math.round(st.totalC / st.totalT * 100) + '％）') : 'まだ クイズを といて いません。') +
+       '　／　ひらめき：' + T.w + 'こ（カード ' + cardsDone(T.w) + ' / ' + CARDS.length + 'まい）　／　' + (T.kyu ? T.kyu + '級' : '級なし') + '　／　まちがいノート：' + T.weak.length + '問</p>';
+  h += '<p class="rooms-rec">🖐 へや：ぶんすうのおび ' + dotsOf(r.frac, 5) + '（' + r.frac + ' / 5 だんかい）　面積のひみつ　平行四辺形 ' + (r.area.para ? '✓' : '—') + '　三角形 ' + (r.area.tri ? '✓' : '—') + '</p>';
+  h += '<table class="stat-tbl">';
+  UNITS.forEach(function(u){
+    var d = st.unit[u.id], pct = (d && d.t) ? Math.round(d.c / d.t * 100) : null;
+    h += '<tr><th>' + u.name + '</th><td><div class="stat-bar"><i style="width:' + (pct == null ? 0 : pct) + '%"></i></div></td><td class="r">' + (pct == null ? '—' : (pct + '％（' + d.t + '問）')) + '</td></tr>';
+  });
+  h += '</table><p class="mini-note">しゅるいごとの 正かいの わりあいです（れんしゅう・まちがいノート・けんてい）。</p></div>';
+
+  h += '<div class="card"><h2 class="section-title">おうちの方・先生へ</h2>';
+  h += '<p class="lead">名前の入力はありません。記録は、えらんだ動物ごとに、この端末の中だけに保存されます（インターネットには送りません）。' + ADULT_NOTE + '</p>';
+  h += '<details class="fold"><summary>きろくを ほかの端末へ うつす（引きつぎコード）</summary>';
+  h += '<p class="mini-note">下のコードには、この端末にある 算数ツールの記録（全部の動物の分）が入っています。コピーして、うつしたい端末の「コードを読みこむ」に はりつけてください。名前などの個人情報は入っていません。</p>';
+  h += '<textarea class="code" id="codeOut" readonly></textarea>';
+  h += '<div class="btn-row"><button class="sub-btn" data-act="codecopy">コードを コピー</button><button class="sub-btn" data-act="codefile">ファイルに 保存</button></div>';
+  h += '<p class="mini-note" style="margin-top:14px;">ほかの端末で作ったコードを、ここに はりつけて読みこみます。<b>この端末の 算数ツールの記録は、コードの内容に おきかわります。</b></p>';
+  h += '<textarea class="code" id="codeIn" placeholder="SANSU1: から はじまる コードを はりつける"></textarea>';
+  h += '<div class="btn-row"><button class="sub-btn" data-act="codeload">コードを 読みこむ</button><button class="sub-btn" data-act="codepick">ファイルから 読みこむ</button></div>';
+  h += '<input type="file" id="codeFile" accept=".txt,text/plain" class="hidden"></details>';
+  h += '<button class="sub-btn danger" data-act="reset">' + SG.animalName(SG.profile()) + ' の さわってわかる算数の きろくを けす</button>';
+  h += '<button class="sub-btn" data-act="home">もどる</button></div>';
+  dyn(h, 'record');
+  byId('codeOut').value = SG.exportCode();
+  byId('codeFile').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){ byId('codeIn').value = String(rd.result || ''); loadCode(); };
+    rd.readAsText(f);
+  });
+}
+function loadCode(){
+  if(SG.isNewer()){ SG.toast('この端末の記録は 新しい版の ものなので、読みこみは できません。ページを 読みこみ直してください。', 4500); return; }
+  var r = SG.importCode(byId('codeIn').value);
+  if(!r.ok){ SG.toast(r.msg, 4500); return; }
+  SG.ask('コードを 読みこみます。この端末の 算数ツールの きろくは、コードの 内容に おきかわります。よろしいですか？', '読みこむ', function(){
+    if(SG.applyImport(r.data)){
+      T = SG.profile() ? SG.tool() : null;
+      bindRooms();
+      renderHeader();
+      if(T) showHome(); else showWho();
+      SG.toast('きろくを 読みこみました（どうぶつ ' + r.count + 'ひきの 分）。', 3500);
+    }else{
+      SG.toast('読みこめませんでした。', 4500);
+    }
+  });
+}
+
+/* ---------- おしたときの うごき（まとめて うける） ---------- */
+function goHome(){
+  if(S.screen === 'play' && game && game.i < game.qs.length && (game.i > 0 || !game.answering)){
+    SG.ask(game.mode === 'test' ? 'けんていを とちゅうで やめますか？（ごうかくには なりません）' : 'とちゅうですが やめますか？', 'やめる', showHome, 'つづける');
+    return;
+  }
+  if(S.screen === 'vsplay' && V){
+    SG.ask('たいせんを とちゅうで やめますか？', 'やめる', function(){ V = null; showHome(); }, 'つづける');
+    return;
+  }
+  if(byId('memo').classList.contains('open')) closeMemo();
+  showHome();
+}
+var ACT = {
+  home: goHome,
+  quit: function(){
+    if(S.screen === 'vsplay' && V){ SG.ask('たいせんを やめますか？', 'やめる', function(){ V = null; showVsSetup(); }, 'つづける'); return; }
+    goHome();
+  },
+  who: function(){
+    if(S.screen === 'play' || S.screen === 'vsplay'){ SG.toast('問題が おわってから かえられます。'); return; }
+    if(byId('memo').classList.contains('open')) closeMemo();
+    showWho();
+  },
+  pickwho: function(arg){ enterProfile(arg); },
+  sound: function(){ SG.setSound(!SG.soundOn()); renderHeader(); SG.toast(SG.soundOn() ? '音を 出します。' : '音を けしました。', 1500); },
+  room: function(arg){ openRoom(arg === 'area' ? 'area' : 'frac'); },
+  card: function(arg){ showCard(arg); },
+  setup: showSetup,
+  preset: function(arg){
+    if(arg === 'frac') T.opt.units = U_FRAC.slice();
+    else if(arg === 'area') T.opt.units = U_AREA.slice();
+    else if(arg === 'all') T.opt.units = UNIT_IDS.slice();
+    else if(arg === 'weak') T.opt.units = weakUnits();
+    else return;
+    T.opt.preset = arg; SG.save(); showSetupKeep();
+  },
+  unit: function(arg){
+    if(!UNIT_BY_ID[arg]) return;
+    var i = T.opt.units.indexOf(arg);
+    if(i >= 0) T.opt.units.splice(i, 1); else T.opt.units.push(arg);
+    T.opt.preset = null; SG.save(); showSetupKeep();
+  },
+  count: function(arg){ if(COUNTS.indexOf(Number(arg)) >= 0){ T.opt.count = Number(arg); SG.save(); showSetupKeep(); } },
+  startpractice: function(){ if(T.opt.units.length) startPlay('practice'); else showSetup(); },
+  review: function(){ if(T.weak.length) startPlay('review'); },
+  retry: function(){ if(S.lastMiss && S.lastMiss.length) startPlay('retry', S.lastMiss.slice()); },
+  choose: function(arg){ choose(Number(arg)); },
+  replay: replay,
+  next: function(){
+    if(V){ vsNext(); return; }
+    if(!game || game.answering) return;
+    if(Date.now() - (game.answeredAt || 0) < 450) return;
+    nextQ();
+  },
+  kyu: showKyu,
+  kyugo: function(arg){ var K = kyuOf(Number(arg)); if(K) startPlay('test', K); },
+  cert: function(arg){ printCert(Number(arg)); },
+  vs: showVsSetup,
+  vsav: function(arg){ if(arg !== SG.profile() && SG.ANIMALS.some(function(a){ return a.id === arg; })) S.vsAv = arg; var y = window.scrollY; showVsSetup(); window.scrollTo(0, y); },
+  vsgrp: function(arg){ if(VS_GROUPS[arg]){ T.opt.vs = arg; SG.save(); } var y = window.scrollY; showVsSetup(); window.scrollTo(0, y); },
+  vsstart: startVs,
+  vsgo: vsGo,
+  record: showRecord,
+  codecopy: function(){
+    var ta = byId('codeOut');
+    ta.focus(); ta.select();
+    var done = false;
+    try{ done = document.execCommand('copy'); }catch(e){}
+    if(!done && navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(ta.value).then(function(){ SG.toast('コピーしました。'); }, function(){ SG.toast('コピーできませんでした。コードを 長おしして コピーしてください。', 4000); }); return; }
+    SG.toast(done ? 'コピーしました。' : 'コピーできませんでした。コードを 長おしして コピーしてください。', done ? 2000 : 4000);
+  },
+  codefile: function(){
+    try{
+      var blob = new Blob([byId('codeOut').value], { type:'text/plain' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'sansu-kiroku-' + SG.today() + '.txt';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 500);
+    }catch(e){ SG.toast('保存できませんでした。コードを コピーして ください。', 4000); }
+  },
+  codeload: loadCode,
+  codepick: function(){ byId('codeFile').click(); },
+  recover: function(){
+    SG.ask('読めない記録を べつの名前で のこして、新しく はじめます。よろしいですか？', 'はじめる', function(){
+      if(SG.recoverBroken()){ T = null; bindRooms(); renderHeader(); showWho(); SG.toast('新しく はじめられます。どうぶつを えらんでね。', 3500); }
+      else { SG.toast('この端末では 記録を 保存できないようです（プライベートモードなど）。', 4500); }
+    });
+  },
+  reset: function(){
+    SG.ask(SG.animalName(SG.profile()) + ' の さわってわかる算数の きろく（へやの ✓・ひらめき・カード・級・まちがいノート）を ぜんぶ けします。ほかの 算数ツールの きろくは けしません。もとには もどせません。', 'けす', function(){
+      var okReset = SG.resetTool(); T = SG.tool(); bindRooms(); touchDay(); SG.save(); showHome();
+      SG.toast(okReset ? 'きろくを けしました。' : 'この端末では 記録を 書きかえられないため、けせませんでした。', okReset ? 2600 : 4500);
+    });
+  }
+};
+document.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('[data-act]') : null;
+  if(!b || b.disabled) return;
+  var fn = ACT[b.getAttribute('data-act')];
+  if(fn) fn(b.getAttribute('data-arg'));
+});
+/* キーボードでも こたえられる（1〜4 で えらぶ、Enter で つぎへ） */
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){
+    if(byId('cardView')){ closeCard(); return; }
+    closeMemo();
+    return;
+  }
+  if((S.screen !== 'play' && S.screen !== 'vsplay') || document.getElementById('sgDlg')) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  var tg = e.target && e.target.tagName;
+  if(tg === 'TEXTAREA' || tg === 'INPUT') return;
+  if(/^[1-4]$/.test(e.key)){
+    var n = Number(e.key) - 1;
+    if(V ? (V.phase === 0 || V.phase === 2) : (game && game.answering)){ e.preventDefault(); choose(n); }
+    return;
+  }
+  if(e.key === 'Enter'){
+    if(e.repeat) return;
+    if(tg === 'BUTTON' && !e.target.disabled) return;   /* ボタンに いるときは その ボタンを おす */
+    if(V){
+      if(V.phase === 1){ e.preventDefault(); vsGo(); }
+      else if(V.phase === 3){ e.preventDefault(); vsNext(); }
+      return;
+    }
+    if(game && !game.answering){ e.preventDefault(); ACT.next(); }
+  }
+});
+
+/* ============================================================
+   はじめる
+   ============================================================ */
+(function(){
+  /* 投影モード・わかったことメモ（前の版と 同じ うごき） */
+  var btn = byId('btn-proj');
+  btn.addEventListener('click', function(){
+    var on = document.documentElement.classList.toggle('proj');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('on', on);
+    btn.textContent = on ? '🔍 投影モード：オン' : '🔍 投影モード';
+    if(byId('memo').classList.contains('open')) fitSheet();
+  });
+  byId('memo-close').addEventListener('click', closeMemo);
+  byId('memo-print').addEventListener('click', function(){ try{ window.print(); }catch(e){ toast('この画面からは 印刷できませんでした'); } });
 })();
+SG.init('touch', mkTouch, fixTouch);
+/* ほかのタブで きろくが かわったら、こちらも 新しい きろくに そろえる */
+SG.onChange(function(){
+  if(!SG.profile()){ T = null; bindRooms(); if(S.screen !== 'who') showWho(); return; }
+  T = SG.tool(); bindRooms(); touchDay();
+  renderHeader();
+  if(S.screen === 'home') showHome();
+  else if(S.screen === 'play' && game && game.mode !== 'test') renderStrip();
+});
+renderHeader();
+if(SG.profile()){
+  T = SG.tool();
+  bindRooms();
+  var gotLegacy = importLegacyOnce();
+  touchDay(); showHome();
+  if(gotLegacy) legacyToast();
+}
+else { showWho(); }
+/* 検査用（動作確認のときだけ使う。子どもの画面には出ない） */
+window.__touch = { S:S, game:function(){ return game; }, V:function(){ return V; }, T:function(){ return T; }, SG:SG, KYU:KYU, UNITS:UNITS, CARDS:CARDS, GEN:GEN,
+  problemOf:problemOf, newSeed:newSeed, buildList:buildList, validSpec:validSpec, startPlay:startPlay, showHome:showHome, openRoom:openRoom,
+  progress:function(){ return progress; }, mountFig:mountFig, runDemo:runDemo, strFig:strFig, fhtml:fhtml, fkey:fkey, choose:choose, vsGo:vsGo, startVs:startVs, printCert:printCert, figCtx:function(){ return figCtx; } };
 </script>
 </body>
 </html>
