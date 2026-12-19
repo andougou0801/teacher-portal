@@ -107,7 +107,7 @@ table.sd td.bt { border-top: 0.9mm solid #000; }
 table.sd td.bl { border-left: 0.9mm solid #000; }
 table.sd td.g { font-weight: bold; }
 table.sd td.a { font-weight: normal; font-style: italic; }
-.legend { flex: none; margin-top: 2mm; font-size: 4.5mm; letter-spacing: 1mm; }
+.legend { flex: none; margin-top: 2mm; font-size: 4.5mm; letter-spacing: 0.6mm; white-space: nowrap; }
 
 /* クロスワード盤面 */
 .cwwrap { display: flex; gap: 4mm; width: 100%; flex: 1; min-height: 0; }
@@ -2286,7 +2286,12 @@ const SAMPLE_LISTS = [
       s += '</tr>';
     }
     s += '</table>';
-    if (showLegend) s += '<div class="legend">つかう きごう：' + SYMBOLS.slice(0, n).join(' ') + '</div>';
+    if (showLegend) {
+      // 書体によって字の幅がちがうので、わくの幅に合わせて字の大きさを決める（1字＝字の大きさ＋字間0.6mm）
+      const chars = 7 + n * 2 - 1;
+      const lfs = Math.max(2.4, Math.min(4.5, (iw * 0.92) / chars - 0.6));
+      s += '<div class="legend" style="font-size:' + r1(lfs) + 'mm">つかう きごう：' + SYMBOLS.slice(0, n).join(' ') + '</div>';
+    }
     return s;
   }
 
@@ -2332,7 +2337,7 @@ const SAMPLE_LISTS = [
     return s + '</ol></div>';
   }
 
-  function crossBox(p, isAns, bw, bh, no, share) {
+  function crossBox(p, isAns, bw, bh, no, share, stack) {
     share = share || 0.56;
     const iw = bw - 4, ih = bh - 4;
     let s = '<div class="plabel"><span>No.' + no + '　' + p.entries.length + '語</span><span>シード ' + p.seed + '</span></div>';
@@ -2347,7 +2352,7 @@ const SAMPLE_LISTS = [
     const kwH = hasKw ? 11 : 0;
     const remH = ih - 4.5 - instrH - 1;
     const showList = !isAns || state.cross.showAnswerList;
-    const side = iw > remH * 1.15;
+    const side = !stack && iw > remH * 1.15;
     let cell, boardW, boardH, clueW, clueH;
     if (!showList) {
       cell = Math.min(iw / p.w, (remH - kwH) / p.h, 15);
@@ -2462,12 +2467,15 @@ const SAMPLE_LISTS = [
       const clue0 = box.querySelector('.clues');
       if (!clue0 || parseFloat(clue0.style.fontSize) >= want) return;
       let res = null;
-      for (const share of [0.5, 0.44, 0.38, 0.33, 0.28]) {
-        box.innerHTML = crossBox(b.p, b.isAns, b.bw, b.bh, b.no, share);
+      // まず盤面を小さくしてためし、それでも入らないときは、ヒントを盤面の下に置く形でためす
+      const tries = [0.5, 0.44, 0.38, 0.33, 0.28].map((sh) => [sh, false]).concat([0.5, 0.44, 0.38, 0.33].map((sh) => [sh, true]));
+      for (const [share, stack] of tries) {
+        box.innerHTML = crossBox(b.p, b.isAns, b.bw, b.bh, b.no, share, stack);
         let r = null;
         box.querySelectorAll('.fit').forEach((el) => { const x = fitEl(el); if (el.classList.contains('clues')) r = x; });
         res = r;
         if (!r || (!r.over && r.fs >= want)) break;
+        if (!r.over && share <= 0.28) break;
       }
       if (res && (res.over || res.fs < 2.6)) tightClues = true;
     });
