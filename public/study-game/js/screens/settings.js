@@ -959,6 +959,7 @@ function debugCard() {
     state.progress.weapon = "kinobo";
     state.progress.wears = [];
     state.progress.wearing = "";
+    state.progress.newItems = [];
     state.progress.unitDays = {};
     state.progress.unlockedUnits = ["u01"];
     state.profile.titles = [];

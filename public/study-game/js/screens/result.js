@@ -1,7 +1,7 @@
 // ステージの けっか と きょうの まとめ。
 // ★点数・正答率・順位は 出さない。「できるようになったこと」で見せる。
 import { $, el, clear, toast } from "../util.js";
-import { moya, MOYA_NAMES, hanamaru } from "../icons.js";
+import { moya, MOYA_NAMES, hanamaru, face } from "../icons.js";
 import { weaponArt } from "../weapon-art.js";
 import { MATERIALS } from "../content.js";
 import { state, save } from "../store.js";
@@ -80,13 +80,10 @@ export function enterResult(params = {}) {
     wrap.appendChild(box);
   }
 
-  // 武器をもらった（単元を ぜんぶ ばっちりに したとき）
-  if (params.newWeapon) {
-    const box = el("div", "weapon-get");
-    box.innerHTML = `<div class="wg-art">${weaponArt(params.newWeapon, 96)}</div>
-      <div class="wg-name">${params.newWeapon.name}を てにいれた！</div>
-      <div class="wg-note">${params.newWeapon.note}を ぜんぶ おぼえた しるし</div>`;
-    wrap.appendChild(box);
+  // もらった もの（決定207）。ぶき：単元を ぜんぶ ばっちり／みにつけるもの：ばっちりの 数が とどいた
+  const gotBox = giftBox(params.newWeapons || [], params.newWears || []);
+  if (gotBox) {
+    wrap.appendChild(gotBox);
     sfx.levelup();
   }
 
@@ -268,4 +265,27 @@ export function enterSummary() {
     back.addEventListener("click", () => go("town"));
     wrap.appendChild(back);
   }
+}
+
+/**
+ * もらった ぶき・みにつけるものの 知らせ（決定207）。
+ * まちで あとから わたした ときにも つかう ので export する。
+ */
+export function giftBox(weapons, wears) {
+  if (!weapons.length && !wears.length) return null;
+  const box = el("div", "weapon-get");
+  let html = "";
+  for (const w of weapons) {
+    html += `<div class="wg-item"><div class="wg-art">${weaponArt(w, 96)}</div>
+      <div class="wg-name">ぶき「${w.name}」を てにいれた！</div>
+      <div class="wg-note">${w.note}を ぜんぶ おぼえた しるし</div></div>`;
+  }
+  for (const x of wears) {
+    html += `<div class="wg-item"><div class="wg-art">${face(state.profile.face, x.id, 96)}</div>
+      <div class="wg-name">みにつけるもの「${x.name}」が ふえた！</div>
+      <div class="wg-note">「ばっちり」が ${x.need}こに なった しるし</div></div>`;
+  }
+  html += `<div class="wg-where">「じぶん」の がめんで つけかえられるよ</div>`;
+  box.innerHTML = html;
+  return box;
 }

@@ -21,7 +21,7 @@ import * as session from "../session.js";
 import { ask, showHintNow, cancel as cancelQuiz } from "../quiz.js";
 import { sfx, resetStreak } from "../audio.js";
 import { go } from "../app.js";
-import { atk, monsterHp, grantWeaponIfCleared } from "../rpg.js";
+import { atk, monsterHp, grantClearedWeapons, grantReachedWears } from "../rpg.js";
 
 // 1回（15分）の問題数は 合計20問。
 // 小1が 1つの ことに 集中できる 長さから 決めた（6+8+6）。
@@ -575,7 +575,8 @@ function finishStage() {
   //   なかまも つぎの場所も ふえない（決定201）。いまは その ぼうけん自体に
   //   入れない ので、ここを 通るのは かくにんモードの ときだけ。
   let newFriend = null;
-  let newWeapon = null;
+  let newWeapons = [];
+  let newWears = [];
   let hanamaru = false;
   let hanamaruFirst = false;
   // 合格ライン（本人の お願い①「〇問中 〇問 正解で つぎに 進める」）
@@ -591,9 +592,6 @@ function finishStage() {
         p.friends.push(stageInfo.unitId);
         newFriend = stageInfo.unitId;
       }
-      // その単元を ぜんぶ ばっちりに したら、武器が 1本 もらえる（運では 出さない）
-      newWeapon = grantWeaponIfCleared(stageInfo.unitId);
-
       // ★合格ライン。まるつけの できる 問題が 4問に とどかない 回は 判定しない
       //   （なぞり書きだけの 単元・とちゅうで やめた 回）。
       if (judgeable >= PASS_MIN_JUDGEABLE) {
@@ -637,6 +635,11 @@ function finishStage() {
       //   ★とちゅうで やめた 回は ここに 来ない（stop のとき finishStage を よばない）。
       paidNow = payUnitMaterial(stageInfo.unitId, pass === true);
     }
+    // ★ぶきと みにつけるものは **どの ぼうけんでも** ここで わたす（決定207）。
+    //   ふくしゅう（単元が まざる 回）で ばっちりに なった ぶんも ここで とどく。
+    //   ぶき：単元を ぜんぶ ばっちり／みにつけるもの：ばっちりの 数が とどいた（運では 出さない）
+    newWeapons = grantClearedWeapons();
+    newWears = grantReachedWears();
     refreshUnlocks();
   }
   save();
@@ -647,7 +650,8 @@ function finishStage() {
     correctCount,
     gained,
     newFriend,
-    newWeapon,
+    newWeapons,
+    newWears,
     hanamaru,
     hanamaruFirst,
     paidNow,

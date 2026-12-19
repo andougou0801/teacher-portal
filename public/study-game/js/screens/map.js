@@ -1,6 +1,6 @@
 // ちず。きょう行ける ところは3つだけ（えらぶのは 子ども）。
 // ★なにが もらえるかは 先に見せる（運ではないから 予告できる）。
-import { $, el, clear } from "../util.js";
+import { $, el, clear, dayKey } from "../util.js";
 import { moya, icon, hanamaru } from "../icons.js";
 import { MATERIALS, BUILDINGS } from "../content.js";
 import { state, myGrade } from "../store.js";
@@ -8,7 +8,9 @@ import { unitMeta, availableSubjects } from "../data.js";
 import { strandPath } from "../strands.js";
 import { todaySubject, subjectOfUnit, townName, forcedSubject, canSwitchSubject } from "../subject.js";
 import { isDebug } from "../debug.js";
-import { dueSkills, focusUnit, focusKind, unitProgress, unitKeep, wrongCount } from "../srs.js";
+import { dueSkills, focusUnit, focusKind, unitProgress, unitKeep, wrongCount, MASTER_STAGE } from "../srs.js";
+import { weaponForUnit } from "../rpg.js";
+import { weaponArt } from "../weapon-art.js";
 import * as session from "../session.js";
 import { go } from "../app.js";
 import { sfx } from "../audio.js";
@@ -32,6 +34,40 @@ const REWARD_BY_UNIT = Object.fromEntries(BUILDINGS.map((b) => [b.unit, b.mat]))
  *   そこから 先が **ある ことに 気づけない**。100% から さきは
  *   「わすれない」（段5。決定193）を 出す。
  */
+/**
+ * その単元の ぶきが **まだ もらえて いない** なら、その ぶき（決定208）。
+ * もう もって いる／ぶきの ない 単元は null。
+ */
+function weaponToEarn(id) {
+  const w = weaponForUnit(id);
+  if (!w || (state.progress.weapons || []).includes(w.id)) return null;
+  return w;
+}
+
+/**
+ * きょう もう一度 やっても「ばっちり」に ちかづかない 単元か（決定208）。
+ * ★スキルの 段は **1日に 1段**しか 上がらない（srs.js answer）。
+ *   まだ ばっちりで ない スキルが ぜんぶ きょう 1段 上がって いたら、
+ *   きょう ここを もう一度 やっても すすまない。それを だまって えらばせると、
+ *   「ぶきの ために がんばったのに 何も かわらない」に なる。
+ */
+function waitsForTomorrow(id) {
+  const skills = unitMeta(id)?.skills || [];
+  const today = dayKey();
+  const left = skills.filter((s) => (state.srs[s.id]?.stage || 0) < MASTER_STAGE);
+  return left.length > 0 && left.every((s) => state.srs[s.id]?.stageDay === today);
+}
+
+/** ぶきの 予告（名前は 出さない＝決定197。かげ絵で 見せる） */
+function weaponHint(id) {
+  const w = weaponToEarn(id);
+  if (!w) return "";
+  const msg = waitsForTomorrow(id)
+    ? "あした また やると、ぶきに ちかづくよ"
+    : "ぜんぶ ばっちりに すると、ぶきが もらえる";
+  return `<span class="sc-weapon"><span class="sc-wp-art">${weaponArt(w, 34)}</span><span>${msg}</span></span>`;
+}
+
 function unitLine(id) {
   const p = unitProgress(id);
   if (p < 1) return `${Math.round(p * 100)}% すすんだ`;
@@ -166,11 +202,14 @@ export function enter() {
   if (open.length) {
     const card = el("button", "stage-card");
     card.type = "button";
+    // ★ぶきが もらえる ところが あれば、ここで 先に 知らせる（決定208）。
+    //   ふくしゅうに 足を はこぶ 理由に なる。
+    const earnable = open.some((u) => weaponToEarn(u));
     card.innerHTML = `
       <span class="sc-icon">${icon("car", 64)}</span>
       <span class="sc-main">
         <span class="sc-title">えらんで ぼうけん</span>
-        <span class="sc-sub">いった ところを もういちど。ざいりょうを えらべる</span>
+        <span class="sc-sub">${earnable ? "いった ところを もういちど。ぶきが もらえる ところも あるよ" : "いった ところを もういちど。ざいりょうを えらべる"}</span>
       </span>`;
     card.addEventListener("click", () => openPicker(open));
     body.appendChild(card);
@@ -259,7 +298,11 @@ function openPicker(openUnits) {
   clear(overlay);
   const sheet = el("div", "sheet");
   sheet.innerHTML = "<h3>どこへ いく？</h3>";
-  for (const id of openUnits) {
+  // ★ならびは「きょう やると ぶきに ちかづく ところ」→「あした やると ちかづく ところ」→ そのほか（決定208）。
+  //   おなじ なかでは ひらいた じゅんの まま。
+  const rank = (id) => (!weaponToEarn(id) ? 2 : waitsForTomorrow(id) ? 1 : 0);
+  const sorted = openUnits.map((id, i) => ({ id, i })).sort((a, b) => rank(a.id) - rank(b.id) || a.i - b.i);
+  for (const { id } of sorted) {
     const m = unitMeta(id);
     if (!m) continue;
     const btn = el("button", "stage-card");
@@ -268,7 +311,7 @@ function openPicker(openUnits) {
     btn.innerHTML = `
       <span class="sc-icon">${withHanamaru(moya(m.monster, "normal", 56), id)}</span>
       <span class="sc-main"><span class="sc-title">${m.title}</span>
-      <span class="sc-sub">${unitLine(id)}</span></span>
+      <span class="sc-sub">${unitLine(id)}</span>${weaponHint(id)}</span>
       <span class="sc-reward"><i style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${MATERIALS[REWARD_BY_UNIT[id] || "ki"].color}"></i>${MATERIALS[REWARD_BY_UNIT[id] || "ki"].name}</span>`;
     btn.addEventListener("click", () => {
       overlay.hidden = true;

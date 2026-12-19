@@ -2,11 +2,12 @@
 // ★町は「学んだぶん」だけ変わる。時間がたっても1ドットも変わらない。
 import { $, el, clear, toast, sleep } from "../util.js";
 import { buildingShapeMarkup, moya, MOYA_NAMES, iconShape } from "../icons.js";
-import { BUILDINGS, MATERIALS, MAT_ORDER, WEARS, TITLES } from "../content.js";
+import { BUILDINGS, MATERIALS, MAT_ORDER, TITLES } from "../content.js";
 import { state, save, myGrade } from "../store.js";
 import { unitMeta } from "../data.js";
 import { unitProgress, masteredCount, refreshUnlocks } from "../srs.js";
-import { pruneUnearnedWeapons } from "../rpg.js";
+import { pruneUnearnedWeapons, grantClearedWeapons, grantReachedWears, hasNewItems } from "../rpg.js";
+import { giftBox } from "./result.js";
 import {
   todaySubject,
   subjectOfUnit,
@@ -90,6 +91,45 @@ export function enter() {
   const keep = picked && open.includes(picked) && (isDebug() || canSwitchSubject(open));
   viewSubject = keep ? picked : todaySubject(open);
   render();
+  // ★もらえる はずなのに まだ とどいて いない ものを ここで わたす（決定207）。
+  //   むかしの きまり（みにつけるものは 建てた ときだけ）で とまって いた 子の ぶん。
+  const weapons = grantClearedWeapons();
+  const wears = grantReachedWears();
+  if (weapons.length || wears.length) {
+    paintNewMark();
+    openGiftSheet(weapons, wears);
+  }
+}
+
+/** もらった ものの 知らせ（まちで あとから わたした とき） */
+function openGiftSheet(weapons, wears) {
+  const box = giftBox(weapons, wears);
+  if (!box) return;
+  const overlay = $("#overlay");
+  overlay.hidden = false;
+  clear(overlay);
+  const sheet = el("div", "sheet");
+  sheet.appendChild(el("h3", "", "もらったよ！"));
+  sheet.appendChild(box);
+  const row = el("div", "row");
+  const see = el("button", "btn btn-main", "じぶんの がめんを みる");
+  see.type = "button";
+  see.addEventListener("click", () => go("avatar"));
+  const close = el("button", "btn", "とじる");
+  close.type = "button";
+  close.addEventListener("click", () => {
+    overlay.hidden = true;
+  });
+  row.append(see, close);
+  sheet.appendChild(row);
+  overlay.appendChild(sheet);
+  sfx.levelup?.();
+}
+
+/** まだ 見て いない もらいものが あれば「じぶん」ボタンに しるしを つける */
+function paintNewMark() {
+  const btn = document.querySelector('#s-town [data-go="avatar"]');
+  if (btn) btn.classList.toggle("has-new", hasNewItems());
 }
 
 export function refresh() {
@@ -172,6 +212,7 @@ function render() {
   $("#town-name").textContent = `${state.profile?.no ?? ""}ばんの ${townName(viewSubject)}`;
   paintMats();
   paintSubjectSwitch();
+  paintNewMark();
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
   svg += `<rect x="0" y="0" width="${W}" height="${H}" fill="#BFE3FB"/>`;
@@ -370,13 +411,8 @@ export async function buildNow(id) {
   state.today.built = state.today.built || [];
   state.today.built.push(b.id);
 
-  // 建てると「みにつけるもの」と「しょうごう」が ひとつ ふえる
-  const mastered = masteredCount();
-  const wear = WEARS.find((w) => w.need <= mastered && !(p.wears || []).includes(w.id));
-  if (wear) {
-    p.wears.push(wear.id);
-    if (!p.wearing) p.wearing = wear.id;
-  }
+  // 建てると「しょうごう」が ふえる。
+  // ★みにつけるものは ここでは わたさない（決定207）。ばっちりの 数が とどいた ときに わたす。
   const title = TITLES.find((t) => t.unit === b.unit);
   if (title && !state.profile.titles.includes(title.id) && unitProgress(b.unit) >= 0.5) {
     state.profile.titles.push(title.id);
@@ -386,7 +422,7 @@ export async function buildNow(id) {
 
   const stage = $("#town-stage");
   const pop = el("div", "build-pop");
-  pop.innerHTML = `${b.name}が できた！${wear ? `<br>${wear.name}も もらった！` : ""}`;
+  pop.innerHTML = `${b.name}が できた！`;
   stage.appendChild(pop);
   // 初回だけ ゆっくり（1.2秒）、どこを おしても とばせる
   let done = false;

@@ -20,6 +20,13 @@ export function enterAvatar() {
   const body = $("#avatar-body");
   clear(body);
   const p = state.progress;
+  // 「あたらしい」の しるし（決定207）。この 画面で 1回 見たら 消す
+  const fresh = new Set(p.newItems || []);
+  if (fresh.size) {
+    p.newItems = [];
+    save("progress");
+  }
+  const newTag = (key) => (fresh.has(key) ? `<span class="new-tag">あたらしい</span>` : "");
 
   const faceBox = el("div", "avatar-face");
   faceBox.innerHTML = face(state.profile.face, p.wearing, 160);
@@ -96,7 +103,7 @@ export function enterAvatar() {
     const cell = el("button", "zukan-cell");
     cell.type = "button";
     cell.setAttribute("aria-pressed", String(now.id === w.id));
-    cell.innerHTML = `${weaponArt(w, 56)}<span>${w.name}</span>`;
+    cell.innerHTML = `${newTag(`w:${w.id}`)}${weaponArt(w, 56)}<span>${w.name}</span>`;
     cell.addEventListener("click", () => {
       p.weapon = w.id;
       save("progress");
@@ -132,7 +139,7 @@ export function enterAvatar() {
     const btn = el("button", `zukan-cell${has ? "" : " is-locked"}`);
     btn.type = "button";
     btn.setAttribute("aria-pressed", String(p.wearing === w.id));
-    btn.innerHTML = `${face(state.profile.face, w.id, 56)}<span>${has ? w.name : `あと ${Math.max(0, w.need - mastered)}`}</span>`;
+    btn.innerHTML = `${newTag(`x:${w.id}`)}${face(state.profile.face, w.id, 56)}<span>${has ? w.name : `あと ${Math.max(0, w.need - mastered)}`}</span>`;
     if (has) {
       btn.addEventListener("click", () => {
         p.wearing = p.wearing === w.id ? "" : w.id;
