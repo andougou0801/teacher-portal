@@ -1,0 +1,2878 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:;">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ナンプレ・クロスワード プリント作成</title>
+<style>
+:root {
+  --kfont: "UD デジタル 教科書体 N", "UD Digi Kyokasho N", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho N-R",
+           "YuKyokasho", "游教科書体", "HG教科書体", "BIZ UDPゴシック", "BIZ UDPGothic",
+           "Hiragino Maru Gothic ProN", "メイリオ", "Meiryo", "Yu Gothic", "YuGothic", sans-serif;
+  --ui: "BIZ UDPゴシック", "BIZ UDPGothic", "メイリオ", "Meiryo", "Yu Gothic", sans-serif;
+  --line: #c9c9c9;
+  --accent: #1f5fa8;
+  --bg: #eef0f3;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: var(--ui); color: #222; background: var(--bg); font-size: 15px; }
+button, input, select, textarea { font-family: inherit; font-size: 15px; }
+
+/* ---------- 上のバー ---------- */
+.topbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; background: #fff; border-bottom: 2px solid #333; height: 64px; }
+.brand { font-weight: bold; font-size: 18px; white-space: nowrap; }
+.tabs { display: flex; gap: 6px; }
+.tab { font-size: 20px; font-weight: bold; padding: 8px 28px; border: 2px solid #333; background: #fff; border-radius: 10px 10px 0 0; cursor: pointer; }
+.tab.on { background: #333; color: #fff; }
+.topright { margin-left: auto; display: flex; gap: 8px; }
+
+/* ---------- 左右のレイアウト ---------- */
+.layout { display: flex; height: calc(100% - 64px); }
+.side { width: 430px; min-width: 430px; overflow-y: auto; background: #fafafa; border-right: 1px solid var(--line); padding: 12px 14px 40px; }
+.previewWrap { flex: 1; overflow: auto; position: relative; }
+.printbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+#status { font-weight: bold; color: #333; }
+#pages { padding: 16px 24px 60px; }
+
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; margin-bottom: 12px; }
+.panel h2 { font-size: 16px; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px dashed var(--line); }
+.field { margin: 8px 0; }
+.lbl { font-weight: bold; margin-bottom: 4px; font-size: 14px; }
+.note { font-size: 13px; color: #555; margin: 4px 0; line-height: 1.5; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg label { cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: inline-block; min-width: 54px; text-align: center; padding: 8px 10px; border: 2px solid #999; border-radius: 8px; background: #fff; }
+.seg input:checked + span { border-color: #222; background: #222; color: #fff; font-weight: bold; }
+.seg input:disabled + span { opacity: .35; cursor: not-allowed; text-decoration: line-through; }
+.seg input:focus-visible + span { outline: 3px solid var(--accent); }
+
+.btn { min-height: 44px; padding: 6px 14px; border: 2px solid #444; border-radius: 8px; background: #fff; cursor: pointer; font-weight: bold; }
+.btn:hover { background: #f0f0f0; }
+.btn.primary { background: #222; color: #fff; border-color: #222; }
+.btn.primary:hover { background: #444; }
+.btn.small { min-height: 34px; padding: 3px 10px; font-size: 14px; }
+.btn.wide { width: 100%; }
+input[type=text], input[type=number], input[type=date], select, textarea { padding: 6px 8px; border: 1.5px solid #888; border-radius: 6px; background: #fff; }
+input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; }
+.check { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+.num-input { display: flex; align-items: center; gap: 4px; }
+.num-input input { width: 64px; text-align: center; font-size: 18px; }
+
+.notice { border: 2px solid #b36b00; background: #fff7e6; border-radius: 8px; padding: 8px 10px; font-size: 14px; margin: 8px 0; line-height: 1.5; }
+.notice:empty { display: none; }
+
+/* 単語の入力表 */
+.wtable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wtable th { background: #eee; font-size: 13px; padding: 4px; border: 1px solid var(--line); }
+.wtable td { border: 1px solid var(--line); padding: 2px; vertical-align: top; }
+.wtable td.no { width: 26px; text-align: center; color: #666; vertical-align: middle; }
+.wtable input { width: 100%; border: 1px solid transparent; padding: 5px 4px; border-radius: 4px; }
+.wtable input:focus { border-color: var(--accent); outline: none; }
+.wtable td.ans { width: 120px; }
+.wtable td.del { width: 30px; text-align: center; vertical-align: middle; }
+.wtable .msg { font-size: 12px; color: #a33; padding: 0 4px 2px; }
+.wtable .msg.ok { color: #2a7a2a; }
+.delbtn { border: none; background: none; font-size: 18px; cursor: pointer; color: #888; }
+.delbtn:hover { color: #c00; }
+.wscroll { max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+details.box { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 8px 0; background: #fcfcfc; }
+details.box summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+details.box textarea { width: 100%; height: 120px; margin: 6px 0; }
+
+/* ---------- 印刷イメージ ---------- */
+.pagelabel { font-size: 13px; color: #444; margin: 14px 0 4px; font-weight: bold; }
+.page { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); overflow: hidden; display: flex; flex-direction: column; font-family: var(--kfont); color: #000; position: relative; }
+.ph { flex: none; }
+.ph-title-row { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 0.6mm solid #000; }
+.ph-title { font-size: 7mm; font-weight: bold; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-date { font-size: 4.2mm; white-space: nowrap; padding-left: 4mm; }
+.ph-row { display: flex; align-items: flex-end; justify-content: flex-end; gap: 1.5mm; font-size: 4.2mm; white-space: nowrap; }
+.ph-row .fill, .ph-date .fill { display: inline-block; border-bottom: 0.3mm solid #000; height: 5.5mm; }
+.ph-row .gap { display: inline-block; width: 4mm; }
+.pgrid { display: grid; flex: none; }
+.pbox { padding: 2mm; overflow: hidden; display: flex; flex-direction: column; align-items: center; position: relative; }
+.pbox.sep { border: 0.3mm dashed #888; }
+.plabel { width: 100%; display: flex; justify-content: space-between; font-size: 2.9mm; line-height: 1; height: 4.5mm; flex: none; font-family: var(--ui); }
+.instr { width: 100%; overflow: hidden; flex: none; line-height: 1.35; }
+
+/* ナンプレ盤面 */
+table.sd { border-collapse: collapse; border: 0.9mm solid #000; table-layout: fixed; flex: none; margin-top: 1mm; }
+table.sd td { border: 0.25mm solid #000; text-align: center; vertical-align: middle; padding: 0; line-height: 1; }
+table.sd td.bt { border-top: 0.9mm solid #000; }
+table.sd td.bl { border-left: 0.9mm solid #000; }
+table.sd td.g { font-weight: bold; }
+table.sd td.a { font-weight: normal; font-style: italic; }
+.legend { flex: none; margin-top: 2mm; font-size: 4.5mm; letter-spacing: 1mm; }
+
+/* クロスワード盤面 */
+.cwwrap { display: flex; gap: 4mm; width: 100%; flex: 1; min-height: 0; }
+.cwwrap.stack { flex-direction: column; align-items: center; }
+.cwboard { flex: none; display: flex; flex-direction: column; align-items: center; }
+table.cw { border-collapse: collapse; table-layout: fixed; }
+table.cw td { position: relative; padding: 0; text-align: center; vertical-align: middle; line-height: 1; }
+table.cw td.f { border: 0.35mm solid #000; }
+table.cw td.blk { background: #000; border: 0.35mm solid #000; }
+table.cw .num { position: absolute; left: 0.35mm; top: 0.25mm; line-height: 1; font-family: var(--ui); }
+table.cw .ring { position: absolute; left: 12%; top: 12%; right: 12%; bottom: 12%; border: 0.3mm solid #000; }
+table.cw .rl { position: absolute; right: 0.4mm; bottom: 0.3mm; line-height: 1; font-family: var(--ui); font-weight: bold; }
+table.cw .given { font-weight: bold; }
+.kwbox { flex: none; margin-top: 2mm; display: flex; align-items: center; gap: 2mm; font-size: 3.6mm; flex-wrap: wrap; justify-content: center; }
+.kwcells { display: flex; }
+.kwcells span { position: relative; display: inline-block; width: 8mm; height: 8mm; border: 0.35mm solid #000; margin-left: -0.35mm; text-align: center; line-height: 8mm; font-size: 5mm; }
+.kwcells span i { position: absolute; left: 0.4mm; top: 0.3mm; font-size: 2.4mm; line-height: 1; font-style: normal; font-family: var(--ui); }
+.clues { overflow: hidden; min-width: 0; }
+.clflex { display: flex; gap: 3mm; }
+.clflex.col { flex-direction: column; gap: 2mm; }
+.clblock { flex: 1; min-width: 0; }
+.clh { font-weight: bold; border: 0.3mm solid #000; border-radius: 1mm; display: inline-block; padding: 0.3em 0.8em; margin-bottom: 0.3em; line-height: 1.1; }
+.clblock ol { list-style: none; margin: 0; padding: 0; }
+.clblock li { display: flex; gap: 0.6em; line-height: 1.35; margin-bottom: 0.25em; }
+.clblock li b { flex: none; min-width: 1.4em; text-align: right; }
+.answord { font-weight: bold; }
+
+.empty-msg { padding: 40px; text-align: center; color: #555; font-size: 18px; background: #fff; border-radius: 10px; }
+
+/* ---------- 小窓（ヘルプ・プレイ） ---------- */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 50; }
+.modal.on { display: flex; }
+.mbox { background: #fff; border-radius: 12px; max-width: 760px; width: 94%; max-height: 92vh; overflow: auto; padding: 18px 22px; position: relative; }
+.mbox h2 { margin-top: 0; }
+.mclose { position: absolute; right: 12px; top: 10px; }
+.help h3 { margin: 16px 0 4px; font-size: 17px; border-left: 6px solid #333; padding-left: 8px; }
+.help p, .help li { line-height: 1.7; }
+
+.play { font-family: var(--kfont); }
+.pgridplay { display: grid; border: 3px solid #000; margin: 10px auto; user-select: none; }
+.pcell { display: flex; align-items: center; justify-content: center; border: 1px solid #000; cursor: pointer; background: #fff; position: relative; }
+.pcell.bt { border-top-width: 3px; } .pcell.bl { border-left-width: 3px; }
+.pcell.giv { font-weight: bold; cursor: default; background: #f1f1f1; }
+.pcell.sel { background: #ffe58a; }
+.pcell.same { background: #fff6cc; }
+.pcell.wrong::after { content: "×"; position: absolute; right: 2px; top: 0; font-size: 12px; color: #c00; font-family: var(--ui); }
+.pcell.wrong { color: #c00; text-decoration: underline; }
+.numpad { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
+.numpad button { width: 56px; height: 56px; font-size: 26px; font-family: var(--kfont); }
+.playmsg { text-align: center; font-size: 20px; font-weight: bold; min-height: 30px; }
+
+/* ---------- 印刷 ---------- */
+@media print {
+  html, body { height: auto; background: #fff; }
+  .topbar, .side, .printbar, .pagelabel, .modal, .no-print { display: none !important; }
+  .layout { display: block; height: auto; }
+  .previewWrap { overflow: visible; }
+  #pages { padding: 0 !important; zoom: 1 !important; }
+  .page { box-shadow: none; margin: 0 !important; break-inside: avoid; }
+  .page.hidep { display: none !important; }
+  .page.pb { break-before: page; }
+}
+
+/* 小さい画面 */
+@media screen and (max-width: 1100px) {
+  .side { width: 360px; min-width: 360px; }
+  .brand { display: none; }
+  .tab { padding: 8px 16px; font-size: 18px; }
+}
+
+</style>
+<style id="pageStyle">@page { size: 210mm 297mm; margin: 0; }</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">プリント作成</div>
+  <nav class="tabs">
+    <button class="tab" data-tab="sudoku">ナンプレ</button>
+    <button class="tab" data-tab="cross">クロスワード</button>
+  </nav>
+  <div class="topright">
+    <button class="btn" id="btnData">データの保存・読み込み</button>
+    <button class="btn" id="btnHelp">ヘルプ（使い方）</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="side">
+
+    <!-- ナンプレの設定 -->
+    <section class="panel" id="sudokuSettings">
+      <h2>1. ナンプレの設定</h2>
+      <div class="field">
+        <div class="lbl">盤面の大きさ</div>
+        <div class="seg">
+          <label><input type="radio" name="sdSize" value="4" data-bind="sudoku.size" data-type="num"><span>4×4</span></label>
+          <label><input type="radio" name="sdSize" value="6" data-bind="sudoku.size" data-type="num"><span>6×6</span></label>
+          <label><input type="radio" name="sdSize" value="9" data-bind="sudoku.size" data-type="num"><span>9×9</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">むずかしさ</div>
+        <div class="seg">
+          <label><input type="radio" name="sdLevel" value="1" data-bind="sudoku.level" data-type="num"><span>かんたん</span></label>
+          <label><input type="radio" name="sdLevel" value="2" data-bind="sudoku.level" data-type="num"><span>ふつう</span></label>
+          <label><input type="radio" name="sdLevel" value="3" data-bind="sudoku.level" data-type="num"><span>むずかしい</span></label>
+          <label><input type="radio" name="sdLevel" value="4" data-bind="sudoku.level" data-type="num"><span>とても<br>むずかしい</span></label>
+        </div>
+        <div class="note" id="levelNote"></div>
+      </div>
+      <div class="field">
+        <div class="lbl">マスに入れるもの</div>
+        <div class="seg">
+          <label><input type="radio" name="sdSym" value="0" data-bind="sudoku.symbols" data-type="bool"><span>数字（1 2 3…）</span></label>
+          <label><input type="radio" name="sdSym" value="1" data-bind="sudoku.symbols" data-type="bool"><span>きごう（○ △ □…）</span></label>
+        </div>
+      </div>
+      <div class="notice" id="sudokuNotice"></div>
+      <button class="btn wide" id="btnPlay">▶ 画面で解いてためす</button>
+    </section>
+
+    <!-- クロスワードの設定 -->
+    <section class="panel" id="crossSettings">
+      <h2>1. 言葉とヒントを入れる</h2>
+      <div class="field">
+        <div class="lbl">単語リストを呼び出す</div>
+        <div class="row">
+          <select id="listSelect" style="flex:1;min-width:0"></select>
+          <button class="btn small" id="btnLoadList">呼び出す</button>
+        </div>
+      </div>
+      <div class="note">答えは<b>カタカナかひらがな</b>で入れてください（漢字は使えません）。</div>
+      <div class="wscroll"><table class="wtable" id="wordTable"></table></div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn small" id="btnAddRow">＋ 行をふやす</button>
+        <button class="btn small" id="btnClearWords">全部消す</button>
+        <span class="note" id="wordCount"></span>
+      </div>
+      <details class="box" id="pasteBox">
+        <summary>Excel などから まとめて貼り付ける</summary>
+        <div class="note">左に「答え」、右に「ヒント」の2列をコピーして、下に貼り付けてください。</div>
+        <textarea id="pasteArea" placeholder="ヘイアンキョウ	794年に作られた都"></textarea>
+        <div class="row">
+          <button class="btn small" id="btnPasteAdd">下に追加する</button>
+          <button class="btn small" id="btnPasteReplace">今の言葉と入れかえる</button>
+        </div>
+      </details>
+      <details class="box" id="saveBox">
+        <summary>このリストを保存する</summary>
+        <div class="row" style="margin:4px 0">
+          <input type="text" id="saveSubject" placeholder="教科（例：社会）" style="width:120px">
+          <select id="saveGrade">
+            <option value="">学年なし</option><option value="1">1年</option><option value="2">2年</option><option value="3">3年</option>
+            <option value="4">4年</option><option value="5">5年</option><option value="6">6年</option>
+          </select>
+        </div>
+        <input type="text" id="saveUnit" placeholder="単元名（例：日本の工業）" style="width:100%">
+        <div class="row" style="margin-top:6px">
+          <button class="btn small primary" id="btnSaveList">保存する</button>
+          <button class="btn small" id="btnDeleteList">呼び出し中のリストを削除</button>
+        </div>
+      </details>
+
+      <h2 style="margin-top:14px">盤面の設定</h2>
+      <div class="field">
+        <div class="lbl">1問に使う言葉の数</div>
+        <select id="pickCount" data-bind="cross.pick" data-type="num">
+          <option value="0">リストの言葉を全部使う</option>
+          <option value="6">6語</option><option value="8">8語</option><option value="10">10語</option>
+          <option value="12">12語</option><option value="15">15語</option><option value="20">20語</option>
+        </select>
+        <div class="note">リストの言葉がこれより多いときは、問題ごとにちがう言葉がえらばれます。</div>
+      </div>
+      <div class="field">
+        <div class="lbl">盤面の大きさ（いちばん大きいとき）</div>
+        <select id="gridSize" data-bind="cross.gridSize" data-type="num">
+          <option value="7">7×7</option><option value="8">8×8</option><option value="9">9×9</option><option value="10">10×10</option>
+          <option value="11">11×11</option><option value="12">12×12</option><option value="13">13×13</option><option value="14">14×14</option><option value="15">15×15</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="lbl">小さい字（ッ ャ ュ ョ など）</div>
+        <div class="seg">
+          <label><input type="radio" name="cwSmall" value="1" data-bind="cross.smallToLarge" data-type="bool"><span>大きい字にする</span></label>
+          <label><input type="radio" name="cwSmall" value="0" data-bind="cross.smallToLarge" data-type="bool"><span>小さいまま</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">マスに書く字</div>
+        <div class="seg">
+          <label><input type="radio" name="cwKana" value="kata" data-bind="cross.kana"><span>カタカナ</span></label>
+          <label><input type="radio" name="cwKana" value="hira" data-bind="cross.kana"><span>ひらがな</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">はじめから入れておく字（ヒント文字）</div>
+        <div class="num-input">
+          <button class="btn small" data-step="cross.hintLetters" data-d="-1">−</button>
+          <input type="number" min="0" max="30" data-bind="cross.hintLetters" data-type="num">
+          <button class="btn small" data-step="cross.hintLetters" data-d="1">＋</button>
+          <span>文字</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">二重マスのキーワード（なくてもよい）</div>
+        <input type="text" id="keyword" data-bind="cross.keyword" placeholder="例：サクラ" style="width:100%">
+        <div class="note">二重マスの字をならべると、この言葉になります。</div>
+      </div>
+      <label class="check"><input type="checkbox" data-bind="cross.showAnswerList">こたえの用紙に、答えとヒントの一覧をのせる</label>
+      <label class="check"><input type="checkbox" data-bind="cross.blackBlocks">使わないマスを黒くぬる</label>
+      <div class="notice" id="crossNotice"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. 用紙</h2>
+      <div class="field">
+        <div class="lbl">用紙の大きさ</div>
+        <div class="seg">
+          <label><input type="radio" name="pSize" value="A4" data-bind="paper.size"><span>A4</span></label>
+          <label><input type="radio" name="pSize" value="B4" data-bind="paper.size"><span>B4</span></label>
+          <label><input type="radio" name="pSize" value="B5" data-bind="paper.size"><span>B5</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">向き</div>
+        <div class="seg">
+          <label><input type="radio" name="pOri" value="portrait" data-bind="paper.orient"><span>たて</span></label>
+          <label><input type="radio" name="pOri" value="landscape" data-bind="paper.orient"><span>よこ</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">1枚にのせる問題の数</div>
+        <div class="seg">
+          <label><input type="radio" name="pPer" value="1" data-bind="paper.perPage" data-type="num"><span>1問</span></label>
+          <label><input type="radio" name="pPer" value="2" data-bind="paper.perPage" data-type="num"><span>2問</span></label>
+          <label><input type="radio" name="pPer" value="4" data-bind="paper.perPage" data-type="num"><span>4問</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">作る枚数（ちがう問題が入ります）</div>
+        <div class="num-input">
+          <button class="btn small" data-step="sheets" data-d="-1">−</button>
+          <input type="number" min="1" max="30" data-bind="sheets" data-type="num">
+          <button class="btn small" data-step="sheets" data-d="1">＋</button>
+          <span>枚</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>3. プリントの上の部分</h2>
+      <div class="field">
+        <div class="lbl">タイトル</div>
+        <input type="text" id="titleInput" style="width:100%">
+      </div>
+      <label class="check"><input type="checkbox" data-bind="header.showDate">日付を入れる</label>
+      <div class="row" style="margin-left:28px">
+        <input type="date" data-bind="header.date">
+        <span class="note">空にすると「　月　日」の記入欄になります</span>
+      </div>
+      <label class="check"><input type="checkbox" data-bind="header.showName">「年 組 番 名前」の欄</label>
+      <label class="check"><input type="checkbox" data-bind="header.showTime">解き始め・解き終わりの時刻の欄</label>
+      <label class="check"><input type="checkbox" data-bind="header.showInstr">問題の上に、やり方の説明を入れる</label>
+    </section>
+
+    <section class="panel">
+      <h2>4. 問題の番号（シード値）</h2>
+      <div class="note">同じ番号を入れると、同じ問題をもう一度作れます。プリントのすみに小さく印刷されます。</div>
+      <div class="row">
+        <input type="number" id="seedInput" min="1" max="999999" style="width:140px;font-size:18px">
+        <button class="btn" id="btnReseed">🔄 作り直す（別の問題）</button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="previewWrap" id="previewWrap">
+    <div class="printbar">
+      <button class="btn primary" id="btnPrintAll">🖨 印刷する（問題＋こたえ）</button>
+      <button class="btn" id="btnPrintProb">問題だけ印刷</button>
+      <button class="btn" id="btnPrintAns">こたえだけ印刷</button>
+      <span id="status"></span>
+    </div>
+    <div id="pages"></div>
+  </section>
+</main>
+
+<!-- ヘルプ -->
+<div class="modal" id="helpModal">
+  <div class="mbox help">
+    <button class="btn small mclose" data-close>✕ とじる</button>
+    <h2>使い方</h2>
+    <h3>基本の流れ</h3>
+    <ol>
+      <li>上のタブで「ナンプレ」か「クロスワード」をえらびます。</li>
+      <li>左がわで、大きさや むずかしさ をえらびます。右がわの印刷イメージがすぐに変わります。</li>
+      <li>「🖨 印刷する」をおします。印刷の画面で「送信先」を「PDFに保存」にすると、PDFファイルにできます。</li>
+    </ol>
+    <p>印刷の画面では、<b>用紙サイズを左の設定と同じに</b>し、<b>倍率は「100%（既定）」、余白は「なし」または「デフォルト」</b>にしてください。</p>
+    <h3>ナンプレ</h3>
+    <ul>
+      <li>どの問題も、答えが1つだけになるように作られています。</li>
+      <li>むずかしさは、解くのに必要な考え方で決めています。<br>
+        かんたん：「ここにしか入らない」をさがすだけで解ける／ふつう：「このマスにはこれしか入らない」も使う／
+        むずかしい：候補をしぼりこむ考え方が必要／とてもむずかしい：さらに進んだしぼりこみが必要</li>
+      <li>4×4 はどの問題も「かんたん」の考え方で解けるので、「ふつう」はヒントの数字を少なくした問題になります。</li>
+      <li>「きごう」にすると、数字のかわりに ○△□☆ などを使います（低学年向け）。</li>
+      <li>「▶ 画面で解いてためす」で、印刷する前に画面で解いてみることができます。</li>
+    </ul>
+    <h3>クロスワード</h3>
+    <ul>
+      <li>「答え」と「ヒント」を入れると、盤面を自動で組み立てます。答えは<b>カタカナかひらがな</b>で入れてください。</li>
+      <li>Excel の2列（答え・ヒント）をコピーして「まとめて貼り付ける」に貼ると、一度に入ります。</li>
+      <li>のばす音「ー」も1マスです。小さい字（ッ ャ など）は、設定で大きい字にするか えらべます。</li>
+      <li>盤面に入らなかった言葉は、左がわに表示されます。盤面を大きくするか、言葉を入れかえてください。</li>
+      <li>「🔄 作り直す」をおすと、同じ言葉で別の並べ方になります。</li>
+      <li>サンプルの単語リストは29種類（どうぶつ・虫・おかし・遊び・昔話・恐竜・宇宙・都道府県・世界の国など）あります。「1問に使う言葉の数」を決めておくと、問題ごとにちがう言葉がえらばれるので、何枚作っても同じ問題になりません。</li>
+      <li>よく使う言葉は「このリストを保存する」で、教科・単元名をつけて保存できます。</li>
+    </ul>
+    <h3>問題の番号（シード値）</h3>
+    <p>プリントのすみの「シード」の数字を左の「4.」に入れると、同じ問題を作り直せます（大きさ・むずかしさ・言葉・言葉の数が同じとき）。</p>
+    <h3>データの保存</h3>
+    <p>設定や単語リストは、このパソコンのブラウザに自動で保存されます。別のパソコンで使うときは「データの保存・読み込み」からファイルに書き出してください。このツールはインターネットにつながずに動きます。</p>
+  </div>
+</div>
+
+<!-- データ -->
+<div class="modal" id="dataModal">
+  <div class="mbox">
+    <button class="btn small mclose" data-close>✕ とじる</button>
+    <h2>データの保存・読み込み</h2>
+    <p>単語リストと設定を、ファイル（JSON形式）に保存したり、読み込んだりできます。</p>
+    <div class="row">
+      <button class="btn primary" id="btnExport">ファイルに書き出す</button>
+      <button class="btn" id="btnImport">ファイルを読み込む</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <p class="note" id="dataMsg"></p>
+  </div>
+</div>
+
+<!-- プレイ -->
+<div class="modal" id="playModal">
+  <div class="mbox play">
+    <button class="btn small mclose" data-close>✕ とじる</button>
+    <h2 style="font-family:var(--ui)">画面で解いてためす</h2>
+    <div class="row" style="font-family:var(--ui)">
+      <span>問題：</span><select id="playSelect"></select>
+      <button class="btn small" id="playCheck">こたえあわせ</button>
+      <button class="btn small" id="playReset">はじめから</button>
+      <button class="btn small" id="playShow">こたえを見る</button>
+    </div>
+    <div id="playBoard"></div>
+    <div class="numpad" id="playPad"></div>
+    <div class="playmsg" id="playMsg"></div>
+    <p class="note" style="font-family:var(--ui)">マスをクリックしてから、下のボタンかキーボードの数字で入れます。（印刷には関係しません）</p>
+  </div>
+</div>
+
+<script id="core">
+/* ===== 問題生成のしくみ（画面には関係しない部分） ===== */
+(function (global) {
+  'use strict';
+
+  /* ---------- 乱数（シード値から同じ並びを再現） ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeRng(seed) {
+    const f = mulberry32(((seed >>> 0) ^ 0x2545F491) >>> 0);
+    for (let i = 0; i < 4; i++) f();
+    return {
+      next: f,
+      int: (n) => Math.floor(f() * n),
+      shuffle(a) {
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(f() * (i + 1));
+          const t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+    };
+  }
+
+  const pc = (m) => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+  const lowDigit = (m) => 31 - Math.clz32(m & -m) + 1;
+  function bitsOf(m) { const r = []; while (m) { const b = m & -m; r.push(b); m ^= b; } return r; }
+  function combos(arr, k) {
+    const out = [];
+    const rec = (s, cur) => {
+      if (cur.length === k) { out.push(cur.slice()); return; }
+      for (let i = s; i < arr.length; i++) { cur.push(arr[i]); rec(i + 1, cur); cur.pop(); }
+    };
+    rec(0, []);
+    return out;
+  }
+
+  /* ================= ナンプレ ================= */
+  const BOXES = { 4: [2, 2], 6: [2, 3], 9: [3, 3] }; // [ブロックの行数, 列数]
+  const LEVEL_NAMES = { 1: 'かんたん', 2: 'ふつう', 3: 'むずかしい', 4: 'とてもむずかしい' };
+  const geoCache = {};
+
+  function geo(n) {
+    if (geoCache[n]) return geoCache[n];
+    const [br, bc] = BOXES[n], N = n * n;
+    const rowOf = [], colOf = [], boxOf = [], rows = [], cols = [], boxes = [];
+    for (let i = 0; i < n; i++) { rows.push([]); cols.push([]); boxes.push([]); }
+    const bpr = n / bc;
+    for (let c = 0; c < N; c++) {
+      const r = Math.floor(c / n), k = c % n;
+      const b = Math.floor(r / br) * bpr + Math.floor(k / bc);
+      rowOf.push(r); colOf.push(k); boxOf.push(b);
+      rows[r].push(c); cols[k].push(c); boxes[b].push(c);
+    }
+    const units = rows.concat(cols, boxes);
+    const isPeer = new Uint8Array(N * N), peers = [];
+    for (let c = 0; c < N; c++) {
+      const s = [];
+      for (let p = 0; p < N; p++) {
+        if (p !== c && (rowOf[p] === rowOf[c] || colOf[p] === colOf[c] || boxOf[p] === boxOf[c])) {
+          s.push(p); isPeer[c * N + p] = 1;
+        }
+      }
+      peers.push(s);
+    }
+    return (geoCache[n] = { n, N, br, bc, rowOf, colOf, boxOf, rows, cols, boxes, units, peers, isPeer, full: (1 << n) - 1 });
+  }
+
+  /* 解の数を数える（limit 個見つかったら打ち切り）。総当たりで全解を探索する */
+  function countSolutions(grid, n, limit) {
+    limit = limit || 2;
+    const G = geo(n), N = G.N, g = grid.slice();
+    const rm = new Int32Array(n), cm = new Int32Array(n), xm = new Int32Array(n);
+    for (let c = 0; c < N; c++) {
+      const v = g[c];
+      if (!v) continue;
+      const b = 1 << (v - 1), r = G.rowOf[c], k = G.colOf[c], x = G.boxOf[c];
+      if ((rm[r] | cm[k] | xm[x]) & b) return 0;
+      rm[r] |= b; cm[k] |= b; xm[x] |= b;
+    }
+    let count = 0;
+    (function rec() {
+      let best = -1, bestM = 0, bestK = 99;
+      for (let c = 0; c < N; c++) {
+        if (g[c]) continue;
+        const m = G.full & ~(rm[G.rowOf[c]] | cm[G.colOf[c]] | xm[G.boxOf[c]]);
+        const k = pc(m);
+        if (k < bestK) { bestK = k; best = c; bestM = m; if (k === 0) return; }
+      }
+      if (best < 0) { count++; return; }
+      const r = G.rowOf[best], k = G.colOf[best], x = G.boxOf[best];
+      let m = bestM;
+      while (m) {
+        const b = m & -m; m ^= b;
+        rm[r] |= b; cm[k] |= b; xm[x] |= b; g[best] = 31 - Math.clz32(b) + 1;
+        rec();
+        g[best] = 0; rm[r] &= ~b; cm[k] &= ~b; xm[x] &= ~b;
+        if (count >= limit) return;
+      }
+    })();
+    return count;
+  }
+
+  /* ランダムな完成盤 */
+  function generateSolution(n, rng) {
+    const G = geo(n), N = G.N, g = new Array(N).fill(0);
+    const rm = new Int32Array(n), cm = new Int32Array(n), xm = new Int32Array(n);
+    let done = false;
+    (function rec() {
+      let best = -1, bestM = 0, bestK = 99;
+      for (let c = 0; c < N; c++) {
+        if (g[c]) continue;
+        const m = G.full & ~(rm[G.rowOf[c]] | cm[G.colOf[c]] | xm[G.boxOf[c]]);
+        const k = pc(m);
+        if (k < bestK) { bestK = k; best = c; bestM = m; if (k === 0) return; }
+      }
+      if (best < 0) { done = true; return; }
+      const r = G.rowOf[best], k = G.colOf[best], x = G.boxOf[best];
+      for (const b of rng.shuffle(bitsOf(bestM))) {
+        rm[r] |= b; cm[k] |= b; xm[x] |= b; g[best] = 31 - Math.clz32(b) + 1;
+        rec();
+        if (done) return;
+        g[best] = 0; rm[r] &= ~b; cm[k] &= ~b; xm[x] &= ~b;
+      }
+    })();
+    return g;
+  }
+
+  /*
+   * 人の解き方で解く。maxLevel までのテクニックだけを使う。
+   *  1: そこにしか入らない（隠れたシングル）
+   *  2: そのマスにはそれしか入らない（裸のシングル）
+   *  3: 候補の絞り込み（ブロックと列の関係・ペア）
+   *  4: 高度な絞り込み（3つ組・X-Wing・ソードフィッシュ・XY-Wing）
+   * 当て推量（仮置き）は一切しない。
+   */
+  function humanSolve(givens, n, maxLevel) {
+    const G = geo(n), N = G.N, g = givens.slice(), cand = new Int32Array(N);
+    const fail = () => ({ solved: false, maxUsed: used, grid: g });
+    let used = 0;
+    for (let c = 0; c < N; c++) if (!g[c]) cand[c] = G.full;
+    for (let c = 0; c < N; c++) {
+      const v = g[c];
+      if (!v) continue;
+      const b = 1 << (v - 1);
+      for (const p of G.peers[c]) { if (g[p] === v) return fail(); cand[p] &= ~b; }
+    }
+    const place = (c, d) => {
+      g[c] = d; cand[c] = 0;
+      const b = 1 << (d - 1);
+      for (const p of G.peers[c]) cand[p] &= ~b;
+    };
+    const elim = (c, b) => { if (!g[c] && (cand[c] & b)) { cand[c] &= ~b; return true; } return false; };
+
+    function hiddenSingles() {
+      let prog = false;
+      for (const u of G.units) {
+        for (let d = 1; d <= n; d++) {
+          const b = 1 << (d - 1);
+          let cnt = 0, pos = -1, placed = false;
+          for (const c of u) {
+            if (g[c] === d) { placed = true; break; }
+            if (cand[c] & b) { cnt++; pos = c; }
+          }
+          if (placed) continue;
+          if (cnt === 0) return -1;
+          if (cnt === 1) { place(pos, d); prog = true; }
+        }
+      }
+      return prog ? 1 : 0;
+    }
+    function nakedSingles() {
+      let prog = false;
+      for (let c = 0; c < N; c++) if (!g[c] && pc(cand[c]) === 1) { place(c, lowDigit(cand[c])); prog = true; }
+      return prog;
+    }
+    function locked() {
+      for (let bi = 0; bi < n; bi++) {
+        const box = G.boxes[bi];
+        for (let d = 1; d <= n; d++) {
+          const b = 1 << (d - 1);
+          const cs = box.filter((c) => !g[c] && (cand[c] & b));
+          if (cs.length < 2) continue;
+          const r = G.rowOf[cs[0]];
+          if (cs.every((c) => G.rowOf[c] === r)) {
+            let ch = false;
+            for (const c of G.rows[r]) if (G.boxOf[c] !== bi && elim(c, b)) ch = true;
+            if (ch) return true;
+          }
+          const k = G.colOf[cs[0]];
+          if (cs.every((c) => G.colOf[c] === k)) {
+            let ch = false;
+            for (const c of G.cols[k]) if (G.boxOf[c] !== bi && elim(c, b)) ch = true;
+            if (ch) return true;
+          }
+        }
+      }
+      for (const line of G.rows.concat(G.cols)) {
+        for (let d = 1; d <= n; d++) {
+          const b = 1 << (d - 1);
+          const cs = line.filter((c) => !g[c] && (cand[c] & b));
+          if (cs.length < 2) continue;
+          const bx = G.boxOf[cs[0]];
+          if (cs.every((c) => G.boxOf[c] === bx)) {
+            let ch = false;
+            for (const c of G.boxes[bx]) if (line.indexOf(c) < 0 && elim(c, b)) ch = true;
+            if (ch) return true;
+          }
+        }
+      }
+      return false;
+    }
+    function nakedSubset(k) {
+      for (const u of G.units) {
+        const cells = u.filter((c) => !g[c] && pc(cand[c]) >= 2 && pc(cand[c]) <= k);
+        if (cells.length < k) continue;
+        for (const cb of combos(cells, k)) {
+          let m = 0;
+          for (const c of cb) m |= cand[c];
+          if (pc(m) !== k) continue;
+          let ch = false;
+          for (const c of u) {
+            if (g[c] || cb.indexOf(c) >= 0) continue;
+            if (cand[c] & m) { cand[c] &= ~m; ch = true; }
+          }
+          if (ch) return true;
+        }
+      }
+      return false;
+    }
+    function hiddenSubset(k) {
+      for (const u of G.units) {
+        const empties = u.filter((c) => !g[c]);
+        if (empties.length <= k) continue;
+        const dl = [];
+        for (let d = 1; d <= n; d++) {
+          const b = 1 << (d - 1);
+          if (u.some((c) => g[c] === d)) continue;
+          let pm = 0;
+          empties.forEach((c, i) => { if (cand[c] & b) pm |= 1 << i; });
+          const cnt = pc(pm);
+          if (cnt >= 1 && cnt <= k) dl.push({ b, pm });
+        }
+        if (dl.length < k) continue;
+        for (const cb of combos(dl, k)) {
+          let pm = 0, dm = 0;
+          for (const x of cb) { pm |= x.pm; dm |= x.b; }
+          if (pc(pm) !== k) continue;
+          let ch = false;
+          empties.forEach((c, i) => {
+            if ((pm & (1 << i)) && (cand[c] & ~dm)) { cand[c] &= dm; ch = true; }
+          });
+          if (ch) return true;
+        }
+      }
+      return false;
+    }
+    function fish(k) {
+      const sets = [[G.rows, G.colOf, G.cols, G.rowOf], [G.cols, G.rowOf, G.rows, G.colOf]];
+      for (let d = 1; d <= n; d++) {
+        const b = 1 << (d - 1);
+        for (const [base, coverOf, covers, baseOf] of sets) {
+          const lines = [];
+          base.forEach((line, li) => {
+            if (line.some((c) => g[c] === d)) return;
+            let m = 0;
+            for (const c of line) if (cand[c] & b) m |= 1 << coverOf[c];
+            const cnt = pc(m);
+            if (cnt >= 2 && cnt <= k) lines.push({ li, m });
+          });
+          if (lines.length < k) continue;
+          for (const cb of combos(lines, k)) {
+            let m = 0;
+            const used2 = {};
+            for (const x of cb) { m |= x.m; used2[x.li] = 1; }
+            if (pc(m) !== k) continue;
+            let ch = false;
+            for (const cbit of bitsOf(m)) {
+              const ci = 31 - Math.clz32(cbit);
+              for (const c of covers[ci]) if (!used2[baseOf[c]] && elim(c, b)) ch = true;
+            }
+            if (ch) return true;
+          }
+        }
+      }
+      return false;
+    }
+    function xyWing() {
+      for (let pv = 0; pv < N; pv++) {
+        if (g[pv] || pc(cand[pv]) !== 2) continue;
+        const [a, bb] = bitsOf(cand[pv]);
+        const wings = G.peers[pv].filter((p) => !g[p] && pc(cand[p]) === 2 && cand[p] !== cand[pv] && (cand[p] & cand[pv]));
+        for (const p1 of wings) {
+          if (!(cand[p1] & a)) continue;
+          const z = cand[p1] & ~a;
+          if (z & bb) continue;
+          for (const p2 of wings) {
+            if (p2 === p1 || cand[p2] !== (bb | z)) continue;
+            let ch = false;
+            for (let c = 0; c < N; c++) {
+              if (c === p1 || c === p2 || c === pv) continue;
+              if (G.isPeer[c * N + p1] && G.isPeer[c * N + p2] && elim(c, z)) ch = true;
+            }
+            if (ch) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    while (true) {
+      let empty = 0;
+      for (let c = 0; c < N; c++) if (!g[c]) { empty++; if (!cand[c]) return fail(); }
+      if (!empty) return { solved: true, maxUsed: used, grid: g };
+      const hs = hiddenSingles();
+      if (hs < 0) return fail();
+      if (hs > 0) { used = Math.max(used, 1); continue; }
+      if (maxLevel >= 2 && nakedSingles()) { used = Math.max(used, 2); continue; }
+      if (maxLevel >= 3 && (locked() || nakedSubset(2) || hiddenSubset(2))) { used = Math.max(used, 3); continue; }
+      if (maxLevel >= 4 && (nakedSubset(3) || hiddenSubset(3) || fish(2) || fish(3) || xyWing())) { used = Math.max(used, 4); continue; }
+      return fail();
+    }
+  }
+
+  /* 難易度判定：使ってよいテクニックを段階的にふやし、はじめて解けた段階を難易度とする */
+  function rate(puzzle, n) {
+    for (let L = 1; L <= 4; L++) if (humanSolve(puzzle, n, L).solved) return L;
+    return 5;
+  }
+
+  // ヒント（はじめから入っている数字）の最低数。低い難易度ほど多めに残す
+  const MIN_GIVENS = { 4: { 1: 8, 2: 0, 3: 0, 4: 0 }, 6: { 1: 18, 2: 0, 3: 0, 4: 0 }, 9: { 1: 36, 2: 30, 3: 0, 4: 0 } };
+  const MAX_ATTEMPTS = { 4: 40, 6: 2500, 9: 300 };
+
+  // 4×4 はどの問題も「そこにしか入らない」だけで解けるため、
+  // 「ふつう」は同じ解き方でヒントを最少にしたものとする
+  const LEVELS_FOR = { 4: [1, 2], 6: [1, 2, 3, 4], 9: [1, 2, 3, 4] };
+
+  function generateSudoku(n, target, seed) {
+    if (LEVELS_FOR[n].indexOf(target) < 0) target = LEVELS_FOR[n][LEVELS_FOR[n].length - 1];
+    const ceil = n === 4 ? 1 : target;
+    const rng = makeRng(seed);
+    const N = n * n, minGiv = MIN_GIVENS[n][target];
+    let best = null;
+    for (let att = 0; att < MAX_ATTEMPTS[n]; att++) {
+      const sol = generateSolution(n, rng);
+      const puz = sol.slice();
+      const order = rng.shuffle(Array.from({ length: N }, (_, i) => i));
+      const sym = n === 9 && target <= 3;
+      let givens = N;
+      for (const c of order) {
+        if (!puz[c]) continue;
+        const c2 = N - 1 - c;
+        const pair = sym && c2 !== c && puz[c2] ? [c, c2] : [c];
+        if (givens - pair.length < minGiv) continue;
+        const saved = pair.map((x) => puz[x]);
+        pair.forEach((x) => { puz[x] = 0; });
+        // 決めた難易度までの解き方で最後まで解ける場合だけ、数字を消す
+        if (humanSolve(puz, n, ceil).solved) givens -= pair.length;
+        else pair.forEach((x, i) => { puz[x] = saved[i]; });
+      }
+      const level = n === 4 ? (rate(puz, n) === 1 ? target : 5) : rate(puz, n);
+      const cand = { puzzle: puz, solution: sol, level, givens };
+      if (level === target) { best = cand; break; }
+      if (!best || (level <= target && level > best.level)) best = cand;
+    }
+    // 最後に総当たりで全解を探索し、解が1つだけであることを確認する
+    if (countSolutions(best.puzzle, n, 2) !== 1) throw new Error('解が1つではありません');
+    return { n, seed, target, level: best.level, fallback: best.level !== target, puzzle: best.puzzle, solution: best.solution, givens: best.givens };
+  }
+
+  function checkSudokuSolution(sol, n) {
+    const G = geo(n);
+    for (const u of G.units) {
+      const seen = {};
+      for (const c of u) {
+        const v = sol[c];
+        if (!(v >= 1 && v <= n) || seen[v]) return false;
+        seen[v] = 1;
+      }
+    }
+    return true;
+  }
+
+  /* ================= クロスワード ================= */
+  const SMALL_MAP = { 'ァ': 'ア', 'ィ': 'イ', 'ゥ': 'ウ', 'ェ': 'エ', 'ォ': 'オ', 'ッ': 'ツ', 'ャ': 'ヤ', 'ュ': 'ユ', 'ョ': 'ヨ', 'ヮ': 'ワ', 'ヵ': 'カ', 'ヶ': 'ケ' };
+  const SMALL_RE = /[ァィゥェォッャュョヮヵヶ]/g;
+  const toKatakana = (s) => s.replace(/[ぁ-ゖ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+  const toHiragana = (s) => s.replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+
+  function cleanKana(raw, smallToLarge) {
+    let s = String(raw || '').normalize('NFKC').replace(/[\s　・･]/g, '');
+    s = s.replace(/[-－ｰ—―‐~〜～]/g, 'ー');
+    s = toKatakana(s);
+    if (smallToLarge) s = s.replace(SMALL_RE, (ch) => SMALL_MAP[ch]);
+    return s;
+  }
+
+  /* 答えの文字を整える。漢字などは変換せず、読みの入力をお願いする */
+  function normalizeAnswer(raw, smallToLarge) {
+    const s = cleanKana(raw, smallToLarge);
+    if (!s) return { ok: false, reason: 'empty' };
+    if (!/^[ァ-ヺー]+$/.test(s)) return { ok: false, reason: 'kanji' };
+    if (s[0] === 'ー') return { ok: false, reason: 'kanji' };
+    if (Array.from(s).length < 2) return { ok: false, reason: 'short' };
+    return { ok: true, text: s };
+  }
+
+  function buildCrossword(list, N, seed, opts) {
+    opts = opts || {};
+    const rng = makeRng(seed);
+    const seen = {}, words = [], dup = [];
+    for (const w of list) {
+      if (seen[w.text]) { dup.push(w.text); continue; }
+      seen[w.text] = 1;
+      words.push({ text: w.text, chars: Array.from(w.text), clue: w.clue || '', extra: !!w.extra });
+    }
+    const tooLong = words.filter((w) => w.chars.length > N);
+    const usable = words.filter((w) => w.chars.length <= N);
+    if (!usable.length) {
+      return { w: 0, h: 0, cells: [], entries: [], unplaced: tooLong.map((w) => ({ text: w.text, reason: 'long' })), dup, crossings: 0 };
+    }
+    const attempts = opts.attempts || 240;
+    let best = null;
+    for (let a = 0; a < attempts; a++) {
+      const order = usable
+        .map((w) => ({ w, k: w.chars.length + (a === 0 ? 0 : rng.next() * 4) }))
+        .sort((x, y) => y.k - x.k)
+        .map((o) => o.w);
+      const fi = order.findIndex((w) => !w.extra);
+      if (fi > 0) order.unshift(order.splice(fi, 1)[0]);
+      const res = layoutOnce(order, N, rng, a, opts.maxPlace || 1e9);
+      if (!best || res.score > best.score) best = res;
+    }
+    return finalize(best, N, tooLong, dup);
+  }
+
+  /* リストの言葉が多いときは、シード値をもとに K 語を選んで組み立てる。
+     入らなかった言葉は、使っていない言葉と入れかえて組み直す。 */
+  function buildCrosswordPick(list, N, seed, K, opts) {
+    const seen = {}, uniq = [], dup = [];
+    for (const w of list) {
+      if (seen[w.text]) { dup.push(w.text); continue; }
+      seen[w.text] = 1; uniq.push(w);
+    }
+    if (!K || uniq.length <= K) return buildCrossword(list, N, seed, opts);
+    const len = (w) => Array.from(w.text).length;
+    const long = uniq.filter((w) => len(w) > N);
+    const pool = uniq.filter((w) => len(w) <= N);
+    if (pool.length <= K) {
+      const p = buildCrossword(pool, N, seed, opts);
+      p.unplaced = long.map((w) => ({ text: w.text, reason: "long" })).concat(p.unplaced);
+      p.dup = dup; return p;
+    }
+    const rng = makeRng(((seed >>> 0) * 31 + 7) >>> 0);
+    const order = rng.shuffle(pool.slice());
+    // 多めに候補を出し、その中から盤面にうまく入る K 語を使う
+    let m = Math.min(order.length, K + Math.ceil(K * 0.5));
+    let best = null;
+    for (let round = 0; round < 3; round++) {
+      const cand = order.slice(0, m).map((w, i) => (i < K ? w : { text: w.text, clue: w.clue, extra: true }));
+      const bo = { attempts: (opts && opts.attempts) || 160, maxPlace: K };
+      let p = buildCrossword(cand, N, seed + round * 100003, bo);
+      // えらんだ言葉を優先すると入りきらないときは、優先する言葉を少しずつ減らして組み直す
+      for (let d = 2; d <= K && p.entries.length < K; d += 2) {
+        const c2 = order.slice(0, m).map((w, i) => (i < K - d ? w : { text: w.text, clue: w.clue, extra: true }));
+        const q = buildCrossword(c2, N, seed + round * 100003 + d, bo);
+        if (q.entries.length > p.entries.length) p = q;
+      }
+      if (!best || p.entries.length > best.entries.length) best = p;
+      if (best.entries.length >= K || m >= order.length) break;
+      m = Math.min(order.length, m + K);
+    }
+    best.unplaced = long.map((w) => ({ text: w.text, reason: "long" }));
+    best.dup = dup;
+    best.picked = { k: K, from: uniq.length, short: Math.max(0, K - best.entries.length) };
+    return best;
+  }
+
+  function layoutOnce(order, N, rng, a, maxPlace) {
+    const grid = new Array(N * N).fill('');
+    const hasA = new Uint8Array(N * N), hasD = new Uint8Array(N * N);
+    const placed = [];
+    let minR = N, maxR = -1, minC = N, maxC = -1;
+    const inb = (r, c) => r >= 0 && c >= 0 && r < N && c < N;
+    const at = (r, c) => (inb(r, c) ? grid[r * N + c] : '');
+
+    // 置けるなら交差数（0以上）、置けないなら -1
+    function check(ch, r, c, dir) {
+      const L = ch.length, dr = dir === 'D' ? 1 : 0, dc = dir === 'A' ? 1 : 0;
+      if (!inb(r, c) || !inb(r + dr * (L - 1), c + dc * (L - 1))) return -1;
+      if (at(r - dr, c - dc) || at(r + dr * L, c + dc * L)) return -1;
+      let cross = 0;
+      for (let i = 0; i < L; i++) {
+        const rr = r + dr * i, cc = c + dc * i, idx = rr * N + cc, gch = grid[idx];
+        if (gch) {
+          if (gch !== ch[i]) return -1;
+          if (dir === 'A' ? hasA[idx] : hasD[idx]) return -1;
+          cross++;
+        } else if (dir === 'A') {
+          if (at(rr - 1, cc) || at(rr + 1, cc)) return -1;
+        } else if (at(rr, cc - 1) || at(rr, cc + 1)) return -1;
+      }
+      return cross;
+    }
+    function put(w, r, c, dir) {
+      const L = w.chars.length, dr = dir === 'D' ? 1 : 0, dc = dir === 'A' ? 1 : 0;
+      for (let i = 0; i < L; i++) {
+        const idx = (r + dr * i) * N + (c + dc * i);
+        grid[idx] = w.chars[i];
+        if (dir === 'A') hasA[idx] = 1; else hasD[idx] = 1;
+      }
+      minR = Math.min(minR, r); minC = Math.min(minC, c);
+      maxR = Math.max(maxR, r + dr * (L - 1)); maxC = Math.max(maxC, c + dc * (L - 1));
+      placed.push({ w, r, c, dir });
+    }
+
+    const first = order[0], L0 = first.chars.length;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mid = Math.floor(N / 2);
+    if (a % 2 === 0) put(first, clamp(mid + rng.int(3) - 1, 0, N - 1), clamp(Math.floor((N - L0) / 2) + rng.int(3) - 1, 0, N - L0), 'A');
+    else put(first, clamp(Math.floor((N - L0) / 2) + rng.int(3) - 1, 0, N - L0), clamp(mid + rng.int(3) - 1, 0, N - 1), 'D');
+
+    function optionsFor(w) {
+      const opts = [], tried = {};
+      for (let idx = 0; idx < N * N; idx++) {
+        const gch = grid[idx];
+        if (!gch) continue;
+        const r = Math.floor(idx / N), c = idx % N;
+        for (let i = 0; i < w.chars.length; i++) {
+          if (w.chars[i] !== gch) continue;
+          if (!hasD[idx]) {
+            const key = 'D' + (r - i) + ',' + c;
+            if (!tried[key]) { tried[key] = 1; const x = check(w.chars, r - i, c, 'D'); if (x > 0) opts.push({ r: r - i, c, dir: 'D', x }); }
+          }
+          if (!hasA[idx]) {
+            const key = 'A' + r + ',' + (c - i);
+            if (!tried[key]) { tried[key] = 1; const x = check(w.chars, r, c - i, 'A'); if (x > 0) opts.push({ r, c: c - i, dir: 'A', x }); }
+          }
+        }
+      }
+      return opts;
+    }
+    const mode = a % 4; // 0〜2: 交差・まとまり重視 / 3: ランダムに広く試す
+    const areaW = [0.15, 0.05, 0.01, 0][mode], noise = [3, 8, 20, 1000][mode];
+    function scoreOpt(o, L) {
+      const r2 = o.r + (o.dir === 'D' ? L - 1 : 0), c2 = o.c + (o.dir === 'A' ? L - 1 : 0);
+      const nr = Math.max(maxR, r2) - Math.min(minR, o.r) + 1, nc = Math.max(maxC, c2) - Math.min(minC, o.c) + 1;
+      return o.x * 12 - nr * nc * areaW - Math.abs(nr - nc) * 0.3 + rng.next() * noise;
+    }
+
+    // 置ける場所が少ない言葉から先に置く（あとで置けなくなるのを防ぐ）
+    let pending = order.slice(1);
+    while (pending.length && placed.length < maxPlace) {
+      let pick = -1, pickOpts = null, pickKey = 1e9;
+      for (let pass = 0; pass < 2 && pick < 0; pass++) for (let i = 0; i < pending.length; i++) {
+        if (!!pending[i].extra !== (pass === 1)) continue;
+        const opts = optionsFor(pending[i]);
+        if (!opts.length) continue;
+        const key = mode === 3 ? rng.next() : opts.length - pending[i].chars.length * 0.3 + rng.next() * 2;
+        if (key < pickKey) { pickKey = key; pick = i; pickOpts = opts; }
+      }
+      if (pick < 0) break;
+      const w = pending[pick];
+      let bestO = null, bs = -1e9;
+      for (const o of pickOpts) { const s = scoreOpt(o, w.chars.length); if (s > bs) { bs = s; bestO = o; } }
+      put(w, bestO.r, bestO.c, bestO.dir);
+      pending.splice(pick, 1);
+    }
+    let crossings = 0, filled = 0;
+    for (let i = 0; i < N * N; i++) if (grid[i]) { filled++; if (hasA[i] && hasD[i]) crossings++; }
+    const area = (maxR - minR + 1) * (maxC - minC + 1);
+    const score = placed.length * 1000 + crossings * 25 + (filled / area) * 150;
+    return { grid, placed, unplaced: pending, score, minR, maxR, minC, maxC, crossings };
+  }
+
+  function finalize(L, N, tooLong, dup) {
+    const h = L.maxR - L.minR + 1, w = L.maxC - L.minC + 1;
+    const cells = [];
+    for (let r = 0; r < h; r++) {
+      const row = [];
+      for (let c = 0; c < w; c++) {
+        const ch = L.grid[(r + L.minR) * N + c + L.minC];
+        row.push(ch ? { ch, num: 0 } : null);
+      }
+      cells.push(row);
+    }
+    const entries = L.placed.map((p) => ({ text: p.w.text, chars: p.w.chars, clue: p.w.clue, dir: p.dir, r: p.r - L.minR, c: p.c - L.minC, num: 0 }));
+    let num = 0;
+    for (let r = 0; r < h; r++) {
+      for (let c = 0; c < w; c++) {
+        const starts = entries.filter((e) => e.r === r && e.c === c);
+        if (starts.length) { num++; cells[r][c].num = num; starts.forEach((e) => { e.num = num; }); }
+      }
+    }
+    entries.sort((x, y) => x.num - y.num || (x.dir < y.dir ? -1 : 1));
+    const unplaced = L.unplaced.map((x) => ({ text: x.text, reason: 'fit' })).concat(tooLong.map((x) => ({ text: x.text, reason: 'long' })));
+    return { w, h, cells, entries, unplaced, dup, crossings: L.crossings };
+  }
+
+  /* ヒント文字と二重マス（キーワード）をつける。盤面の配置は変えない */
+  function decorateCrossword(p, o) {
+    const rng = makeRng(((o.seed >>> 0) ^ 0x5bd1e995) >>> 0);
+    const cells = p.cells.map((row) => row.map((c) => (c ? Object.assign({}, c, { given: false, ring: 0 }) : null)));
+    const all = [];
+    cells.forEach((row, r) => row.forEach((c, k) => { if (c) all.push([r, k]); }));
+    let keyword = null;
+    if (o.keyword && String(o.keyword).trim()) {
+      const chars = Array.from(cleanKana(o.keyword, o.smallToLarge));
+      keyword = { chars, pos: [], missing: [], invalid: chars.some((ch) => !/[ァ-ヺー]/.test(ch)) };
+      const used = {};
+      chars.forEach((ch, i) => {
+        const opts = all.filter(([r, k]) => cells[r][k].ch === ch && !used[r + ',' + k]);
+        if (!opts.length) { keyword.pos.push(null); keyword.missing.push(ch); return; }
+        const [r, k] = opts[rng.int(opts.length)];
+        used[r + ',' + k] = 1;
+        cells[r][k].ring = i + 1;
+        keyword.pos.push([r, k]);
+      });
+    }
+    const hc = Math.max(0, Math.min(o.hintCount || 0, all.length - 1));
+    if (hc > 0) {
+      const pool = rng.shuffle(all.filter(([r, k]) => !cells[r][k].ring));
+      pool.slice(0, hc).forEach(([r, k]) => { cells[r][k].given = true; });
+    }
+    return Object.assign({}, p, { cells, keyword });
+  }
+
+  /* テスト用：盤面と答えの一覧・番号が食い違っていないか確かめる */
+  function verifyCrossword(p) {
+    const errs = [];
+    const cellAt = (r, c) => (r >= 0 && c >= 0 && r < p.h && c < p.w ? p.cells[r][c] : null);
+    for (const e of p.entries) {
+      const dr = e.dir === 'D' ? 1 : 0, dc = e.dir === 'A' ? 1 : 0;
+      e.chars.forEach((ch, i) => {
+        const cell = cellAt(e.r + dr * i, e.c + dc * i);
+        if (!cell || cell.ch !== ch) errs.push('文字が一致しない: ' + e.text);
+      });
+      const st = cellAt(e.r, e.c);
+      if (!st || st.num !== e.num) errs.push('番号が一致しない: ' + e.text);
+    }
+    // 盤面に現れる2文字以上の並びは、すべて答えの一覧にあること
+    const runs = [];
+    for (let r = 0; r < p.h; r++) {
+      for (let c = 0; c < p.w; c++) {
+        if (!cellAt(r, c)) continue;
+        if (!cellAt(r, c - 1) && cellAt(r, c + 1)) { let s = '', k = c; while (cellAt(r, k)) s += cellAt(r, k++).ch; runs.push('A' + r + ',' + c + ':' + s); }
+        if (!cellAt(r - 1, c) && cellAt(r + 1, c)) { let s = '', k = r; while (cellAt(k, c)) s += cellAt(k++, c).ch; runs.push('D' + r + ',' + c + ':' + s); }
+      }
+    }
+    const ents = p.entries.map((e) => e.dir + e.r + ',' + e.c + ':' + e.text);
+    runs.forEach((x) => { if (ents.indexOf(x) < 0) errs.push('一覧にない並び: ' + x); });
+    ents.forEach((x) => { if (runs.indexOf(x) < 0) errs.push('盤面にない答え: ' + x); });
+    // 番号は左上から順に 1,2,3…
+    let last = 0;
+    for (let r = 0; r < p.h; r++) for (let c = 0; c < p.w; c++) {
+      const cell = cellAt(r, c);
+      if (cell && cell.num) { if (cell.num !== last + 1) errs.push('番号がとんでいる'); last = cell.num; if (!p.entries.some((e) => e.num === cell.num)) errs.push('使われない番号'); }
+    }
+    return errs;
+  }
+
+  global.Core = {
+    makeRng, geo, countSolutions, LEVELS_FOR, humanSolve, rate, generateSudoku, checkSudokuSolution, LEVEL_NAMES,
+    normalizeAnswer, cleanKana, toKatakana, toHiragana, buildCrossword, buildCrosswordPick, decorateCrossword, verifyCrossword
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script id="samples">
+/* ===== サンプルの単語リスト（授業に関係なく使える身近な言葉） ===== */
+const SAMPLE_LISTS = [
+  { id: 'sample-animals', sample: true, subject: 'なんでも', grade: '', unit: 'どうぶつ', words: [
+    ['ライオン','たてがみがあり「百獣の王」とよばれる動物'],
+    ['キリン','首がとても長い動物'],
+    ['ゾウ','長い鼻と大きな耳をもつ動物'],
+    ['パンダ','白と黒の毛で、ササやタケを食べる動物'],
+    ['ウサギ','長い耳をもち、ぴょんぴょんはねる動物'],
+    ['カンガルー','おなかのふくろで子どもを育てる動物'],
+    ['コアラ','ユーカリの葉を食べる、オーストラリアの動物'],
+    ['シマウマ','白と黒のしまもようの動物'],
+    ['カバ','大きな口をもち、水の中ですごすことが多い動物'],
+    ['ラッコ','海にうかび、おなかの上で貝をわって食べる動物'],
+    ['ヒツジ','もこもこの毛から毛糸がつくられる動物'],
+    ['リス','木の実が大好きで、ふさふさのしっぽをもつ動物'],
+    ['トラ','黄色と黒のしまもようがある、大きなネコの仲間'],
+    ['ネコ','「ニャー」と鳴く、身近なペット'],
+    ['イヌ','「ワン」と鳴く、身近なペット'],
+    ['タヌキ','しっぽが太く、人をばかすという昔話がある動物'],
+    ['キツネ','とがった耳と、ふさふさのしっぽをもつ動物。「コンコン」と鳴くといわれる'],
+    ['ラクダ','せなかにこぶがあり、さばくでくらす動物'],
+    ['ゴリラ','サルの仲間の中で、いちばん体が大きい動物'],
+    ['カピバラ','世界でいちばん大きい、ネズミやモルモットの仲間'],
+    ['チーター','陸上でいちばん速く走る動物'],
+    ['コウモリ','空を飛ぶことができる、ほにゅう類'],
+    ['ウシ','「モー」と鳴き、牛乳をとるために飼われる動物'],
+    ['ウマ','人を乗せて走ることができる、たてがみのある動物'],
+    ['ブタ','「ブーブー」と鳴く、鼻の大きな動物'],
+    ['ヤギ','「メエ」と鳴き、あごにひげのある動物'],
+    ['サル','木登りがとくいで、手先が器用な動物'],
+    ['クマ','冬になると冬眠するものもいる、大きな動物'],
+    ['ハムスター','ほおぶくろにえさをためる、小さなペット'],
+    ['オオカミ','遠ぼえをする、イヌの仲間の動物'],
+    ['ハリネズミ','せなかがトゲトゲの針でおおわれた、小さな動物'],
+    ['モグラ','土の中にトンネルをほってくらす動物'],
+    ['ナマケモノ','木にぶら下がり、とてもゆっくり動く動物'],
+    ['シカ','オスに大きな角がある動物。奈良公園にもいる']
+  ] },
+  { id: 'sample-sea', sample: true, subject: 'なんでも', grade: '', unit: '海・川の生き物', words: [
+    ['イルカ','海でくらす、かしこい生き物。魚ではなく、ほにゅう類'],
+    ['クジラ','頭から潮をふく、海の大きなほにゅう類'],
+    ['シャチ','白と黒の体をもつ、イルカやクジラの仲間'],
+    ['サメ','するどい歯をもつ魚'],
+    ['ジンベエザメ','世界でいちばん大きな魚'],
+    ['タコ','8本の足をもち、すみをはいてにげる海の生き物'],
+    ['イカ','タコより足が多く、10本の足をもつ海の生き物'],
+    ['カニ','横に歩くことが多い、はさみをもつ生き物'],
+    ['エビ','長いひげをもち、体が曲がった生き物。天ぷらにもする'],
+    ['クラゲ','ふわふわと海にただよう、すき通った生き物'],
+    ['ヒトデ','星のような形をした海の生き物'],
+    ['ウニ','トゲトゲのからにおおわれた海の生き物'],
+    ['マグロ','おすしで人気の、大きくて速く泳ぐ魚'],
+    ['サケ','川で生まれて海で育ち、また川にもどってくる魚'],
+    ['カツオ','かつおぶしの原料になる魚'],
+    ['イワシ','大きな群れで泳ぐ、小さな魚'],
+    ['タイ','お祝いのときによく食べられる、赤い魚'],
+    ['フグ','おどろくと体をふくらませる魚'],
+    ['ウナギ','細長い体の魚。かば焼きにして食べる'],
+    ['タツノオトシゴ','馬のような顔をした魚。オスのおなかのふくろから子が生まれる'],
+    ['メダカ','小川や田んぼにすむ、小さな魚'],
+    ['キンギョ','夏祭りの「すくい」でも人気の、赤い魚'],
+    ['ザリガニ','大きなはさみをもち、川や田んぼにすむ生き物'],
+    ['カエル','オタマジャクシから育つ、ケロケロと鳴く生き物'],
+    ['ウミガメ','たまごを産みに砂はまにやってくる、海のカメ'],
+    ['アザラシ','前あしが小さく、陸や氷の上をおなかではって進む海の動物'],
+    ['ホタテ','おうぎのような形をした、2まいの貝'],
+    ['アサリ','潮干狩りでよくとれる貝']
+  ] },
+  { id: 'sample-birds', sample: true, subject: 'なんでも', grade: '', unit: '鳥', words: [
+    ['ペンギン','飛べないけれど、泳ぐのがとくいな鳥'],
+    ['フクロウ','夜に活動し、首を大きく回せる鳥'],
+    ['ニワトリ','朝に「コケコッコー」と鳴く鳥'],
+    ['ヒヨコ','ニワトリの子ども'],
+    ['スズメ','茶色の小さな鳥。「チュンチュン」と鳴く'],
+    ['カラス','黒い鳥。「カーカー」と鳴く'],
+    ['ツバメ','春に南の国からやってきて、軒下に巣を作る鳥'],
+    ['ハト','「クルックー」と鳴く、公園でよく見る鳥'],
+    ['タカ','空高く飛び、するどいつめで獲物をとる鳥'],
+    ['ダチョウ','世界でいちばん大きな鳥。飛べないが速く走る'],
+    ['フラミンゴ','ピンク色で、片足で立つことが多い鳥'],
+    ['クジャク','オスが美しい羽を大きく広げる鳥'],
+    ['インコ','人の言葉をまねすることがある、カラフルな鳥'],
+    ['オウム','インコの仲間で、頭にかんむりのような羽をもつ鳥'],
+    ['ウグイス','春に「ホーホケキョ」と鳴く鳥'],
+    ['カモ','池や川にいる水鳥。カルガモもこの仲間'],
+    ['アヒル','カモを人が飼いならした鳥'],
+    ['ハクチョウ','冬に日本にやってくる、白くて大きな鳥'],
+    ['キツツキ','くちばしで木をつついて穴をあける鳥'],
+    ['カッコウ','「カッコー」と鳴く鳥'],
+    ['ツル','首とあしが長い鳥。おりがみでもおなじみ'],
+    ['カワセミ','青い羽が美しく、水にとびこんで魚をとる鳥'],
+    ['キジ','日本の国の鳥。桃太郎のおともにもなる'],
+    ['ペリカン','くちばしの下に大きなふくろをもつ鳥'],
+    ['メジロ','目のまわりが白い、小さな緑色の鳥'],
+    ['カモメ','海辺でよく見かける、白い鳥'],
+    ['ハヤブサ','空から急降下するときのスピードが、とても速い鳥'],
+    ['ヒバリ','春に、空高くまい上がりながら鳴く鳥'],
+    ['シジュウカラ','むねにネクタイのような黒いもようがある、小さな鳥'],
+    ['ライチョウ','高い山にすみ、冬になると羽が白くなる鳥'],
+    ['ハチドリ','空中で止まるように飛びながら、花のみつをすう小さな鳥'],
+    ['コンドル','南アメリカの山にすむ、つばさの大きな鳥'],
+    ['サギ','田んぼや川で、長いあしで立って魚をねらう鳥。シラサギもこの仲間']
+  ] },
+  { id: 'sample-insects', sample: true, subject: 'なんでも', grade: '', unit: '虫・小さな生き物', words: [
+    ['カブトムシ','オスに大きな角がある、夏に人気の虫'],
+    ['クワガタ','大きなあごで、ものをはさむ虫'],
+    ['テントウムシ','赤に黒い点もようのものが多い、丸くて小さな虫'],
+    ['チョウ','ひらひらと飛び、花のみつをすう虫'],
+    ['モンシロチョウ','白いはねに黒い点がある、キャベツ畑でよく見るチョウ'],
+    ['アゲハチョウ','あざやかなもようの、大きなチョウ'],
+    ['トンボ','大きな目と4まいのはねをもつ虫'],
+    ['ヤゴ','トンボの幼虫'],
+    ['セミ','夏に木にとまって、大きな声で鳴く虫'],
+    ['バッタ','長い後ろあしで、大きくジャンプする虫'],
+    ['カマキリ','かまのような前あしで、えものをつかまえる虫'],
+    ['アリ','土の中に巣を作り、たくさんの仲間とくらす虫'],
+    ['ミツバチ','花のみつを集めて、はちみつを作るハチ'],
+    ['ホタル','おしりが光る虫'],
+    ['コオロギ','秋の夜に「コロコロ」と鳴く虫'],
+    ['スズムシ','秋に「リーンリーン」と鳴く虫'],
+    ['キリギリス','「ギーッチョン」と鳴く虫。アリとのお話も有名'],
+    ['アメンボ','水の上をすいすいと進む虫'],
+    ['ミノムシ','えだや葉で「みの」を作り、その中にすむ虫'],
+    ['カイコ','まゆから絹の糸がとれる虫'],
+    ['イモムシ','チョウやガの幼虫'],
+    ['カタツムリ','雨の日によく見かける、からをせおった生き物'],
+    ['ダンゴムシ','さわると丸くなる生き物'],
+    ['クモ','糸で巣をはる生き物。あしは8本'],
+    ['ミミズ','土の中にすみ、土をゆたかにする細長い生き物'],
+    ['カミキリムシ','とても長いしょっかくをもつ虫'],
+    ['カナブン','緑や茶色にかがやく、コガネムシの仲間'],
+    ['タガメ','池や田んぼにすむ、大きな水生の虫'],
+    ['ヒグラシ','夏の夕方に「カナカナ」と鳴くセミ'],
+    ['ツクツクボウシ','夏の終わりごろに鳴く、小さめのセミ'],
+    ['ハエ','食べ物のまわりを飛び回る、小さな虫'],
+    ['ムカデ','たくさんのあしをもつ、細長い生き物'],
+    ['サナギ','幼虫が成虫になる前の、動かずにすごすすがた'],
+    ['ヨウチュウ','虫が成虫になる前の、子どものすがた'],
+    ['ショッカク','虫の頭にある、においなどを感じとるもの']
+  ] },
+  { id: 'sample-foods', sample: true, subject: 'なんでも', grade: '', unit: 'たべもの', words: [
+    ['カレーライス','ごはんに、からいルーをかけた人気の料理'],
+    ['ハンバーグ','ひき肉をこねて丸め、焼いた料理'],
+    ['ラーメン','スープにめんが入った料理。しょうゆ味やみそ味がある'],
+    ['オムライス','ケチャップライスをたまごでつつんだ料理'],
+    ['サンドイッチ','パンに具をはさんだ食べ物'],
+    ['ハンバーガー','丸いパンにハンバーグなどをはさんだ食べ物'],
+    ['ピザ','うすい生地にチーズなどをのせて焼いた料理'],
+    ['ヤキソバ','めんを野菜や肉といっしょにいためた料理'],
+    ['コロッケ','じゃがいもなどにころもをつけてあげた料理'],
+    ['スパゲッティ','細長いめんを使った、イタリアの料理'],
+    ['ウドン','太くて白いめん'],
+    ['ソバ','そば粉で作る、細いめん'],
+    ['オデン','大根やたまごなどを、だしで長くにこんだ料理'],
+    ['スキヤキ','うすい牛肉を、あまからいわりしたでにる料理'],
+    ['タコヤキ','小麦粉の生地にタコを入れて、丸く焼いた食べ物'],
+    ['オコノミヤキ','キャベツなどを入れた生地を、鉄板で焼いた料理'],
+    ['チャーハン','ごはんをたまごや具といっしょにいためた料理'],
+    ['ステーキ','厚く切った肉を焼いた料理'],
+    ['オニギリ','ごはんを三角や丸の形ににぎったもの'],
+    ['スシ','すめしの上に魚などをのせた、日本の料理'],
+    ['カラアゲ','とり肉などに粉をまぶして、油であげた料理'],
+    ['テンプラ','えびや野菜にころもをつけて、油であげた料理'],
+    ['トンカツ','ぶた肉にころもをつけてあげた料理'],
+    ['ミソシル','みそをといた汁。わかめやとうふを入れる'],
+    ['ギョウザ','ひき肉や野菜を皮でつつんで、焼いたりゆでたりした料理'],
+    ['グラタン','ホワイトソースとチーズをのせて、オーブンで焼いた料理'],
+    ['シチュー','肉や野菜をじっくりにこんだ料理。クリーム味が人気'],
+    ['ナットウ','ねばねばして糸を引く、大豆から作った食べ物'],
+    ['メダマヤキ','たまごを割って、そのまま焼いた料理']
+  ] },
+  { id: 'sample-sweets', sample: true, subject: 'なんでも', grade: '', unit: 'おかし・デザート', words: [
+    ['ケーキ','クリームやくだものでかざったおかし。誕生日にも食べる'],
+    ['プリン','カラメルソースがかかった、ぷるぷるのおかし'],
+    ['アイスクリーム','つめたくてあまい、こおらせたおかし'],
+    ['チョコレート','カカオ豆から作られる、あまいおかし'],
+    ['クッキー','小麦粉やバターをまぜて焼いた、さくさくのおかし'],
+    ['ドーナツ','輪の形をしたものが多い、油であげたおかし'],
+    ['センベイ','お米から作る、パリパリのおかし'],
+    ['ダンゴ','くしにさした丸いおかし。お月見にもそなえる'],
+    ['ドラヤキ','2まいの丸い生地で、あんこをはさんだおかし'],
+    ['タイヤキ','魚の形をした焼きがし。中にあんこが入っている'],
+    ['ヨウカン','あずきなどを寒天でかためた和菓子'],
+    ['オハギ','もち米をあんこでつつんだおかし。お彼岸に食べる'],
+    ['サクラモチ','さくらの葉でつつんだ、ピンク色のおもち'],
+    ['ワタアメ','ざらめをとかして作る、ふわふわのおかし'],
+    ['ポップコーン','とうもろこしのつぶを、はじけさせたおかし'],
+    ['ポテトチップス','うすく切ったじゃがいもを、油であげたおかし'],
+    ['パフェ','グラスにアイスやくだものをもりつけたデザート'],
+    ['ゼリー','ぷるぷるにかためた、つめたいおかし'],
+    ['カキゴオリ','けずった氷にシロップをかけた、夏のおかし'],
+    ['シュークリーム','ふくらませた皮の中に、クリームを入れたおかし'],
+    ['マシュマロ','ふわふわでやわらかい、白いおかし'],
+    ['キャラメル','さとうと牛乳をにつめて作る、あまいおかし'],
+    ['ホットケーキ','フライパンで焼く、丸い生地。バターやシロップをかける'],
+    ['カステラ','長崎の名物として知られる、ふんわりしたおかし'],
+    ['グミ','かむと弾力がある、くだもの味などのおかし'],
+    ['ガム','かんで味を楽しむおかし。のみこまない']
+  ] },
+  { id: 'sample-fruits', sample: true, subject: 'なんでも', grade: '', unit: 'くだもの', words: [
+    ['リンゴ','赤い実の果物。青森県でたくさんとれる'],
+    ['バナナ','黄色くて細長い果物'],
+    ['ミカン','冬によく食べる、オレンジ色の果物'],
+    ['イチゴ','表面に小さなつぶつぶがある、赤い果物'],
+    ['ブドウ','小さな実が、ふさになってたくさんつく果物'],
+    ['モモ','うぶ毛におおわれた、ピンク色のあまい果物'],
+    ['メロン','あみ目もようの皮のものが多い、あまい果物'],
+    ['スイカ','夏の果物。中は赤く、黒いたねがある'],
+    ['サクランボ','2つの赤い実が、えだでつながっていることが多い果物'],
+    ['レモン','黄色くて、とてもすっぱい果物'],
+    ['パイナップル','かたい皮とトゲトゲの葉をもつ、南国の果物'],
+    ['キウイ','茶色の毛におおわれた皮で、中が緑色の果物'],
+    ['マンゴー','黄色やオレンジ色の実の、南国の果物'],
+    ['ナシ','シャリシャリした食感の、秋の果物'],
+    ['カキ','オレンジ色の実がなる、秋の果物'],
+    ['クリ','トゲトゲのイガにつつまれた、秋の木の実'],
+    ['オレンジ','ジュースにもよく使われる、オレンジ色の果物'],
+    ['ブルーベリー','むらさき色の、小さな実の果物'],
+    ['グレープフルーツ','ブドウのように実がなる、大きなかんきつ類'],
+    ['ビワ','オレンジ色の実で、大きなたねをもつ初夏の果物'],
+    ['ユズ','かおりがよく、冬至におふろに入れる果物'],
+    ['ウメ','うめぼしにする実'],
+    ['アボカド','「森のバター」ともよばれる、緑色の果物'],
+    ['ザクロ','かたい皮の中に、赤いつぶがたくさんつまった果物'],
+    ['イチジク','実の中に花がさく、ふしぎな果物'],
+    ['ドリアン','においが強く、「果物の王様」ともよばれる果物'],
+    ['パパイヤ','切ると中に黒いたねがたくさんある、南国の果物'],
+    ['マスカット','緑色の実の、ブドウの仲間'],
+    ['スモモ','「プラム」ともよばれる、すっぱくてあまい果物'],
+    ['ココナッツ','かたいからにつつまれた、ヤシの実']
+  ] },
+  { id: 'sample-vegetables', sample: true, subject: 'なんでも', grade: '', unit: 'やさい', words: [
+    ['トマト','赤い実の野菜。ケチャップの原料'],
+    ['キュウリ','緑色で細長い、夏の野菜'],
+    ['キャベツ','葉が何まいも重なって、丸くなった野菜'],
+    ['タマネギ','切ると目がしみることがある野菜'],
+    ['ピーマン','緑色で中が空どうの、少しにがい野菜'],
+    ['ニンジン','オレンジ色の根を食べる野菜'],
+    ['ジャガイモ','カレーやポテトチップスに使われるいも'],
+    ['ダイコン','白くて太い根を食べる野菜。おでんにも入る'],
+    ['ナス','むらさき色の皮をもつ野菜'],
+    ['サツマイモ','焼きいもにして食べることが多い、あまいいも'],
+    ['トウモロコシ','黄色いつぶがたくさんならんだ野菜'],
+    ['レタス','サラダによく使われる、うすい緑の葉の野菜'],
+    ['カボチャ','ハロウィンでも使われる、オレンジ色の実の野菜'],
+    ['ハクサイ','なべ料理によく入る、白くて大きな葉の野菜'],
+    ['ホウレンソウ','こい緑の葉の野菜。おひたしにする'],
+    ['ゴボウ','細長い茶色の根を食べる野菜'],
+    ['レンコン','あながたくさんあいている、ハスの地下のくき'],
+    ['ネギ','細長い緑と白の野菜。薬味にも使う'],
+    ['ブロッコリー','小さなつぼみが集まった、緑色の野菜'],
+    ['エダマメ','ゆでて食べる、まだ若い大豆'],
+    ['サトイモ','ねばりのある、小さないも'],
+    ['アスパラガス','細長いくきを食べる、緑の野菜'],
+    ['オクラ','切ると星の形になる、ねばねばした野菜'],
+    ['ゴーヤ','沖縄でよく食べられる、にがい野菜'],
+    ['モヤシ','豆などを暗い所で芽を出させた、白くて細い野菜'],
+    ['カブ','丸くて白い根を食べる野菜。「大きな○○」というお話もある']
+  ] },
+  { id: 'sample-flowers', sample: true, subject: 'なんでも', grade: '', unit: '花・植物', words: [
+    ['サクラ','春にさく、うすいピンク色の花。日本を代表する花'],
+    ['チューリップ','春にさく、コップのような形の花'],
+    ['ヒマワリ','夏にさく、大きな黄色い花'],
+    ['アサガオ','夏の朝にさき、つるをのばす花'],
+    ['タンポポ','春にさく黄色い花。わた毛がとんでいく'],
+    ['バラ','くきにトゲがある、かおりのよい花'],
+    ['ユリ','ラッパのような形の、大きな花'],
+    ['コスモス','秋にさく、ピンクや白の花'],
+    ['アジサイ','つゆの時期にさく、青やむらさきの花'],
+    ['キク','秋にさく、日本で古くから親しまれている花'],
+    ['スミレ','むらさき色の、小さな花'],
+    ['シロツメクサ','「クローバー」ともよばれる、白い花'],
+    ['ホウセンカ','実がはじけて、たねがとびちる花'],
+    ['ナノハナ','春に黄色い花をさかせる、アブラナなどの花'],
+    ['カーネーション','母の日におくることが多い花'],
+    ['パンジー','春の花だんでよく見かける、人の顔のようなもようの花'],
+    ['スイセン','冬から春にさく、白や黄色の花'],
+    ['ハス','池やぬまにさく花。地下のくきがレンコン'],
+    ['ツクシ','春に出てくる、スギナの「ほうし」をつくるくき'],
+    ['ヘチマ','たわしにも使われる、つるでのびる植物'],
+    ['サボテン','トゲがあり、かわいた土地でも育つ植物'],
+    ['タケ','節があり、まっすぐ高くのびる植物'],
+    ['マツ','はりのような葉をもつ木。まつぼっくりができる'],
+    ['イチョウ','秋に黄色くなる、おうぎ形の葉の木'],
+    ['モミジ','秋に赤く色づく葉'],
+    ['ドングリ','カシやナラなどの木の実']
+  ] },
+  { id: 'sample-vehicles', sample: true, subject: 'なんでも', grade: '', unit: 'のりもの', words: [
+    ['ヒコウキ','つばさをもち、空を飛ぶ乗り物'],
+    ['ジテンシャ','ペダルをこいで進む乗り物'],
+    ['バス','たくさんの人を乗せて、決まった道を走る車'],
+    ['タクシー','お金をはらって、行きたい所まで乗せてもらう車'],
+    ['キュウキュウシャ','けが人や病人を病院に運ぶ車'],
+    ['ショウボウシャ','火事の火を消すために出動する車'],
+    ['パトカー','警察官が乗る、白と黒の車'],
+    ['ヘリコプター','大きなプロペラを回して飛ぶ乗り物'],
+    ['デンシャ','電気の力で線路の上を走る乗り物'],
+    ['シンカンセン','日本の大きな都市と都市を、高速で結ぶ鉄道'],
+    ['チカテツ','地下のトンネルを走る電車'],
+    ['モノレール','1本のレールにまたがったり、ぶら下がったりして走る乗り物'],
+    ['トラック','荷物をたくさん運ぶ車'],
+    ['オートバイ','エンジンで走る、二輪の乗り物'],
+    ['ブルドーザー','土をおしならす、工事用の車'],
+    ['フネ','海や川をわたる乗り物'],
+    ['ヨット','帆に風を受けて進む船'],
+    ['センスイカン','海の中にもぐって進む船'],
+    ['ロケット','宇宙へ向かって打ち上げられる乗り物'],
+    ['キキュウ','あたためた空気などで、空にうかぶ乗り物'],
+    ['ケーブルカー','急な坂を、つなで引き上げて進む乗り物'],
+    ['イチリンシャ','タイヤが1つだけの乗り物'],
+    ['ベビーカー','赤ちゃんを乗せて、おして進む車'],
+    ['ジェットコースター','遊園地にある、高い所から一気にかけおりる乗り物'],
+    ['カンランシャ','遊園地にある、大きな輪がゆっくり回る乗り物'],
+    ['メリーゴーランド','遊園地にある、木馬などがくるくる回る乗り物']
+  ] },
+  { id: 'sample-school', sample: true, subject: 'なんでも', grade: '', unit: '学校にあるもの', words: [
+    ['コクバン','先生がチョークで字を書く板'],
+    ['チョーク','黒板に字を書く道具'],
+    ['エンピツ','木の中に「しん」が入っている、字を書く道具'],
+    ['ケシゴム','えんぴつで書いた字を消す道具'],
+    ['ジョウギ','まっすぐな線を引く道具'],
+    ['コンパス','円をかく道具'],
+    ['ブンドキ','角の大きさをはかる道具'],
+    ['ハサミ','紙などを切る道具'],
+    ['ノリ','紙と紙をはりつけるもの'],
+    ['エノグ','絵に色をぬるもの。水でといて使う'],
+    ['ノート','字や絵をかくための、紙をとじたもの'],
+    ['ランドセル','小学生がせおう、かばん'],
+    ['ツクエ','勉強するときに使う台'],
+    ['イス','こしかけるための家具'],
+    ['キョウカショ','授業で使う本'],
+    ['レンラクチョウ','家と学校で連絡をとるためのノート'],
+    ['キュウショク','学校でみんなで食べる昼ごはん'],
+    ['コウテイ','校しゃの外にある、学校の広い運動場'],
+    ['タイイクカン','雨の日も運動ができる、屋根のある大きな建物'],
+    ['トショシツ','本がたくさんならんでいて、かりることができる部屋'],
+    ['ホケンシツ','けがをしたときや、具合が悪いときに行く部屋'],
+    ['プール','水泳の授業で泳ぐ所'],
+    ['ゲタバコ','くつを入れておくたな'],
+    ['ウワバキ','学校の中ではくくつ'],
+    ['テツボウ','さか上がりなどをする、校庭にある遊具'],
+    ['ブランコ','くさりでつるされた板に乗り、ゆらして遊ぶ遊具'],
+    ['スベリダイ','上からすべりおりて遊ぶ遊具'],
+    ['ジャングルジム','鉄のぼうを組み合わせた、のぼって遊ぶ遊具'],
+    ['チャイム','授業の始まりや終わりを知らせる音'],
+    ['ケンバンハーモニカ','音楽の時間に使う、ホースで息をふきこむけんばん楽器']
+  ] },
+  { id: 'sample-house', sample: true, subject: 'なんでも', grade: '', unit: '家の中にあるもの', words: [
+    ['レイゾウコ','食べ物をひやしておく箱'],
+    ['テレビ','番組を見ることができる機械'],
+    ['センタクキ','服をあらう機械'],
+    ['ソウジキ','ごみをすいとる機械'],
+    ['デンシレンジ','食べ物をあたためる機械'],
+    ['スイハンキ','ごはんをたく機械'],
+    ['エアコン','部屋をすずしくしたり、あたたかくしたりする機械'],
+    ['センプウキ','羽根を回して風を送る機械'],
+    ['ドライヤー','かみの毛をかわかす機械'],
+    ['トケイ','時こくを知らせる道具'],
+    ['カガミ','自分のすがたをうつす道具'],
+    ['フトン','ねるときに、しいたりかけたりするもの'],
+    ['マクラ','ねるときに頭をのせるもの'],
+    ['カーテン','まどにかけて、光をさえぎる布'],
+    ['ソファー','ふかふかした、ゆったりすわれるいす'],
+    ['コタツ','テーブルの下にヒーターがついた、冬のあたたかい家具'],
+    ['ハブラシ','歯をみがく道具'],
+    ['タオル','ぬれた手や体をふく布'],
+    ['オフロ','お湯につかって、体をあたためたりあらったりする所'],
+    ['ゲンカン','家の入り口。くつをぬぐ所'],
+    ['ダイドコロ','料理を作る所'],
+    ['ヤカン','お湯をわかす道具'],
+    ['フライパン','いためたり焼いたりするときに使う、平たいなべ'],
+    ['ホウチョウ','食材を切る道具'],
+    ['マナイタ','食材を切るときに、下にしく板'],
+    ['ハシ','ごはんを食べるときに使う、2本の細いぼう'],
+    ['カサ','雨の日にさす道具']
+  ] },
+  { id: 'sample-body', sample: true, subject: 'なんでも', grade: '', unit: '体の部分', words: [
+    ['アタマ','体のいちばん上にある部分'],
+    ['ミミ','音を聞く所'],
+    ['ハナ','においをかぐ所'],
+    ['クチ','食べ物を食べたり、話したりする所'],
+    ['クチビル','口のまわりの、やわらかい部分'],
+    ['マユゲ','目の上に生えている毛'],
+    ['マツゲ','目のふちに生えている毛'],
+    ['ヒタイ','まゆ毛の上の部分。おでこ'],
+    ['ホオ','顔の、目の下の左右のやわらかい部分。「ほっぺ」ともいう'],
+    ['ノド','声を出す所。食べ物も通る'],
+    ['カタ','うでのつけねの上の部分'],
+    ['ウデ','かたから手首までの部分'],
+    ['ヒジ','うでの曲がる所'],
+    ['テクビ','手とうでのつなぎめ'],
+    ['ユビ','手に5本ある部分'],
+    ['ツメ','指先にある、かたい部分'],
+    ['セナカ','体の後ろ側'],
+    ['オナカ','体の前側の、へそのあたり'],
+    ['ヘソ','おなかのまん中にある、小さなくぼみ'],
+    ['ヒザ','あしの曲がる所'],
+    ['カカト','足のうらの、後ろの部分'],
+    ['アシクビ','足と、すねのつなぎめ。くるくる回せる所'],
+    ['シンゾウ','ポンプのように、血液を体じゅうに送る所'],
+    ['ノウ','ものを考えたり覚えたりする所'],
+    ['ホネ','体をささえる、かたいもの'],
+    ['キンニク','体を動かすときに、ちぢんだりゆるんだりするもの'],
+    ['カミノケ','頭に生えている毛'],
+    ['アゴ','口の下の部分'],
+    ['クビ','頭と胴をつなぐ部分'],
+    ['コシ','せなかの下のほうの、体を曲げるときに使う部分'],
+    ['ミミタブ','耳の下の、やわらかい部分'],
+    ['オヤユビ','5本の指の中で、いちばん太い指'],
+    ['ヒトサシユビ','人や物を指さすときに使う指'],
+    ['ナカユビ','5本の指のまん中の指'],
+    ['クスリユビ','中指と小指の間の指'],
+    ['コユビ','いちばん小さい指'],
+    ['フトモモ','ひざから上の、あしの太い部分'],
+    ['フクラハギ','ひざの後ろ側の下の、ふくらんだ部分'],
+    ['ツチフマズ','足のうらの、地面につかない、くぼんだ部分'],
+    ['アキレスケン','かかとの上にある、太くてじょうぶなすじ']
+  ] },
+  { id: 'sample-jobs', sample: true, subject: 'なんでも', grade: '', unit: '仕事', words: [
+    ['ケイサツカン','町の安全を守り、事件を調べる人'],
+    ['ショウボウシ','火事の火を消したり、人を助けたりする人'],
+    ['イシャ','病気やけがを治す人'],
+    ['ハイシャ','歯の病気を治すお医者さん'],
+    ['ジュウイ','動物の病気やけがを治すお医者さん'],
+    ['カンゴシ','病院で、医師といっしょに患者のお世話をする人'],
+    ['センセイ','学校で勉強を教える人'],
+    ['ホイクシ','保育園で、子どもたちのお世話をする人'],
+    ['コック','レストランなどで料理を作る人'],
+    ['パティシエ','ケーキなどのおかしを作る人'],
+    ['ダイク','木を使って家などをたてる人'],
+    ['パイロット','飛行機をそうじゅうする人'],
+    ['ウンテンシ','電車やバスを運転する人'],
+    ['エキイン','駅で働く人'],
+    ['ノウカ','田畑で米や野菜を作る人'],
+    ['リョウシ','海や川で魚をとる人'],
+    ['ウチュウヒコウシ','宇宙へ行って仕事をする人'],
+    ['ベンゴシ','法律の知識で、こまっている人を助ける人'],
+    ['カシュ','歌を歌う仕事をする人'],
+    ['ハイユウ','テレビや映画、ぶたいで役を演じる人'],
+    ['マンガカ','まんがをかく人'],
+    ['ガカ','絵をかく人'],
+    ['サッカ','物語などの文章を書く人'],
+    ['ビヨウシ','かみの毛を切ったり、整えたりする人'],
+    ['カメラマン','カメラで写真や映像をとる人'],
+    ['ケンチクカ','建物の形やつくりを考えて、設計する人'],
+    ['アナウンサー','テレビやラジオで、ニュースなどを伝える人'],
+    ['ケイビイン','建物や町を見回って、安全を守る人'],
+    ['シショ','図書館で、本の貸し出しや整理をする人'],
+    ['ヤクザイシ','お医者さんの書いた紙をもとに、薬を用意する人'],
+    ['サイバンカン','裁判で、法律にもとづいて判断をする人'],
+    ['シイクイン','動物園や水族館で、動物のお世話をする人'],
+    ['デザイナー','服やポスターなどの形やもようを考える人'],
+    ['プログラマー','コンピューターを動かすプログラムを作る人']
+  ] },
+  { id: 'sample-sports', sample: true, subject: 'なんでも', grade: '', unit: 'スポーツ', words: [
+    ['サッカー','ボールを足でけって、ゴールに入れるスポーツ'],
+    ['ヤキュウ','バットでボールを打ち、ベースを回るスポーツ'],
+    ['バスケットボール','ボールを高い所にあるかごに入れるスポーツ'],
+    ['バレーボール','ネットをはさみ、ボールを落とさないように打ち合うスポーツ'],
+    ['スイエイ','プールなどで泳ぐ速さをきそうスポーツ'],
+    ['テニス','ラケットでボールを打ち合うスポーツ'],
+    ['タッキュウ','台の上で、小さなボールを打ち合うスポーツ'],
+    ['バドミントン','羽根のついたシャトルを、ラケットで打ち合うスポーツ'],
+    ['ジュウドウ','日本で生まれた武道。柔道着を着て組み合う'],
+    ['ケンドウ','竹刀を使う、日本の武道'],
+    ['カラテ','沖縄で生まれた、手や足でわざをくり出す武道'],
+    ['スモウ','土俵の上で行う、日本の伝統的なスポーツ'],
+    ['ドッジボール','ボールを投げて相手に当てるスポーツ'],
+    ['リレー','何人かでバトンをつないで走る競走'],
+    ['マラソン','42.195キロメートルを走る競走'],
+    ['ハードル','わくをとびこえながら走る競走'],
+    ['ゴルフ','クラブでボールを打ち、少ない打数でカップに入れるスポーツ'],
+    ['ラグビー','だ円形のボールを使い、トライをめざすスポーツ'],
+    ['タイソウ','てつぼうやゆかなどで、わざの美しさをきそうスポーツ'],
+    ['ボウリング','ボールを転がして、10本のピンをたおすスポーツ'],
+    ['スケート','氷の上をすべるスポーツ'],
+    ['スキー','雪の上を、板ですべるスポーツ'],
+    ['スノーボード','1まいの板に両足をのせて、雪の上をすべるスポーツ'],
+    ['サーフィン','板に乗って、波の上をすべるスポーツ'],
+    ['ハンドボール','ボールを手で投げて、ゴールに入れるスポーツ'],
+    ['ツナヒキ','2組に分かれて、1本のつなを引き合う競技'],
+    ['タマイレ','高いかごに玉を投げ入れる、運動会の競技']
+  ] },
+  { id: 'sample-play', sample: true, subject: 'なんでも', grade: '', unit: '遊び', words: [
+    ['オニゴッコ','おにが、にげる人を追いかけてつかまえる遊び'],
+    ['カクレンボ','かくれた人を、おにがさがす遊び'],
+    ['ダルマサンガコロンダ','おにがふり向いたときに動いた人がつかまる遊び'],
+    ['カンケリ','おにが見はっているかんを、けとばしに行く遊び'],
+    ['ハンカチオトシ','輪になってすわった人の後ろに、ハンカチを落とす遊び'],
+    ['ナワトビ','なわを回して、とびこえる遊び'],
+    ['ケンダマ','玉を皿にのせたり、けんにさしたりする遊び'],
+    ['コマ','ひもをまいて回して遊ぶおもちゃ'],
+    ['ヨーヨー','ひもでつながった円ばんを、上下させて遊ぶおもちゃ'],
+    ['タコアゲ','風を受けて、空高くあげる遊び'],
+    ['オリガミ','1まいの紙をおって、いろいろな形を作る遊び'],
+    ['アヤトリ','輪にしたひもを指にかけて、形を作る遊び'],
+    ['オテダマ','小さなふくろをいくつか投げ上げて受けとる遊び'],
+    ['カルタ','読まれた札に合う札をとる遊び'],
+    ['スゴロク','さいころをふって、ゴールをめざす遊び'],
+    ['ハネツキ','お正月に、羽子板で羽根をつき合う遊び'],
+    ['フクワライ','目かくしをして、顔の部分をおいていく遊び'],
+    ['シャボンダマ','ストローでふいて、あわの玉をとばす遊び'],
+    ['ツミキ','つみ上げて、いろいろな形を作るおもちゃ'],
+    ['パズル','ばらばらのピースを組み合わせて、絵や形を完成させる遊び'],
+    ['トランプ','1から13の数字と、4つのマークがあるカード'],
+    ['ジャンケン','グー、チョキ、パーで勝ち負けを決める'],
+    ['シリトリ','前の言葉の最後の字から始まる言葉を、つなげていく遊び'],
+    ['ナゾナゾ','問いに、ひらめきで答える遊び'],
+    ['クロスワード','タテとヨコのカギから、言葉をあてはめる遊び'],
+    ['ゴムトビ','ゴムひもを、足を使ってとびこえる遊び'],
+    ['ケンケンパ','地面にかいた輪の中を、片足や両足でとんで進む遊び'],
+    ['イロオニ','おにが言った色をさわっている間は、つかまらない遊び'],
+    ['コオリオニ','おににタッチされたら、こおったように動けなくなる遊び'],
+    ['カゲフミ','相手のかげをふむ遊び'],
+    ['オママゴト','料理や家族ごっこをする遊び'],
+    ['ニラメッコ','顔を見合わせて、先にわらったほうが負けの遊び'],
+    ['カミヒコウキ','紙をおって作り、とばして遊ぶもの'],
+    ['ササブネ','ササの葉で作り、水にうかべて遊ぶ船'],
+    ['カザグルマ','風を受けて、くるくる回るおもちゃ'],
+    ['ハナイチモンメ','2組に分かれ、歌いながら仲間をとり合う遊び'],
+    ['イストリゲーム','音楽が止まったら、いすにすわる遊び']
+  ] },
+  { id: 'sample-stories', sample: true, subject: 'なんでも', grade: '', unit: '昔話・お話', words: [
+    ['モモタロウ','桃から生まれ、鬼退治に行った男の子'],
+    ['キビダンゴ','桃太郎が、おともの動物たちにあげたもの'],
+    ['キンタロウ','まさかりをかつぎ、クマとすもうをとった男の子'],
+    ['ウラシマタロウ','カメを助けて、竜宮城へ行った若者'],
+    ['リュウグウジョウ','カメに連れられて行った、海の底のお城'],
+    ['タマテバコ','開けると白いけむりが出て、おじいさんになってしまった箱'],
+    ['イッスンボウシ','おわんの船に乗り、はしをかいにして都へ向かった小さな男の子'],
+    ['カグヤヒメ','竹の中から見つかり、月へ帰っていったお姫さま'],
+    ['ハナサカジイサン','「かれ木に花をさかせましょう」の昔話のおじいさん'],
+    ['カサジゾウ','雪の日に、おじいさんがかさをかぶせてあげたお地蔵さまのお話'],
+    ['ツルノオンガエシ','助けてもらったツルが、はたをおってお礼をするお話'],
+    ['シタキリスズメ','のりをなめて、舌を切られてしまったスズメのお話'],
+    ['サルカニガッセン','サルにいじわるされたカニのために、仲間たちがしかえしするお話'],
+    ['コブトリジイサン','ほっぺたのこぶを、鬼にとってもらったおじいさんのお話'],
+    ['オムスビコロリン','おむすびがころがって、ネズミの穴に落ちるお話'],
+    ['オオキナカブ','みんなで力を合わせて、大きなカブをぬくお話'],
+    ['ウサギトカメ','かけっこで、ゆだんしたウサギがカメに負けるお話'],
+    ['アカズキン','赤いずきんをかぶった女の子が、オオカミに出会うお話'],
+    ['シンデレラ','ぶとう会に、ガラスのくつをのこしていった女の子'],
+    ['オニ','角が生えていて、節分の豆まきで追いはらわれる'],
+    ['オニガシマ','桃太郎が鬼退治に行った島'],
+    ['ヤマンバ','山おくにすむという、こわいおばあさん'],
+    ['ネズミノヨメイリ','むすめのおむこさんに、いちばん強いものをさがすネズミのお話'],
+    ['サンビキノコブタ','わら、木、レンガで、それぞれ家をたてたぶたのお話'],
+    ['ハダカノオウサマ','「ばかには見えない布」の服を着た王さまのお話'],
+    ['ヘンゼルトグレーテル','森の中で、おかしの家を見つけた兄と妹のお話'],
+    ['ピノキオ','うそをつくと鼻がのびる、木のあやつり人形'],
+    ['モモ','桃太郎が、中から生まれた果物'],
+    ['カメ','浦島太郎が助けた生き物'],
+    ['タケ','かぐや姫が、中から見つかった植物'],
+    ['カニ','さるかに合戦で、サルにいじわるをされた生き物'],
+    ['ツキ','かぐや姫が帰っていった所'],
+    ['カボチャ','シンデレラのお話で、馬車に変わった野菜'],
+    ['オオカミ','赤ずきんや三びきのこぶたのお話に出てくる、こわい動物'],
+    ['マサカリ','金太郎がかついでいた、大きなおの']
+  ] },
+  { id: 'sample-nature', sample: true, subject: 'なんでも', grade: '', unit: '天気・自然', words: [
+    ['タイヨウ','朝にのぼり、昼間の空を明るくてらすもの'],
+    ['ツキ','夜の空に見え、毎日少しずつ形が変わって見えるもの'],
+    ['ホシ','夜空に光る、たくさんの小さな光'],
+    ['ナガレボシ','夜空を、すっと流れていく光。宇宙のちりが光るもの'],
+    ['クモ','空にうかぶ、白や灰色のもの'],
+    ['アメ','空からふってくる水のつぶ'],
+    ['ユキ','冬に空からふってくる、白い氷のつぶ'],
+    ['カミナリ','ピカッと光って、ゴロゴロと鳴るもの'],
+    ['ニジ','雨上がりに空にかかる、7色ともいわれる光の橋'],
+    ['タイフウ','夏から秋にかけてやってくる、強い風と雨'],
+    ['カゼ','動いている空気'],
+    ['キリ','地面の近くにうかぶ、とても小さな水のつぶ。遠くが見えにくくなる'],
+    ['ハレ','雲が少なく、太陽が出ている天気'],
+    ['クモリ','空が雲でおおわれている天気'],
+    ['ツララ','屋根などから下がる、氷のぼう'],
+    ['シモ','寒い朝、空気中の水じょう気がこおって、地面などにつく氷'],
+    ['ヤマ','まわりより、ずっと高くもり上がった土地'],
+    ['フジサン','日本でいちばん高い山'],
+    ['カザン','地下のマグマがふき出してできた山'],
+    ['カワ','山から海へ向かって、水が流れる所'],
+    ['タキ','高い所から、水が流れ落ちる所'],
+    ['ミズウミ','陸地にかこまれた、大きな水のたまった所'],
+    ['ウミ','地球の表面の大部分をおおう、しおからい水の広がり'],
+    ['シマ','まわりを水にかこまれた陸地'],
+    ['モリ','木がたくさん生えている所'],
+    ['サバク','雨が少なく、すなや岩が広がる土地'],
+    ['オーロラ','北極や南極に近い地方の夜空に見える、光のカーテン'],
+    ['ユウヤケ','夕方、西の空が赤くそまること'],
+    ['ユウダチ','夏の午後に、急にはげしくふる雨'],
+    ['ハルイチバン','春のはじめにふく、強い南風'],
+    ['コガラシ','秋の終わりから冬のはじめにふく、冷たい風'],
+    ['ミズタマリ','雨のあと、地面にできる水のたまり'],
+    ['ヤマビコ','山でさけぶと、声がはね返ってくること'],
+    ['テンキヨホウ','これからの天気を予想して知らせること']
+  ] },
+  { id: 'sample-instruments', sample: true, subject: 'なんでも', grade: '', unit: '楽器', words: [
+    ['ピアノ','白と黒のけんばんをおしてならす、大きな楽器'],
+    ['リコーダー','たてにかまえて、ふいてならす笛。音楽の授業で使う'],
+    ['ケンバンハーモニカ','けんばんをおしながら、息をふきこんでならす楽器'],
+    ['ハーモニカ','小さな穴に、息をふいたりすったりしてならす楽器'],
+    ['タイコ','ばちでたたいてならす楽器'],
+    ['カスタネット','手のひらで打ち合わせてならす楽器'],
+    ['タンバリン','丸いわくにすずがついた、たたいたりふったりする楽器'],
+    ['トライアングル','三角形の金属を、ぼうでたたく楽器'],
+    ['スズ','ふると「チリン」と鳴る、丸い楽器'],
+    ['マラカス','ふると「シャカシャカ」と音がする楽器'],
+    ['モッキン','木の板を、ばちでたたいてならす楽器'],
+    ['テッキン','金属の板を、ばちでたたいてならす楽器'],
+    ['シンバル','2まいの金属の円ばんを、打ち合わせる楽器'],
+    ['ギター','6本の弦をはじいてならす楽器'],
+    ['ウクレレ','ハワイでよく使われる、4本の弦の小さな楽器'],
+    ['バイオリン','あごにはさみ、弓で弦をこすってならす楽器'],
+    ['チェロ','バイオリンより大きく、すわってひく弦楽器'],
+    ['ハープ','たくさんの弦を指ではじいてならす、大きな楽器'],
+    ['トランペット','3つのピストンがある、金色の管楽器'],
+    ['フルート','横にかまえてふく、銀色の笛'],
+    ['オカリナ','土などで作られた、穴に息をふきこむ笛'],
+    ['オルガン','けんばんをおして音を出す楽器。ペダルをふむものもある'],
+    ['コト','長い木の胴に13本の弦をはった、日本の楽器'],
+    ['シャミセン','3本の弦を、ばちではじく日本の楽器'],
+    ['ドラム','いくつものたいこやシンバルを組み合わせた楽器'],
+    ['サックス','金属でできているが、リードを使ってふく管楽器'],
+    ['トロンボーン','管をのばしたりちぢめたりして音の高さを変える楽器'],
+    ['ホルン','ぐるぐるとまいた管をもつ、金色の楽器'],
+    ['チューバ','低い音を出す、とても大きな金管楽器'],
+    ['クラリネット','黒い管の、リードを使ってふく楽器'],
+    ['コントラバス','バイオリンの仲間で、いちばん大きく低い音を出す楽器'],
+    ['アコーディオン','じゃばらをのばしたりちぢめたりして音を出す楽器'],
+    ['シャクハチ','竹で作られた、日本のたて笛'],
+    ['ワダイコ','おまつりなどで使われる、日本のたいこ']
+  ] },
+  { id: 'sample-seasons', sample: true, subject: 'なんでも', grade: '', unit: 'きせつ・行事', words: [
+    ['ハル','さくらがさく、あたたかい季節'],
+    ['ナツ','いちばん暑い季節'],
+    ['アキ','紅葉が見られる、すずしい季節'],
+    ['フユ','いちばん寒い季節'],
+    ['オショウガツ','新しい年をいわう、1月のはじめの行事'],
+    ['ハツモウデ','新しい年に、初めて神社やお寺にお参りすること'],
+    ['オトシダマ','お正月に、子どもがもらうお金'],
+    ['カドマツ','お正月に家の門にかざる、松や竹のかざり'],
+    ['セツブン','豆まきをして鬼を追いはらう行事'],
+    ['ヒナマツリ','3月3日に、ひな人形をかざる行事'],
+    ['ハナミ','さくらの花をながめて楽しむこと'],
+    ['ニュウガクシキ','学校に入るときの式'],
+    ['コドモノヒ','5月5日の祝日。こいのぼりをかざる'],
+    ['コイノボリ','こどもの日にかざる、魚の形ののぼり'],
+    ['ツユ','6月ごろの、雨が多い時期'],
+    ['タナバタ','7月7日に、ささに願いごとを書いたたんざくをかざる行事'],
+    ['ナツヤスミ','夏の長いお休み'],
+    ['ハナビ','夜空に打ち上げる、色とりどりの火'],
+    ['オボン','夏に先祖をむかえる行事'],
+    ['オツキミ','秋に月をながめ、だんごをそなえる行事'],
+    ['ウンドウカイ','つなひきやリレーなどをする、学校の行事'],
+    ['ハロウィン','10月31日。かぼちゃのちょうちんや仮装をする行事'],
+    ['トウジ','1年でいちばん昼が短い日。ゆず湯に入る'],
+    ['クリスマス','12月25日。サンタクロースがやってくるといわれる日'],
+    ['オオミソカ','1年の最後の日。12月31日'],
+    ['ユキダルマ','雪を丸めて重ねて作る人形'],
+    ['ソツギョウシキ','学校を卒業するときの式']
+  ] },
+  { id: 'sample-town', sample: true, subject: 'なんでも', grade: '', unit: '町にあるもの', words: [
+    ['エキ','電車に乗ったりおりたりする所'],
+    ['コウエン','すべり台やブランコがあり、だれでも遊べる所'],
+    ['ユウビンキョク','手紙やはがき、荷物を送る所'],
+    ['ビョウイン','病気やけがを治してもらう所'],
+    ['コウバン','おまわりさんがいて、道をたずねたり落とし物をとどけたりする所'],
+    ['ショウボウショ','消防車があり、消防士が働く所'],
+    ['トショカン','本をかりたり、読んだりできる所'],
+    ['スーパー','食べ物や日用品を、たくさん売っている店'],
+    ['コンビニ','夜おそくまで開いていることが多い、小さな店'],
+    ['ギンコウ','お金をあずけたり、引き出したりする所'],
+    ['シヤクショ','市の仕事をする役所'],
+    ['ジンジャ','とりいがあり、神様をまつっている所'],
+    ['オテラ','仏様をまつっている所。お坊さんがいる'],
+    ['シンゴウ','赤・黄・青の光で、進むか止まるかを知らせるもの'],
+    ['オウダンホドウ','白いしまもようの、道路をわたる所'],
+    ['ホドウキョウ','道路の上にかかった、人がわたるための橋'],
+    ['ポスト','手紙やはがきを入れる、赤い箱'],
+    ['ユウエンチ','観覧車やジェットコースターがある所'],
+    ['スイゾクカン','魚や海の生き物を見ることができる所'],
+    ['ドウブツエン','いろいろな動物を見ることができる所'],
+    ['ハクブツカン','昔の道具や大切な資料をならべて見せる所'],
+    ['ビジュツカン','絵や彫刻などの作品を見ることができる所'],
+    ['パンヤ','パンを焼いて売る店'],
+    ['ハナヤ','花を売る店'],
+    ['ホンヤ','本や雑誌を売る店'],
+    ['クウコウ','飛行機が飛び立ったり、おりたりする所'],
+    ['ミナト','船が出入りする所'],
+    ['デパート','たくさんの売り場が、何階にも分かれている大きな店'],
+    ['ガソリンスタンド','車にガソリンを入れる所']
+  ] },
+  { id: 'sample-clothes', sample: true, subject: 'なんでも', grade: '', unit: '服・身につけるもの', words: [
+    ['ボウシ','頭にかぶるもの'],
+    ['クツ','歩くときに、足にはくもの'],
+    ['クツシタ','くつをはく前に、足にはく布'],
+    ['シャツ','上半身に着る服'],
+    ['ズボン','あしを1本ずつ通してはく服'],
+    ['スカート','こしから下をおおう、つつのような服'],
+    ['ワンピース','上と下がつながった服'],
+    ['セーター','毛糸であんだ、あたたかい服'],
+    ['マフラー','寒いときに首にまく布'],
+    ['テブクロ','寒いときに手にはめるもの'],
+    ['コート','服の上に着る、あたたかい上着'],
+    ['パジャマ','ねるときに着る服'],
+    ['エプロン','料理などをするとき、服がよごれないようにつけるもの'],
+    ['ネクタイ','シャツのえりの下にむすぶ、細長い布'],
+    ['メガネ','目をよく見えるようにするため、顔にかけるもの'],
+    ['ウデドケイ','手首にまく時計'],
+    ['リュックサック','両方のかたにかけて、せおうかばん'],
+    ['ナガグツ','雨の日にはく、長いくつ'],
+    ['レインコート','雨の日に着る、水を通さない上着'],
+    ['キモノ','日本に昔からある服'],
+    ['ユカタ','夏祭りなどで着る、うすい着物'],
+    ['ゲタ','木の台に、はなおがついたはきもの'],
+    ['ハチマキ','運動会などで、頭にまく細長い布'],
+    ['ベルト','ズボンなどがずれないように、こしにまくもの'],
+    ['ポケット','服についている、物を入れるふくろ'],
+    ['ボタン','服の前などをとめる、小さな丸いもの'],
+    ['ハンカチ','手をふいたりする、四角い小さな布'],
+    ['タイソウフク','体育の時間に着る服']
+  ] },
+  { id: 'sample-colors', sample: true, subject: 'なんでも', grade: '', unit: '色・形', words: [
+    ['アカ','りんごやいちごの色'],
+    ['アオ','しんごうの「すすめ」や、海の色'],
+    ['キイロ','バナナやレモンの色'],
+    ['ミドリ','草や葉っぱの色'],
+    ['ムラサキ','ぶどうやなすの色'],
+    ['オレンジ','みかんやにんじんの色'],
+    ['ピンク','さくらの花のような色'],
+    ['チャイロ','チョコレートや土のような色'],
+    ['シロ','雪の色'],
+    ['クロ','カラスの色'],
+    ['ハイイロ','ネズミのような色。白と黒をまぜた色'],
+    ['キンイロ','金メダルの色'],
+    ['ギンイロ','銀メダルの色'],
+    ['ミズイロ','うすい青の色'],
+    ['サンカクケイ','3本の直線でかこまれた形'],
+    ['シカクケイ','4本の直線でかこまれた形'],
+    ['セイホウケイ','4つの辺の長さがみな同じで、4つの角が直角の四角形'],
+    ['チョウホウケイ','4つの角がみな直角の四角形'],
+    ['エン','コンパスでかくことができる、まるい形'],
+    ['ホシガタ','夜空の星のような、とがった形'],
+    ['ヒシガタ','4つの辺の長さがみな同じ四角形'],
+    ['ダエン','円を少しおしつぶしたような形'],
+    ['キュウ','ボールのような形'],
+    ['リッポウタイ','サイコロのような形'],
+    ['エンチュウ','かんづめや、つつのような形']
+  ] },
+  { id: 'sample-space', sample: true, subject: 'なんでも', grade: '', unit: '宇宙・星', words: [
+    ['タイヨウ','自分で光を出している、昼間の空にかがやく星'],
+    ['チキュウ','わたしたちがくらしている星'],
+    ['ツキ','地球のまわりを回る「衛星」。満ち欠けをする'],
+    ['スイセイ','太陽にいちばん近いところを回る惑星'],
+    ['キンセイ','「よいの明星」「明けの明星」とよばれる惑星'],
+    ['カセイ','赤く見える惑星'],
+    ['モクセイ','太陽のまわりを回る惑星の中で、いちばん大きい惑星'],
+    ['ドセイ','大きな輪をもつことで知られる惑星'],
+    ['テンノウセイ','横だおしのようなかたむきで回っている惑星'],
+    ['カイオウセイ','太陽からいちばん遠いところを回る惑星'],
+    ['ワクセイ','太陽のまわりを回っている、地球などの星'],
+    ['ウチュウ','地球の外に広がる、とても広い空間'],
+    ['アマノガワ','夜空に、川のように見える星の集まり'],
+    ['ホクトシチセイ','ひしゃくの形にならんだ、7つの星'],
+    ['オリオンザ','冬の夜空に見える、3つの星がならんだ星座'],
+    ['セイザ','星と星をむすんでできる、いろいろな形'],
+    ['ナガレボシ','夜空を、すっと流れていく光'],
+    ['ジンコウエイセイ','人が打ち上げた、地球のまわりを回る機械'],
+    ['ロケット','宇宙へ向かって打ち上げられる乗り物'],
+    ['ウチュウヒコウシ','宇宙へ行って仕事をする人'],
+    ['ボウエンキョウ','遠くのものを大きく見る道具'],
+    ['マンゲツ','まんまるに見える月'],
+    ['ミカヅキ','細く弓のような形に見える月'],
+    ['ニッショク','月が太陽をかくして、太陽が欠けて見えること'],
+    ['クレーター','月の表面にある、丸いくぼみ'],
+    ['ウチュウステーション','人がくらしながら、宇宙で実験などをする施設']
+  ] },
+  { id: 'sample-dinosaurs', sample: true, subject: 'なんでも', grade: '', unit: '恐竜・大昔の生き物', words: [
+    ['キョウリュウ','大昔の地球で栄えた、は虫類の仲間。ティラノサウルスなど'],
+    ['ティラノサウルス','大きな口とするどい歯をもつ、肉食恐竜'],
+    ['トリケラトプス','頭に3本の角と、大きなえりかざりをもつ恐竜'],
+    ['ステゴサウルス','せなかに、板のようなものが2列にならんだ恐竜'],
+    ['ブラキオサウルス','首がとても長く、前あしが後ろあしより長い恐竜'],
+    ['アンキロサウルス','よろいのような体と、しっぽの先のこぶをもつ恐竜'],
+    ['スピノサウルス','せなかに、帆のような大きなものがある恐竜'],
+    ['イグアノドン','前あしの親指が、とがったつめになっている恐竜'],
+    ['パキケファロサウルス','頭のてっぺんが、ドームのように厚くかたい恐竜'],
+    ['プテラノドン','空を飛んでいた、大昔のは虫類。恐竜ではない'],
+    ['フタバスズキリュウ','日本で化石が見つかった、首の長い海の生き物'],
+    ['マンモス','長い毛におおわれた、大昔のゾウの仲間'],
+    ['アンモナイト','うずまきのからをもつ、大昔の海の生き物'],
+    ['サンヨウチュウ','大昔の海にいた、体が3つの部分に分かれた生き物'],
+    ['カセキ','大昔の生き物のからだやあとが、石のようになって残ったもの'],
+    ['ハクアキ','恐竜がさかえ、その終わりにほろびた時代'],
+    ['ジュラキ','恐竜が大きく栄えた時代の一つ'],
+    ['インセキ','宇宙から落ちてくる石。恐竜がほろびた原因の一つと考えられている'],
+    ['ニクショク','ほかの動物の肉を食べること'],
+    ['ソウショク','草や木の葉を食べること'],
+    ['タマゴ','恐竜の赤ちゃんも、これから生まれた'],
+    ['ハチュウルイ','トカゲやヘビ、カメなどの仲間'],
+    ['トカゲ','は虫類の仲間で、しっぽを切ってにげることがある生き物'],
+    ['ワニ','大昔から、すがたがあまり変わっていないは虫類'],
+    ['シーラカンス','「生きた化石」とよばれる、大昔からいる魚'],
+    ['カブトガニ','「生きた化石」とよばれる、かぶとのようなからをもつ海の生き物'],
+    ['ハックツ','土の中から、化石などをほり出すこと'],
+    ['アシアト','歩いたあとに残る、足の形'],
+    ['ホネ','化石としてよく見つかる、体をささえるかたい部分']
+  ] },
+  { id: 'sample-countries', sample: true, subject: 'なんでも', grade: '', unit: '世界の国', words: [
+    ['ニホン','わたしたちがくらしている国'],
+    ['アメリカ','ニューヨークに「自由の女神」の像がある国'],
+    ['カナダ','国旗にカエデの葉がえがかれている国'],
+    ['ブラジル','アマゾン川が流れる、南アメリカの国'],
+    ['メキシコ','タコスという料理で知られる、アメリカのとなりの国'],
+    ['ペルー','山の上の遺跡「マチュピチュ」がある国'],
+    ['イギリス','首都はロンドン。紅茶でも知られる国'],
+    ['フランス','首都はパリ。エッフェル塔がある国'],
+    ['イタリア','ピザやスパゲッティで知られる国。首都はローマ'],
+    ['ドイツ','ソーセージで知られる国。首都はベルリン'],
+    ['スペイン','フラメンコというおどりで知られる国'],
+    ['スイス','アルプスの山々があり、時計づくりで知られる国'],
+    ['オランダ','風車とチューリップで知られる国'],
+    ['ギリシャ','オリンピックが始まった国'],
+    ['ロシア','世界でいちばん面積が広い国'],
+    ['チュウゴク','「万里の長城」がある、日本の近くの国'],
+    ['カンコク','キムチで知られる、日本のとなりの国'],
+    ['インド','カレーで知られ、タージ・マハルがある国'],
+    ['タイ','首都はバンコク。東南アジアにある国'],
+    ['ベトナム','「フォー」というめん料理で知られる国'],
+    ['シンガポール','マーライオンの像がある、小さな国'],
+    ['オーストラリア','コアラやカンガルーがくらす国'],
+    ['ニュージーランド','キーウィという飛べない鳥がくらす国'],
+    ['エジプト','ピラミッドがある国'],
+    ['ケニア','アフリカの東にあり、野生の動物がたくさんくらす国']
+  ] },
+  { id: 'sample-prefectures', sample: true, subject: 'なんでも', grade: '', unit: '都道府県', words: [
+    ['ホッカイドウ','日本でいちばん面積が広い都道府県'],
+    ['アオモリ','りんごの生産量が日本一の県'],
+    ['イワテ','北海道の次に面積が広い県'],
+    ['ミヤギ','県庁所在地は仙台市'],
+    ['アキタ','「なまはげ」の行事で知られる県'],
+    ['ヤマガタ','さくらんぼの生産量が日本一の県'],
+    ['フクシマ','「赤べこ」で知られる、東北地方の南の県'],
+    ['イバラキ','納豆で知られる、関東地方の県'],
+    ['トチギ','日光東照宮があり、いちごづくりがさかんな県'],
+    ['グンマ','こんにゃくいもの生産量が日本一の県'],
+    ['サイタマ','東京都の北どなりにある県'],
+    ['チバ','成田空港がある県'],
+    ['トウキョウ','日本の首都がある都'],
+    ['カナガワ','横浜市がある県'],
+    ['ニイガタ','米づくりがさかんな、日本海側の県'],
+    ['トヤマ','チューリップの球根づくりで知られる県'],
+    ['イシカワ','兼六園がある、金沢市のある県'],
+    ['フクイ','恐竜の化石がたくさん見つかっている県'],
+    ['ヤマナシ','ぶどうやももの生産量が日本一の県'],
+    ['ナガノ','レタスづくりがさかんで、高い山が多い県'],
+    ['ギフ','白川郷の合掌造りの家がある県'],
+    ['シズオカ','お茶づくりがさかんで、富士山の南がわにある、海ぞいの県'],
+    ['アイチ','自動車づくりがさかんで、名古屋市がある県'],
+    ['ミエ','伊勢神宮がある県'],
+    ['シガ','日本でいちばん大きな湖、琵琶湖がある県'],
+    ['キョウト','金閣寺など、古いお寺や神社が多い府'],
+    ['オオサカ','たこ焼きやお好み焼きで知られる府'],
+    ['ヒョウゴ','姫路城がある県'],
+    ['ナラ','東大寺の大仏があり、シカで知られる県'],
+    ['ワカヤマ','みかんや梅の生産量が日本一の県'],
+    ['トットリ','大きな砂丘で知られる県'],
+    ['シマネ','出雲大社がある県'],
+    ['オカヤマ','桃太郎のお話で知られ、きびだんごが名物の県'],
+    ['ヒロシマ','原爆ドームや、宮島の厳島神社がある県'],
+    ['ヤマグチ','本州のいちばん西にあり、ふぐで知られる県'],
+    ['トクシマ','阿波おどりで知られる県'],
+    ['カガワ','面積が日本一小さく、うどんで知られる県'],
+    ['エヒメ','みかんづくりがさかんで、道後温泉がある県'],
+    ['コウチ','かつおのたたきで知られる、四国の南の県'],
+    ['フクオカ','九州地方でいちばん人口が多い県'],
+    ['サガ','有田焼という焼き物で知られる県'],
+    ['ナガサキ','カステラで知られ、出島があった県'],
+    ['クマモト','熊本城や阿蘇山がある県'],
+    ['オオイタ','温泉のわき出る量が日本一の県'],
+    ['ミヤザキ','マンゴーづくりがさかんな、九州の東がわにある県'],
+    ['カゴシマ','けむりをはく桜島がある県'],
+    ['オキナワ','たくさんの南の島があり、シーサーで知られる県']
+  ] },
+  { id: 'sample-tools', sample: true, subject: 'なんでも', grade: '', unit: '道具', words: [
+    ['トンカチ','くぎを打つ道具'],
+    ['ノコギリ','木などを切る、ぎざぎざの刃がついた道具'],
+    ['ドライバー','ねじを回す道具'],
+    ['ペンチ','針金を曲げたり、切ったりする道具'],
+    ['クギ','板と板をとめるために打ちこむ、細い金属'],
+    ['ネジ','回しながらしめて、物をとめる金具'],
+    ['ホウキ','ごみをはく道具'],
+    ['チリトリ','はいたごみを集める道具'],
+    ['ゾウキン','ゆかやつくえをふく布'],
+    ['バケツ','水を運んだり、ためたりする入れ物'],
+    ['シャベル','土をほる道具'],
+    ['ジョウロ','花や植物に水をやる道具'],
+    ['モノサシ','長さをはかる道具'],
+    ['セロハンテープ','すき通った、物をはりつけるテープ'],
+    ['ホッチキス','紙をはりでとめる道具'],
+    ['ムシメガネ','小さなものを大きくして見る道具'],
+    ['ジシャク','鉄を引きつける道具'],
+    ['ハカリ','重さをはかる道具'],
+    ['オンドケイ','あたたかさや寒さをはかる道具'],
+    ['カイチュウデントウ','暗い所をてらす、持ち運べる明かり'],
+    ['ハンガー','服をかけておく道具'],
+    ['センタクバサミ','洗たく物をはさんでとめる道具'],
+    ['ハリ','糸を通して、布をぬう道具'],
+    ['イト','布をぬうときに使う、細長いもの']
+  ] },
+  { id: 'sample-family', sample: true, subject: 'なんでも', grade: '', unit: '家族・人', words: [
+    ['オトウサン','父のよび方'],
+    ['オカアサン','母のよび方'],
+    ['オニイサン','年上の男のきょうだい'],
+    ['オネエサン','年上の女のきょうだい'],
+    ['オトウト','年下の男のきょうだい'],
+    ['イモウト','年下の女のきょうだい'],
+    ['オジイサン','お父さんやお母さんの、お父さん'],
+    ['オバアサン','お父さんやお母さんの、お母さん'],
+    ['オジサン','お父さんやお母さんの、男のきょうだい'],
+    ['オバサン','お父さんやお母さんの、女のきょうだい'],
+    ['イトコ','おじさんやおばさんの子ども'],
+    ['マゴ','子どもの子ども'],
+    ['アカチャン','生まれたばかりの小さな子ども'],
+    ['フタゴ','同じときに、同じお母さんから生まれた2人の子ども'],
+    ['キョウダイ','同じ親から生まれた人どうし'],
+    ['カゾク','親や子ども、きょうだいなど、つながりのある人たちの集まり'],
+    ['シンセキ','血のつながりなどのある、家族以外の人たち'],
+    ['トモダチ','いっしょに遊んだり、話したりする仲のよい人'],
+    ['ナカマ','いっしょに何かをする人たち'],
+    ['オトナ','大きくなった人'],
+    ['コドモ','まだ大人になっていない人']
+  ] }
+];
+
+</script>
+<script id="ui">
+/* ===== 画面と印刷レイアウト ===== */
+(function () {
+  'use strict';
+  const C = window.Core;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sleep0 = () => new Promise((r) => setTimeout(r, 0));
+  const r1 = (v) => Math.round(v * 100) / 100;
+
+  /* ---------- 保存（localStorage が使えなくても動くようにする） ---------- */
+  const KEY_SET = 'puzzlePrint.v1.settings', KEY_LIST = 'puzzlePrint.v1.lists';
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境 */ } }
+  };
+  const randSeed = () => 1 + Math.floor(Math.random() * 999999);
+
+  const DEFAULTS = {
+    tab: 'sudoku',
+    paper: { size: 'A4', orient: 'portrait', perPage: 1 },
+    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
+    sudoku: { size: 6, level: 1, symbols: false },
+    cross: { gridSize: 11, smallToLarge: true, kana: 'kata', pick: 12, hintLetters: 0, keyword: '', showAnswerList: true, blackBlocks: false, listId: 'sample-animals', words: [] },
+    sheets: 1,
+    seeds: { sudoku: 0, cross: 0 }
+  };
+  function merge(base, over) {
+    const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
+    if (!over || typeof over !== 'object') return out;
+    for (const k of Object.keys(over)) {
+      if (base && typeof base[k] === 'object' && base[k] !== null && !Array.isArray(base[k])) out[k] = merge(base[k], over[k]);
+      else out[k] = over[k];
+    }
+    return out;
+  }
+  let state = merge(DEFAULTS, store.get(KEY_SET));
+  let userLists = store.get(KEY_LIST) || [];
+  if (!state.seeds.sudoku) state.seeds.sudoku = randSeed();
+  if (!state.seeds.cross) state.seeds.cross = randSeed();
+  if (!state.cross.words || !state.cross.words.length) {
+    state.cross.words = SAMPLE_LISTS[0].words.map(([a, c]) => ({ answer: a, clue: c }));
+    state.cross.listId = SAMPLE_LISTS[0].id;
+  }
+  let saveTimer = 0;
+  function saveState() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set(KEY_SET, state), 300); }
+  const getPath = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), state);
+  function setPath(path, v) {
+    const ks = path.split('.'), last = ks.pop();
+    const o = ks.reduce((x, k) => x[k], state);
+    o[last] = v;
+  }
+
+  /* ---------- 用紙 ---------- */
+  const PAPER = { A4: [210, 297], B4: [257, 364], B5: [182, 257] };
+  const MARGIN = 10;
+  function pageDims() {
+    let [w, h] = PAPER[state.paper.size] || PAPER.A4;
+    if (state.paper.orient === 'landscape') [w, h] = [h, w];
+    return { w, h };
+  }
+  function layoutGrid(per, landscape) {
+    if (per === 1) return [1, 1];
+    if (per === 2) return landscape ? [2, 1] : [1, 2];
+    return [2, 2];
+  }
+
+  /* ---------- 生成 ---------- */
+  const memo = new Map();
+  let current = { sudoku: null, cross: null };
+  let runToken = 0;
+  let notices = { sudoku: '', cross: '' };
+
+  function wordEntries() {
+    const out = [];
+    for (const w of state.cross.words) {
+      if (!w.answer || !String(w.answer).trim()) continue;
+      const n = C.normalizeAnswer(w.answer, state.cross.smallToLarge);
+      if (n.ok) out.push({ text: n.text, clue: w.clue || '' });
+    }
+    return out;
+  }
+
+  async function ensurePuzzles() {
+    const token = ++runToken;
+    const total = state.sheets * state.paper.perPage;
+    const kind = state.tab;
+    const base = state.seeds[kind];
+    const out = [];
+    if (kind === 'sudoku') {
+      const { size, level } = state.sudoku;
+      for (let i = 0; i < total; i++) {
+        const seed = base + i;
+        const key = 'S|' + size + '|' + level + '|' + seed;
+        let p = memo.get(key);
+        if (!p) {
+          setStatus('問題を作っています… ' + (i + 1) + ' / ' + total);
+          await sleep0();
+          if (token !== runToken) return false;
+          p = C.generateSudoku(size, level, seed);
+          memo.set(key, p);
+        }
+        out.push(p);
+      }
+    } else {
+      const list = wordEntries();
+      const wkey = list.map((w) => w.text + '\u0001' + w.clue).join('\u0002');
+      for (let i = 0; i < total; i++) {
+        const seed = base + i;
+        const key = 'C|' + state.cross.gridSize + '|' + state.cross.pick + '|' + wkey + '|' + seed;
+        let p = memo.get(key);
+        if (!p) {
+          setStatus('盤面を組み立てています… ' + (i + 1) + ' / ' + total);
+          await sleep0();
+          if (token !== runToken) return false;
+          p = list.length >= 2 ? C.buildCrosswordPick(list, state.cross.gridSize, seed, state.cross.pick) : null;
+          memo.set(key, p);
+        }
+        out.push(p ? Object.assign(C.decorateCrossword(p, { seed, hintCount: state.cross.hintLetters, keyword: state.cross.keyword, smallToLarge: state.cross.smallToLarge }), { seed }) : null);
+      }
+    }
+    if (memo.size > 600) memo.clear();
+    if (token !== runToken) return false;
+    current[kind] = out;
+    return true;
+  }
+
+  let updTimer = 0;
+  function scheduleUpdate(delay) {
+    clearTimeout(updTimer);
+    updTimer = setTimeout(update, delay == null ? 200 : delay);
+  }
+  async function update() {
+    const ok = await ensurePuzzles();
+    if (!ok) return;
+    setStatus('');
+    render();
+    updateNotices();
+  }
+  function setStatus(t) { $('status').textContent = t; }
+
+  /* ---------- 共通：ヘッダー ---------- */
+  function fmtDate() {
+    const d = state.header.date;
+    if (!d) return '<span class="fill" style="width:11mm"></span>月<span class="fill" style="width:11mm"></span>日';
+    const m = /^(\d+)-(\d+)-(\d+)$/.exec(d);
+    if (!m) return esc(d);
+    const dt = new Date(+m[1], +m[2] - 1, +m[3]);
+    const wd = '日月火水木金土'[dt.getDay()];
+    return (+m[2]) + '月' + (+m[3]) + '日（' + wd + '）';
+  }
+  function headerSpec(isAnswer) {
+    const h = state.header;
+    const rows = [];
+    let height = 11;
+    if (!isAnswer && h.showName) { rows.push('name'); height += 9; }
+    if (!isAnswer && h.showTime) { rows.push('time'); height += 8; }
+    height += 3;
+    return { rows, height };
+  }
+  function headerHTML(spec, isAnswer) {
+    const h = state.header;
+    const title = state.tab === 'sudoku' ? h.titleSudoku : h.titleCross;
+    let s = '<div class="ph" style="height:' + spec.height + 'mm">';
+    s += '<div class="ph-title-row" style="height:11mm"><div class="ph-title">' + esc(title) + (isAnswer ? '　<span style="border:0.4mm solid #000;padding:0 2mm;border-radius:1mm">こたえ</span>' : '') + '</div>';
+    s += '<div class="ph-date">' + (h.showDate && !isAnswer ? fmtDate() : '') + '</div></div>';
+    for (const r of spec.rows) {
+      if (r === 'name') {
+        s += '<div class="ph-row" style="height:9mm"><span class="fill" style="width:9mm"></span>年<span class="fill" style="width:9mm"></span>組<span class="fill" style="width:9mm"></span>番<span class="gap"></span>名前<span class="fill" style="width:58mm"></span></div>';
+      } else {
+        s += '<div class="ph-row" style="height:8mm">はじめ<span class="fill" style="width:8mm"></span>時<span class="fill" style="width:8mm"></span>分<span class="gap"></span><span class="gap"></span>おわり<span class="fill" style="width:8mm"></span>時<span class="fill" style="width:8mm"></span>分</div>';
+      }
+    }
+    return s + '</div>';
+  }
+
+  /* ---------- ナンプレの描画 ---------- */
+  const SYMBOLS = ['○', '△', '□', '☆', '◇', '♡', '♧', '♤', '＋'];
+  const stars = (lv) => '★'.repeat(lv) + '☆'.repeat(4 - lv);
+  function symOf(v) { return state.sudoku.symbols ? SYMBOLS[v - 1] : String(v); }
+
+  function sudokuBox(p, isAns, bw, bh, no) {
+    const iw = bw - 4, ih = bh - 4, n = p.n, G = C.geo(n);
+    const showInstr = !isAns && state.header.showInstr;
+    const showLegend = !isAns && state.sudoku.symbols;
+    const instrH = showInstr ? Math.min(12, Math.max(7, ih * 0.08)) : 0;
+    let used = 4.5 + instrH + (showLegend ? 9 : 0) + 3;
+    const cap = n === 4 ? 26 : n === 6 ? 20 : 16;
+    const cell = Math.max(4, Math.min(iw / n, (ih - used) / n, cap));
+    const fs = cell * (state.sudoku.symbols ? 0.66 : 0.6);
+    let s = '<div class="plabel"><span>No.' + no + '　' + n + '×' + n + '　' + C.LEVEL_NAMES[p.level] + ' ' + stars(p.level) + '</span><span>シード ' + p.seed + '</span></div>';
+    if (showInstr) {
+      const what = state.sudoku.symbols ? '下の きごう' : '1〜' + n + 'の数字';
+      s += '<div class="instr fit" data-fs="' + r1(Math.min(4.2, instrH * 0.42)) + '" style="height:' + r1(instrH) + 'mm">たて の れつ・よこ の れつ・太い線でかこまれた わく の中に、' + what + 'が1つずつ入るように しよう。</div>';
+    }
+    s += '<table class="sd" style="width:' + r1(cell * n) + 'mm;height:' + r1(cell * n) + 'mm">';
+    for (let r = 0; r < n; r++) {
+      s += '<tr>';
+      for (let c = 0; c < n; c++) {
+        const i = r * n + c, giv = p.puzzle[i] !== 0, v = isAns ? p.solution[i] : p.puzzle[i];
+        const cls = [];
+        if (r > 0 && r % G.br === 0) cls.push('bt');
+        if (c > 0 && c % G.bc === 0) cls.push('bl');
+        cls.push(giv ? 'g' : 'a');
+        s += '<td class="' + cls.join(' ') + '" style="width:' + r1(cell) + 'mm;height:' + r1(cell) + 'mm;font-size:' + r1(giv ? fs : fs * 0.92) + 'mm">' + (v ? esc(symOf(v)) : '') + '</td>';
+      }
+      s += '</tr>';
+    }
+    s += '</table>';
+    if (showLegend) s += '<div class="legend">つかう きごう：' + SYMBOLS.slice(0, n).join(' ') + '</div>';
+    return s;
+  }
+
+  /* ---------- クロスワードの描画 ---------- */
+  const disp = (ch) => (state.cross.kana === 'hira' ? C.toHiragana(ch) : ch);
+  const LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  function cwTable(p, cell, isAns) {
+    const fsL = cell * 0.6, fsN = Math.max(1.8, cell * 0.28), fsR = Math.max(1.8, cell * 0.24);
+    let s = '<table class="cw" style="width:' + r1(cell * p.w) + 'mm;height:' + r1(cell * p.h) + 'mm">';
+    for (let r = 0; r < p.h; r++) {
+      s += '<tr>';
+      for (let c = 0; c < p.w; c++) {
+        const x = p.cells[r][c];
+        const st = 'width:' + r1(cell) + 'mm;height:' + r1(cell) + 'mm';
+        if (!x) { s += '<td class="' + (state.cross.blackBlocks ? 'blk' : 'x') + '" style="' + st + '"></td>'; continue; }
+        let inner = '';
+        if (x.num) inner += '<span class="num" style="font-size:' + r1(fsN) + 'mm">' + x.num + '</span>';
+        if (x.ring) inner += '<span class="ring"></span><span class="rl" style="font-size:' + r1(fsR) + 'mm">' + LABELS[(x.ring - 1) % 26] + '</span>';
+        if (isAns || x.given) inner += '<span class="' + (x.given ? 'given' : '') + '" style="font-size:' + r1(fsL) + 'mm">' + esc(disp(x.ch)) + '</span>';
+        s += '<td class="f" style="' + st + '">' + inner + '</td>';
+      }
+      s += '</tr>';
+    }
+    return s + '</table>';
+  }
+  function kwHTML(p, isAns) {
+    const kw = p.keyword;
+    if (!kw || !kw.chars.length) return '';
+    const n = kw.chars.length;
+    let s = '<div class="kwbox"><span>二重マスの字を ' + LABELS.slice(0, Math.min(n, 26)).split('').join('→') + ' の順にならべると？</span><span class="kwcells">';
+    for (let i = 0; i < n; i++) s += '<span><i>' + LABELS[i % 26] + '</i>' + (isAns ? esc(disp(kw.chars[i])) : '') + '</span>';
+    return s + '</span></div>';
+  }
+  function clueList(p, dir, isAns) {
+    const es = p.entries.filter((e) => e.dir === dir);
+    if (!es.length) return '';
+    let s = '<div class="clblock"><div class="clh">' + (dir === 'D' ? 'タテのカギ' : 'ヨコのカギ') + '</div><ol>';
+    for (const e of es) {
+      const word = e.chars.map(disp).join('');
+      s += '<li><b>' + e.num + '</b><span>' + (isAns ? '<span class="answord">' + esc(word) + '</span>　' : '') + esc(e.clue || '（ヒントなし）') + '</span></li>';
+    }
+    return s + '</ol></div>';
+  }
+
+  function crossBox(p, isAns, bw, bh, no, share) {
+    share = share || 0.56;
+    const iw = bw - 4, ih = bh - 4;
+    let s = '<div class="plabel"><span>No.' + no + '　' + p.entries.length + '語</span><span>シード ' + p.seed + '</span></div>';
+    const showInstr = !isAns && state.header.showInstr;
+    const instrH = showInstr ? Math.min(11, Math.max(6.5, ih * 0.07)) : 0;
+    if (showInstr) {
+      const kana = state.cross.kana === 'hira' ? 'ひらがな' : 'カタカナ';
+      const small = state.cross.smallToLarge ? '小さい「ッ」「ャ」なども大きく書きます。' : '';
+      s += '<div class="instr fit" data-fs="' + r1(Math.min(4, instrH * 0.42)) + '" style="height:' + r1(instrH) + 'mm">カギ（ヒント）を読んで、マスに' + kana + 'を1字ずつ入れよう。のばす音「ー」も1マスです。' + small + '</div>';
+    }
+    const hasKw = p.keyword && p.keyword.chars.length > 0;
+    const kwH = hasKw ? 11 : 0;
+    const remH = ih - 4.5 - instrH - 1;
+    const showList = !isAns || state.cross.showAnswerList;
+    const side = iw > remH * 1.15;
+    let cell, boardW, boardH, clueW, clueH;
+    if (!showList) {
+      cell = Math.min(iw / p.w, (remH - kwH) / p.h, 15);
+    } else if (side) {
+      cell = Math.min((iw * share) / p.w, (remH - kwH) / p.h, 14);
+    } else {
+      cell = Math.min(iw / p.w, (remH * share - kwH) / p.h, 14);
+    }
+    boardW = cell * p.w; boardH = cell * p.h;
+    if (side) { clueW = iw - boardW - 4; clueH = remH; } else { clueW = iw; clueH = remH - boardH - kwH - 4; }
+    const twoCol = clueW >= 95;
+    s += '<div class="cwwrap ' + (side ? '' : 'stack') + '">';
+    s += '<div class="cwboard">' + cwTable(p, cell, isAns) + kwHTML(p, isAns) + '</div>';
+    if (showList) {
+      const fs0 = state.paper.perPage === 1 ? 4.6 : 3.8;
+      s += '<div class="clues fit" data-fs="' + fs0 + '" style="width:' + r1(clueW) + 'mm;height:' + r1(clueH) + 'mm"><div class="clflex ' + (twoCol ? '' : 'col') + '">' +
+        clueList(p, 'D', isAns) + clueList(p, 'A', isAns) + '</div></div>';
+    }
+    s += '</div>';
+    return s;
+  }
+
+  /* ---------- ページ全体 ---------- */
+  function pageHTML(isAnswer, puzzles, startNo) {
+    const { w, h } = pageDims();
+    const spec = headerSpec(isAnswer);
+    const per = state.paper.perPage;
+    const [cols, rows] = layoutGrid(per, w > h);
+    const gap = per > 1 ? 5 : 0, top = 3;
+    const cw = w - 2 * MARGIN, ch = h - 2 * MARGIN - spec.height - top;
+    const bw = (cw - gap * (cols - 1)) / cols, bh = (ch - gap * (rows - 1)) / rows;
+    let boxes = '';
+    puzzles.forEach((p, j) => {
+      const no = startNo + j;
+      let inner;
+      if (!p) inner = '<div class="empty-msg" style="font-size:4mm">言葉を2つ以上入れてください</div>';
+      else inner = state.tab === 'sudoku' ? sudokuBox(p, isAnswer, bw, bh, no) : crossBox(p, isAnswer, bw, bh, no);
+      const k = boxReg.length;
+      boxReg.push({ p, isAns: isAnswer, bw, bh, no });
+      boxes += '<div class="pbox' + (per > 1 ? ' sep' : '') + '" data-k="' + k + '" style="width:' + r1(bw) + 'mm;height:' + r1(bh) + 'mm">' + inner + '</div>';
+    });
+    return '<div class="page ' + (isAnswer ? 'answer' : 'problem') + '" style="width:' + w + 'mm;height:' + r1(h - 0.4) + 'mm;padding:' + MARGIN + 'mm">' +
+      headerHTML(spec, isAnswer) +
+      '<div class="pgrid" style="margin-top:' + top + 'mm;grid-template-columns:repeat(' + cols + ',' + r1(bw) + 'mm);grid-template-rows:repeat(' + rows + ',' + r1(bh) + 'mm);gap:' + gap + 'mm">' + boxes + '</div></div>';
+  }
+
+  let boxReg = [];
+  let tightClues = false;
+  function render() {
+    boxReg = [];
+    const kind = state.tab, list = current[kind] || [];
+    const per = state.paper.perPage, sheets = state.sheets;
+    const { w, h } = pageDims();
+    $('pageStyle').textContent = '@page { size: ' + w + 'mm ' + h + 'mm; margin: 0; }';
+    if (kind === 'cross' && !list.some((p) => p && p.entries.length)) {
+      $('pages').innerHTML = '<div class="empty-msg">左の表に、答えとヒントを2つ以上入れてください。</div>';
+      return;
+    }
+    let html = '';
+    const probs = [], answers = [];
+    for (let s = 0; s < sheets; s++) {
+      const ps = list.slice(s * per, s * per + per);
+      probs.push('<div class="pagelabel">問題用紙 ' + (s + 1) + '枚目</div>' + pageHTML(false, ps, s * per + 1));
+      answers.push('<div class="pagelabel">こたえ ' + (s + 1) + '枚目</div>' + pageHTML(true, ps, s * per + 1));
+    }
+    html = probs.join('') + answers.join('');
+    const pagesEl = $('pages');
+    pagesEl.innerHTML = html;
+    fitPreview();
+    autofit();
+    if (kind === 'cross') adaptCross();
+  }
+
+  function fitPreview() {
+    const wrap = $('previewWrap');
+    const pagePx = pageDims().w * 96 / 25.4;
+    const z = Math.min(1, Math.max(0.3, (wrap.clientWidth - 60) / pagePx));
+    $('pages').style.zoom = z;
+  }
+
+  // 文字がわくからはみ出すときは、字を少しずつ小さくする
+  const MIN_FS = 1.9;
+  function fitEl(el) {
+    const start = parseFloat(el.dataset.fs) || 4;
+    const over = () => el.scrollHeight > el.clientHeight + 1;
+    el.style.fontSize = start + 'mm';
+    if (!over()) return { fs: start, over: false };
+    let lo = MIN_FS, hi = start;
+    el.style.fontSize = lo + 'mm';
+    if (over()) return { fs: lo, over: true };
+    for (let i = 0; i < 8; i++) {
+      const mid = (lo + hi) / 2;
+      el.style.fontSize = r1(mid) + 'mm';
+      if (over()) hi = mid; else lo = mid;
+    }
+    // 印刷時の文字の幅の差に備えて、縮めたときは少しだけ余裕をもたせる
+    const fs = r1(Math.max(MIN_FS, lo - 0.15));
+    el.style.fontSize = fs + 'mm';
+    return { fs, over: false };
+  }
+  function autofit(root) {
+    (root || document).querySelectorAll((root ? '' : '#pages ') + '.fit').forEach(fitEl);
+  }
+  // クロスワード：ヒントが小さくなりすぎるときは、盤面を小さくしてヒントの場所を広げる
+  function adaptCross() {
+    tightClues = false;
+    const per = state.paper.perPage;
+    const want = per === 1 ? 3.6 : 3.0;
+    document.querySelectorAll('#pages .pbox[data-k]').forEach((box) => {
+      const b = boxReg[+box.dataset.k];
+      if (!b || !b.p) return;
+      const clue0 = box.querySelector('.clues');
+      if (!clue0 || parseFloat(clue0.style.fontSize) >= want) return;
+      let res = null;
+      for (const share of [0.5, 0.44, 0.38, 0.33, 0.28]) {
+        box.innerHTML = crossBox(b.p, b.isAns, b.bw, b.bh, b.no, share);
+        let r = null;
+        box.querySelectorAll('.fit').forEach((el) => { const x = fitEl(el); if (el.classList.contains('clues')) r = x; });
+        res = r;
+        if (!r || (!r.over && r.fs >= want)) break;
+      }
+      if (res && (res.over || res.fs < 2.6)) tightClues = true;
+    });
+  }
+
+  /* ---------- 印刷 ---------- */
+  function doPrint(mode) {
+    const pages = Array.from(document.querySelectorAll('#pages .page'));
+    if (!pages.length) return;
+    let first = true;
+    pages.forEach((p) => {
+      const show = mode === 'all' || (mode === 'prob' && p.classList.contains('problem')) || (mode === 'ans' && p.classList.contains('answer'));
+      p.classList.toggle('hidep', !show);
+      p.classList.toggle('pb', show && !first);
+      if (show) first = false;
+    });
+    setTimeout(() => window.print(), 50);
+  }
+  window.addEventListener('afterprint', () => {
+    document.querySelectorAll('#pages .page').forEach((p) => p.classList.remove('hidep', 'pb'));
+  });
+
+  /* ---------- お知らせ ---------- */
+  function updateNotices() {
+    if (state.tab === 'sudoku') {
+      const list = current.sudoku || [];
+      const fb = list.filter((p) => p && p.fallback);
+      $('sudokuNotice').innerHTML = fb.length
+        ? 'この大きさでは「' + C.LEVEL_NAMES[state.sudoku.level] + '」の問題を作れなかったため、' + fb.length + '問は「' + C.LEVEL_NAMES[fb[0].level] + '」になっています。'
+        : '';
+    } else {
+      const list = (current.cross || []).filter(Boolean);
+      let msg = '';
+      const un = {};
+      list.forEach((p) => p.unplaced.forEach((u) => { un[u.text] = u.reason; }));
+      const names = Object.keys(un);
+      if (names.length) {
+        msg += '<b>盤面に入らなかった言葉</b>（' + names.length + '語）：<br>' + names.map((t) => esc(t) + (un[t] === 'long' ? '（長すぎ）' : '')).join('、') +
+          '<br>盤面を大きくするか、言葉を入れかえてください。' + (list.length > 1 ? '（問題によって入る言葉がちがうことがあります）' : '') + '<br>';
+      }
+      const shortN = list.filter((p) => p.picked && p.picked.short > 0).length;
+      if (shortN) msg += '盤面に入りきらず、言葉が少なくなった問題が' + shortN + '問あります。盤面を大きくするか、「1問に使う言葉の数」を減らしてください。<br>';
+      const p0 = list[0];
+      if (p0 && p0.keyword) {
+        if (p0.keyword.invalid) msg += 'キーワードは、カタカナかひらがなで入れてください。<br>';
+        else if (p0.keyword.missing.length) msg += 'キーワードの「' + esc(p0.keyword.missing.join('')) + '」の字が盤面にないため、二重マスにできませんでした。<br>';
+      }
+      if (p0 && p0.dup.length) msg += '同じ言葉が2回入っています：' + esc(p0.dup.join('、')) + '<br>';
+      if (tightClues) msg += 'ヒントの文字がとても小さくなっています（入りきらない所があるかもしれません）。1枚にのせる問題の数を減らすか、用紙を大きくすると読みやすくなります。<br>';
+      $('crossNotice').innerHTML = msg;
+    }
+  }
+
+  /* ---------- 単語の入力表 ---------- */
+  function rowStatus(w) {
+    if (!w.answer || !String(w.answer).trim()) return { ok: null, msg: '' };
+    const n = C.normalizeAnswer(w.answer, state.cross.smallToLarge);
+    if (!n.ok) {
+      if (n.reason === 'kanji') return { ok: false, msg: '読み（カタカナかひらがな）を入力してください' };
+      if (n.reason === 'short') return { ok: false, msg: '2文字以上にしてください' };
+      return { ok: false, msg: '' };
+    }
+    const len = Array.from(n.text).length;
+    if (len > state.cross.gridSize) return { ok: false, msg: len + '文字：盤面（' + state.cross.gridSize + 'マス）より長いです' };
+    const showText = disp(n.text);
+    return { ok: true, msg: '→ ' + showText + '（' + len + '文字）' + (w.clue && w.clue.trim() ? '' : '　※ヒントがありません') };
+  }
+  function renderWordTable() {
+    const t = $('wordTable');
+    let s = '<tr><th></th><th>答え（読み）</th><th>ヒント</th><th></th></tr>';
+    state.cross.words.forEach((w, i) => {
+      s += '<tr data-i="' + i + '"><td class="no">' + (i + 1) + '</td>' +
+        '<td class="ans"><input type="text" data-f="answer" value="' + esc(w.answer) + '" placeholder="カタカナ"></td>' +
+        '<td><input type="text" data-f="clue" value="' + esc(w.clue) + '" placeholder="ヒント"><div class="msg" data-msg></div></td>' +
+        '<td class="del"><button class="delbtn" title="この行を消す" data-del>✕</button></td></tr>';
+    });
+    t.innerHTML = s;
+    refreshRowMsgs();
+  }
+  function refreshRowMsgs() {
+    let okCount = 0;
+    document.querySelectorAll('#wordTable tr[data-i]').forEach((tr) => {
+      const w = state.cross.words[+tr.dataset.i];
+      const st = rowStatus(w);
+      const m = tr.querySelector('[data-msg]');
+      m.textContent = st.msg;
+      m.className = 'msg' + (st.ok ? ' ok' : '');
+      if (st.ok) okCount++;
+    });
+    $('wordCount').textContent = '使える言葉：' + okCount + '語' + (state.cross.pick && okCount > state.cross.pick ? '（1問に' + state.cross.pick + '語ずつ使います）' : '');
+  }
+  function wordsChanged() { refreshRowMsgs(); saveState(); scheduleUpdate(400); }
+
+  $('wordTable').addEventListener('input', (e) => {
+    const tr = e.target.closest('tr[data-i]');
+    if (!tr || !e.target.dataset.f) return;
+    state.cross.words[+tr.dataset.i][e.target.dataset.f] = e.target.value;
+    wordsChanged();
+  });
+  $('wordTable').addEventListener('click', (e) => {
+    if (!e.target.hasAttribute('data-del')) return;
+    const tr = e.target.closest('tr[data-i]');
+    state.cross.words.splice(+tr.dataset.i, 1);
+    if (!state.cross.words.length) state.cross.words.push({ answer: '', clue: '' });
+    renderWordTable(); wordsChanged();
+  });
+  $('btnAddRow').onclick = () => {
+    state.cross.words.push({ answer: '', clue: '' });
+    renderWordTable();
+    const inputs = document.querySelectorAll('#wordTable input[data-f=answer]');
+    inputs[inputs.length - 1].focus();
+  };
+  $('btnClearWords').onclick = () => {
+    if (!confirm('入力した言葉をすべて消します。よろしいですか？')) return;
+    state.cross.words = [{ answer: '', clue: '' }, { answer: '', clue: '' }, { answer: '', clue: '' }];
+    state.cross.listId = '';
+    renderWordTable(); wordsChanged();
+  };
+  function parsePaste(text) {
+    const rows = [];
+    text.split(/\r?\n/).forEach((line) => {
+      if (!line.trim()) return;
+      let cols = line.split('\t');
+      if (cols.length < 2) cols = line.split(/[,，]/);
+      const a = (cols[0] || '').trim().replace(/^"|"$/g, ''), c = cols.slice(1).join(' ').trim().replace(/^"|"$/g, '');
+      if (/^(答え|こたえ|答|よみ|読み)$/.test(a)) return; // 見出し行
+      rows.push({ answer: a, clue: c });
+    });
+    return rows;
+  }
+  function applyPaste(replace) {
+    const rows = parsePaste($('pasteArea').value);
+    if (!rows.length) { alert('貼り付けられた言葉がありません。'); return; }
+    const cur = state.cross.words.filter((w) => (w.answer && w.answer.trim()) || (w.clue && w.clue.trim()));
+    state.cross.words = replace ? rows : cur.concat(rows);
+    $('pasteArea').value = '';
+    $('pasteBox').open = false;
+    renderWordTable(); wordsChanged();
+  }
+  $('btnPasteAdd').onclick = () => applyPaste(false);
+  $('btnPasteReplace').onclick = () => applyPaste(true);
+
+  /* ---------- 単語リストの保存・呼び出し ---------- */
+  const listName = (l) => (l.subject ? l.subject : '') + (l.grade ? l.grade + '年' : '') + '「' + l.unit + '」';
+  function allLists() { return SAMPLE_LISTS.concat(userLists); }
+  function renderListSelect() {
+    const sel = $('listSelect');
+    let s = '<option value="">（えらんでください）</option><optgroup label="サンプル">';
+    SAMPLE_LISTS.forEach((l) => { s += '<option value="' + l.id + '">' + esc(l.unit) + '（' + l.words.length + '語）</option>'; });
+    s += '</optgroup>';
+    if (userLists.length) {
+      s += '<optgroup label="保存したリスト">';
+      userLists.forEach((l) => { s += '<option value="' + esc(l.id) + '">' + esc(listName(l)) + '（' + l.words.length + '語）</option>'; });
+      s += '</optgroup>';
+    }
+    sel.innerHTML = s;
+    sel.value = state.cross.listId || '';
+  }
+  $('btnLoadList').onclick = () => {
+    const id = $('listSelect').value;
+    const l = allLists().find((x) => x.id === id);
+    if (!l) { alert('呼び出すリストをえらんでください。'); return; }
+    state.cross.words = l.words.map((w) => (Array.isArray(w) ? { answer: w[0], clue: w[1] } : { answer: w.answer, clue: w.clue }));
+    state.cross.listId = l.id;
+    if (!l.sample) { $('saveSubject').value = l.subject || ''; $('saveGrade').value = l.grade || ''; $('saveUnit').value = l.unit || ''; }
+    renderWordTable(); wordsChanged();
+  };
+  $('btnSaveList').onclick = () => {
+    const unit = $('saveUnit').value.trim();
+    if (!unit) { alert('単元名を入れてください。'); $('saveUnit').focus(); return; }
+    const subject = $('saveSubject').value.trim(), grade = $('saveGrade').value;
+    const words = state.cross.words.filter((w) => w.answer && w.answer.trim()).map((w) => ({ answer: w.answer.trim(), clue: (w.clue || '').trim() }));
+    if (!words.length) { alert('保存する言葉がありません。'); return; }
+    let l = userLists.find((x) => x.subject === subject && String(x.grade) === String(grade) && x.unit === unit);
+    if (l) {
+      if (!confirm(listName(l) + ' を上書きします。よろしいですか？')) return;
+      l.words = words;
+    } else {
+      l = { id: 'user-' + Date.now(), subject, grade, unit, words };
+      userLists.push(l);
+    }
+    store.set(KEY_LIST, userLists);
+    state.cross.listId = l.id; saveState();
+    renderListSelect();
+    alert(listName(l) + ' を保存しました。');
+  };
+  $('btnDeleteList').onclick = () => {
+    const id = $('listSelect').value;
+    const l = userLists.find((x) => x.id === id);
+    if (!l) { alert('削除できるのは、自分で保存したリストだけです。上の「単語リストを呼び出す」でえらんでください。'); return; }
+    if (!confirm(listName(l) + ' を削除します。元にもどせません。よろしいですか？')) return;
+    userLists = userLists.filter((x) => x.id !== id);
+    store.set(KEY_LIST, userLists);
+    state.cross.listId = ''; saveState();
+    renderListSelect();
+  };
+
+  /* ---------- 設定の入力欄 ---------- */
+  function readControl(el) {
+    const t = el.dataset.type;
+    if (el.type === 'checkbox') return el.checked;
+    if (t === 'num') return Number(el.value);
+    if (t === 'bool') return el.value === '1';
+    return el.value;
+  }
+  function clampState() {
+    state.sheets = Math.max(1, Math.min(30, Math.round(state.sheets) || 1));
+    state.cross.hintLetters = Math.max(0, Math.min(30, Math.round(state.cross.hintLetters) || 0));
+    const lv = C.LEVELS_FOR[state.sudoku.size] || [1, 2, 3, 4];
+    if (lv.indexOf(state.sudoku.level) < 0) state.sudoku.level = lv[lv.length - 1];
+  }
+  function syncControls() {
+    document.querySelectorAll('[data-bind]').forEach((el) => {
+      const v = getPath(el.dataset.bind);
+      if (el.type === 'radio') {
+        const val = el.dataset.type === 'bool' ? (v ? '1' : '0') : String(v);
+        el.checked = el.value === val;
+      } else if (el.type === 'checkbox') el.checked = !!v;
+      else if (document.activeElement !== el) el.value = v == null ? '' : v;
+    });
+    const lv = C.LEVELS_FOR[state.sudoku.size];
+    document.querySelectorAll('input[name=sdLevel]').forEach((el) => { el.disabled = lv.indexOf(Number(el.value)) < 0; });
+    $('levelNote').textContent = state.sudoku.size === 4
+      ? '4×4 は「かんたん」の考え方で必ず解けます。「ふつう」はヒントの数字が少ない問題です。'
+      : ['', '「ここにしか入らない」をさがすだけで解けます。', '「このマスにはこれしか入らない」も使います。', '候補をしぼりこむ考え方が必要です。', 'さらに進んだしぼりこみが必要です。'][state.sudoku.level];
+    $('titleInput').value = state.tab === 'sudoku' ? state.header.titleSudoku : state.header.titleCross;
+    $('seedInput').value = state.seeds[state.tab];
+    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
+    $('sudokuSettings').style.display = state.tab === 'sudoku' ? '' : 'none';
+    $('crossSettings').style.display = state.tab === 'cross' ? '' : 'none';
+  }
+  function onControl(e) {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.bind) return;
+    if (el.type === 'radio' && !el.checked) return;
+    setPath(el.dataset.bind, readControl(el));
+    clampState();
+    syncControls();
+    saveState();
+    if (el.dataset.bind === 'cross.smallToLarge' || el.dataset.bind === 'cross.gridSize' || el.dataset.bind === 'cross.pick' || el.dataset.bind === 'cross.kana') refreshRowMsgs();
+    scheduleUpdate(el.type === 'text' || el.type === 'number' ? 400 : 50);
+  }
+  document.querySelector('.side').addEventListener('change', onControl);
+  document.querySelector('.side').addEventListener('input', (e) => { if (e.target.type === 'text' || e.target.type === 'number') onControl(e); });
+  document.querySelectorAll('[data-step]').forEach((b) => {
+    b.onclick = () => {
+      setPath(b.dataset.step, (Number(getPath(b.dataset.step)) || 0) + Number(b.dataset.d));
+      clampState(); syncControls(); saveState(); scheduleUpdate(100);
+    };
+  });
+  $('titleInput').addEventListener('input', (e) => {
+    if (state.tab === 'sudoku') state.header.titleSudoku = e.target.value; else state.header.titleCross = e.target.value;
+    saveState(); scheduleUpdate(300);
+  });
+  $('seedInput').addEventListener('change', (e) => {
+    const v = Math.floor(Number(e.target.value));
+    if (v >= 1 && v <= 99999999) { state.seeds[state.tab] = v; saveState(); scheduleUpdate(50); }
+    else e.target.value = state.seeds[state.tab];
+  });
+  $('btnReseed').onclick = () => { state.seeds[state.tab] = randSeed(); syncControls(); saveState(); scheduleUpdate(0); };
+  document.querySelectorAll('.tab').forEach((b) => {
+    b.onclick = () => { state.tab = b.dataset.tab; syncControls(); saveState(); $('pages').innerHTML = ''; scheduleUpdate(0); };
+  });
+  $('btnPrintAll').onclick = () => doPrint('all');
+  $('btnPrintProb').onclick = () => doPrint('prob');
+  $('btnPrintAns').onclick = () => doPrint('ans');
+  window.addEventListener('resize', () => fitPreview());
+
+  /* ---------- 小窓 ---------- */
+  function openModal(id) { $(id).classList.add('on'); }
+  function closeModal(m) { m.classList.remove('on'); }
+  document.querySelectorAll('.modal').forEach((m) => {
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.hasAttribute('data-close')) closeModal(m); });
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.modal.on').forEach(closeModal); });
+  $('btnHelp').onclick = () => openModal('helpModal');
+  $('btnData').onclick = () => { $('dataMsg').textContent = ''; openModal('dataModal'); };
+
+  $('btnExport').onclick = () => {
+    const data = { app: 'puzzle-print', version: 1, savedAt: new Date().toISOString(), settings: state, wordLists: userLists };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = 'プリント作成データ_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    $('dataMsg').textContent = 'ファイルを書き出しました（ダウンロードフォルダを見てください）。';
+  };
+  $('btnImport').onclick = () => $('importFile').click();
+  $('importFile').onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const data = JSON.parse(rd.result);
+        if (!data || data.app !== 'puzzle-print') throw new Error('形式');
+        let added = 0;
+        (data.wordLists || []).forEach((l) => {
+          if (!l || !l.unit || !Array.isArray(l.words)) return;
+          const i = userLists.findIndex((x) => x.id === l.id);
+          if (i >= 0) userLists[i] = l; else { userLists.push(l); added++; }
+        });
+        store.set(KEY_LIST, userLists);
+        if (data.settings) { state = merge(DEFAULTS, data.settings); clampState(); saveState(); }
+        renderListSelect(); renderWordTable(); syncControls(); scheduleUpdate(0);
+        $('dataMsg').textContent = '読み込みました（単語リスト ' + (data.wordLists || []).length + '件）。';
+      } catch (err) {
+        $('dataMsg').textContent = 'このファイルは読み込めませんでした。このツールで書き出したファイルをえらんでください。';
+      }
+      e.target.value = '';
+    };
+    rd.readAsText(f);
+  };
+
+  /* ---------- 画面で解いてためす（ナンプレ） ---------- */
+  const play = { idx: 0, vals: [], sel: -1 };
+  function openPlay() {
+    const list = current.sudoku || [];
+    if (!list.length) return;
+    $('playSelect').innerHTML = list.map((p, i) => '<option value="' + i + '">No.' + (i + 1) + '（' + C.LEVEL_NAMES[p.level] + '）</option>').join('');
+    startPlay(0);
+    openModal('playModal');
+  }
+  function startPlay(i) {
+    const p = current.sudoku[i];
+    play.idx = i; play.vals = p.puzzle.slice(); play.sel = p.puzzle.findIndex((v) => !v);
+    $('playSelect').value = i;
+    $('playMsg').textContent = '';
+    drawPlay();
+    const n = p.n;
+    let pad = '';
+    for (let d = 1; d <= n; d++) pad += '<button class="btn" data-d="' + d + '">' + esc(symOf(d)) + '</button>';
+    pad += '<button class="btn" data-d="0" style="width:auto;font-size:16px;font-family:var(--ui)">けす</button>';
+    $('playPad').innerHTML = pad;
+  }
+  function drawPlay(wrong) {
+    const p = current.sudoku[play.idx], n = p.n, G = C.geo(n);
+    const sz = Math.min(64, Math.floor(Math.min(560, window.innerWidth * 0.8) / n));
+    const selV = play.sel >= 0 ? play.vals[play.sel] : 0;
+    let s = '<div class="pgridplay" style="grid-template-columns:repeat(' + n + ',' + sz + 'px);width:' + (sz * n + 6) + 'px">';
+    for (let i = 0; i < n * n; i++) {
+      const r = Math.floor(i / n), c = i % n, v = play.vals[i];
+      const cls = ['pcell'];
+      if (r > 0 && r % G.br === 0) cls.push('bt');
+      if (c > 0 && c % G.bc === 0) cls.push('bl');
+      if (p.puzzle[i]) cls.push('giv');
+      if (i === play.sel) cls.push('sel');
+      else if (selV && v === selV) cls.push('same');
+      if (wrong && wrong.indexOf(i) >= 0) cls.push('wrong');
+      s += '<div class="' + cls.join(' ') + '" data-i="' + i + '" style="height:' + sz + 'px;font-size:' + Math.round(sz * 0.6) + 'px">' + (v ? esc(symOf(v)) : '') + '</div>';
+    }
+    $('playBoard').innerHTML = s + '</div>';
+  }
+  function playInput(d) {
+    const p = current.sudoku[play.idx];
+    if (play.sel < 0 || p.puzzle[play.sel]) return;
+    play.vals[play.sel] = d;
+    $('playMsg').textContent = '';
+    drawPlay();
+    if (play.vals.every((v, i) => v === p.solution[i])) $('playMsg').textContent = '🎉 せいかい！ よくできました！';
+  }
+  $('btnPlay').onclick = openPlay;
+  $('playSelect').onchange = (e) => startPlay(Number(e.target.value));
+  $('playBoard').addEventListener('click', (e) => {
+    const c = e.target.closest('.pcell');
+    if (!c) return;
+    play.sel = Number(c.dataset.i);
+    drawPlay();
+  });
+  $('playPad').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) playInput(Number(b.dataset.d)); });
+  document.addEventListener('keydown', (e) => {
+    if (!$('playModal').classList.contains('on')) return;
+    const p = current.sudoku[play.idx], n = p.n;
+    if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) { playInput(Number(e.key)); e.preventDefault(); }
+    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { playInput(0); e.preventDefault(); }
+    else if (e.key.indexOf('Arrow') === 0 && play.sel >= 0) {
+      const r = Math.floor(play.sel / n), c = play.sel % n;
+      const nr = (r + (e.key === 'ArrowDown') - (e.key === 'ArrowUp') + n) % n, nc = (c + (e.key === 'ArrowRight') - (e.key === 'ArrowLeft') + n) % n;
+      play.sel = nr * n + nc; drawPlay(); e.preventDefault();
+    }
+  });
+  $('playCheck').onclick = () => {
+    const p = current.sudoku[play.idx];
+    const wrong = [];
+    play.vals.forEach((v, i) => { if (v && v !== p.solution[i]) wrong.push(i); });
+    drawPlay(wrong);
+    const empty = play.vals.filter((v) => !v).length;
+    $('playMsg').textContent = wrong.length ? 'ちがうところが ' + wrong.length + 'こ あります（×のマス）' : empty ? 'ここまで まちがいなし！ あと ' + empty + 'マス' : '🎉 せいかい！ よくできました！';
+  };
+  $('playReset').onclick = () => startPlay(play.idx);
+  $('playShow').onclick = () => { play.vals = current.sudoku[play.idx].solution.slice(); drawPlay(); $('playMsg').textContent = 'こたえを表示しました'; };
+
+  /* ---------- はじめに ---------- */
+  clampState();
+  renderListSelect();
+  renderWordTable();
+  syncControls();
+  update();
+
+  // テスト用に中身を見られるようにしておく（画面の動作には使わない）
+  window.__app = { get state() { return state; }, get current() { return current; }, update, render };
+})();
+
+</script>
+</body>
+</html>
