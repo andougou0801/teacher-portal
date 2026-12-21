@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'">
+<title>百人一首 学習・練習ツール</title>
+<meta name="claude:search" content="小学生向けの百人一首の学習・練習ツール。暗記カード、かるた取り、本番形式、決まり字トレーニング、クイズ、2人対戦、先生用の読み上げ画面があり、和風の画面で縦書きの札をタップして遊ぶ。小倉百人一首100首と五色百人一首の色分けを収録した、かるた練習アプリ。">
+<style>
+:root{
+  --paper:#fbf6ea; --paper2:#f3ead3; --ink:#2b2118; --ink2:#5a4a3a; --sub:#6b5844;
+  --shu:#b7282e; --ai:#1f4e79; --kin:#b08a2e; --matsu:#2f6b3a; --line:#d8c9a8;
+  --card:#fffdf6; --fuda:#fffef9; --fuda-edge:#3e6b46;
+  --c-ao:#2a62b8; --c-momo:#d9548a; --c-ki:#d8b01a; --c-midori:#2f8a46; --c-dai:#e07a1f;
+  --radius:14px;
+  --f-kyo:"UD デジタル 教科書体 NK-R","UD デジタル 教科書体 N-R","UD Digi Kyokasho NK-R","UD Digi Kyokasho N-R","UDDigiKyokashoN-R","BIZ UD明朝","BIZ UDMincho","游明朝","Yu Mincho","YuMincho","Hiragino Mincho ProN","ヒラギノ明朝 ProN","MS 明朝","Noto Serif CJK JP","Noto Serif JP",serif;
+  --f-ui:"UD デジタル 教科書体 NK-R","UD デジタル 教科書体 N-R","BIZ UDPゴシック","BIZ UDPGothic","Hiragino Kaku Gothic ProN","ヒラギノ角ゴ ProN","Meiryo","メイリオ","Yu Gothic","游ゴシック","Noto Sans CJK JP","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--f-ui);color:var(--ink);background:var(--paper);
+  background-image:radial-gradient(circle at 20% 10%,rgba(176,138,46,.06) 0,transparent 40%),radial-gradient(circle at 90% 80%,rgba(183,40,46,.05) 0,transparent 35%);
+  min-height:100vh;font-size:18px;line-height:1.6;-webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+.hide{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* header */
+header.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:8px 14px;
+  background:linear-gradient(#2b2118,#3a2c20);color:#fbf6ea;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+header.top h1{font-family:var(--f-kyo);font-size:22px;margin:0;font-weight:600;letter-spacing:.1em;white-space:nowrap;cursor:pointer}
+header.top h1 small{font-size:13px;opacity:.8;margin-left:6px;letter-spacing:0}
+header.top .sp{flex:1}
+header.top button,header.top select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fbf6ea;border-radius:10px;padding:6px 12px;min-height:44px}
+header.top select option{color:#000}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+h2.sec{font-family:var(--f-kyo);font-size:26px;margin:4px 0 12px;border-left:8px solid var(--shu);padding-left:12px}
+h3{font-family:var(--f-kyo);margin:14px 0 8px}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;min-width:52px;padding:8px 18px;border-radius:12px;
+  border:2px solid var(--ink2);background:var(--card);font-weight:600;box-shadow:0 3px 0 var(--line);transition:transform .05s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.pri{background:var(--shu);color:#fff;border-color:#8a1d22;box-shadow:0 3px 0 #7a1a1e}
+.btn.ai{background:var(--ai);color:#fff;border-color:#163a5c;box-shadow:0 3px 0 #12304d}
+.btn.matsu{background:var(--matsu);color:#fff;border-color:#1f4a27;box-shadow:0 3px 0 #1a3f21}
+.btn.sm{min-height:40px;padding:4px 12px;font-size:15px}
+.btn.big{min-height:72px;font-size:24px;padding:10px 28px}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.btn:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:12px 0;box-shadow:0 2px 0 rgba(0,0,0,.03)}
+.muted{color:var(--sub);font-size:15px}
+.note{font-size:14px;color:var(--ink2);background:var(--paper2);border-radius:10px;padding:8px 12px}
+.warn{background:#fff1d6;border:1px solid #e3b65c;border-radius:10px;padding:8px 12px;font-size:15px}
+label.chk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px}
+label.chk input{width:24px;height:24px}
+select,input[type=number],input[type=text]{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:4px 10px;background:#fff}
+input[type=range]{width:180px;height:32px}
+/* home */
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.mcard{position:relative;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:18px;padding:16px 16px 14px 84px;min-height:110px;box-shadow:0 4px 0 var(--line)}
+.mcard:active{transform:translateY(2px)}
+.mcard b{display:block;font-family:var(--f-kyo);font-size:23px}
+.mcard span{font-size:14px;color:var(--ink2)}
+.mcard .ic{position:absolute;left:14px;top:18px;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--f-kyo);font-size:28px;font-weight:700}
+.lv{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle;border:1px solid}
+.lv.b{color:var(--matsu);border-color:var(--matsu)} .lv.a{color:var(--shu);border-color:var(--shu)}
+/* range bar */
+.rangebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--paper2);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:15px}
+.rangebar b{font-family:var(--f-kyo)}
+/* color tag */
+.ctag{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:0 9px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;line-height:22px}
+.ctag.ki{color:#3a2d00}
+.bg-ao{background:var(--c-ao)} .bg-momo{background:var(--c-momo)} .bg-ki{background:var(--c-ki)} .bg-midori{background:var(--c-midori)} .bg-dai{background:var(--c-dai)}
+.bd-ao{--fe:var(--c-ao)} .bd-momo{--fe:var(--c-momo)} .bd-ki{--fe:var(--c-ki)} .bd-midori{--fe:var(--c-midori)} .bd-dai{--fe:var(--c-dai)}
+/* poem text */
+.kyo{font-family:var(--f-kyo)}
+.kami,.shimo{font-family:var(--f-kyo)}
+ruby rt{font-size:.5em;color:var(--ink2)}
+.kim{color:var(--shu);text-decoration:underline 3px;text-underline-offset:5px;font-weight:700}
+.vert .kim{text-decoration:none;border-right:4px solid var(--shu);padding-right:1px}
+/* memorize card */
+.flip{perspective:1600px;max-width:760px;margin:10px auto}
+.flip .inner{position:relative;min-height:420px;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--fuda);border:3px solid var(--ink2);border-radius:20px;padding:22px 26px;box-shadow:0 8px 20px rgba(60,40,20,.15);overflow:auto}
+.face.back{transform:rotateY(180deg)}
+.face .no{position:absolute;left:16px;top:12px;font-size:15px;color:var(--sub)}
+.face .icons{position:absolute;right:16px;top:12px;display:flex;gap:6px}
+.face .big{font-size:clamp(26px,4.6vw,40px);line-height:2.1;text-align:center;margin-top:50px}
+.face .tap{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:var(--sub);font-size:15px}
+.face .shimo{font-size:clamp(24px,4vw,34px);line-height:2;text-align:center}
+.face .meta{text-align:center;margin:6px 0 10px;font-size:18px}
+.face .yaku{background:var(--paper2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:17px}
+.face .kai{font-size:16px;color:var(--ink2)}
+.cat{display:inline-block;border:1px solid var(--kin);color:#7a5a12;border-radius:6px;padding:0 8px;font-size:14px;margin-left:6px}
+.icon{width:44px;height:44px}
+.memstat{display:flex;gap:14px;justify-content:center;font-size:15px;color:var(--ink2)}
+/* fuda (cards) */
+.board{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:8px}
+.fuda{position:relative;width:var(--fw,104px);height:calc(var(--fw,104px)*1.38);background:var(--fuda);border:5px solid var(--fe,var(--fuda-edge));border-radius:8px;
+  box-shadow:0 3px 6px rgba(60,40,20,.25);display:flex;align-items:center;justify-content:center;padding:6px 4px;cursor:pointer;user-select:none;touch-action:manipulation;transition:transform .15s, opacity .3s}
+.fuda:active{transform:scale(.97)}
+.fuda .tx{writing-mode:vertical-rl;text-orientation:upright;font-family:var(--f-kyo);font-size:calc(var(--fw,104px)*.2);line-height:1.25;letter-spacing:.02em;white-space:pre;font-weight:600}
+.fuda .hint{position:absolute;bottom:2px;left:3px;right:3px;font-size:13px;line-height:1.2;color:var(--ink2);text-align:center;background:rgba(255,255,255,.85);border-radius:4px}
+.fuda .hintk{position:absolute;top:2px;left:3px;right:3px;font-size:12px;line-height:1.2;color:var(--ai);text-align:center;background:rgba(255,255,255,.88);border-radius:4px}
+.fuda .cm{position:absolute;top:-2px;right:-2px;font-size:10px;border-radius:0 4px 0 6px;padding:0 3px;color:#fff}
+.fuda.ok{animation:take .5s forwards}
+.fuda.ng{animation:shake .4s}
+.fuda.cpu{animation:cputake .6s forwards}
+.fuda.hl{outline:5px solid var(--kin);outline-offset:2px}
+.fuda.gone{visibility:hidden}
+@keyframes take{to{transform:translateY(60px) scale(.5);opacity:0}}
+@keyframes cputake{to{transform:translateY(-60px) scale(.5);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+/* reading display */
+.yomi{min-height:96px;background:#2b2118;color:#fbf6ea;border-radius:16px;padding:12px 18px;font-family:var(--f-kyo);font-size:clamp(22px,3.4vw,32px);text-align:center;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.yomi .sub{font-size:15px;opacity:.75;letter-spacing:0}
+.yomi .dim{opacity:.25}
+.score{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:18px;margin:8px 0}
+.score b{font-size:28px;font-family:var(--f-kyo)}
+.tefuda{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:30px}
+.tefuda i{display:inline-block;width:18px;height:25px;border:2px solid var(--fuda-edge);background:var(--fuda);border-radius:3px}
+/* honban */
+.jin{border:2px dashed var(--line);border-radius:14px;padding:6px;margin:6px 0;position:relative}
+.jin .lab{position:absolute;left:10px;top:-12px;background:var(--paper);padding:0 8px;font-size:14px;color:var(--sub)}
+.jin .grid{display:grid;gap:6px;justify-content:center}
+.jin.teki .fuda .tx{transform:rotate(180deg)}
+.slot{width:var(--fw);height:calc(var(--fw)*1.38)}
+/* versus */
+.vs{position:fixed;inset:0;z-index:80;background:var(--paper);display:flex;flex-direction:column}
+.vs .half{flex:1;display:flex;flex-direction:column;padding:8px;min-height:0;overflow:hidden}
+.vs .half.top{transform:rotate(180deg);background:rgba(31,78,121,.07)}
+.vs .half.bot{background:rgba(183,40,46,.06)}
+.vs .mid{display:flex;gap:8px;align-items:center;justify-content:center;padding:4px;background:#2b2118;color:#fbf6ea}
+.vs .mid .btn{color:var(--ink)}
+.vs .board{flex:1;align-content:center;overflow:auto}
+.vs .pinfo{display:flex;justify-content:space-between;align-items:center;font-size:20px;padding:0 8px}
+.vs .pinfo b{font-size:30px}
+/* teacher */
+.teacher{position:fixed;inset:0;z-index:80;background:#1d1610;color:#fbf6ea;display:flex;flex-direction:column}
+.teacher .main{flex:1;display:flex;gap:20px;padding:20px;min-height:0}
+.teacher .disp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:var(--f-kyo)}
+.teacher .disp .n{font-size:3vw;opacity:.7}
+.teacher .disp .k{font-size:5.2vw;line-height:1.6}
+.teacher .disp .s{font-size:4.6vw;line-height:1.6;color:#ffd98a}
+.teacher .disp .a{font-size:2.4vw;opacity:.85;margin-top:1vw}
+.teacher .hist{width:300px;overflow:auto;background:rgba(255,255,255,.06);border-radius:14px;padding:10px;font-size:17px}
+.teacher .hist ol{margin:0;padding-left:2.2em}
+.teacher .ctl{display:flex;gap:12px;padding:12px 20px;flex-wrap:wrap;align-items:center;background:#2b2118}
+.teacher .btn{background:#3a2c20;color:#fbf6ea;border-color:#6a5640;box-shadow:0 3px 0 #000}
+.teacher .btn.pri{background:var(--shu)}
+/* tables */
+table.tb{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
+table.tb th,table.tb td{border:1px solid var(--line);padding:5px 7px;vertical-align:top}
+table.tb th{background:var(--paper2)}
+table.tb tr.unv td:first-child{box-shadow:inset 5px 0 0 #e3b65c}
+.badge{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+.badge.y{background:#fff1d6;color:#8a5a00;border:1px solid #e3b65c}
+.badge.g{background:#e3f3e5;color:#1f5a2a;border:1px solid #7fbf8a}
+/* quiz */
+.qbox{max-width:820px;margin:0 auto}
+.qq{font-family:var(--f-kyo);font-size:clamp(22px,3.6vw,32px);background:var(--fuda);border:3px solid var(--ink2);border-radius:16px;padding:18px;text-align:center;line-height:1.9}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.qopts .btn{min-height:76px;font-family:var(--f-kyo);font-size:20px;font-weight:500;text-align:center}
+.qopts .btn.right{background:#e3f3e5;border-color:var(--matsu)}
+.qopts .btn.wrong{background:#fde2e2;border-color:var(--shu)}
+@media (max-width:620px){.qopts{grid-template-columns:1fr}}
+/* dialog / toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2118;color:#fff;padding:10px 20px;border-radius:12px;z-index:200;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.result{font-size:20px;text-align:center}
+.big-mark{font-size:80px;line-height:1;font-weight:700}
+.big-mark.o{color:var(--shu)} .big-mark.x{color:var(--ai)}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:150;display:flex;align-items:center;justify-content:center;font-size:180px;font-weight:700;opacity:0}
+.flash.show{animation:fl .7s}
+@keyframes fl{0%{opacity:0;transform:scale(.6)}30%{opacity:.9;transform:scale(1)}100%{opacity:0}}
+/* print */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:8mm}
+  body{background:#fff}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  .pg{page-break-after:always;break-after:page}
+  .pg:last-child{page-break-after:auto;break-after:auto}
+  .pcard,.ptable tr{break-inside:avoid;page-break-inside:avoid}
+  #stoBanner{display:none}
+}
+.pgrid{display:flex;flex-wrap:wrap;align-content:flex-start;gap:0}
+.pcard{position:relative;border:0.3mm dashed #888;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pcard .in{position:absolute;inset:2.5mm;border:1.6mm solid var(--pe,#3e6b46);border-radius:1.5mm;display:flex;align-items:center;justify-content:center}
+.pcard .vt{writing-mode:vertical-rl;text-orientation:upright;font-family:var(--f-kyo);white-space:pre;line-height:1.3;color:#000}
+.pcard .cn{position:absolute;bottom:3.4mm;left:3.6mm;font-size:2.6mm;color:#000;font-family:var(--f-ui);writing-mode:horizontal-tb}
+.pcard .pno{position:absolute;bottom:3.4mm;right:3.6mm;font-size:2.2mm;color:#555;writing-mode:horizontal-tb}
+.ptable{border-collapse:collapse;width:100%;font-size:3.4mm}
+.ptable th,.ptable td{border:0.3mm solid #444;padding:1.2mm 1.6mm;vertical-align:middle}
+.ptable th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ptitle{font-family:var(--f-kyo);font-size:6mm;margin:0 0 3mm;display:flex;justify-content:space-between;align-items:flex-end}
+.ptitle small{font-size:3.4mm}
+.blank{display:inline-block;min-width:60mm;border-bottom:0.3mm solid #000}
+.preview{background:#888;padding:14px;overflow:auto;max-height:70vh;border-radius:12px}
+.preview .pg{background:#fff;width:210mm;min-height:297mm;padding:8mm;margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.4);color:#000}
+/* dialog */
+.dlg-bg{position:fixed;inset:0;background:rgba(20,14,8,.55);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:var(--card);border-radius:18px;padding:18px 20px;max-width:520px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.dlg h3{margin-top:0}
+/* who */
+.whos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.who{min-height:110px;border:3px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.who b{font-family:var(--f-kyo);font-size:28px}.who span{font-size:15px;color:var(--ink2)}
+.who.cur{border-color:var(--shu)}.who.add b{font-size:40px;color:var(--matsu)}
+/* today / stamps */
+.today{position:relative;display:block;width:100%;text-align:left;border:3px solid var(--shu);background:#fff7f0;border-radius:18px;padding:14px 16px 14px 90px;margin:4px 0 12px;box-shadow:0 4px 0 #e8c9b8;min-height:92px}
+.today .ic{position:absolute;left:16px;top:16px;width:60px;height:60px;border-radius:50%;background:var(--shu);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--f-kyo);font-size:30px;font-weight:700}
+.today b{display:block;font-family:var(--f-kyo);font-size:24px}.today span{font-size:15px;color:var(--ink2)}
+.stamps{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.stamp{flex:1;min-width:170px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;align-items:center;gap:8px}
+.stamp .dots{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;flex:1}
+.stamp .dots i{display:block;aspect-ratio:1;border-radius:50%;border:1px solid #c9b896;background:#fff}
+.stamp small{font-size:13px;white-space:nowrap}
+/* records */
+.grid100{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:520px}
+.g100{text-align:center;font-size:13px;border:1px solid var(--line);border-radius:5px;padding:3px 0;background:#fff}
+.g100.ok{background:var(--matsu);color:#fff;border-color:var(--matsu)}.g100.more{background:#fff1b8}.g100.weak{outline:3px solid var(--shu);outline-offset:-3px}
+.bars{display:flex;gap:4px;align-items:flex-end;height:130px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.bar i{display:block;width:70%;background:var(--ai);border-radius:4px 4px 0 0;min-height:2px}
+.bar small{font-size:11px;color:var(--ink2)}.bar b{position:absolute;top:0;font-size:12px}
+/* teacher history */
+.teacher .hbtn{background:none;border:0;color:#fbf6ea;font-size:17px;padding:4px 2px;text-align:left;min-height:36px;cursor:pointer}
+.teacher .hbtn.cur{color:#ffd98a;font-weight:700}
+.qmark{font-weight:700;margin-right:6px}
+.setlab{font-size:3mm;text-align:right;margin-bottom:1mm}
+.pname{font-size:3.6mm;white-space:nowrap}
+/* landscape tablet: keep memorize buttons on screen */
+@media (orientation:landscape) and (max-height:820px){
+  .flip .inner{min-height:300px}
+  .face .big{margin-top:36px;font-size:clamp(22px,3.6vw,34px)}
+}
+.memo-btns{position:sticky;bottom:0;background:linear-gradient(transparent,var(--paper) 30%);padding:10px 0 8px;z-index:5}
+/* misc */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--line);border-radius:10px;background:#fff;min-width:46px;min-height:44px;font-size:15px}
+.chip[aria-pressed="true"]{background:var(--ai);color:#fff;border-color:var(--ai)}
+.kbd{font-family:monospace;background:#eee;border-radius:4px;padding:0 5px;font-size:14px}
+details summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+@media (max-width:700px){
+  body{font-size:16px} header.top h1 small{display:none} .wrap{padding:10px}
+  .teacher .hist{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="goHome" title="ホームへ">百人一首<small>学習・練習ツール</small></h1>
+  <div class="sp"></div>
+  <button id="whoBtn" aria-label="だれがあそぶ？（ニックネームを切りかえる）"></button>
+  <button id="btnHome" aria-label="ホーム">ホーム</button>
+</header>
+<main class="wrap" id="app"></main>
+<div id="printArea"></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script type="application/json" id="classPreset"></script>
+<script>
+"use strict";
+(() => {
+/* ===== 歌データ =====
+ 形式: 番号|作者|作者よみ|上の句(漢字)|下の句(漢字)|上の句(歴史的仮名遣い)|下の句(歴史的仮名遣い)|上の句(読み上げ発音)|下の句(読み上げ発音)|決まり字|種類|現代語訳|解説
+ ※本文・読み・訳・解説はAIが作成したもので、すべて初期状態は「要確認」です。 */
+const RAW_POEMS = `
+1|天智天皇|てんじてんのう|秋の田の かりほの庵の 苫をあらみ|わが衣手は 露にぬれつつ|あきのたの かりほのいほの とまをあらみ|わがころもでは つゆにぬれつつ|あきのたの かりおのいおの とまをあらみ|わがころもでは つゆにぬれつつ|あきの|秋|秋の田んぼのそばの小屋は、屋根のあみ目があらいので、番をしているわたしのそでは夜つゆでぬれてばかりいるよ。|お米の実りを守るため、田んぼの小屋で夜を過ごす人の気持ちをよんだ歌。百人一首の一番目の歌です。
+2|持統天皇|じとうてんのう|春過ぎて 夏来にけらし 白妙の|衣ほすてふ 天の香具山|はるすぎて なつきにけらし しろたへの|ころもほすてふ あまのかぐやま|はるすぎて なつきにけらし しろたえの|ころもほすちょう あまのかぐやま|はるす|夏|春が終わって夏が来たらしい。夏になると白い着物をほすという天の香具山に、真っ白な衣がほしてあるよ。|山の緑と白い着物の色の組み合わせが目にうかぶ、さわやかな夏の歌。
+3|柿本人麻呂|かきのもとのひとまろ|あしびきの 山鳥の尾の しだり尾の|ながながし夜を ひとりかも寝む|あしびきの やまどりのをの しだりをの|ながながしよを ひとりかもねむ|あしびきの やまどりのおの しだりおの|ながながしよを ひとりかもねん|あし|恋|山鳥の長くたれさがった尾のように、長い長い秋の夜を、わたしはひとりさびしく寝るのだろうか。|「長い尾」と「長い夜」を重ねて、さびしさの長さを伝えています。
+4|山部赤人|やまべのあかひと|田子の浦に うち出でてみれば 白妙の|富士の高嶺に 雪は降りつつ|たごのうらに うちいでてみれば しろたへの|ふじのたかねに ゆきはふりつつ|たごのうらに うちいでてみれば しろたえの|ふじのたかねに ゆきはふりつつ|たご|冬|田子の浦の海辺に出てながめると、真っ白な富士山の高いところに、今も雪がふりつづいているよ。|海から見上げた富士山の白さに感動した、景色の大きな歌です。
+5|猿丸大夫|さるまるだゆう|奥山に 紅葉踏み分け 鳴く鹿の|声聞く時ぞ 秋は悲しき|おくやまに もみぢふみわけ なくしかの|こゑきくときぞ あきはかなしき|おくやまに もみじふみわけ なくしかの|こえきくときぞ あきはかなしき|おく|秋|山のおくで、落ち葉をふみ分けながら鳴いている鹿の声を聞くと、秋はなんとさびしいのだろうと感じるよ。|鹿は秋に仲間をよんで鳴きます。その声に秋のさびしさを重ねた歌。
+6|中納言家持|ちゅうなごんやかもち|かささぎの 渡せる橋に 置く霜の|白きを見れば 夜ぞ更けにける|かささぎの わたせるはしに おくしもの|しろきをみれば よぞふけにける|かささぎの わたせるはしに おくしもの|しろきをみれば よぞふけにける|かさ|冬|かささぎがかけたという天の橋（宮中の橋）におりた霜が白く見える。夜もすっかりふけたのだなあ。|七夕の伝説で、かささぎという鳥がつばさで天の川に橋をかけるお話がもとになっています。
+7|安倍仲麿|あべのなかまろ|天の原 ふりさけ見れば 春日なる|三笠の山に 出でし月かも|あまのはら ふりさけみれば かすがなる|みかさのやまに いでしつきかも|あまのはら ふりさけみれば かすがなる|みかさのやまに いでしつきかも|あまの|旅|大空をはるかに見上げると月が出ている。あれはふるさとの春日にある三笠山にのぼったのと同じ月なのだなあ。|遠い中国（唐）でふるさとの日本を思い出してよんだといわれる、旅と望郷の歌。
+8|喜撰法師|きせんほうし|わが庵は 都のたつみ しかぞ住む|世をうぢ山と 人はいふなり|わがいほは みやこのたつみ しかぞすむ|よをうぢやまと ひとはいふなり|わがいおは みやこのたつみ しかぞすむ|よをうじやまと ひとはいうなり|わがい|雑|わたしの小さな家は都の東南にあり、こうして心おだやかにくらしている。それなのに人々は、世の中をいやがってにげた「うぢ山」だとうわさしているようだ。|「うぢ（宇治）」と「憂し（いやだ）」をかけたことば遊びが楽しい歌。
+9|小野小町|おののこまち|花の色は 移りにけりな いたづらに|わが身世にふる ながめせし間に|はなのいろは うつりにけりな いたづらに|わがみよにふる ながめせしまに|はなのいろは うつりにけりな いたずらに|わがみよにふる ながめせしまに|はなの|春|桜の花の色は、長雨がふっている間にあせてしまった。わたしも、ぼんやり物思いをしているうちに年をとってしまったなあ。|「ながめ」は「長雨」と「ながめる（物思い）」の二つの意味をもっています。
+10|蝉丸|せみまる|これやこの 行くも帰るも 別れては|知るも知らぬも 逢坂の関|これやこの ゆくもかへるも わかれては|しるもしらぬも あふさかのせき|これやこの ゆくもかえるも わかれては|しるもしらぬも おうさかのせき|これ|雑|これがあの、都から出ていく人も帰ってくる人も、知っている人も知らない人も、別れてはまた出会うという逢坂の関所なのだなあ。|「行く・帰る」「知る・知らぬ」と反対のことばをならべた、リズムのよい歌。
+11|参議篁|さんぎたかむら|わたの原 八十島かけて 漕ぎ出でぬと|人には告げよ 海人の釣船|わたのはら やそしまかけて こぎいでぬと|ひとにはつげよ あまのつりぶね|わたのはら やそしまかけて こぎいでぬと|ひとにはつげよ あまのつりぶね|わたのはらや|旅|広い海へ、たくさんの島々を目指して舟をこぎ出していったと、都の人に伝えておくれ、漁師の釣り舟よ。|遠い島へ送られることになった作者が、都の人への思いをたくした歌。
+12|僧正遍昭|そうじょうへんじょう|天つ風 雲の通ひ路 吹き閉ぢよ|をとめの姿 しばしとどめむ|あまつかぜ くものかよひぢ ふきとぢよ|をとめのすがた しばしとどめむ|あまつかぜ くものかよいじ ふきとじよ|おとめのすがた しばしとどめん|あまつ|雑|空をふく風よ、天女が帰っていく雲の道をふさいでおくれ。美しくおどる少女たちの姿を、もう少しここに引きとめておきたいから。|宮中でまいをおどる少女たちを天女にたとえた、はなやかな歌。
+13|陽成院|ようぜいいん|筑波嶺の 峰より落つる 男女川|恋ぞつもりて 淵となりぬる|つくばねの みねよりおつる みなのがは|こひぞつもりて ふちとなりぬる|つくばねの みねよりおつる みなのがわ|こいぞつもりて ふちとなりぬる|つく|恋|筑波山の頂上から流れ落ちる男女川が、やがて深いふちになるように、わたしの思いもつもりつもって深くなってしまったよ。|小さな流れが深いふちになるようすに、ふくらむ気持ちをたとえています。
+14|河原左大臣|かわらのさだいじん|陸奥の しのぶもぢずり 誰ゆゑに|乱れそめにし われならなくに|みちのくの しのぶもぢずり たれゆゑに|みだれそめにし われならなくに|みちのくの しのぶもじずり たれゆえに|みだれそめにし われならなくに|みち|恋|みちのく（東北地方）の「しのぶもぢずり」というそめ物のもようのように、わたしの心がみだれはじめたのはだれのせいでしょう。わたしのせいではないのですよ。|みだれたもようのそめ物に、落ち着かない心をたとえた歌。
+15|光孝天皇|こうこうてんのう|君がため 春の野に出でて 若菜つむ|わが衣手に 雪は降りつつ|きみがため はるののにいでて わかなつむ|わがころもでに ゆきはふりつつ|きみがため はるののにいでて わかなつむ|わがころもでに ゆきはふりつつ|きみがためは|春|あなたのために春の野原に出て若菜をつんでいると、わたしのそでに雪がふりかかってくるよ。|若菜は春の七草のような食べられる草。体を大切にという気持ちをこめておくりました。
+16|中納言行平|ちゅうなごんゆきひら|立ち別れ いなばの山の 峰に生ふる|まつとし聞かば 今帰り来む|たちわかれ いなばのやまの みねにおふる|まつとしきかば いまかへりこむ|たちわかれ いなばのやまの みねにおうる|まつとしきかば いまかえりこん|たち|別れ|みなさんと別れて因幡の国へ行くけれど、その山の峰にはえている松のように、あなたが「待っている」と聞いたら、すぐに帰ってきますよ。|「まつ」は木の「松」と「待つ」をかけています。別れのあいさつの歌。
+17|在原業平朝臣|ありわらのなりひらあそん|ちはやぶる 神代も聞かず 竜田川|からくれなゐに 水くくるとは|ちはやぶる かみよもきかず たつたがは|からくれなゐに みづくくるとは|ちはやぶる かみよもきかず たつたがわ|からくれないに みずくくるとは|ちは|秋|ふしぎなことが多かった神様の時代にも聞いたことがない。竜田川の水を、紅葉がまっ赤なしぼりぞめにしているなんて。|川一面にうかぶ紅葉を、布のそめ物に見立てた、色あざやかな歌。
+18|藤原敏行朝臣|ふじわらのとしゆきあそん|住の江の 岸に寄る波 よるさへや|夢の通ひ路 人目よくらむ|すみのえの きしによるなみ よるさへや|ゆめのかよひぢ ひとめよくらむ|すみのえの きしによるなみ よるさえや|ゆめのかよいじ ひとめよくらん|す|恋|住の江の岸に波が寄せるように、夜になれば会えるはずなのに、どうしてあなたは夢の中でさえ人目をさけて会いに来てくれないのだろう。|「寄る」と「夜」の音を重ねています。一字決まりの「す」の歌。
+19|伊勢|いせ|難波潟 みじかき芦の ふしの間も|逢はでこの世を 過ぐしてよとや|なにはがた みじかきあしの ふしのまも|あはでこのよを すぐしてよとや|なにわがた みじかきあしの ふしのまも|あわでこのよを すぐしてよとや|なにはが|恋|難波の海辺の芦の、ふしとふしの間のようなほんの短い時間も会わずに過ごせというのですか。|芦（あし）は水辺にはえる草。ふしの間の短さで、時間の短さを表しています。
+20|元良親王|もとよししんのう|わびぬれば 今はた同じ 難波なる|みをつくしても 逢はむとぞ思ふ|わびぬれば いまはたおなじ なにはなる|みをつくしても あはむとぞおもふ|わびぬれば いまはたおなじ なにわなる|みをつくしても あわんとぞおもう|わび|恋|こんなに苦しんでいるのだから、もうどうなっても同じこと。難波の海の「みをつくし」のように、身をささげてでもあなたに会いたい。|「みをつくし」は船の道しるべのくいと「身をつくす」をかけています。
+21|素性法師|そせいほうし|今来むと いひしばかりに 長月の|有明の月を 待ち出でつるかな|いまこむと いひしばかりに ながつきの|ありあけのつきを まちいでつるかな|いまこんと いいしばかりに ながつきの|ありあけのつきを まちいでつるかな|いまこ|恋|「すぐに行くよ」とあなたが言ったので待っていたのに、九月の長い夜が明けるころの月まで見ることになってしまったよ。|「長月」は昔のこよみの九月。待ちくたびれた気持ちをよんだ歌。
+22|文屋康秀|ふんやのやすひで|吹くからに 秋の草木の しをるれば|むべ山風を 嵐といふらむ|ふくからに あきのくさきの しをるれば|むべやまかぜを あらしといふらむ|ふくからに あきのくさきの しおるれば|むべやまかぜを あらしというらん|ふ|秋|ふいたとたんに秋の草や木がしおれてしまうので、なるほど山からふく風を「嵐（あらす風）」というのだなあ。|「山」と「風」を合わせると「嵐」という漢字になる、文字遊びの歌。
+23|大江千里|おおえのちさと|月見れば 千々にものこそ 悲しけれ|わが身ひとつの 秋にはあらねど|つきみれば ちぢにものこそ かなしけれ|わがみひとつの あきにはあらねど|つきみれば ちじにものこそ かなしけれ|わがみひとつの あきにはあらねど|つき|秋|月を見ていると、いろいろなことが次々と悲しく思われる。わたしひとりにだけ来た秋ではないのだけれど。|「千々（たくさん）」と「ひとつ」を対にした、秋の月の歌。
+24|菅家|かんけ|このたびは 幣も取りあへず 手向山|紅葉の錦 神のまにまに|このたびは ぬさもとりあへず たむけやま|もみぢのにしき かみのまにまに|このたびは ぬさもとりあえず たむけやま|もみじのにしき かみのまにまに|この|旅|今回の旅は急いでいて、神様へのおそなえも用意できなかった。手向山の美しい紅葉をおそなえにしますので、どうぞお受けください。|作者は菅原道真。紅葉を美しい織物（にしき）にたとえています。
+25|三条右大臣|さんじょうのうだいじん|名にし負はば 逢坂山の さねかづら|人に知られで くるよしもがな|なにしおはば あふさかやまの さねかづら|ひとにしられで くるよしもがな|なにしおわば おうさかやまの さねかずら|ひとにしられで くるよしもがな|なにし|恋|「会う」という名をもつ逢坂山のさねかずらのつるをたぐるように、人に知られずにあなたのところへ行く方法があればいいのに。|「逢坂」の「逢」、つるを「くる（たぐる）」と「来る」など、ことばを重ねた歌。
+26|貞信公|ていしんこう|小倉山 峰のもみぢ葉 心あらば|今ひとたびの みゆき待たなむ|をぐらやま みねのもみぢば こころあらば|いまひとたびの みゆきまたなむ|おぐらやま みねのもみじば こころあらば|いまひとたびの みゆきまたなん|をぐ|秋|小倉山の峰の紅葉よ、もし心があるのなら、もう一度天皇がおいでになるまで、散らずに待っていておくれ。|紅葉に話しかけるように、美しさが長く続いてほしいとねがう歌。
+27|中納言兼輔|ちゅうなごんかねすけ|みかの原 わきて流るる いづみ川|いつ見きとてか 恋しかるらむ|みかのはら わきてながるる いづみがは|いつみきとてか こひしかるらむ|みかのはら わきてながるる いずみがわ|いつみきとてか こいしかるらん|みかの|恋|みかの原をわけて流れるいづみ川。その「いつみ」ではないけれど、いつ会ったわけでもないのに、どうしてこんなにあなたが恋しいのだろう。|「いづみ」と「いつ見」の音を重ねています。
+28|源宗于朝臣|みなもとのむねゆきあそん|山里は 冬ぞさびしさ まさりける|人目も草も かれぬと思へば|やまざとは ふゆぞさびしさ まさりける|ひとめもくさも かれぬとおもへば|やまざとは ふゆぞさびしさ まさりける|ひとめもくさも かれぬとおもえば|やまざ|冬|山里は冬になるといっそうさびしくなる。たずねてくる人もいなくなり、草もかれてしまうと思うと。|「かれる」は人が「離（か）れる」と草が「枯れる」の二つの意味。
+29|凡河内躬恒|おおしこうちのみつね|心あてに 折らばや折らむ 初霜の|置きまどはせる 白菊の花|こころあてに をらばやをらむ はつしもの|おきまどはせる しらぎくのはな|こころあてに おらばやおらん はつしもの|おきまどわせる しらぎくのはな|こころあ|秋|あてずっぽうで折ってみようか。真っ白な初霜がおりて、どれが白菊の花なのか見分けがつかなくなっているから。|霜の白さと菊の白さがとけあう、白い世界をえがいた歌。
+30|壬生忠岑|みぶのただみね|有明の つれなく見えし 別れより|暁ばかり 憂きものはなし|ありあけの つれなくみえし わかれより|あかつきばかり うきものはなし|ありあけの つれなくみえし わかれより|あかつきばかり うきものはなし|ありあ|恋|夜明けの空にのこる月がそっけなく見えたあの別れの朝から、夜明けほどつらいものはないと思うようになったよ。|「有明の月」は朝になっても空にのこっている月のことです。
+31|坂上是則|さかのうえのこれのり|朝ぼらけ 有明の月と 見るまでに|吉野の里に 降れる白雪|あさぼらけ ありあけのつきと みるまでに|よしののさとに ふれるしらゆき|あさぼらけ ありあけのつきと みるまでに|よしののさとに ふれるしらゆき|あさぼらけあ|冬|夜がほのぼのと明けるころ、有明の月の光かと思うほど明るく、吉野の里に白い雪がふりつもっているよ。|雪の白さを月の光にたとえた、しずかな冬の朝の歌。
+32|春道列樹|はるみちのつらき|山川に 風のかけたる しがらみは|流れもあへぬ 紅葉なりけり|やまがはに かぜのかけたる しがらみは|ながれもあへぬ もみぢなりけり|やまがわに かぜのかけたる しがらみは|ながれもあえぬ もみじなりけり|やまが|秋|山の中の川に風がつくった「しがらみ（水をせきとめるさく）」は、流れきれずにたまった紅葉だったのだなあ。|風を、さくを作る人のように見立てた、おもしろい見方の歌。
+33|紀友則|きのとものり|ひさかたの 光のどけき 春の日に|しづ心なく 花の散るらむ|ひさかたの ひかりのどけき はるのひに|しづごころなく はなのちるらむ|ひさかたの ひかりのどけき はるのひに|しずごころなく はなのちるらん|ひさ|春|日の光がのんびりとあたたかい春の日に、どうして桜の花はあわただしく散っていくのだろう。|のどかな春と、急いで散る花のちがいが印象的な歌。
+34|藤原興風|ふじわらのおきかぜ|誰をかも 知る人にせむ 高砂の|松も昔の 友ならなくに|たれをかも しるひとにせむ たかさごの|まつもむかしの ともならなくに|たれをかも しるひとにせん たかさごの|まつもむかしの ともならなくに|たれ|雑|年をとったわたしは、だれを友だちにすればよいのだろう。長生きの高砂の松も、昔からの友だちではないのだし。|友だちがいなくなったさびしさを、長生きの松とくらべています。
+35|紀貫之|きのつらゆき|人はいさ 心も知らず ふるさとは|花ぞ昔の 香ににほひける|ひとはいさ こころもしらず ふるさとは|はなぞむかしの かににほひける|ひとはいさ こころもしらず ふるさとは|はなぞむかしの かににおいける|ひとは|春|人の心はかわったかどうかわからないけれど、なつかしいこの里の梅の花は、昔と同じよいかおりでさいているよ。|ひさしぶりに訪れた家での、ちょっとしたやりとりから生まれた歌。
+36|清原深養父|きよはらのふかやぶ|夏の夜は まだ宵ながら 明けぬるを|雲のいづこに 月宿るらむ|なつのよは まだよひながら あけぬるを|くものいづこに つきやどるらむ|なつのよは まだよいながら あけぬるを|くものいずこに つきやどるらん|なつ|夏|夏の夜は短くて、まだ夜になったばかりと思ううちに明けてしまった。月は雲のどこにかくれて休んでいるのだろう。|夏の夜の短さを、月がかくれるところがないとユーモラスによんでいます。
+37|文屋朝康|ふんやのあさやす|白露に 風の吹きしく 秋の野は|つらぬきとめぬ 玉ぞ散りける|しらつゆに かぜのふきしく あきののは|つらぬきとめぬ たまぞちりける|しらつゆに かぜのふきしく あきののは|つらぬきとめぬ たまぞちりける|しら|秋|草の上の白いつゆに風がふきつける秋の野原は、ひもを通していない真珠がばらばらに散っているようだよ。|つゆの玉を真珠にたとえた、きらきらと光る秋の歌。
+38|右近|うこん|忘らるる 身をば思はず 誓ひてし|人の命の 惜しくもあるかな|わすらるる みをばおもはず ちかひてし|ひとのいのちの をしくもあるかな|わすらるる みをばおもわず ちかいてし|ひとのいのちの おしくもあるかな|わすら|恋|わすれられてしまうわたしのことはかまいません。でも、ずっと好きでいると神様にちかったあなたが、ばちが当たらないか心配です。|自分よりも相手のことを気にかける、ふくざつな気持ちの歌。
+39|参議等|さんぎひとし|浅茅生の 小野の篠原 しのぶれど|あまりてなどか 人の恋しき|あさぢふの をののしのはら しのぶれど|あまりてなどか ひとのこひしき|あさじうの おののしのはら しのぶれど|あまりてなどか ひとのこいしき|あさぢ|恋|ひくい茅（ちがや）がはえる野原の篠竹のように、がまんしてかくしてきたけれど、どうしてこんなにあふれるほどあなたが恋しいのだろう。|「しのはら」から「しのぶ（がまんする）」へとことばをつないでいます。
+40|平兼盛|たいらのかねもり|忍ぶれど 色に出でにけり わが恋は|ものや思ふと 人の問ふまで|しのぶれど いろにいでにけり わがこひは|ものやおもふと ひとのとふまで|しのぶれど いろにいでにけり わがこいは|ものやおもうと ひとのとうまで|しの|恋|ひみつにしていたのに、顔に出てしまったようだ。「何か悩みがあるの」と人にたずねられるほどに。|歌合（うたあわせ）という歌の勝負で、41番の歌と勝負した有名な歌。
+41|壬生忠見|みぶのただみ|恋すてふ わが名はまだき 立ちにけり|人知れずこそ 思ひそめしか|こひすてふ わがなはまだき たちにけり|ひとしれずこそ おもひそめしか|こいすちょう わがなはまだき たちにけり|ひとしれずこそ おもいそめしか|こひ|恋|「恋をしているらしい」といううわさが、もう広まってしまった。だれにも知られないように思いはじめたばかりなのに。|40番の歌と勝負して、おしくも負けたといわれる歌。
+42|清原元輔|きよはらのもとすけ|契りきな かたみに袖を しぼりつつ|末の松山 波越さじとは|ちぎりきな かたみにそでを しぼりつつ|すゑのまつやま なみこさじとは|ちぎりきな かたみにそでを しぼりつつ|すえのまつやま なみこさじとは|ちぎりき|恋|おたがいになみだでぬれたそでをしぼりながら約束しましたよね。末の松山を波がこえないように、心がかわることはないと。|作者は清少納言のお父さん。「ありえないこと」のたとえに末の松山を使っています。
+43|権中納言敦忠|ごんちゅうなごんあつただ|逢ひ見ての 後の心に くらぶれば|昔はものを 思はざりけり|あひみての のちのこころに くらぶれば|むかしはものを おもはざりけり|あいみての のちのこころに くらぶれば|むかしはものを おもわざりけり|あひ|恋|あなたと会ってからのせつない気持ちにくらべれば、会う前のなやみなんて、なやみのうちに入らなかったなあ。|気持ちが深まるほどなやみも大きくなる、という歌です。
+44|中納言朝忠|ちゅうなごんあさただ|逢ふことの 絶えてしなくは なかなかに|人をも身をも 恨みざらまし|あふことの たえてしなくは なかなかに|ひとをもみをも うらみざらまし|おうことの たえてしなくは なかなかに|ひとをもみをも うらみざらまし|あふ|恋|もし会うということがまったくなかったなら、かえってあの人のことも自分のことも、うらんだりしなかっただろうに。|「なかなかに」は「かえって」という意味です。
+45|謙徳公|けんとくこう|あはれとも いふべき人は 思ほえで|身のいたづらに なりぬべきかな|あはれとも いふべきひとは おもほえで|みのいたづらに なりぬべきかな|あわれとも いうべきひとは おもおえで|みのいたずらに なりぬべきかな|あはれ|恋|「かわいそうに」と言ってくれそうな人も思いうかばないまま、わたしはむなしく一生を終えてしまうのだろうか。|相手に心をとどけたくて、少し大げさに気持ちを伝えた歌。
+46|曽禰好忠|そねのよしただ|由良の門を 渡る舟人 かぢを絶え|行方も知らぬ 恋の道かな|ゆらのとを わたるふなびと かぢをたえ|ゆくへもしらぬ こひのみちかな|ゆらのとを わたるふなびと かじをたえ|ゆくえもしらぬ こいのみちかな|ゆら|恋|由良の海の流れの速いところをわたる船頭が、かじをなくしてただようように、この先どうなるのかわからない恋の道だなあ。|かじをなくした舟に、先の見えない気持ちをたとえています。
+47|恵慶法師|えぎょうほうし|八重むぐら しげれる宿の さびしきに|人こそ見えね 秋は来にけり|やへむぐら しげれるやどの さびしきに|ひとこそみえね あきはきにけり|やえむぐら しげれるやどの さびしきに|ひとこそみえね あきはきにけり|やへ|秋|つる草がおいしげったさびしい家には、たずねてくる人はいないけれど、秋だけはきちんとやって来たよ。|人は来なくても季節はめぐってくる、というしみじみした歌。
+48|源重之|みなもとのしげゆき|風をいたみ 岩打つ波の おのれのみ|くだけてものを 思ふころかな|かぜをいたみ いはうつなみの おのれのみ|くだけてものを おもふころかな|かぜをいたみ いわうつなみの おのれのみ|くだけてものを おもうころかな|かぜを|恋|風がはげしいので岩にぶつかってくだける波のように、わたしだけが心をくだいてなやんでいるこのごろだよ。|びくともしない岩を相手に、くだけちる波を自分にたとえています。
+49|大中臣能宣朝臣|おおなかとみのよしのぶあそん|みかきもり 衛士のたく火の 夜は燃え|昼は消えつつ ものをこそ思へ|みかきもり ゑじのたくひの よるはもえ|ひるはきえつつ ものをこそおもへ|みかきもり えじのたくひの よるはもえ|ひるはきえつつ ものをこそおもえ|みかき|恋|宮中の門を守る兵士がたくかがり火が、夜はもえて昼は消えるように、わたしの心も夜はもえあがり、昼は消えいりそうになやんでいる。|かがり火の様子に、ゆれうごく気持ちを重ねた歌。
+50|藤原義孝|ふじわらのよしたか|君がため 惜しからざりし 命さへ|長くもがなと 思ひけるかな|きみがため をしからざりし いのちさへ|ながくもがなと おもひけるかな|きみがため おしからざりし いのちさえ|ながくもがなと おもいけるかな|きみがためを|恋|あなたに会うためなら、なくしてもおしくないと思っていた命なのに、会えた今は、長く生きたいと思うようになったよ。|15番と同じ「きみがため」で始まる六字決まりの歌です。
+51|藤原実方朝臣|ふじわらのさねかたあそん|かくとだに えやはいぶきの さしも草|さしも知らじな 燃ゆる思ひを|かくとだに えやはいぶきの さしもぐさ|さしもしらじな もゆるおもひを|かくとだに えやはいぶきの さしもぐさ|さしもしらじな もゆるおもいを|かく|恋|こんなに好きだということさえ言えないのだから、伊吹山のもぐさがもえるように、わたしの心がもえていることを、あなたは知らないでしょうね。|「いぶき」と「言ふ」など、ことばをいくつも重ねたうでのある歌。
+52|藤原道信朝臣|ふじわらのみちのぶあそん|明けぬれば 暮るるものとは 知りながら|なほ恨めしき 朝ぼらけかな|あけぬれば くるるものとは しりながら|なほうらめしき あさぼらけかな|あけぬれば くるるものとは しりながら|なおうらめしき あさぼらけかな|あけ|恋|夜が明ければまた日がくれて、あなたに会えるとわかっているのに、やっぱり別れなければならない夜明けがうらめしいよ。|わかっていても、さびしい気持ちはおさえられないという歌。
+53|右大将道綱母|うだいしょうみちつなのはは|嘆きつつ ひとり寝る夜の 明くる間は|いかに久しき ものとかは知る|なげきつつ ひとりぬるよの あくるまは|いかにひさしき ものとかはしる|なげきつつ ひとりぬるよの あくるまは|いかにひさしき ものとかはしる|なげき|恋|なげきながらひとりで寝る夜が明けるまでの時間が、どれほど長いものか、あなたはわかっているのですか。|作者は『蜻蛉日記』という日記を書いた人です。
+54|儀同三司母|ぎどうさんしのはは|忘れじの 行く末までは かたければ|今日を限りの 命ともがな|わすれじの ゆくすゑまでは かたければ|けふをかぎりの いのちともがな|わすれじの ゆくすえまでは かたければ|きょうをかぎりの いのちともがな|わすれ|恋|「ずっとわすれない」という言葉が、この先までかわらないとは思えないので、幸せな今日のうちに命が終わってしまえばいいのに。|幸せすぎて、かえって不安になる気持ちをよんでいます。
+55|大納言公任|だいなごんきんとう|滝の音は 絶えて久しく なりぬれど|名こそ流れて なほ聞こえけれ|たきのおとは たえてひさしく なりぬれど|なこそながれて なほきこえけれ|たきのおとは たえてひさしく なりぬれど|なこそながれて なおきこえけれ|たき|雑|この滝の水の音はとだえてから長い年月がたつけれど、その名前は今も世の中に流れ伝わっているよ。|昔あった名所の滝のあとを見てよんだ歌。「な」の音がひびきあいます。
+56|和泉式部|いずみしきぶ|あらざらむ この世のほかの 思ひ出に|今ひとたびの 逢ふこともがな|あらざらむ このよのほかの おもひでに|いまひとたびの あふこともがな|あらざらん このよのほかの おもいでに|いまひとたびの おうこともがな|あらざ|恋|わたしはもうすぐこの世からいなくなるでしょう。あの世への思い出に、もう一度だけあなたに会いたい。|病気のときによんだとされる、思いのこもった歌。
+57|紫式部|むらさきしきぶ|めぐり逢ひて 見しやそれとも 分かぬ間に|雲隠れにし 夜半の月かな|めぐりあひて みしやそれとも わかぬまに|くもがくれにし よはのつきかな|めぐりあいて みしやそれとも わかぬまに|くもがくれにし よわのつきかな|め|雑|ひさしぶりに会えたのに、あなたかどうかたしかめる間もなく帰ってしまったね。まるで雲にかくれた夜中の月のように。|『源氏物語』の作者の歌。幼なじみとの再会をよんでいます。一字決まり「め」。
+58|大弐三位|だいにのさんみ|有馬山 猪名の笹原 風吹けば|いでそよ人を 忘れやはする|ありまやま ゐなのささはら かぜふけば|いでそよひとを わすれやはする|ありまやま いなのささはら かぜふけば|いでそよひとを わすれやはする|ありま|恋|有馬山のふもとの猪名の笹原に風がふくと、笹が「そよそよ」と鳴る。そうよ、わたしがあなたをわすれるはずがないでしょう。|作者は紫式部のむすめ。「そよ（笹の音）」と「そうよ」をかけています。
+59|赤染衛門|あかぞめえもん|やすらはで 寝なましものを 小夜更けて|かたぶくまでの 月を見しかな|やすらはで ねなましものを さよふけて|かたぶくまでの つきをみしかな|やすらわで ねなましものを さよふけて|かたぶくまでの つきをみしかな|やす|恋|来ないとわかっていたら、ためらわずに寝てしまったのに。あなたを待っているうちに夜がふけて、西にかたむく月まで見てしまったわ。|来なかった相手に、ちょっぴりすねて送った歌です。
+60|小式部内侍|こしきぶのないし|大江山 いく野の道の 遠ければ|まだふみも見ず 天の橋立|おほえやま いくののみちの とほければ|まだふみもみず あまのはしだて|おおえやま いくののみちの とおければ|まだふみもみず あまのはしだて|おほえ|雑|大江山をこえ、生野をとおって行く道は遠いので、天の橋立にはまだ足をふみ入れたこともないし、母からの手紙（ふみ）も見ていません。|「お母さんに歌を手伝ってもらったのでは」とからかわれ、その場でみごとに返した歌。
+61|伊勢大輔|いせのたいふ|いにしへの 奈良の都の 八重桜|けふ九重に にほひぬるかな|いにしへの ならのみやこの やへざくら|けふここのへに にほひぬるかな|いにしえの ならのみやこの やえざくら|きょうここのえに においぬるかな|いに|春|昔の都、奈良からとどいた八重桜が、今日はこの宮中で美しくさきほこっていますよ。|「いにしへ」と「けふ」、「八重」と「九重」を対にした、はなやかな歌。
+62|清少納言|せいしょうなごん|夜をこめて 鳥のそら音は はかるとも|よに逢坂の 関はゆるさじ|よをこめて とりのそらねは はかるとも|よにあふさかの せきはゆるさじ|よをこめて とりのそらねは はかるとも|よにおうさかの せきはゆるさじ|よを|雑|まだ夜のうちに、にわとりの鳴きまねで関所の門を開けさせた昔話のようにだまそうとしても、逢坂の関はけっして通しませんよ。|『枕草子』の作者。中国の昔話をふまえた、ちえのある返事の歌。
+63|左京大夫道雅|さきょうのだいぶみちまさ|今はただ 思ひ絶えなむ とばかりを|人づてならで いふよしもがな|いまはただ おもひたえなむ とばかりを|ひとづてならで いふよしもがな|いまはただ おもいたえなん とばかりを|ひとづてならで いうよしもがな|いまは|恋|今はもう、あなたのことはあきらめます。そのひとことだけでも、人づてではなく、直接会って伝える方法があればいいのに。|会うことができなくなった相手への、せつない気持ちの歌。
+64|権中納言定頼|ごんちゅうなごんさだより|朝ぼらけ 宇治の川霧 たえだえに|あらはれわたる 瀬々の網代木|あさぼらけ うぢのかはぎり たえだえに|あらはれわたる せぜのあじろぎ|あさぼらけ うじのかわぎり たえだえに|あらわれわたる せぜのあじろぎ|あさぼらけう|冬|夜がほのぼのと明けるころ、宇治川の霧がところどころ晴れて、川のあちこちにある網代木（魚をとるしかけのくい）が見えてきたよ。|霧が少しずつ晴れていく、冬の朝の川の景色をえがいています。
+65|相模|さがみ|恨みわび ほさぬ袖だに あるものを|恋に朽ちなむ 名こそ惜しけれ|うらみわび ほさぬそでだに あるものを|こひにくちなむ なこそをしけれ|うらみわび ほさぬそでだに あるものを|こいにくちなん なこそおしけれ|うら|恋|なみだでかわく間もないそでさえくちてしまいそうなのに、そのうえ恋のうわさでわたしの名前までだめになってしまうのはくやしい。|そでがくちるほど泣いた、という大げさな表現が昔の歌の特ちょうです。
+66|前大僧正行尊|さきのだいそうじょうぎょうそん|もろともに あはれと思へ 山桜|花よりほかに 知る人もなし|もろともに あはれとおもへ やまざくら|はなよりほかに しるひともなし|もろともに あわれとおもえ やまざくら|はなよりほかに しるひともなし|もろ|雑|山桜よ、わたしがおまえをいとしく思うように、おまえもわたしをいとしく思っておくれ。山おくでは、おまえのほかにわたしの心をわかってくれる者はいないのだから。|山できびしい修行をするお坊さんが、桜に話しかけた歌。
+67|周防内侍|すおうのないし|春の夜の 夢ばかりなる 手枕に|かひなく立たむ 名こそ惜しけれ|はるのよの ゆめばかりなる たまくらに|かひなくたたむ なこそをしけれ|はるのよの ゆめばかりなる たまくらに|かいなくたたん なこそおしけれ|はるの|雑|春の夜の夢のように短い時間、うでをまくらにかしてもらっただけで、つまらないうわさが立つのはこまります。|「まくらがほしい」とつぶやいたら、男の人がうでを差し出したので、それを上手にことわった歌。
+68|三条院|さんじょういん|心にも あらでうき世に ながらへば|恋しかるべき 夜半の月かな|こころにも あらでうきよに ながらへば|こひしかるべき よはのつきかな|こころにも あらでうきよに ながらえば|こいしかるべき よわのつきかな|こころに|雑|思いがけず、このつらい世の中に生きながらえたなら、今夜見たこの夜中の月を、きっとなつかしく思い出すだろう。|目の病気で天皇の位をゆずることになった作者が、月を見てよんだ歌。
+69|能因法師|のういんほうし|嵐吹く 三室の山の もみぢ葉は|竜田の川の 錦なりけり|あらしふく みむろのやまの もみぢばは|たつたのかはの にしきなりけり|あらしふく みむろのやまの もみじばは|たつたのかわの にしきなりけり|あらし|秋|強い風がふく三室山の紅葉は、ふもとの竜田川に散って、美しい織物（にしき）のようになっているよ。|川一面の紅葉を織物にたとえた歌。17番の歌とくらべてみよう。
+70|良暹法師|りょうぜんほうし|さびしさに 宿を立ち出でて ながむれば|いづこも同じ 秋の夕暮れ|さびしさに やどをたちいでて ながむれば|いづこもおなじ あきのゆふぐれ|さびしさに やどをたちいでて ながむれば|いずこもおなじ あきのゆうぐれ|さ|秋|さびしくて家を出てあたりをながめてみたが、どこも同じようにさびしい秋の夕ぐれだったよ。|一字決まり「さ」の歌。秋の夕ぐれのしずけさが伝わります。
+71|大納言経信|だいなごんつねのぶ|夕されば 門田の稲葉 おとづれて|芦のまろやに 秋風ぞ吹く|ゆふされば かどたのいなば おとづれて|あしのまろやに あきかぜぞふく|ゆうされば かどたのいなば おとずれて|あしのまろやに あきかぜぞふく|ゆふ|秋|夕方になると、家の前の田んぼの稲の葉をさやさやとゆらして、芦でつくった小屋に秋風がふいてくるよ。|稲の葉が風で鳴る音まで聞こえてきそうな、いなかの秋の歌。
+72|祐子内親王家紀伊|ゆうしないしんのうけのきい|音に聞く 高師の浜の あだ波は|かけじや袖の ぬれもこそすれ|おとにきく たかしのはまの あだなみは|かけじやそでの ぬれもこそすれ|おとにきく たかしのはまの あだなみは|かけじやそでの ぬれもこそすれ|おと|恋|うわさに聞く高師の浜のいたずらな波のような、うわき者のあなたには心をかけないでおきます。そでがなみだでぬれるといけませんから。|男の人からの歌に、上手に切りかえした歌です。
+73|権中納言匡房|ごんちゅうなごんまさふさ|高砂の 尾の上の桜 咲きにけり|外山の霞 立たずもあらなむ|たかさごの をのへのさくら さきにけり|とやまのかすみ たたずもあらなむ|たかさごの おのえのさくら さきにけり|とやまのかすみ たたずもあらなん|たか|春|遠くの高い山の峰に桜がさいたよ。手前の山のかすみよ、どうか立ちこめないでおくれ。桜が見えなくなってしまうから。|遠くの桜をながめていたいという気持ちの歌です。
+74|源俊頼朝臣|みなもとのとしよりあそん|憂かりける 人を初瀬の 山おろしよ|はげしかれとは 祈らぬものを|うかりける ひとをはつせの やまおろしよ|はげしかれとは いのらぬものを|うかりける ひとをはつせの やまおろしよ|はげしかれとは いのらぬものを|うか|恋|つれないあの人の心がかわるように初瀬の観音様にいのったのに、初瀬の山からふく風よ、おまえのように、もっとはげしくなれとはいのらなかったのに。|いのりと反対の結果になってしまった、少しこっけいな恋の歌。
+75|藤原基俊|ふじわらのもととし|契りおきし させもが露を 命にて|あはれ今年の 秋もいぬめり|ちぎりおきし させもがつゆを いのちにて|あはれことしの あきもいぬめり|ちぎりおきし させもがつゆを いのちにて|あわれことしの あきもいぬめり|ちぎりお|雑|約束してくださったやさしいおことばを命のようにたよりにしてきたのに、ああ、今年の秋もむなしく過ぎていくようです。|むすこの出世をたのんでいた父親の気持ちをよんだ歌です。
+76|法性寺入道前関白太政大臣|ほっしょうじにゅうどうさきのかんぱくだいじょうだいじん|わたの原 漕ぎ出でて見れば ひさかたの|雲居にまがふ 沖つ白波|わたのはら こぎいでてみれば ひさかたの|くもゐにまがふ おきつしらなみ|わたのはら こぎいでてみれば ひさかたの|くもいにまがう おきつしらなみ|わたのはらこ|雑|広い海に舟をこぎ出してながめると、はるか沖では、白い波が空の雲と見分けがつかないほどだよ。|海と空がつながって見える、スケールの大きな歌。11番と同じ「わたのはら」で始まります。
+77|崇徳院|すとくいん|瀬をはやみ 岩にせかるる 滝川の|われても末に 逢はむとぞ思ふ|せをはやみ いはにせかるる たきがはの|われてもすゑに あはむとぞおもふ|せをはやみ いわにせかるる たきがわの|われてもすえに あわんとぞおもう|せ|恋|流れが速いので岩にぶつかって二つに分かれる川の水が、また一つになるように、今は別れてもいつかきっとまた会おうと思う。|一字決まり「せ」の歌。分かれてもまた合わさる川の流れがポイント。
+78|源兼昌|みなもとのかねまさ|淡路島 かよふ千鳥の 鳴く声に|幾夜寝覚めぬ 須磨の関守|あはぢしま かよふちどりの なくこゑに|いくよねざめぬ すまのせきもり|あわじしま かようちどりの なくこえに|いくよねざめぬ すまのせきもり|あはぢ|冬|淡路島から飛んでくる千鳥のさびしい鳴き声に、須磨の関所の番人は、いく晩目をさましたことだろう。|千鳥は冬の海辺の鳥。さびしい冬の夜の歌です。
+79|左京大夫顕輔|さきょうのだいぶあきすけ|秋風に たなびく雲の 絶え間より|もれ出づる月の 影のさやけさ|あきかぜに たなびくくもの たえまより|もれいづるつきの かげのさやけさ|あきかぜに たなびくくもの たえまより|もれいずるつきの かげのさやけさ|あきか|秋|秋風に流れる雲のすき間から、もれてくる月の光の、なんとすみきって明るいことよ。|「影」はここでは月の光のこと。すっきりした秋の夜の歌。
+80|待賢門院堀河|たいけんもんいんのほりかわ|長からむ 心も知らず 黒髪の|乱れて今朝は ものをこそ思へ|ながからむ こころもしらず くろかみの|みだれてけさは ものをこそおもへ|ながからん こころもしらず くろかみの|みだれてけさは ものをこそおもえ|ながか|恋|あなたの心がずっとかわらないかどうかわからないので、別れた今朝は、黒かみがみだれるように、わたしの心もみだれてなやんでいます。|長い黒かみは、昔の女の人の美しさの象徴でした。
+81|後徳大寺左大臣|ごとくだいじのさだいじん|ほととぎす 鳴きつる方を ながむれば|ただ有明の 月ぞ残れる|ほととぎす なきつるかたを ながむれば|ただありあけの つきぞのこれる|ほととぎす なきつるかたを ながむれば|ただありあけの つきぞのこれる|ほ|夏|ほととぎすが鳴いた方を見たけれど、鳥の姿はなく、ただ明け方の月が空にのこっているだけだった。|ほととぎすは夏をつげる鳥。一字決まり「ほ」の歌です。
+82|道因法師|どういんほうし|思ひわび さても命は あるものを|憂きに堪へぬは 涙なりけり|おもひわび さてもいのちは あるものを|うきにたへぬは なみだなりけり|おもいわび さてもいのちは あるものを|うきにたえぬは なみだなりけり|おも|恋|つらい恋になやみながらも、命はこうしてつづいているのに、つらさにたえきれずこぼれてくるのはなみだなのだなあ。|命とくらべて、なみだのもろさをよんだ歌です。
+83|皇太后宮大夫俊成|こうたいごうぐうのだいぶしゅんぜい|世の中よ 道こそなけれ 思ひ入る|山の奥にも 鹿ぞ鳴くなる|よのなかよ みちこそなけれ おもひいる|やまのおくにも しかぞなくなる|よのなかよ みちこそなけれ おもいいる|やまのおくにも しかぞなくなる|よのなかよ|雑|世の中には、つらさからにげる道はないのだなあ。思いつめて入ってきたこの山のおくでも、鹿が悲しそうに鳴いているよ。|作者は藤原定家（97番）のお父さん。五字決まりの歌です。
+84|藤原清輔朝臣|ふじわらのきよすけあそん|ながらへば またこのごろや しのばれむ|憂しと見し世ぞ 今は恋しき|ながらへば またこのごろや しのばれむ|うしとみしよぞ いまはこひしき|ながらえば またこのごろや しのばれん|うしとみしよぞ いまはこいしき|ながら|雑|長生きしたら、つらい今のことも、なつかしく思い出すのだろうか。つらかった昔が、今では恋しく思えるのだから。|つらいことも時がたてば思い出になる、という前向きな歌です。
+85|俊恵法師|しゅんえほうし|夜もすがら もの思ふころは 明けやらで|閨のひまさへ つれなかりけり|よもすがら ものおもふころは あけやらで|ねやのひまさへ つれなかりけり|よもすがら ものおもうころは あけやらで|ねやのひまさえ つれなかりけり|よも|恋|一晩中なやんでいるこのごろは、なかなか夜が明けなくて、寝室の戸のすき間までが、朝の光を入れてくれずつれなく思えるよ。|お坊さんが、女の人の気持ちになってよんだ歌です。
+86|西行法師|さいぎょうほうし|嘆けとて 月やはものを 思はする|かこち顔なる わが涙かな|なげけとて つきやはものを おもはする|かこちがほなる わがなみだかな|なげけとて つきやはものを おもわする|かこちがおなる わがなみだかな|なげけ|恋|月が「なげきなさい」とわたしをなやませるのだろうか。そうではないのに、月のせいにするように流れるわたしのなみだだなあ。|旅をしながら歌をよんだお坊さん、西行の歌。53番「なげき」とまちがえやすい。
+87|寂蓮法師|じゃくれんほうし|村雨の 露もまだひぬ 槙の葉に|霧立ちのぼる 秋の夕暮れ|むらさめの つゆもまだひぬ まきのはに|きりたちのぼる あきのゆふぐれ|むらさめの つゆもまだひぬ まきのはに|きりたちのぼる あきのゆうぐれ|む|秋|にわか雨がふったあとのしずくもまだかわかない木の葉のあたりに、白い霧がわきあがってくる秋の夕ぐれだよ。|一字決まり「む」の歌。雨上がりのしっとりした景色です。
+88|皇嘉門院別当|こうかもんいんのべっとう|難波江の 芦のかりねの ひとよゆゑ|みをつくしてや 恋ひわたるべき|なにはえの あしのかりねの ひとよゆゑ|みをつくしてや こひわたるべき|なにわえの あしのかりねの ひとよゆえ|みをつくしてや こいわたるべき|なにはえ|恋|難波の入り江の芦のひとふしのように短い、旅先の一夜の出会いのために、これから一生あなたを思いつづけることになるのでしょうか。|19番「なにはがた」と四字目まで同じなので注意しよう。
+89|式子内親王|しょくしないしんのう|玉の緒よ 絶えなば絶えね ながらへば|忍ぶることの 弱りもぞする|たまのをよ たえなばたえね ながらへば|しのぶることの よわりもぞする|たまのおよ たえなばたえね ながらえば|しのぶることの よわりもぞする|たま|恋|わたしの命よ、たえるならたえてしまえ。このまま生きていると、ひみつの思いをかくしておく力が弱ってしまいそうだから。|「玉の緒」は命のこと。強い言葉で、かくした思いを表しています。
+90|殷富門院大輔|いんぷもんいんのたいふ|見せばやな 雄島のあまの 袖だにも|ぬれにぞぬれし 色は変はらず|みせばやな をじまのあまの そでだにも|ぬれにぞぬれし いろはかはらず|みせばやな おじまのあまの そでだにも|ぬれにぞぬれし いろはかわらず|みせ|恋|あなたに見せたいものです。海に入る漁師のそででさえ、ぬれても色はかわらないのに、わたしのそではなみだで色までかわってしまいました。|悲しみのなみだがそでの色をかえる、という昔の表現です。
+91|後京極摂政前太政大臣|ごきょうごくせっしょうさきのだいじょうだいじん|きりぎりす 鳴くや霜夜の さむしろに|衣かたしき ひとりかも寝む|きりぎりす なくやしもよの さむしろに|ころもかたしき ひとりかもねむ|きりぎりす なくやしもよの さむしろに|ころもかたしき ひとりかもねん|きり|秋|こおろぎが鳴く霜のおりる寒い夜に、むしろの上で自分の着物だけをしいて、ひとりさびしく寝るのだろうか。|昔の「きりぎりす」は今のこおろぎのこと。3番の歌に似た終わり方です。
+92|二条院讃岐|にじょういんのさぬき|わが袖は 潮干に見えぬ 沖の石の|人こそ知らね 乾く間もなし|わがそでは しほひにみえぬ おきのいしの|ひとこそしらね かわくまもなし|わがそでは しおひにみえぬ おきのいしの|ひとこそしらね かわくまもなし|わがそ|恋|わたしのそでは、潮が引いても見えない沖の石のように、人には知られないけれど、なみだでかわく間もありません。|8番「わがいほは」と三字目まで同じなので注意しよう。
+93|鎌倉右大臣|かまくらのうだいじん|世の中は 常にもがもな 渚漕ぐ|あまの小舟の 綱手かなしも|よのなかは つねにもがもな なぎさこぐ|あまのをぶねの つなでかなしも|よのなかは つねにもがもな なぎさこぐ|あまのおぶねの つなでかなしも|よのなかは|旅|世の中がいつまでもかわらずにあってほしい。浜辺で漁師が小舟をつなで引くようすが、しみじみと心にしみるよ。|作者は鎌倉幕府の三代将軍、源実朝です。
+94|参議雅経|さんぎまさつね|み吉野の 山の秋風 小夜更けて|ふるさと寒く 衣打つなり|みよしのの やまのあきかぜ さよふけて|ふるさとさむく ころもうつなり|みよしのの やまのあきかぜ さよふけて|ふるさとさむく ころもうつなり|みよ|秋|吉野の山から秋風がふき、夜がふけると、昔の都だったこの里は寒々として、布を打つ音が聞こえてくるよ。|「衣を打つ」は布をたたいてやわらかくする冬じたくの仕事です。
+95|前大僧正慈円|さきのだいそうじょうじえん|おほけなく うき世の民に おほふかな|わが立つ杣に 墨染の袖|おほけなく うきよのたみに おほふかな|わがたつそまに すみぞめのそで|おおけなく うきよのたみに おおうかな|わがたつそまに すみぞめのそで|おほけ|雑|身のほど知らずかもしれないが、つらい世の中の人々を、わたしのお坊さんの黒いころもでつつんで守りたい。この比叡山に住みはじめたわたしが。|人々の幸せをねがう、お坊さんの決意の歌です。
+96|入道前太政大臣|にゅうどうさきのだいじょうだいじん|花さそふ 嵐の庭の 雪ならで|ふりゆくものは わが身なりけり|はなさそふ あらしのにはの ゆきならで|ふりゆくものは わがみなりけり|はなさそう あらしのにわの ゆきならで|ふりゆくものは わがみなりけり|はなさ|雑|強い風が桜の花をさそって庭に雪のようにふらせているが、本当に「ふりゆく（古くなっていく）」のは、年をとっていくわたし自身なのだなあ。|「ふる」は花が「降る」と年を「経る（古る）」をかけています。
+97|権中納言定家|ごんちゅうなごんさだいえ|来ぬ人を まつほの浦の 夕なぎに|焼くや藻塩の 身もこがれつつ|こぬひとを まつほのうらの ゆふなぎに|やくやもしほの みもこがれつつ|こぬひとを まつほのうらの ゆうなぎに|やくやもしおの みもこがれつつ|こぬ|恋|来てくれない人を待つわたしは、まつほの浦で夕方に焼く藻塩のように、身もこがれるほど思いつづけています。|百人一首をえらんだ藤原定家の歌。「まつ」は地名と「待つ」をかけています。
+98|従二位家隆|じゅにいいえたか|風そよぐ ならの小川の 夕暮れは|みそぎぞ夏の しるしなりける|かぜそよぐ ならのをがはの ゆふぐれは|みそぎぞなつの しるしなりける|かぜそよぐ ならのおがわの ゆうぐれは|みそぎぞなつの しるしなりける|かぜそ|夏|風が楢の葉をそよがせる、ならの小川の夕ぐれは、もう秋のようにすずしいけれど、みそぎの行事をしているのが、まだ夏であるしるしだなあ。|夏の終わりの行事「みそぎ」と、秋の気配がまざる歌です。
+99|後鳥羽院|ごとばいん|人もをし 人も恨めし あぢきなく|世を思ふゆゑに もの思ふ身は|ひともをし ひともうらめし あぢきなく|よをおもふゆゑに ものおもふみは|ひともおし ひともうらめし あじきなく|よをおもうゆえに ものおもうみは|ひとも|雑|人がいとしく思えたり、うらめしく思えたりする。世の中のことを思うあまり、あれこれなやんでしまうわたしには。|国をおさめる立場の人のなやみをよんだ歌です。
+100|順徳院|じゅんとくいん|ももしきや 古き軒端の しのぶにも|なほあまりある 昔なりけり|ももしきや ふるきのきばの しのぶにも|なほあまりある むかしなりけり|ももしきや ふるきのきばの しのぶにも|なおあまりある むかしなりけり|もも|雑|宮中の古くなった軒先にしのぶ草がはえているのを見ると、昔のさかえていた時代が、いくらしのんでもしのびきれないほどなつかしい。|百人一首の最後の歌。「しのぶ」は草の名前と「しのぶ（なつかしむ）」の二つの意味。
+`;
+
+/* 五色百人一首の色分け（参考資料をもとに作成・要確認。データ一覧画面で教員が変更可能） */
+const GOSHIKI_DEFAULT = {
+  ao:  [3,30,69,5,31,70,6,50,74,12,57,76,14,61,91,24,62,100,75,82],
+  momo:[86,97,66,72,73,80,51,58,65,34,40,48,16,22,28,1,4,13,83,84],
+  ki:  [2,7,10,18,32,33,37,39,46,47,55,60,78,79,81,87,94,96,85,89],
+  midori:[8,9,11,15,17,20,23,26,29,35,36,38,41,42,54,59,68,71,92,93],
+  dai: [52,64,45,43,44,56,21,63,77,53,25,88,19,67,99,49,27,90,95,98]
+};
+
+/* ===== 基本 ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const nospace = s => s.replace(/[\s　]/g, '');
+function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function toast(msg, ms = 2200) { const t = h(`<div class="toast" role="status">${esc(msg)}</div>`); document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function live(msg) { $('#live').textContent = msg; }
+/* ページ内ダイアログ（prompt/confirm が使えない埋め込み環境でも動くように） */
+function dialog({ title = '', body = '', input = null, ok = 'OK', cancel = 'やめる', danger = false }) {
+  return new Promise(res => {
+    const d = h(`<div class="dlg-bg" role="dialog" aria-modal="true"><div class="dlg"><h3>${title}</h3><div>${body}</div>${input !== null ? `<input type="text" class="dlg-in" value="${esc(input)}" style="width:100%;font-size:20px;margin-top:8px">` : ''}<div class="row" style="justify-content:flex-end;margin-top:14px">${cancel ? `<button class="btn dlg-c">${cancel}</button>` : ''}<button class="btn ${danger ? 'pri' : 'ai'} dlg-o">${ok}</button></div></div></div>`);
+    document.body.appendChild(d);
+    const inp = $('.dlg-in', d); (inp || $('.dlg-o', d)).focus();
+    const close = v => { d.remove(); res(v); };
+    $('.dlg-o', d).onclick = () => close(inp ? inp.value : true);
+    if ($('.dlg-c', d)) $('.dlg-c', d).onclick = () => close(inp ? null : false);
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' && inp) close(inp.value); if (e.key === 'Escape') close(inp ? null : false); });
+  });
+}
+const askText = (title, body, val = '') => dialog({ title, body, input: val });
+const askOK = (title, body, opt = {}) => dialog(Object.assign({ title, body }, opt));
+
+/* ===== 歌データ ===== */
+const COLORS = {
+  ao: { name: '青', mark: '▲' }, momo: { name: '桃', mark: '●' }, ki: { name: '黄', mark: '■' },
+  midori: { name: '緑', mark: '◆' }, dai: { name: '橙', mark: '★' }
+};
+const COLOR_KEYS = Object.keys(COLORS);
+const POEMS = RAW_POEMS.trim().split('\n').map(line => {
+  const f = line.split('|');
+  return {
+    no: +f[0], author: f[1], authorYomi: f[2], kamiK: f[3], shimoK: f[4], kamiH: f[5], shimoH: f[6],
+    kamiR: f[7], shimoR: f[8], kim: f[9], cat: f[10], yaku: f[11], kai: f[12]
+  };
+});
+const P = n => POEMS[n - 1];
+const JOKA = { kamiK: '難波津に 咲くやこの花 冬ごもり', shimoK: '今を春べと 咲くやこの花', kamiR: 'なにわづに さくやこのはな ふゆごもり', shimoR: 'いまをはるべと さくやこのはな' };
+const kimLen = p => p.kim.length;
+const kimReadOf = p => nospace(p.kamiR).slice(0, kimLen(p));
+/* 決まり字の検証：発音が同じ文字（を/お・ゐ/い・ゑ/え）を同一視して、
+   その文字数で1首に決まり、1文字少ないと決まらないことを確かめる */
+const sndNorm = s => nospace(s).replace(/を/g, 'お').replace(/ゐ/g, 'い').replace(/ゑ/g, 'え');
+function kimCheck(p) {
+  const k = sndNorm(p.kim), own = sndNorm(p.kamiH);
+  if (!own.startsWith(k)) return false;
+  const others = POEMS.filter(q => q !== p);
+  if (others.some(q => sndNorm(q.kamiH).startsWith(k))) return false;
+  if (k.length > 1 && !others.some(q => sndNorm(q.kamiH).startsWith(k.slice(0, -1)))) return false;
+  return true;
+}
+
+/* ===== 保存 ===== */
+const KEY = 'hyakunin-isshu-tool-v1';
+const DEFAULT_SETTINGS = {
+  sfx: true, furigana: false, kimHL: true, hint: 1, karutaN: 8, readMode: 'voice',
+  rate: 0.85, pitch: 1.0, voice: '', gapMid: 1.2, gapEnd: 2.0, gapNext: 1.5,
+  joka: false, shimoTwice: false, kamiOnly: false, textShow: true,
+  range: { type: 'all', color: 'ao', from: 1, to: 20, picks: [] },
+  hbN: 12, hbKara: true, hbRotate: true, cpuLv: 2, quizType: 'k2s', quizFmt: 'choice', quizN: 10, kimLv: 1,
+  tShowShimo: 'none', tShowKana: false, tOrder: 'random', tGap: 5,
+  kimInRange: true, prSets: 1, prAnswer: false, savedRanges: []
+};
+/* 設定入りHTMLの「クラス設定」（先生が書き出したファイルに埋め込まれる） */
+function readPreset() { try { const el = document.getElementById('classPreset'); const t = el && el.textContent.trim(); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+const PRESET = readPreset();
+const ORIGINAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+let S;
+function loadStore() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!d || typeof d !== 'object') d = {};
+  d.settings = Object.assign({}, DEFAULT_SETTINGS, d.settings || {});
+  d.settings.range = Object.assign({}, DEFAULT_SETTINGS.range, d.settings.range || {});
+  d.profiles = d.profiles || {};
+  if (!Object.keys(d.profiles).length) d.profiles['ゲスト'] = newProfile();
+  if (!d.profiles[d.current]) d.current = Object.keys(d.profiles)[0];
+  d.verify = d.verify || {};          // { "12": true } 確認済み
+  d.colorOverride = d.colorOverride || null;
+  // クラス設定（設定入りHTML）を、まだ取りこんでいなければ取りこむ（記録には触れない）
+  if (PRESET && PRESET.id && d.presetId !== PRESET.id) applyClassSettings(d, PRESET);
+  for (const n in d.profiles) fixProfile(d.profiles[n], d.settings);
+  return d;
+}
+function fixProfile(pr, base) {
+  pr.mem = pr.mem || {}; pr.st = pr.st || {}; pr.best = pr.best || {}; pr.log = pr.log || [];
+  pr.settings = Object.assign({}, DEFAULT_SETTINGS, base || {}, pr.settings || {});
+  pr.settings.range = Object.assign({}, DEFAULT_SETTINGS.range, (pr.settings.range || {}));
+  return pr;
+}
+function applyClassSettings(d, cs) {
+  if (cs.verify) d.verify = Object.assign({}, cs.verify);
+  if ('colorOverride' in cs) d.colorOverride = cs.colorOverride;
+  if (cs.settings) {
+    d.settings = Object.assign({}, DEFAULT_SETTINGS, cs.settings);
+    for (const n in d.profiles) { d.profiles[n].settings = Object.assign({}, d.settings, { voice: (d.profiles[n].settings || {}).voice || '' }); }
+  }
+  if ('teacherPin' in cs) d.teacherPin = cs.teacherPin;
+  if ('hideAiNote' in cs) d.hideAiNote = cs.hideAiNote;
+  if (cs.id) d.presetId = cs.id;
+}
+function classSettingsOf(d) { return { id: 'cs-' + Date.now(), made: new Date().toISOString(), verify: d.verify, colorOverride: d.colorOverride, settings: Object.assign({}, prof().settings), teacherPin: d.teacherPin || '', hideAiNote: !!d.hideAiNote }; }
+function newProfile() { return fixProfile({ mem: {}, st: {}, best: {}, log: [] }, S ? S.settings : DEFAULT_SETTINGS); }
+let saveWarned = false, storageOK = true;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; }
+  catch (e) { storageOK = false; if (!saveWarned) { saveWarned = true; toast('このブラウザでは記録を保存できません（プライベートモードや容量不足など）。記録は画面を閉じると消えます。', 5000); } showStorageBanner(); }
+}
+function showStorageBanner() {
+  if (storageOK || $('#stoBanner')) return;
+  document.body.insertBefore(h('<div id="stoBanner" class="warn" role="alert" style="border-radius:0;text-align:center">⚠ このブラウザでは記録がのこりません（プライベートモードなど）。ふつうのモードで開いてください。</div>'), $('#app'));
+}
+const prof = () => S.profiles[S.current];
+const setg = () => (S.profiles[S.current] && S.profiles[S.current].settings) || S.settings;
+/* 先生メニュー（データ確認・印刷・削除などを児童がさわらないように） */
+let teacherOn = false;
+async function askTeacher(then) {
+  if (teacherOn) return then && then();
+  const pin = S.teacherPin || '';
+  if (pin) { const v = await askText('先生メニュー', '先生用の暗証番号を入れてください。'); if (v === null) return; if (v.trim() !== pin) { toast('暗証番号がちがいます'); return; } }
+  else { const a = 2 + Math.floor(Math.random() * 7), b = 11 + Math.floor(Math.random() * 8); const v = await askText('先生メニュー', `${a} × ${b} の答えを入れてください。<br><small class="muted">先生メニューで暗証番号を決めると、こちらに変わります。</small>`); if (v === null) return; if (+String(v).replace(/[０-９]/g, c => c.charCodeAt(0) - 0xFF10) !== a * b) { toast('答えがちがいます'); return; } }
+  teacherOn = true; then && then();
+}
+function colorMap() {
+  const src = S.colorOverride || GOSHIKI_DEFAULT; const m = {};
+  for (const k of COLOR_KEYS) (src[k] || []).forEach(n => m[n] = k);
+  return m;
+}
+let CMAP = {};
+const colorOf = p => CMAP[p.no] || 'ao';
+function ctag(p) { const c = colorOf(p); return `<span class="ctag bg-${c} ${c}" title="${COLORS[c].name}">${COLORS[c].mark}${COLORS[c].name}</span>`; }
+function logResult(mode, data) { const pr = prof(); pr.log.unshift(Object.assign({ d: new Date().toISOString(), mode }, data)); pr.log = pr.log.slice(0, 300); save(); }
+function mark(no, ok) { const st = prof().st; st[no] = st[no] || [0, 0]; st[no][ok ? 0 : 1]++; save(); }
+function isWeak(no) { const s = prof().st[no]; if (!s) return false; return s[1] >= 1 && s[1] / (s[0] + s[1]) >= 0.34; }
+
+/* ===== 学習範囲 ===== */
+function rangePoems(rg = setg().range) {
+  let list;
+  switch (rg.type) {
+    case 'color': list = POEMS.filter(p => colorOf(p) === rg.color); break;
+    case 'num': { const a = Math.max(1, Math.min(+rg.from, +rg.to)), b = Math.min(100, Math.max(+rg.from, +rg.to)); list = POEMS.filter(p => p.no >= a && p.no <= b); break; }
+    case 'pick': list = POEMS.filter(p => rg.picks.includes(p.no)); break;
+    case 'unlearned': list = POEMS.filter(p => prof().mem[p.no] !== 'ok'); break;
+    case 'weak': list = POEMS.filter(p => isWeak(p.no)); break;
+    default: list = POEMS.slice();
+  }
+  return list;
+}
+function rangeLabel(rg = setg().range) {
+  switch (rg.type) {
+    case 'color': return `五色：${COLORS[rg.color].mark}${COLORS[rg.color].name}`;
+    case 'num': return `${Math.min(rg.from, rg.to)}番〜${Math.max(rg.from, rg.to)}番`;
+    case 'pick': { const t = rangeText(rg.picks); return `えらんだ歌（${t.length > 24 ? t.slice(0, 24) + '…' : t}）`; }
+    case 'unlearned': return 'まだ覚えていない歌';
+    case 'weak': return 'よく間違える歌';
+    default: return '全100首';
+  }
+}
+function rangeBar(onChange) {
+  const n = rangePoems().length;
+  const el = h(`<div class="rangebar"><span>練習する範囲：</span><b>${esc(rangeLabel())}</b><span class="muted">（${n}首）</span><button class="btn sm">範囲を変える</button></div>`);
+  $('button', el).onclick = () => openRange(onChange);
+  return el;
+}
+function parseRangeText(s) {
+  const out = new Set();
+  String(s).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[〜～ー−]/g, '-').split(/[,、\s]+/).forEach(t => {
+    const m = t.match(/^(\d+)(?:-(\d+))?$/); if (!m) return;
+    let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a];
+    for (let i = Math.max(1, a); i <= Math.min(100, b); i++) out.add(i);
+  });
+  return [...out].sort((x, y) => x - y);
+}
+function rangeText(nums) {
+  const a = [...nums].sort((x, y) => x - y), out = [];
+  for (let i = 0; i < a.length; i++) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j > i + 1 ? `${a[i]}-${a[j]}` : j === i + 1 ? `${a[i]},${a[j]}` : `${a[i]}`); i = j; }
+  return out.join(',');
+}
+function openRange(after) {
+  const rg = JSON.parse(JSON.stringify(setg().range));
+  const app = $('#app');
+  const prev = [...app.childNodes];
+  const box = h(`<div><h2 class="sec">練習する範囲をえらぶ</h2>
+   <div class="panel"><div class="row" id="rgType"></div></div>
+   <div class="panel" id="rgDetail"></div>
+   <div class="row"><button class="btn pri big" id="rgOk">この範囲にする</button><button class="btn" id="rgCancel">もどる</button><span id="rgCount" class="muted"></span></div></div>`);
+  app.innerHTML = ''; app.appendChild(box);
+  const types = [['all', '全100首'], ['color', '五色の色ごと'], ['num', '歌番号の範囲'], ['pick', '自分でえらぶ'], ['unlearned', 'まだ覚えていない歌'], ['weak', 'よく間違える歌']];
+  const tbox = $('#rgType');
+  types.forEach(([k, l]) => { const b = h(`<button class="btn" aria-pressed="${rg.type === k}">${l}</button>`); b.onclick = () => { rg.type = k; $$('button', tbox).forEach(x => x.setAttribute('aria-pressed', x === b)); detail(); }; tbox.appendChild(b); });
+  function count() { $('#rgCount').textContent = `${rangePoems(rg).length}首`; }
+  function detail() {
+    const d = $('#rgDetail'); d.innerHTML = '';
+    if (rg.type === 'color') {
+      const r = h('<div class="row"></div>');
+      COLOR_KEYS.forEach(c => { const b = h(`<button class="btn" aria-pressed="${rg.color === c}"><span class="ctag bg-${c} ${c}">${COLORS[c].mark}${COLORS[c].name}</span></button>`); b.onclick = () => { rg.color = c; $$('button', r).forEach(x => x.setAttribute('aria-pressed', x === b)); count(); }; r.appendChild(b); });
+      d.appendChild(r);
+    } else if (rg.type === 'num') {
+      const r = h(`<div class="row"><input type="number" min="1" max="100" id="rgF" value="${rg.from}"> 番 から <input type="number" min="1" max="100" id="rgT" value="${rg.to}"> 番 まで
+        <span class="muted">よく使う：</span></div>`);
+      [[1, 10], [11, 20], [21, 30], [1, 20], [21, 40], [41, 60], [61, 80], [81, 100], [1, 50], [51, 100]].forEach(([a, b]) => { const x = h(`<button class="btn sm">${a}〜${b}</button>`); x.onclick = () => { rg.from = a; rg.to = b; $('#rgF').value = a; $('#rgT').value = b; count(); }; r.appendChild(x); });
+      d.appendChild(r);
+      $('#rgF').oninput = e => { rg.from = Math.max(1, Math.min(100, +e.target.value || 1)); count(); };
+      $('#rgT').oninput = e => { rg.to = Math.max(1, Math.min(100, +e.target.value || 1)); count(); };
+    } else if (rg.type === 'pick') {
+      d.appendChild(h('<p class="muted">歌をタップしてえらびます（例：「今週はこの10首」）。</p>'));
+      const tools = h(`<div class="row" style="margin-bottom:8px"><label>番号で入力：<input type="text" id="pkText" placeholder="例：1,5,12-20" style="width:14em" value="${esc(rangeText(rg.picks))}"></label><button class="btn sm" id="pkApply">入力を使う</button><button class="btn sm" id="pkNone">ぜんぶはずす</button><button class="btn sm" id="pkAll">ぜんぶえらぶ</button></div>`);
+      d.appendChild(tools);
+      $('#pkApply', tools).onclick = () => { rg.picks = parseRangeText($('#pkText').value); detail(); };
+      $('#pkText', tools).onkeydown = e => { if (e.key === 'Enter') { rg.picks = parseRangeText(e.target.value); detail(); } };
+      const c = h('<div class="chips"></div>');
+      POEMS.forEach(p => { const b = h(`<button class="chip" aria-pressed="${rg.picks.includes(p.no)}" title="${esc(p.kamiK)}">${p.no}<br><small>${esc(nospace(p.kamiH).slice(0, 5))}</small></button>`); b.style.minWidth = '74px'; b.onclick = () => { const i = rg.picks.indexOf(p.no); if (i >= 0) rg.picks.splice(i, 1); else rg.picks.push(p.no); b.setAttribute('aria-pressed', i < 0); count(); }; c.appendChild(b); });
+      d.appendChild(c);
+      $('#pkNone').onclick = () => { rg.picks = []; $$('.chip', c).forEach(b => b.setAttribute('aria-pressed', false)); count(); };
+      $('#pkAll').onclick = () => { rg.picks = POEMS.map(p => p.no); $$('.chip', c).forEach(b => b.setAttribute('aria-pressed', true)); count(); };
+    } else if (rg.type === 'unlearned') d.appendChild(h('<p>覚えるモードで「覚えた」にしていない歌を練習します。</p>'));
+    else if (rg.type === 'weak') d.appendChild(h('<p>クイズやカルタでまちがえた割合が高い歌を練習します（ニックネームごと）。</p>'));
+    else d.appendChild(h('<p>100首すべてで練習します。</p>'));
+    count();
+  }
+  detail();
+  // 名前をつけて保存した範囲（例：今週・青札・大会用）
+  const saved = h('<div class="panel"><h3>保存した範囲</h3><div class="row" id="svList"></div><div class="row" style="margin-top:6px"><button class="btn sm" id="svAdd">今の範囲に名前をつけて保存</button></div></div>');
+  box.insertBefore(saved, $('#rgDetail').nextSibling);
+  const drawSaved = () => {
+    const L = $('#svList'); L.innerHTML = setg().savedRanges.length ? '' : '<span class="muted">まだありません（5つまで保存できます）</span>';
+    setg().savedRanges.forEach((s, i) => { const b = h(`<span class="row" style="gap:2px"><button class="btn sm">${esc(s.name)}（${rangePoems(s.rg).length}首）</button><button class="btn sm" aria-label="${esc(s.name)}を消す">×</button></span>`);
+      $$('button', b)[0].onclick = () => { Object.assign(rg, JSON.parse(JSON.stringify(s.rg))); $$('button', tbox).forEach((x, j) => x.setAttribute('aria-pressed', types[j][0] === rg.type)); detail(); };
+      $$('button', b)[1].onclick = () => { setg().savedRanges.splice(i, 1); save(); drawSaved(); };
+      L.appendChild(b); });
+  };
+  drawSaved();
+  $('#svAdd').onclick = async () => { const n = ((await askText('範囲に名前をつける', '例：今週の10首、青札、大会用')) || '').trim().slice(0, 16); if (!n) return; const list = setg().savedRanges.filter(s => s.name !== n); list.unshift({ name: n, rg: JSON.parse(JSON.stringify(rg)) }); setg().savedRanges = list.slice(0, 5); save(); drawSaved(); };
+  $('#rgCancel').onclick = () => { app.innerHTML = ''; prev.forEach(n => app.appendChild(n)); };
+  $('#rgOk').onclick = () => {
+    if (!rangePoems(rg).length) { toast('この範囲には歌がありません'); return; }
+    setg().range = rg; save(); if (after) after(); else go('home');
+  };
+}
+
+/* ===== ふりがな・表示 ===== */
+const isKanji = ch => /[㐀-鿿々豈-﫿]/.test(ch);
+function rubyHTML(kanji, kana) {
+  // 漢字かな交じり文と、かな表記を照合してルビを作る（失敗時はルビなし）
+  const segs = []; let cur = '', curK = null;
+  for (const ch of nospace(kanji)) { const k = isKanji(ch); if (curK === null || k === curK) cur += ch; else { segs.push([cur, curK]); cur = ch; } curK = k; }
+  if (cur) segs.push([cur, curK]);
+  const re = new RegExp('^' + segs.map(([t, k]) => k ? '(.+?)' : '(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')').join('') + '$');
+  const m = nospace(kana).match(re);
+  if (!m) return null;
+  return segs.map(([t, k], i) => k ? `<ruby>${esc(t)}<rt>${esc(m[i + 1])}</rt></ruby>` : esc(t)).join('');
+}
+function phraseHTML(kanji, kana, furi) {
+  // 句ごとに分けて表示
+  const ks = kanji.split(/\s+/), hs = kana.split(/\s+/);
+  return ks.map((k, i) => { const r = furi && hs[i] ? rubyHTML(k, hs[i]) : null; return `<span style="white-space:nowrap">${r || esc(k)}</span>`; }).join('　');
+}
+function kanaKimHTML(text, n, hl = true) {
+  // かな表記の先頭 n 文字（空白を除く）を決まり字として強調
+  if (!hl) return esc(text);
+  let out = '', c = 0, open = false;
+  for (const ch of text) {
+    if (/\s/.test(ch)) { if (open) { out += '</span>'; open = false; } out += '　'; continue; }
+    if (c < n && !open) { out += '<span class="kim">'; open = true; }
+    if (c === n && open) { out += '</span>'; open = false; }
+    out += esc(ch); c++;
+  }
+  if (open) out += '</span>';
+  return out;
+}
+function kimDisplay(p) { return p.kim.length > 3 && /^(きみがため|わたのはら|あさぼらけ)/.test(p.kim) ? p.kim.slice(0, 5) + '・' + p.kim.slice(5) : p.kim; }
+function fudaLines(text) {
+  // 取り札用：下の句ひらがなを3行に分ける
+  const s = nospace(text), n = Math.ceil(s.length / 3);
+  return [s.slice(0, n), s.slice(n, 2 * n), s.slice(2 * n)].filter(Boolean).join('\n');
+}
+function fudaEl(p, opt = {}) {
+  const hint = opt.hint ?? 0;
+  const c = colorOf(p);
+  const el = h(`<div class="fuda ${opt.colorEdge ? 'bd-' + c : ''}" role="button" tabindex="0" data-no="${p.no}" aria-label="取り札 ${esc(nospace(p.shimoH))}"><div class="tx">${esc(fudaLines(p.shimoH))}</div></div>`);
+  if (hint >= 1) el.appendChild(h(`<div class="hint">${esc(p.author)}</div>`));
+  if (hint >= 2) el.appendChild(h(`<div class="hintk">${esc(nospace(p.kamiH))}</div>`));
+  if (opt.colorEdge) el.appendChild(h(`<div class="cm bg-${c}">${COLORS[c].mark}${COLORS[c].name}</div>`));
+  if (opt.fw) el.style.setProperty('--fw', opt.fw + 'px');
+  return el;
+}
+
+/* ===== アイコン（記号的なオリジナル図形） ===== */
+const ICONS = {
+  moon: '<circle cx="24" cy="24" r="15" fill="#f3d36b"/><circle cx="31" cy="19" r="13" fill="var(--paper)"/>',
+  sakura: [0, 72, 144, 216, 288].map(a => `<ellipse cx="24" cy="13" rx="6" ry="9" fill="#f2a7c3" transform="rotate(${a} 24 24)"/>`).join('') + '<circle cx="24" cy="24" r="4" fill="#d9548a"/>',
+  momiji: '<path d="M24 6l3 9 7-5-2 9 9 0-7 6 6 5-9 1 1 8-8-6-8 6 1-8-9-1 6-5-7-6 9 0-2-9 7 5z" fill="#d9541f"/><path d="M24 30v12" stroke="#7a3a12" stroke-width="2"/>',
+  snow: '<g stroke="#5b8fc9" stroke-width="3" stroke-linecap="round"><path d="M24 8v32M10 16l28 16M10 32l28-16"/></g><circle cx="24" cy="24" r="4" fill="#fff" stroke="#5b8fc9" stroke-width="2"/>',
+  wave: '<path d="M4 30c5-8 11-8 16 0s11 8 16 0 8-6 8-6" fill="none" stroke="#2a62b8" stroke-width="4" stroke-linecap="round"/><path d="M4 38c5-6 11-6 16 0s11 6 16 0" fill="none" stroke="#7fb0e6" stroke-width="3" stroke-linecap="round"/>',
+  mountain: '<path d="M4 40L18 14l8 12 5-7 13 21z" fill="#5f8f6a"/><path d="M18 14l4 7-4-2-3 3z" fill="#fff"/>',
+  bird: '<path d="M6 24c8-8 14-6 18 2 4-8 10-10 18-2-7-2-12 2-18 10C18 26 13 22 6 24z" fill="#4a4a5a"/>',
+  drop: '<path d="M24 8c6 10 11 16 11 22a11 11 0 0 1-22 0c0-6 5-12 11-22z" fill="#8ec7e8"/>',
+  wind: '<g fill="none" stroke="#7c8a99" stroke-width="3.5" stroke-linecap="round"><path d="M6 18h24a5 5 0 1 0-5-5"/><path d="M6 27h32a5 5 0 1 1-5 5"/><path d="M6 36h16"/></g>',
+  river: '<path d="M14 4c10 8-8 14 4 22s-6 12 2 18" fill="none" stroke="#3b82c4" stroke-width="6" stroke-linecap="round"/>',
+  heart: '<path d="M24 40S8 30 8 18a8 8 0 0 1 16-2 8 8 0 0 1 16 2c0 12-16 22-16 22z" fill="#d9548a"/>',
+  sun: '<circle cx="24" cy="24" r="9" fill="#f0a020"/><g stroke="#f0a020" stroke-width="3" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/></g>',
+  boat: '<path d="M6 30h36l-6 8H12z" fill="#8a5a2e"/><path d="M24 8v20H12z" fill="#e9dcc0" stroke="#8a5a2e" stroke-width="1.5"/><path d="M4 42c6 3 12 3 20 0s14-3 20 0" fill="none" stroke="#2a62b8" stroke-width="2.5"/>',
+  house: '<path d="M8 22L24 8l16 14v18H8z" fill="#c9a26b"/><path d="M4 24L24 6l20 18" fill="none" stroke="#6a4a2a" stroke-width="3"/><rect x="20" y="28" width="8" height="12" fill="#6a4a2a"/>',
+  grass: '<g stroke="#5f8f3a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M12 42c0-10-4-18-8-22"/><path d="M20 42c0-14 2-24 6-30"/><path d="M28 42c0-10 6-18 12-22"/><path d="M36 42c0-6 2-10 6-12"/></g>',
+  deer: '<g fill="#a0703a"><ellipse cx="26" cy="30" rx="12" ry="6"/><rect x="16" y="32" width="3" height="10"/><rect x="32" y="32" width="3" height="10"/><circle cx="13" cy="22" r="4"/></g><path d="M12 18l-3-8M14 18l3-8M9 12l-3-2M17 12l3-2" stroke="#7a5020" stroke-width="2" stroke-linecap="round"/>'
+};
+const ICON_NAMES = { moon: '月', sakura: '花', momiji: '紅葉', snow: '雪・霜', wave: '海・波', mountain: '山', bird: '鳥', drop: '露・涙', wind: '風', river: '川', heart: '恋', sun: '夏', boat: '舟・旅', house: 'くらし', grass: '草', deer: '鹿' };
+function iconsFor(p) {
+  const t = p.kamiK + p.shimoK, list = [];
+  const add = k => { if (!list.includes(k)) list.push(k); };
+  if (/月/.test(t)) add('moon');
+  if (/紅葉|もみぢ|錦/.test(t)) add('momiji');
+  if (/桜|花/.test(t) && !/白菊/.test(t)) add('sakura');
+  if (/菊/.test(t)) add('sakura');
+  if (/雪|霜/.test(t)) add('snow');
+  if (/鹿/.test(t)) add('deer');
+  if (/鳥|ほととぎす|かささぎ|きりぎりす|千鳥/.test(t)) add('bird');
+  if (/波|海|浦|潟|江|島|沖|渚|潮|わたの原|舟|船/.test(t)) add(/舟|船|釣船|漕/.test(t) ? 'boat' : 'wave');
+  if (/川|滝|淵|門を/.test(t)) add('river');
+  if (/風|嵐/.test(t)) add('wind');
+  if (/露|涙|雨/.test(t)) add('drop');
+  if (/山|峰|嶺/.test(t)) add('mountain');
+  if (/草|芦|篠|むぐら|稲|若菜|田の/.test(t)) add('grass');
+  const catIcon = { 春: 'sakura', 夏: 'sun', 秋: 'momiji', 冬: 'snow', 恋: 'heart', 旅: 'boat', 別れ: 'boat', 雑: 'house' }[p.cat];
+  if (p.cat === '恋') list.unshift('heart');
+  if (!list.length) add(catIcon);
+  return [...new Set(list)].slice(0, 3);
+}
+const iconSVG = k => `<svg class="icon" viewBox="0 0 48 48" role="img" aria-label="${ICON_NAMES[k]}"><title>${ICON_NAMES[k]}</title>${ICONS[k]}</svg>`;
+
+/* ===== 効果音 ===== */
+let AC = null;
+function tone(freqs, dur = 0.12, type = 'sine', vol = 0.18) {
+  if (!setg().sfx) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    let t = AC.currentTime;
+    freqs.forEach(f => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02); t += dur * 0.9;
+    });
+  } catch (e) {}
+}
+const sfxOK = () => tone([784, 1047, 1319], 0.11, 'triangle');
+const sfxNG = () => tone([220, 165], 0.18, 'square', 0.08);
+const sfxTap = () => tone([660], 0.05, 'sine', 0.08);
+function flash(ok) { const f = $('#flash'); f.textContent = ok ? '○' : '×'; f.style.color = ok ? 'var(--shu)' : 'var(--ai)'; f.classList.remove('show'); void f.offsetWidth; f.classList.add('show'); }
+
+/* ===== 録音（IndexedDB・端末内のみ） ===== */
+const REC = {
+  db: null,
+  open() { return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { if (!window.indexedDB) return rej('no idb'); const r = indexedDB.open('hyakunin-audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('rec'); r.onsuccess = () => { this.db = r.result; res(this.db); }; r.onerror = () => rej(r.error); }); },
+  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('rec').objectStore('rec').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+  async put(k, v) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('rec', 'readwrite'); tx.objectStore('rec').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+  async del(k) { const db = await this.open(); return new Promise(res => { const tx = db.transaction('rec', 'readwrite'); tx.objectStore('rec').delete(k); tx.oncomplete = res; }); },
+  async keys() { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('rec').objectStore('rec').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); } catch (e) { return []; } },
+  async clear() { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('rec', 'readwrite'); tx.objectStore('rec').clear(); tx.oncomplete = res; }); } catch (e) {} }
+};
+let REC_KEYS = new Set();
+
+/* ===== 読み上げ ===== */
+const TTS = {
+  ok: 'speechSynthesis' in window, voices: [], jaVoice: null, token: 0, audio: null,
+  init() {
+    if (!this.ok) return;
+    const load = () => { this.voices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang) || /Japanese|日本/.test(v.name)); this.pick(); };
+    load(); speechSynthesis.onvoiceschanged = () => { load(); refreshTtsBoxes(); if (this.onChange) this.onChange(); }; setTimeout(() => { load(); refreshTtsBoxes(); if (this.onChange) this.onChange(); }, 800); setTimeout(() => { load(); refreshTtsBoxes(); if (this.onChange) this.onChange(); }, 2500);
+  },
+  pick() { const want = setg().voice; this.jaVoice = this.voices.find(v => v.name === want) || this.voices.find(v => v.localService) || this.voices[0] || null; },
+  hasJa() { return this.ok && !!this.jaVoice; },
+  unlocked: false,
+  // iPad・iPhoneなどは「タップの中で最初に1回鳴らす」必要があるため、ボタン操作の中で同期的に呼ぶ
+  unlock() {
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {}
+    if (this.unlocked) return;
+    this.unlocked = true;
+    try { if (this.ok) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); } } catch (e) {}
+    try { const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='); a.volume = 0; a.play().catch(() => {}); } catch (e) {}
+  },
+  stop() { this.token++; if (this.ok) speechSynthesis.cancel(); if (this.audio) { this.audio.pause(); if (this.audio._finish) this.audio._finish(); this.audio = null; } },
+  speak(text, tk, rateMul = 1) {
+    return new Promise(res => {
+      if (tk !== this.token) return res(false);
+      if (!this.hasJa() || setg().readMode === 'text') { // 文字表示で代用：文字数に応じて待つ
+        const ms = nospace(text).length * (150 / (setg().rate * rateMul)) + 300;
+        setTimeout(() => res(tk === this.token), ms); return;
+      }
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP'; u.voice = this.jaVoice; u.rate = setg().rate * rateMul; u.pitch = setg().pitch;
+      let done = false; const fin = () => { if (!done) { done = true; if (this.cur === u) this.cur = null; res(tk === this.token); } };
+      u.onend = fin; u.onerror = fin;
+      this.cur = u; // 参照を持っておく（Chromeで終わりイベントが来なくなるのを防ぐ）
+      // 安全策：終わりイベントが来ない端末向け（話し終わっているのに待ち続けないよう、ようすを見て終える）
+      const limit = nospace(text).length * 260 / (setg().rate * rateMul) + 2500;
+      const t0 = performance.now();
+      const watch = () => { if (done) return; if (tk !== this.token) return fin(); if (performance.now() - t0 > 1500 && !speechSynthesis.speaking && !speechSynthesis.pending) return fin(); if (performance.now() - t0 > limit) return fin(); setTimeout(watch, 300); };
+      setTimeout(watch, 600);
+      // 直前の cancel() と重なると無視される端末があるため、わずかに間をあける
+      if (speechSynthesis.speaking || speechSynthesis.pending) setTimeout(() => { if (tk === this.token) speechSynthesis.speak(u); }, 60);
+      else speechSynthesis.speak(u);
+    });
+  },
+  async play(key, tk) {
+    const blob = await REC.get(key); if (!blob || tk !== this.token) return false;
+    return new Promise(resolve => {
+      const url = URL.createObjectURL(blob); const a = new Audio(url); this.audio = a;
+      let done = false; const res = v => { if (done) return; done = true; URL.revokeObjectURL(url); resolve(v); };
+      a._finish = () => res(null); // stop() から呼ばれる（止めたときに待ちを解除）
+      a.onended = () => res(tk === this.token); a.onerror = () => res(false);
+      a.play().catch(() => res(false));
+    });
+  },
+  // 上の句または下の句を読む（録音があれば優先）
+  async part(p, which, tk) {
+    if (p.no && REC_KEYS.has(p.no + '-' + which)) { const r = await this.play(p.no + '-' + which, tk); if (r === null) return false; if (r !== false) return r; }
+    return this.speak(which === 'kami' ? p.kamiR : p.shimoR, tk);
+  }
+};
+/* 読み上げの文字表示（文字数の推定もここで行う） */
+class Reveal {
+  constructor(el) { this.el = el; this.t0 = 0; this.timer = null; this.text = ''; this.n = 0; }
+  msPerChar() { return 150 / setg().rate; }
+  start(text, sub = '') {
+    this.stop(); this.text = nospace(text); this.t0 = performance.now(); this.n = 0; this.sub = sub;
+    const step = () => { this.n = Math.min(this.text.length, Math.floor((performance.now() - this.t0) / this.msPerChar()) + 1); this.draw(); if (this.n < this.text.length) this.timer = setTimeout(step, 40); };
+    step();
+  }
+  read() { return this.text ? Math.min(this.text.length, Math.floor((performance.now() - this.t0) / this.msPerChar()) + 1) : 0; }
+  draw(full) {
+    if (!this.el) return;
+    const show = setg().textShow || !TTS.hasJa() || setg().readMode === 'text';
+    const a = full ? this.text : this.text.slice(0, this.n), b = full ? '' : this.text.slice(this.n);
+    this.el.innerHTML = show ? `<div>${esc(a)}<span class="dim">${esc(b)}</span></div>${this.sub ? `<div class="sub">${esc(this.sub)}</div>` : ''}` : `<div>♪ 読み上げ中…</div>${this.sub ? `<div class="sub">${esc(this.sub)}</div>` : ''}`;
+  }
+  stop() { clearTimeout(this.timer); }
+  msg(html) { this.stop(); if (this.el) this.el.innerHTML = html; }
+}
+/* 1首を競技かるた風の流れで読む: 上の句 → 間 → 下の句 → 余韻 */
+async function readPoem(p, rev, opt = {}) {
+  const tk = TTS.token; const g = setg();
+  const kamiOnly = opt.kamiOnly ?? g.kamiOnly;
+  rev && rev.start(p.kamiR, opt.sub || '');
+  if (!await TTS.part(p, 'kami', tk)) return false;
+  if (kamiOnly) return true;
+  await sleep(g.gapMid * 1000); if (tk !== TTS.token) return false;
+  rev && rev.start(p.shimoR, opt.sub || '');
+  if (!await TTS.part(p, 'shimo', tk)) return false;
+  if (g.shimoTwice || opt.shimoTwice) { await sleep(g.gapMid * 800); if (tk !== TTS.token) return false; rev && rev.start(p.shimoR, opt.sub || ''); if (!await TTS.part(p, 'shimo', tk)) return false; }
+  await sleep(g.gapEnd * 1000);
+  return tk === TTS.token;
+}
+async function readJoka(rev) { const tk = TTS.token; rev && rev.start(JOKA.kamiR, '序歌'); if (!await TTS.speak(JOKA.kamiR, tk)) return false; await sleep(setg().gapMid * 1000); rev && rev.start(JOKA.shimoR, '序歌'); if (!await TTS.speak(JOKA.shimoR, tk)) return false; await sleep(setg().gapEnd * 1000); return tk === TTS.token; }
+function ttsBox() { return h(`<div class="ttsbox">${ttsNotice()}</div>`); }
+function refreshTtsBoxes() { document.querySelectorAll('.ttsbox').forEach(b => b.innerHTML = ttsNotice()); }
+function ttsNotice() {
+  if (setg().readMode === 'text') return '<div class="note">文字表示モードです（音声なし）。</div>';
+  if (!TTS.ok) return '<div class="warn">この端末・ブラウザは音声読み上げに対応していません。文字表示で代用します。</div>';
+  if (!TTS.hasJa()) return '<div class="warn">この端末に日本語の音声が見つかりません。文字表示で代用します（端末の設定で日本語の音声を追加すると読み上げできます）。</div>';
+  return '';
+}
+
+
+/* ===== 画面のスリープ防止・中断 ===== */
+let wakeLock = null, wantWake = false;
+async function wake(on) {
+  wantWake = on;
+  try {
+    if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (TTS.token && (wantWake)) { TTS.stop(); window.__paused = true; }
+    save();
+  } else {
+    if (wantWake) wake(true);
+    if (window.__paused) { window.__paused = false; if (TTS.ok) speechSynthesis.cancel(); toast('読み上げが止まりました。「もう一度読む」や「次の歌」でつづけられます。', 4500); }
+  }
+});
+window.addEventListener('pagehide', () => save());
+// iPad・iPhoneで音を出せるよう、最初のタップの中で音声をロック解除する
+document.addEventListener('pointerdown', () => TTS.unlock(), true);
+document.addEventListener('keydown', () => TTS.unlock(), true);
+
+/* ===== 画面遷移 ===== */
+const SCREENS = {};
+let cleanup = null;
+// 先生・おうちの人向けの画面には、自動ふりがなを付けない
+const ADULT_SCREENS = ['tmenu', 'teacher', 'print', 'data', 'classset', 'classsum', 'profiles', 'settings', 'help'];
+function go(name, arg) {
+  TTS.stop();
+  if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
+  wake(false); save();
+  document.body.style.overflow = '';
+  const app = $('#app'); app.innerHTML = '';
+  app.classList.toggle('noruby', ADULT_SCREENS.includes(name) && name !== 'settings');
+  if (!ADULT_SCREENS.includes(name)) teacherOn = false; // 児童向けの画面にもどったら自動でロック
+  window.scrollTo(0, 0);
+  (SCREENS[name] || SCREENS.home)(app, arg);
+  renderProfiles();
+}
+function header(title, sub = '') { return h(`<div><h2 class="sec">${title}</h2>${sub ? `<p class="muted" style="margin-top:-6px">${sub}</p>` : ''}</div>`); }
+function renderProfiles() {
+  const b = $('#whoBtn'); if (b) b.innerHTML = `👤 ${esc(S.current)}`;
+}
+const teacherBack = () => h('<button class="btn sm" style="margin-bottom:8px">◀ 先生メニューへ</button>');
+
+/* ===== だれがあそぶ？ ===== */
+SCREENS.who = app => {
+  app.appendChild(header('だれが あそぶ？', 'じぶんの なまえを タップしてね。'));
+  const box = h('<div class="whos"></div>');
+  Object.keys(S.profiles).forEach(n => {
+    const pr = S.profiles[n]; const ok = Object.values(pr.mem).filter(v => v === 'ok').length;
+    const b = h(`<button class="who ${n === S.current ? 'cur' : ''}"><b>${esc(n)}</b><span>おぼえた うた ${ok}</span></button>`);
+    b.onclick = () => { S.current = n; save(); go('home'); };
+    box.appendChild(b);
+  });
+  const add = h('<button class="who add"><b>＋</b><span>あたらしく ふやす</span></button>');
+  add.onclick = async () => {
+    const n = ((await askText('ニックネームを ふやす', 'ニックネームを いれてね（ほんとうの なまえは いれないでね）')) || '').trim().slice(0, 20);
+    if (!n) return; if (/^__/.test(n)) return toast('その名前は使えません');
+    if (!S.profiles[n]) S.profiles[n] = newProfile();
+    S.current = n; save(); go('home');
+  };
+  box.appendChild(add);
+  app.appendChild(box);
+  app.appendChild(h('<p class="muted">ニックネームの名前変更や削除は「先生メニュー」からできます。</p>'));
+};
+
+/* ===== れんぞく日数など ===== */
+function dayKey(d) { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; }
+function streakOf(pr) {
+  const days = new Set(pr.log.map(l => dayKey(l.d))); let n = 0; const t = new Date();
+  if (!days.has(dayKey(t))) t.setDate(t.getDate() - 1); // 今日まだなら昨日から数える
+  while (days.has(dayKey(t))) { n++; t.setDate(t.getDate() - 1); }
+  return n;
+}
+function todayList() {
+  const pr = prof(); const base = rangePoems(); const pool = base.length ? base : POEMS;
+  const score = p => (isWeak(p.no) ? 0 : pr.mem[p.no] === 'more' ? 1 : !pr.mem[p.no] ? 2 : 3) + Math.random() * 0.9;
+  return pool.slice().sort((a, b) => score(a) - score(b)).slice(0, Math.min(10, pool.length));
+}
+
+/* ===== ホーム ===== */
+SCREENS.home = app => {
+  const pr = prof(); const okN = Object.values(pr.mem).filter(v => v === 'ok').length;
+  const st = streakOf(pr); const todayDone = pr.log.some(l => dayKey(l.d) === dayKey(new Date()));
+  app.appendChild(h(`<div class="panel row" style="justify-content:space-between"><div><span class="kyo" style="font-size:20px">こんにちは、<b>${esc(S.current)}</b> さん</span>　<span class="muted">覚えた歌 <b>${okN}</b>/100首${st ? `　🔥 ${st}日れんぞく` : ''}</span></div>
+    <div class="row"><button class="btn sm" data-go="who">人をかえる</button><button class="btn sm" data-go="records">きろく</button><button class="btn sm" data-go="settings">せってい</button><button class="btn sm" id="hFuri" aria-pressed="${setg().furigana}">ふりがな</button></div></div>`));
+  // きょうの練習
+  const today = h(`<button class="today"><span class="ic">今</span><b>きょうの れんしゅう ${todayDone ? '<span class="badge g">きょうは もう やったよ</span>' : ''}</b><span>にがてな歌・まだ覚えていない歌から10問。まよったら これ！</span></button>`);
+  today.onclick = () => go('today'); app.appendChild(today);
+  app.appendChild(rangeBar(() => go('home')));
+  // 五色スタンプ
+  const stamp = h('<div class="stamps" aria-label="五色ごとの覚えた歌"></div>');
+  COLOR_KEYS.forEach(c => { const ps = POEMS.filter(p => colorOf(p) === c); const n = ps.filter(p => pr.mem[p.no] === 'ok').length;
+    stamp.appendChild(h(`<div class="stamp"><span class="ctag bg-${c} ${c}">${COLORS[c].mark}${COLORS[c].name}</span><div class="dots">${ps.map(p => `<i class="${pr.mem[p.no] === 'ok' ? 'on bg-' + c : ''}" title="${p.no}番"></i>`).join('')}</div><small>${n}/20${n === 20 ? ' 🎉' : ''}</small></div>`)); });
+  app.appendChild(stamp);
+  const M = [
+    ['memorize', '覚', 'var(--matsu)', '覚えるモード', 'カードをめくって 上の句と下の句を覚える', 'b'],
+    ['karuta', '札', '#a0703a', 'カルタモード', '読まれた歌の札をえらぶ', 'b'],
+    ['quiz', '問', 'var(--ai)', 'クイズモード', '上の句→下の句、作者、決まり字、意味', ''],
+    ['kimariji', '決', '#7a3aa0', '決まり字トレーニング', '決まり字だけで すぐに札を取る', 'a'],
+    ['honban', '競', 'var(--shu)', '本番モード', '上の句だけで札を取る。しあいの練習', 'a'],
+    ['versus', '対', '#c05a1a', '対戦モード', '2人で向かい合って／コンピューターと', '']
+  ];
+  const menu = h('<div class="menu"></div>');
+  M.forEach(([k, ic, col, t, d, lv]) => menu.appendChild(h(`<button class="mcard" data-go="${k}"><span class="ic" style="background:${col}">${ic}</span><b>${t}${lv ? `<span class="lv ${lv}">${lv === 'b' ? 'はじめて' : 'じょうず'}</span>` : ''}</b><span>${d}</span></button>`)));
+  app.appendChild(menu);
+  // 先生・おうちの人むけ
+  const t = h(`<div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn sm" id="hTeacher">🔒 先生・おうちの人のメニュー</button><button class="btn sm" data-go="help">ヘルプ</button></div>`);
+  app.appendChild(t);
+  // バックアップのおすすめ
+  const days = S.lastBackup ? Math.floor((Date.now() - new Date(S.lastBackup)) / 864e5) : null;
+  if (pr.log.length >= 5 && (days === null || days >= 14)) app.appendChild(h(`<p class="note">💾 記録のバックアップ：${days === null ? 'まだしていません' : days + '日前'}。ブラウザのデータが消えると記録も消えるので、ときどき「きろく」から書き出しておくと安心です。</p>`));
+  $$('[data-go]', app).forEach(b => b.onclick = () => go(b.dataset.go));
+  $('#hTeacher').onclick = () => askTeacher(() => go('tmenu'));
+  $('#hFuri').onclick = () => { setg().furigana = !setg().furigana; save(); go('home'); };
+};
+SCREENS.today = app => { playQuiz(app, { list: todayList(), type: 'k2s', fmt: 'choice', title: 'きょうの れんしゅう', back: 'home' }); };
+
+/* ===== 先生メニュー ===== */
+SCREENS.tmenu = app => {
+  if (!teacherOn) return go('home');
+  app.appendChild(header('先生・おうちの人のメニュー', 'ここは児童に操作させない機能です。ホームにもどると自動でロックされます。'));
+  const M = [
+    ['teacher', '師', '#3a2c20', '先生モード（読み手）', '電子黒板・大型モニターで読み上げ。履歴・前の歌・自動読み'],
+    ['print', '印', '#5a6a7a', '印刷', '取り札・読み札・プリント・決まり字表・記録用紙'],
+    ['data', '歌', 'var(--kin)', '歌の一覧・データ確認', 'AI作成データの確認（確認済みにする）・五色の変更'],
+    ['classset', '配', 'var(--ai)', 'クラス設定を配る', '確認結果・五色・範囲などを児童の端末へ（設定入りHTML）'],
+    ['classsum', '集', 'var(--matsu)', 'クラスの記録を集計', '児童が書き出した記録をまとめて一覧・CSV'],
+    ['profiles', '名', '#7a3aa0', 'ニックネームの管理', '名前の変更・記録の削除・すべて削除'],
+    ['settings', '設', '#8a7560', '読み上げ・録音の設定', '速さ・間・声・自分の声で録音']
+  ];
+  const menu = h('<div class="menu"></div>');
+  M.forEach(([k, ic, col, t, d]) => menu.appendChild(h(`<button class="mcard" data-go="${k}"><span class="ic" style="background:${col}">${ic}</span><b>${t}</b><span>${d}</span></button>`)));
+  app.appendChild(menu);
+  const unv = POEMS.filter(p => !S.verify[p.no]).length;
+  app.appendChild(h(`<p class="note" style="margin-top:14px">歌の本文・読み・現代語訳・解説はAIが作成したもので、${unv ? `<b>${unv}首が「要確認」</b>です` : 'すべて確認済みです'}。五色の色分けは資料によって差があります。</p>`));
+  const lock = h('<button class="btn" style="margin-top:10px">🔒 ロックしてホームへ</button>'); lock.onclick = () => { teacherOn = false; go('home'); }; app.appendChild(lock);
+  $$('[data-go]', app).forEach(b => b.onclick = () => go(b.dataset.go));
+};
+function guardTeacher(app) { if (!teacherOn) { go('home'); return false; } const b = teacherBack(); b.onclick = () => go('tmenu'); app.appendChild(b); return true; }
+
+/* ===== クラス設定を配る ===== */
+SCREENS.classset = app => {
+  if (!guardTeacher(app)) return;
+  app.appendChild(header('クラス設定を配る', '先生の端末で決めた「データの確認状態・五色・練習範囲・表示や読み上げの設定」を、児童の端末にそのまま入れられます。児童の学習記録には影響しません。'));
+  app.appendChild(h(`<div class="panel"><h3>① 設定入りHTMLを保存（おすすめ）</h3>
+    <p>今の設定を中に入れた、このツールのHTMLファイルを作ります。そのファイルを配る（校内サーバー・Teams・Google ドライブなどに置く）と、児童が開いたときに自動で設定が入ります。</p>
+    <button class="btn pri" id="csHtml">設定入りHTMLを保存する</button></div>
+  <div class="panel"><h3>② 設定ファイル（JSON）で配る</h3><div class="row"><button class="btn" id="csExp">クラス設定を書き出す</button><label class="btn" for="csImp">クラス設定を読み込む</label><input type="file" id="csImp" accept=".json,application/json" class="sr"></div></div>
+  <div class="panel"><h3>先生メニューのカギ</h3>
+    <div class="row"><label>暗証番号（数字4けた程度・空なら計算問題）：<input type="text" id="csPin" value="${esc(S.teacherPin || '')}" inputmode="numeric" maxlength="8" style="width:8em"></label><button class="btn sm" id="csPinSave">保存</button></div>
+    <label class="chk"><input type="checkbox" id="csAi" ${S.hideAiNote ? 'checked' : ''}> 児童の画面に「AI作成・要確認」の注意を出さない（データ確認が終わったら）</label>
+    <p class="muted">暗証番号やこの設定も、①②で配る設定に入ります。</p></div>`));
+  const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+  $('#csHtml').onclick = () => {
+    const cs = classSettingsOf(S);
+    const html = ORIGINAL_HTML.replace(/(<script type="application\/json" id="classPreset">)[\s\S]*?(<\/script>)/, (m, a, b) => a + JSON.stringify(cs).replace(/</g, '\\u003c') + b);
+    dl(`百人一首ツール_クラス設定入り_${new Date().toISOString().slice(0, 10)}.html`, html, 'text/html');
+    toast('設定入りHTMLを保存しました');
+  };
+  $('#csExp').onclick = () => dl(`百人一首_クラス設定_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'hyakunin-isshu-tool', kind: 'class-settings', data: classSettingsOf(S) }, null, 1), 'application/json');
+  $('#csImp').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const j = JSON.parse(await f.text()); if (j.kind !== 'class-settings' || !j.data) throw 0; if (!await askOK('クラス設定を読み込む', '確認状態・五色・設定を置きかえます（学習記録はそのまま）。よろしいですか？')) return; applyClassSettings(S, j.data); save(); CMAP = colorMap(); toast('読み込みました'); go('classset'); }
+    catch (err) { toast('クラス設定のファイルではありません'); }
+  };
+  $('#csPinSave').onclick = () => { S.teacherPin = $('#csPin').value.trim(); save(); toast(S.teacherPin ? '暗証番号を保存しました' : '暗証番号をなしにしました'); };
+  $('#csAi').onchange = e => { S.hideAiNote = e.target.checked; save(); };
+};
+
+/* ===== ニックネームの管理 ===== */
+SCREENS.profiles = app => {
+  if (!guardTeacher(app)) return;
+  app.appendChild(header('ニックネームの管理'));
+  const tb = h(`<table class="tb"><tr><th>ニックネーム</th><th>覚えた歌</th><th>あそんだ回数</th><th>操作</th></tr>${Object.keys(S.profiles).map(n => { const pr = S.profiles[n]; return `<tr><td>${esc(n)}</td><td>${Object.values(pr.mem).filter(v => v === 'ok').length}</td><td>${pr.log.length}</td><td class="row"><button class="btn sm" data-a="ren" data-n="${esc(n)}">名前を変える</button><button class="btn sm" data-a="clr" data-n="${esc(n)}">記録を消す</button><button class="btn sm" data-a="del" data-n="${esc(n)}">ニックネームを消す</button></td></tr>`; }).join('')}</table>`);
+  app.appendChild(tb);
+  $$('button[data-a]', tb).forEach(b => b.onclick = async () => {
+    const n = b.dataset.n, a = b.dataset.a;
+    if (a === 'ren') { const v = ((await askText('名前を変える', `「${esc(n)}」の新しいニックネーム`, n)) || '').trim().slice(0, 20); if (!v || v === n) return; if (S.profiles[v]) return toast('その名前はもうあります'); S.profiles[v] = S.profiles[n]; delete S.profiles[n]; if (S.current === n) S.current = v; }
+    if (a === 'clr') { if (!await askOK('記録を消す', `「${esc(n)}」さんの学習記録を消します。元にもどせません。`, { ok: '消す', danger: true })) return; const keep = S.profiles[n].settings; S.profiles[n] = newProfile(); S.profiles[n].settings = keep; }
+    if (a === 'del') { if (Object.keys(S.profiles).length <= 1) return toast('最後の1つは消せません'); if (!await askOK('ニックネームを消す', `「${esc(n)}」と記録を消します。元にもどせません。`, { ok: '消す', danger: true })) return; delete S.profiles[n]; if (S.current === n) S.current = Object.keys(S.profiles)[0]; }
+    save(); go('profiles');
+  });
+  const all = h(`<div class="panel" style="margin-top:16px"><h3>すべて削除</h3><p>すべてのニックネーム・学習記録・設定・データ確認の状態・録音を削除します。</p><button class="btn pri" id="delAll">すべて削除する…</button></div>`);
+  app.appendChild(all);
+  $('#delAll').onclick = async () => {
+    const v = await askText('すべて削除', '元にもどせません。本当に消す場合は「さくじょ」と入力してください。'); if (v === null || v.trim() !== 'さくじょ') return toast('削除しませんでした');
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    await REC.clear(); REC_KEYS = new Set(); S = loadStore(); CMAP = colorMap(); save(); teacherOn = false; toast('すべて削除しました'); go('who');
+  };
+};
+
+/* ===== クラスの記録を集計 ===== */
+function validProfiles(obj) {
+  const out = {};
+  if (!obj || typeof obj !== 'object') return out;
+  for (const [n, pr] of Object.entries(obj)) {
+    if (!pr || typeof pr !== 'object' || typeof pr.mem !== 'object' || typeof pr.st !== 'object') continue;
+    const best = {}; for (const [k, b] of Object.entries(pr.best || {})) if (b && typeof b.avg === 'number' && typeof b.total === 'number') best[k] = b;
+    out[String(n).slice(0, 20)] = fixProfile({ mem: pr.mem, st: pr.st, best, log: Array.isArray(pr.log) ? pr.log.filter(l => l && l.d).slice(0, 300) : [], settings: pr.settings }, S.settings);
+  }
+  return out;
+}
+SCREENS.classsum = app => {
+  if (!guardTeacher(app)) return;
+  app.appendChild(header('クラスの記録を集計', '児童が「きろく」から書き出したファイル（JSON）を、まとめて選んでください（複数選択できます）。この端末には保存しません。'));
+  app.appendChild(h('<div class="row"><label class="btn pri" for="sumF">記録ファイルを選ぶ（複数可）</label><input type="file" id="sumF" accept=".json,application/json" multiple class="sr"><button class="btn" id="sumCsv" disabled>CSVで書き出す</button><button class="btn" id="sumMine">この端末のニックネームも入れる</button></div>'));
+  const out = h('<div style="overflow-x:auto;margin-top:12px"></div>'); app.appendChild(out);
+  let rows = {};
+  const draw = () => {
+    const names = Object.keys(rows).sort((a, b) => a.localeCompare(b, 'ja'));
+    if (!names.length) { out.innerHTML = '<p class="muted">まだファイルが読み込まれていません。</p>'; return; }
+    const weakCount = {}; names.forEach(n => POEMS.forEach(p => { const s = rows[n].st[p.no]; if (s && s[1] >= 1 && s[1] / (s[0] + s[1]) >= 0.34) weakCount[p.no] = (weakCount[p.no] || 0) + 1; }));
+    const topWeak = Object.entries(weakCount).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    out.innerHTML = `<table class="tb"><tr><th>ニックネーム</th><th>覚えた歌</th><th>こたえた回数</th><th>正解率</th><th>よく間違える歌</th><th>本番の自己ベスト（平均）</th><th>最後に練習した日</th></tr>${names.map(n => { const pr = rows[n]; const t = Object.values(pr.st).reduce((a, s) => [a[0] + s[0], a[1] + s[1]], [0, 0]); const wk = POEMS.filter(p => { const s = pr.st[p.no]; return s && s[1] >= 1 && s[1] / (s[0] + s[1]) >= 0.34; }).map(p => p.no); const bests = Object.values(pr.best).map(b => b.avg); return `<tr><td>${esc(n)}</td><td>${Object.values(pr.mem).filter(v => v === 'ok').length}</td><td>${t[0] + t[1]}</td><td>${t[0] + t[1] ? Math.round(t[0] / (t[0] + t[1]) * 100) + '%' : '-'}</td><td>${wk.slice(0, 12).join('・')}${wk.length > 12 ? '…' : ''}</td><td>${bests.length ? Math.min(...bests).toFixed(2) + '秒' : '-'}</td><td>${pr.log[0] ? esc(new Date(pr.log[0].d).toLocaleDateString('ja-JP')) : '-'}</td></tr>`; }).join('')}</table>
+      <div class="panel"><h3>クラスで苦手な人が多い歌</h3>${topWeak.length ? `<ol>${topWeak.map(([no, c]) => `<li>${no}番 <span class="kyo">${esc(P(+no).kamiK)}</span>（${c}人）</li>`).join('')}</ol>` : '<p class="muted">まだありません。</p>'}</div>`;
+    $('#sumCsv').disabled = false;
+  };
+  $('#sumF').onchange = async e => {
+    let ok = 0, ng = 0;
+    for (const f of e.target.files) { try { const j = JSON.parse(await f.text()); const ps = validProfiles((j.data || j).profiles); const k = Object.keys(ps); if (!k.length) throw 0; k.forEach(n => { rows[n] = ps[n]; }); ok++; } catch (err) { ng++; } }
+    toast(`${ok}件読み込みました${ng ? `（${ng}件は読み込めませんでした）` : ''}`); draw();
+  };
+  $('#sumMine').onclick = () => { Object.entries(S.profiles).forEach(([n, p]) => rows[n] = p); draw(); };
+  $('#sumCsv').onclick = () => {
+    const head = ['ニックネーム', '覚えた歌', 'こたえた回数', '正解率', ...POEMS.map(p => p.no + '番')];
+    const lines = [head.join(',')].concat(Object.keys(rows).map(n => { const pr = rows[n]; const t = Object.values(pr.st).reduce((a, s) => [a[0] + s[0], a[1] + s[1]], [0, 0]); return ['"' + n.replace(/"/g, '""') + '"', Object.values(pr.mem).filter(v => v === 'ok').length, t[0] + t[1], t[0] + t[1] ? Math.round(t[0] / (t[0] + t[1]) * 100) : '', ...POEMS.map(p => pr.mem[p.no] === 'ok' ? '◎' : pr.mem[p.no] === 'more' ? '△' : '')].join(','); }));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })); a.download = `百人一首_クラス集計_${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  };
+  draw();
+};
+
+/* ===== 設定 ===== */
+SCREENS.settings = app => {
+  const g = setg();
+  if (teacherOn) { const b = teacherBack(); b.onclick = () => go('tmenu'); app.appendChild(b); }
+  app.appendChild(header('せってい', `<b>${esc(S.current)}</b> さんの設定です（ニックネームごとに別々に保存されます）。`));
+  const p = h(`<div>
+  <div class="panel"><h3>表示</h3>
+    <label class="chk"><input type="checkbox" id="sFuri" ${g.furigana ? 'checked' : ''}> 漢字にふりがなをつける（歌とメニュー。低学年向け）</label><br>
+    <label class="chk"><input type="checkbox" id="sKim" ${g.kimHL ? 'checked' : ''}> 決まり字を色と下線で強調する</label><br>
+    <label class="chk"><input type="checkbox" id="sSfx" ${g.sfx ? 'checked' : ''}> 正解・不正解の効果音を鳴らす</label>
+  </div>
+  <div class="panel"><h3>読み上げ</h3><div id="ttsN"></div>
+    <div class="row"><span>読み方：</span><label class="chk"><input type="radio" name="rm" value="voice" ${g.readMode === 'voice' ? 'checked' : ''}> 音声で読む</label><label class="chk"><input type="radio" name="rm" value="text" ${g.readMode === 'text' ? 'checked' : ''}> 文字だけで表示する</label></div>
+    <div class="row"><label for="sVoice">声：</label><select id="sVoice"></select></div>
+    <label class="chk"><input type="checkbox" id="sText" ${g.textShow ? 'checked' : ''}> 読み上げ中の文字を画面に表示する</label><br>
+    <label class="chk"><input type="checkbox" id="sJoka" ${g.joka ? 'checked' : ''}> 最初に序歌（難波津に…）を読む</label><br>
+    <label class="chk"><input type="checkbox" id="sTwice" ${g.shimoTwice ? 'checked' : ''}> 下の句を2回読む</label><br>
+    <label class="chk"><input type="checkbox" id="sKamiOnly" ${g.kamiOnly ? 'checked' : ''}> 上の句だけ読む（カルタ・先生モード）</label>
+    <div class="row"><label>読む速さ <input type="range" id="sRate" min="0.5" max="1.5" step="0.05" value="${g.rate}"></label><span id="vRate"></span></div>
+    <div class="row"><label>声の高さ <input type="range" id="sPitch" min="0.5" max="1.8" step="0.05" value="${g.pitch}"></label><span id="vPitch"></span></div>
+    <div class="row"><label>上の句と下の句の間 <input type="range" id="sGapMid" min="0" max="4" step="0.1" value="${g.gapMid}"></label><span id="vGapMid"></span></div>
+    <div class="row"><label>下の句のあとの余韻 <input type="range" id="sGapEnd" min="0" max="6" step="0.1" value="${g.gapEnd}"></label><span id="vGapEnd"></span></div>
+    <div class="row"><label>次の歌までの間 <input type="range" id="sGapNext" min="0" max="6" step="0.1" value="${g.gapNext}"></label><span id="vGapNext"></span></div>
+    <div class="row"><button class="btn" id="sTest">ためしに読む（2番）</button><button class="btn" id="sTest2">歴史的仮名遣いの確認（41番・61番）</button><button class="btn" id="sStop">止める</button></div>
+    <div class="yomi" id="sYomi" style="margin-top:8px">　</div>
+  </div>
+  <div class="panel ${teacherOn ? '' : 'hide'}"><h3>自分の声で録音する</h3>
+    <p class="muted">先生やおうちの人の声で読み上げを録音できます。録音はこの端末の中だけに保存され、外部には送られません。録音がある歌は録音を優先して再生します。</p>
+    <div class="row"><label>歌：<select id="rNo">${POEMS.map(p => `<option value="${p.no}">${p.no} ${esc(p.kamiK.split(' ')[0])}</option>`).join('')}</select></label>
+      <button class="btn" id="rKami">● 上の句を録音</button><button class="btn" id="rShimo">● 下の句を録音</button><button class="btn" id="rPlay">▶ 再生</button><button class="btn" id="rDel">この歌の録音を消す</button></div>
+    <div id="rStat" class="muted"></div><div id="rText" class="kyo" style="font-size:22px;margin-top:6px"></div>
+  </div></div>`);
+  app.appendChild(p);
+  const notice = () => { const n = $('#ttsN'); if (n) n.innerHTML = ttsNotice(); };
+  notice();
+  const vs = $('#sVoice');
+  const fillV = () => { if (!vs.isConnected) return; vs.innerHTML = TTS.voices.length ? TTS.voices.map(v => `<option ${TTS.jaVoice && v.name === TTS.jaVoice.name ? 'selected' : ''}>${esc(v.name)}${v.localService ? '' : '（オンライン）'}</option>`).join('') : '<option>（日本語の音声なし）</option>'; notice(); };
+  fillV(); TTS.onChange = fillV;
+  vs.onchange = () => { g.voice = vs.value.replace(/（オンライン）$/, ''); TTS.pick(); save(); };
+  const bind = (id, key) => { $('#' + id).onchange = e => { g[key] = e.target.checked; save(); }; };
+  bind('sFuri', 'furigana'); bind('sKim', 'kimHL'); bind('sSfx', 'sfx'); bind('sText', 'textShow'); bind('sJoka', 'joka'); bind('sTwice', 'shimoTwice'); bind('sKamiOnly', 'kamiOnly');
+  $$('input[name=rm]').forEach(r => r.onchange = () => { g.readMode = r.value; save(); notice(); });
+  const rng = (id, key, unit) => { const el = $('#' + id), v = $('#v' + id.slice(1)); const upd = () => v.textContent = (+g[key]).toFixed(unit === '倍' ? 2 : 1) + unit; el.oninput = () => { g[key] = +el.value; upd(); save(); }; upd(); };
+  rng('sRate', 'rate', '倍'); rng('sPitch', 'pitch', '倍'); rng('sGapMid', 'gapMid', '秒'); rng('sGapEnd', 'gapEnd', '秒'); rng('sGapNext', 'gapNext', '秒');
+  const rev = new Reveal($('#sYomi'));
+  $('#sTest').onclick = async () => { TTS.stop(); await readPoem(P(2), rev, { kamiOnly: false, sub: '2番' }); };
+  $('#sTest2').onclick = async () => { TTS.stop(); const tk = TTS.token; for (const n of [41, 61]) { if (tk !== TTS.token) break; await readPoem(P(n), rev, { kamiOnly: false, sub: `${n}番 ${nospace(P(n).kamiH)} → 発音「${P(n).kamiR}」` }); } };
+  $('#sStop').onclick = () => { TTS.stop(); rev.msg('　'); };
+  // 録音
+  let mr = null, chunks = [];
+  const stat = () => { const no = $('#rNo').value; const p2 = P(+no); $('#rText').textContent = `${p2.kamiR}　／　${p2.shimoR}`; $('#rStat').textContent = `この歌の録音：上の句 ${REC_KEYS.has(no + '-kami') ? 'あり' : 'なし'}・下の句 ${REC_KEYS.has(no + '-shimo') ? 'あり' : 'なし'}（録音ずみ ${REC_KEYS.size}件）`; };
+  $('#rNo').onchange = stat; stat();
+  const rec = async (which, btn) => {
+    if (mr && mr.state === 'recording') { mr.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { toast('この端末では録音できません'); return; }
+    const key = $('#rNo').value + '-' + which; // 録音を始めたときに決めておく
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mr = new MediaRecorder(stream); chunks = [];
+      mr.ondataavailable = e => chunks.push(e.data);
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop()); const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+        try { await REC.put(key, blob); REC_KEYS.add(key); toast('録音を保存しました'); } catch (err) { toast('録音を保存できませんでした（容量不足など）'); }
+        if (btn.isConnected) { btn.textContent = which === 'kami' ? '● 上の句を録音' : '● 下の句を録音'; btn.classList.remove('pri'); stat(); }
+      };
+      mr.start(); btn.textContent = '■ 録音を止める'; btn.classList.add('pri');
+    } catch (e) { toast('マイクが使えませんでした'); }
+  };
+  $('#rKami').onclick = e => rec('kami', e.currentTarget); $('#rShimo').onclick = e => rec('shimo', e.currentTarget);
+  $('#rPlay').onclick = async () => { TTS.stop(); await readPoem(P(+$('#rNo').value), rev, { kamiOnly: false }); };
+  $('#rDel').onclick = async () => { const no = $('#rNo').value; await REC.del(no + '-kami'); await REC.del(no + '-shimo'); REC_KEYS.delete(no + '-kami'); REC_KEYS.delete(no + '-shimo'); stat(); toast('録音を消しました'); };
+  cleanup = () => { TTS.onChange = null; if (mr && mr.state === 'recording') mr.stop(); };
+};
+
+/* ===== 記録 ===== */
+SCREENS.records = app => {
+  const pr = prof();
+  app.appendChild(header(`きろく（${esc(S.current)} さん）`, '記録はこの端末のブラウザの中だけに保存されます。'));
+  const okN = Object.values(pr.mem).filter(v => v === 'ok').length;
+  const tot = Object.values(pr.st).reduce((a, s) => [a[0] + s[0], a[1] + s[1]], [0, 0]);
+  const rate = tot[0] + tot[1] ? Math.round(tot[0] / (tot[0] + tot[1]) * 100) : '-';
+  app.appendChild(h(`<div class="panel score"><span>覚えた歌 <b>${okN}</b>首</span><span>正解率 <b>${rate}</b>%</span><span>よく間違える歌 <b>${POEMS.filter(p => isWeak(p.no)).length}</b>首</span><span>🔥 <b>${streakOf(pr)}</b>日れんぞく</span></div>`));
+  // 100首のマス
+  const grid = h(`<div class="panel"><h3>100首のようす</h3><div class="grid100">${POEMS.map(p => { const m = pr.mem[p.no]; const w = isWeak(p.no); return `<span class="g100 ${m === 'ok' ? 'ok' : m === 'more' ? 'more' : ''} ${w ? 'weak' : ''}" title="${p.no}番 ${esc(p.kamiK)}">${p.no}</span>`; }).join('')}</div>
+    <p class="muted">◎ 濃い緑＝覚えた　△ うすい黄＝もう少し　白＝まだ　赤いわく＝よく間違える</p></div>`);
+  app.appendChild(grid);
+  // 14日の練習回数
+  const days = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return d; });
+  const cnt = days.map(d => pr.log.filter(l => dayKey(l.d) === dayKey(d)).length); const mx = Math.max(1, ...cnt);
+  app.appendChild(h(`<div class="panel"><h3>この2週間の練習回数</h3><div class="bars">${days.map((d, i) => `<div class="bar"><i style="height:${Math.round(cnt[i] / mx * 100)}%" title="${cnt[i]}回"></i><small>${d.getMonth() + 1}/${d.getDate()}</small><b>${cnt[i] || ''}</b></div>`).join('')}</div></div>`));
+  const bests = Object.entries(pr.best);
+  app.appendChild(h(`<div class="panel"><h3>自己ベスト</h3>${bests.length ? `<table class="tb"><tr><th>条件</th><th>平均タイム</th><th>合計タイム</th><th>お手つき</th><th>日付</th></tr>${bests.map(([k, b]) => `<tr><td>${esc(k)}</td><td>${(+b.avg).toFixed(2)}秒</td><td>${(+b.total).toFixed(1)}秒</td><td>${esc(b.otetsuki ?? '-')}</td><td>${esc(String(b.d || '').slice(0, 10))}</td></tr>`).join('')}</table>` : '<p class="muted">まだ記録がありません。</p>'}</div>`));
+  const rows = POEMS.map(p => { const s = pr.st[p.no] || [0, 0]; return `<tr><td>${p.no}</td><td class="kyo">${esc(p.kamiK)}</td><td>${pr.mem[p.no] === 'ok' ? '◎覚えた' : pr.mem[p.no] === 'more' ? '△もう少し' : '－'}</td><td>${s[0]}</td><td>${s[1]}</td><td>${s[0] + s[1] ? Math.round(s[0] / (s[0] + s[1]) * 100) + '%' : '-'}</td><td>${isWeak(p.no) ? '⚠' : ''}</td></tr>`; }).join('');
+  app.appendChild(h(`<details class="panel"><summary>歌ごとの記録を見る</summary><table class="tb"><tr><th>番</th><th>上の句</th><th>暗記</th><th>正解</th><th>まちがい</th><th>正解率</th><th>注意</th></tr>${rows}</table></details>`));
+  app.appendChild(h(`<details class="panel"><summary>最近のあそびの記録（${pr.log.length}件）</summary><table class="tb"><tr><th>日時</th><th>モード</th><th>結果</th></tr>${pr.log.slice(0, 80).map(l => `<tr><td>${esc(new Date(l.d).toLocaleString('ja-JP'))}</td><td>${esc(l.mode)}</td><td>${esc(l.text || '')}</td></tr>`).join('')}</table></details>`));
+  const io = h(`<div class="panel"><h3>記録の書き出し・読み込み（バックアップ）</h3><div class="row">
+    <button class="btn ai" id="exp">${esc(S.current)} さんの記録を書き出す</button>
+    ${navigator.canShare ? '<button class="btn" id="share">共有で送る（iPadなど）</button>' : ''}
+    <label class="btn" for="impF">記録を読み込む</label><input type="file" id="impF" accept="application/json,.json" class="sr"></div>
+    <p class="muted">最後のバックアップ：${S.lastBackup ? esc(new Date(S.lastBackup).toLocaleDateString('ja-JP')) : 'まだ'}。書き出したファイルには、このニックネームの学習記録と設定だけが入ります（ほかの子の記録・録音は入りません）。先生にわたして「クラスの記録を集計」に使えます。</p></div>`);
+  app.appendChild(io);
+  const payload = () => JSON.stringify({ app: 'hyakunin-isshu-tool', version: 2, kind: 'records', exported: new Date().toISOString(), data: { profiles: { [S.current]: pr } } }, null, 1);
+  const fname = () => `百人一首の記録_${S.current}_${new Date().toISOString().slice(0, 10)}.json`;
+  $('#exp').onclick = () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([payload()], { type: 'application/json' })); a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    S.lastBackup = new Date().toISOString(); save();
+  };
+  if ($('#share')) $('#share').onclick = async () => { try { const f = new File([payload()], fname(), { type: 'application/json' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: '百人一首の記録' }); S.lastBackup = new Date().toISOString(); save(); } else toast('この端末では共有できません'); } catch (e) {} };
+  $('#impF').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text()); const ps = validProfiles((j.data || j).profiles); const names = Object.keys(ps);
+      if (!names.length) throw 0;
+      if (!await askOK('記録を読み込む', `${names.map(esc).join('、')} の記録を読み込みます。同じニックネームがあれば置きかえます。`)) return;
+      Object.assign(S.profiles, ps); save(); toast('読み込みました'); go('records');
+    } catch (err) { toast('このファイルは読み込めませんでした'); }
+  };
+};
+
+/* ===== 歌の一覧・データ確認 ===== */
+SCREENS.data = app => {
+  if (!guardTeacher(app)) return;
+  app.appendChild(header('歌の一覧・データ確認', '本文・ひらがな（歴史的仮名遣い）・読み上げ用の発音・決まり字・五色を100首まとめて見直せます。確認した歌は「確認済み」にしてください。'));
+  const cm = colorMap(); const cnt = {}; COLOR_KEYS.forEach(k => cnt[k] = 0); POEMS.forEach(p => cnt[cm[p.no]]++);
+  const kimCnt = {}; POEMS.forEach(p => { const l = kimLen(p); kimCnt[l] = (kimCnt[l] || 0) + 1; });
+  const okColor = COLOR_KEYS.every(k => cnt[k] === 20);
+  const uniq = POEMS.every(kimCheck);
+  app.appendChild(h(`<div class="panel"><h3>自動チェック</h3>
+    <div>五色の色分け：${COLOR_KEYS.map(k => `<span class="ctag bg-${k} ${k}">${COLORS[k].mark}${COLORS[k].name}</span> ${cnt[k]}首`).join('　')}　${okColor ? '<span class="badge g">各色20首 OK</span>' : '<span class="badge y">20首になっていない色があります</span>'}</div>
+    <div>決まり字の文字数：${Object.keys(kimCnt).sort().map(k => `${k}字決まり ${kimCnt[k]}首`).join('・')}</div>
+    <div>決まり字の整合性（ひらがな表記の上の句と照合）：${uniq ? '<span class="badge g">OK（その文字数でちょうど1首に決まる）</span>' : '<span class="badge y">要確認の歌があります（下の表で印）</span>'}</div>
+    <div>確認状況：確認済み <b>${POEMS.filter(p => S.verify[p.no]).length}</b>首 ／ 要確認 <b>${POEMS.filter(p => !S.verify[p.no]).length}</b>首</div>
+    <p class="muted">※決まり字の照合では「を／お」「ゐ／い」「ゑ／え」を同じ音として扱っています。確認結果は「クラス設定を配る」で児童の端末に入れられます。</p></div>`));
+  const ctl = h(`<div class="row panel"><label class="chk"><input type="checkbox" id="fUnv"> 要確認だけ表示</label>
+    <select id="fCol"><option value="">すべての色</option>${COLOR_KEYS.map(k => `<option value="${k}">${COLORS[k].name}</option>`).join('')}</select>
+    <button class="btn sm" id="vSel">チェックした歌を「確認済み」に</button><button class="btn sm" id="vUnsel">チェックした歌を「要確認」に</button>
+    <button class="btn sm" id="vAllChk">表示中をすべてチェック</button><button class="btn sm" id="colReset">五色を初期値にもどす</button></div>`);
+  app.appendChild(ctl);
+  const tbWrap = h('<div style="overflow-x:auto"></div>'); app.appendChild(tbWrap);
+  const draw = () => {
+    const onlyU = $('#fUnv').checked, col = $('#fCol').value; const cmap = colorMap();
+    const list = POEMS.filter(p => (!onlyU || !S.verify[p.no]) && (!col || cmap[p.no] === col));
+    tbWrap.innerHTML = `<table class="tb"><tr><th><span class="sr">選択</span>✓</th><th>番</th><th>作者（よみ）</th><th>上の句／下の句（漢字かな）</th><th>ひらがな（歴史的仮名遣い）</th><th>読み上げ用の発音</th><th>決まり字</th><th>五色</th><th>種類</th><th>状態</th><th>音</th></tr>${list.map(p => {
+      const bad = !kimCheck(p);
+      return `<tr class="${S.verify[p.no] ? '' : 'unv'}"><td><input type="checkbox" class="vchk" data-no="${p.no}" aria-label="${p.no}番を選択" style="width:22px;height:22px"></td><td>${p.no}</td><td>${esc(p.author)}<br><small>${esc(p.authorYomi)}</small></td>
+      <td class="kyo">${esc(p.kamiK)}<br>${esc(p.shimoK)}</td><td class="kyo">${kanaKimHTML(p.kamiH, kimLen(p))}<br>${esc(p.shimoH)}</td><td class="kyo">${esc(p.kamiR)}<br>${esc(p.shimoR)}</td>
+      <td class="kyo"><b>${esc(kimDisplay(p))}</b><br><small>${kimLen(p)}字</small>${bad ? '<br><span class="badge y" title="ほかの歌と区別できません">要見直し</span>' : ''}</td>
+      <td><select class="csel" data-no="${p.no}" aria-label="${p.no}番の色">${COLOR_KEYS.map(k => `<option value="${k}" ${cmap[p.no] === k ? 'selected' : ''}>${COLORS[k].mark}${COLORS[k].name}</option>`).join('')}</select></td>
+      <td>${esc(p.cat)}</td><td>${S.verify[p.no] ? '<span class="badge g">確認済み</span>' : '<span class="badge y">要確認</span>'}</td><td><button class="btn sm say" data-no="${p.no}" aria-label="${p.no}番を読み上げ">▶</button></td></tr>
+      <tr class="${S.verify[p.no] ? '' : 'unv'}"><td></td><td colspan="10" style="font-size:14px"><b>訳：</b>${esc(p.yaku)}　<b>解説：</b>${esc(p.kai)}</td></tr>`;
+    }).join('')}</table>`;
+    $$('.csel', tbWrap).forEach(s => s.onchange = () => {
+      const src = JSON.parse(JSON.stringify(S.colorOverride || GOSHIKI_DEFAULT)); const no = +s.dataset.no;
+      COLOR_KEYS.forEach(k => src[k] = (src[k] || []).filter(n => n !== no)); src[s.value].push(no);
+      S.colorOverride = src; save(); CMAP = colorMap(); toast(`${no}番を${COLORS[s.value].name}にしました`); go('data');
+    });
+    $$('.say', tbWrap).forEach(b => b.onclick = () => { TTS.stop(); readPoem(P(+b.dataset.no), null, { kamiOnly: false }); });
+  };
+  $('#fUnv').onchange = draw; $('#fCol').onchange = draw; draw();
+  const setV = v => { const ns = $$('.vchk:checked', tbWrap).map(c => +c.dataset.no); if (!ns.length) { toast('歌をチェックしてください'); return; } ns.forEach(n => v ? S.verify[n] = true : delete S.verify[n]); save(); toast(`${ns.length}首を${v ? '確認済み' : '要確認'}にしました`); draw(); };
+  $('#vSel').onclick = () => setV(true); $('#vUnsel').onclick = () => setV(false);
+  $('#vAllChk').onclick = () => $$('.vchk', tbWrap).forEach(c => c.checked = true);
+  $('#colReset').onclick = async () => { if (await askOK('五色をもどす', '五色の色分けを初期値にもどしますか？')) { S.colorOverride = null; save(); CMAP = colorMap(); go('data'); } };
+};
+
+/* ===== ヘルプ ===== */
+SCREENS.help = app => {
+  app.appendChild(header('ヘルプ・使い方'));
+  app.appendChild(h(`<div class="panel">
+  <h3>このツールの置き方・開き方（いちばん大事）</h3>
+  <ul>
+    <li><b>おすすめ：</b>校内サーバーや学校のWebサイトなど、<b>https のいつも同じURL</b>に置いて、そのURLを開きます。記録はURLごとに保存されるので、<b>URL（ファイルの場所）が変わると記録が別になります。</b></li>
+    <li><b>iPad：</b>「ファイル」アプリやGoogle ドライブ・Teamsのプレビューでは動きません。Safariで上のURLを開き、共有ボタン→「ホーム画面に追加」するとアプリのように使えます。</li>
+    <li><b>Chromebook・Windows・Android：</b>Chrome や Edge でURLを開き、ブックマークしてください。ファイルを直接開く方法（file://）は、学校の設定で使えないことがあります。</li>
+    <li><b>先生の設定を配る：</b>先生メニュー →「クラス設定を配る」→「設定入りHTMLを保存」で作ったファイルを置くと、児童が開いたときに確認結果・五色・範囲などが入ります。</li>
+  </ul>
+  <h3>記録について</h3>
+  <ul><li>記録はこの端末のブラウザの中（localStorage／IndexedDB）だけに保存され、外部には送りません。氏名は入れず、ニックネームを使ってください。</li>
+  <li>iPad の Safari は、しばらく開かないとデータを消すことがあります。ときどき「きろく」から書き出してバックアップしてください。プライベートブラウズでは保存されません。</li></ul>
+  <h3>読み上げ（音声合成）について</h3>
+  <ul><li>ブラウザの音声合成（Web Speech API）を使います。日本語の音声がない端末では文字表示で代用します。</li>
+  <li><b>注意：</b>端末やブラウザによっては、音声合成がインターネット経由で行われる場合があります（声の名前に「（オンライン）」と出るもの）。端末の中だけで済ませたいときは、オンラインでない声をえらぶか「文字だけで表示する」にしてください。</li>
+  <li>iPad・iPhone は、最初に画面をタップしないと音が出ません。音が出ないときは、ボタンをもう一度押してください。マナーモード（消音）でも鳴らないことがあります。</li>
+  <li>読み上げは歴史的仮名遣いのままではなく、読み上げ用の発音データ（例：「てふ」→「ちょう」、「けふ」→「きょう」）を使います。</li>
+  <li>本番モードの「取った時点で読まれていた文字数」は、読む速さからの推定です。</li></ul>
+  <h3>歌のデータについて</h3>
+  <p>本文・読み・現代語訳・解説はAIが作成したもので、まちがいがふくまれる可能性があります。先生メニューの「歌の一覧・データ確認」で確認し、「確認済み」にしてください。五色百人一首の色分けも資料によって差があるため、お使いの札に合わせて変更できます。</p>
+  <h3>操作のヒント</h3>
+  <ul><li>先生モード：<span class="kbd">スペース</span>／<span class="kbd">→</span> 次の歌、<span class="kbd">←</span> 前の歌、<span class="kbd">R</span> もう一度、<span class="kbd">S</span> 止める。読み上げ中に「次」を押したときは、もう一度押すと進みます。</li>
+  <li>印刷：倍率100%、「背景のグラフィック」オンにしてください。うまくいかないときは「PDFに保存」してから印刷すると安定します。</li></ul>
+  </div>`));
+};
+
+/* ===== 低学年むけ：メニューの漢字にもふりがな ===== */
+const UI_RUBY = {
+  '上の句': [['上', 'かみ'], 'の', ['句', 'く']], '下の句': [['下', 'しも'], 'の', ['句', 'く']], '決まり字': [['決', 'き'], 'まり', ['字', 'じ']],
+  '現代語訳': 'げんだいごやく', '要確認': 'ようかくにん', '効果音': 'こうかおん', '授業用': 'じゅぎょうよう',
+  '練習': 'れんしゅう', '範囲': 'はんい', '本番': 'ほんばん', '対戦': 'たいせん', '先生': 'せんせい', '作者': 'さくしゃ', '意味': 'いみ', '問題': 'もんだい',
+  '正解': 'せいかい', '自陣': 'じじん', '敵陣': 'てきじん', '空札': 'からふだ', '手元': 'てもと', '表示': 'ひょうじ', '音声': 'おんせい', '文字': 'もじ',
+  '自分': 'じぶん', '相手': 'あいて', '平均': 'へいきん', '記録': 'きろく', '解説': 'かいせつ', '段階': 'だんかい', '一字': 'いちじ', '二字': 'にじ', '三字': 'さんじ',
+  '四字': 'よじ', '六字': 'ろくじ', '全部': 'ぜんぶ', '番号': 'ばんごう', '五色': 'ごしき', '設定': 'せってい', '枚数': 'まいすう', '二人': 'ふたり', '一回': 'いっかい',
+  '今日': 'きょう', '毎日': 'まいにち', '連続': 'れんぞく', '入力': 'にゅうりょく', '画面': 'がめん', '時間': 'じかん', '確認': 'かくにん', '種類': 'しゅるい',
+  '結果': 'けっか', '自己': 'じこ', '更新': 'こうしん', '部分': 'ぶぶん', '序歌': 'じょか', '名前': 'なまえ', '印刷': 'いんさつ', '一覧': 'いちらん', '合計': 'ごうけい',
+  '以上': 'いじょう', '全員': 'ぜんいん', '回数': 'かいすう', '問中': 'もんちゅう', '首中': 'しゅちゅう', '向き': [['向', 'む'], 'き'], '逆さま': [['逆', 'さか'], 'さま'],
+  '覚': 'おぼ', '歌': 'うた', '札': 'ふだ', '読': 'よ', '取': 'と', '前': 'まえ', '次': 'つぎ', '回': 'かい', '秒': 'びょう', '枚': 'まい', '首': 'しゅ', '番': 'ばん',
+  '強': 'つよ', '弱': 'よわ', '間違': 'まちが', '終': 'お', '始': 'はじ', '答': 'こた', '見': 'み', '出': 'だ', '並': 'なら', '混': 'ま', '速': 'はや', '高': 'たか',
+  '声': 'こえ', '音': 'おと', '恋': 'こい', '秋': 'あき', '春': 'はる', '夏': 'なつ', '冬': 'ふゆ', '旅': 'たび', '別': 'わか', '方': 'かた', '人': 'ひと', '色': 'いろ',
+  '青': 'あお', '桃': 'もも', '黄': 'き', '緑': 'みどり', '橙': 'だいだい', '全': 'ぜん', '何': 'なに', '少': 'すこ', '同': 'おな', '使': 'つか', '遊': 'あそ', '選': 'えら',
+  '録音': 'ろくおん', '変更': 'へんこう', '大型': 'おおがた', '読み手': [['読', 'よ'], 'み', ['手', 'て']], '書き出': [['書', 'か'], 'き', ['出', 'だ']], '音読': 'おんどく', '発音': 'はつおん', '上手': 'じょうず', '下手': 'へた', '大会': 'たいかい', '大切': 'たいせつ', '手札': 'てふだ', '日本': 'にほん', '一人': 'ひとり', '人数': 'にんずう', '名人': 'めいじん', '歌人': 'かじん', '中止': 'ちゅうし', '上級': 'じょうきゅう', '初心者': 'しょしんしゃ', '消': 'け', '書': 'か', '押': 'お', '開': 'ひら', '止': 'と', '続': 'つづ', '上': 'うえ', '下': 'した', '中': 'なか', '大': 'おお', '小': 'ちい', '手': 'て',
+  '数': 'かず', '日': 'にち', '字': 'じ', '句': 'く', '決': 'き', '名': 'な', '今': 'いま', '問': 'もん', '対': 'たい', '競': 'きょう', '師': 'し', '印': 'いん'
+};
+const UI_KEYS = Object.keys(UI_RUBY).sort((a, b) => b.length - a.length);
+const UI_RE = new RegExp(UI_KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+const rubyOf = k => { const v = UI_RUBY[k]; if (typeof v === 'string') return `<ruby>${k}<rt>${v}</rt></ruby>`; return v.map(x => typeof x === 'string' ? x : `<ruby>${x[0]}<rt>${x[1]}</rt></ruby>`).join(''); };
+const SKIP_SEL = '.ic,.mi-ic,ruby,rt,script,style,textarea,input,select,option,.kyo,.kami,.shimo,.fuda,.qq,.yomi,.face .big,.face .shimo,.vt,.teacher,.preview,table.tb,.noruby';
+function addUIRuby(root) {
+  if (!setg().furigana) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (!/[一-鿿]/.test(n.nodeValue) || (n.parentElement && n.parentElement.closest(SKIP_SEL))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const list = []; while (walker.nextNode()) list.push(walker.currentNode);
+  list.forEach(n => {
+    const s = n.nodeValue; UI_RE.lastIndex = 0; if (!UI_RE.test(s)) return;
+    const span = document.createElement('span'); span.className = 'noruby-done';
+    span.innerHTML = esc(s).replace(UI_RE, k => rubyOf(k));
+    n.parentNode.replaceChild(span, n);
+  });
+}
+let rubyObs = null;
+function startUIRuby() {
+  rubyObs = new MutationObserver(muts => {
+    if (!setg().furigana) return;
+    rubyObs.disconnect();
+    muts.forEach(m => m.addedNodes.forEach(nd => { if (nd.nodeType === 1) addUIRuby(nd); else if (nd.nodeType === 3 && nd.parentElement) addUIRuby(nd.parentElement); }));
+    rubyObs.observe(document.body, { childList: true, subtree: true });
+  });
+  rubyObs.observe(document.body, { childList: true, subtree: true });
+}
+
+/* ===== 1. 覚えるモード ===== */
+SCREENS.memorize = app => {
+  const g = setg(), pr = prof();
+  app.appendChild(header('覚えるモード', 'カードをタップすると、うらがえって下の句と意味が出ます。'));
+  app.appendChild(rangeBar(() => go('memorize')));
+  const list = rangePoems();
+  const order = () => { const m = pr.mem; const a = list.filter(p => m[p.no] === 'more'), b = list.filter(p => !m[p.no]), c = list.filter(p => m[p.no] === 'ok'); return [...shuffle(a), ...b, ...shuffle(c)]; };
+  let q = order(), i = 0;
+  const tools = h(`<div class="row" style="justify-content:center">
+    <button class="btn sm" id="mFuri" aria-pressed="${g.furigana}">ふりがな</button>
+    <button class="btn sm" id="mKim" aria-pressed="${g.kimHL}">決まり字を強調</button>
+    <button class="btn sm" id="mOrder">番号順にする</button>
+    <button class="btn sm" id="mSay">▶ 読み上げ</button></div>`);
+  app.appendChild(tools);
+  const stat = h('<div class="memstat"></div>'); app.appendChild(stat);
+  const card = h('<div class="flip" tabindex="0" role="button" aria-label="カードをめくる"><div class="inner"><div class="face front"></div><div class="face back"></div></div></div>'); app.appendChild(card);
+  const btns = h(`<div class="row memo-btns" style="justify-content:center;margin-top:10px">
+    <button class="btn" id="mPrev" aria-label="前の歌">◀ 前</button>
+    <button class="btn big matsu" id="mOk">◎ 覚えた</button>
+    <button class="btn big" id="mMore">△ もう少し</button>
+    <button class="btn" id="mNext" aria-label="次の歌">次 ▶</button></div>`);
+  app.appendChild(btns);
+  const yomi = h('<div class="yomi hide" style="margin-top:10px"></div>'); app.appendChild(yomi);
+  const rev = new Reveal(yomi);
+  function draw() {
+    if (!q.length) return;
+    const p = q[i]; card.classList.remove('on');
+    const icons = iconsFor(p).map(iconSVG).join('');
+    const kimHtml = g.kimHL ? `<div class="kyo" style="font-size:20px;margin-top:6px">${kanaKimHTML(p.kamiH, kimLen(p))}</div><div class="muted">決まり字：<b class="kim">${esc(kimDisplay(p))}</b>（${kimLen(p)}字決まり）</div>` : `<div class="kyo muted" style="font-size:18px;margin-top:6px">${esc(p.kamiH)}</div>`;
+    $('.front', card).innerHTML = `<div class="no">${p.no}番 ${ctag(p)}</div><div class="icons">${icons}</div>
+      <div class="big kami">${phraseHTML(p.kamiK, p.kamiH, g.furigana)}</div><div style="text-align:center">${kimHtml}</div><div class="tap">タップしてめくる</div>`;
+    $('.back', card).innerHTML = `<div class="no">${p.no}番 ${ctag(p)}<span class="cat">${esc(p.cat)}</span></div><div class="icons">${icons}</div>
+      <div style="margin-top:36px" class="shimo">${phraseHTML(p.shimoK, p.shimoH, g.furigana)}</div>
+      <div class="kyo" style="text-align:center;font-size:19px;color:var(--ink2)">${esc(p.shimoH)}</div>
+      <div class="meta">作者：<b class="kyo">${g.furigana ? `<ruby>${esc(p.author)}<rt>${esc(p.authorYomi)}</rt></ruby>` : esc(p.author)}</b>（${esc(p.authorYomi)}）</div>
+      <div class="yaku"><b>意味：</b>${esc(p.yaku)}</div><div class="kai">💡 ${esc(p.kai)}</div>
+      ${S.verify[p.no] || S.hideAiNote ? '' : '<div class="muted" style="font-size:12px;margin-top:6px">※この歌の文章は先生がまだ確認していません</div>'}`;
+    const m = pr.mem[p.no];
+    stat.innerHTML = `<span>${i + 1} / ${q.length}</span><span>この歌：${m === 'ok' ? '◎覚えた' : m === 'more' ? '△もう少し' : 'はじめて'}</span><span>覚えた ${list.filter(x => pr.mem[x.no] === 'ok').length} / ${list.length}首</span>`;
+  }
+  const flip = () => { card.classList.toggle('on'); sfxTap(); };
+  card.onclick = flip; card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+  const next = () => { i = (i + 1) % q.length; TTS.stop(); yomi.classList.add('hide'); draw(); };
+  $('#mNext').onclick = next;
+  $('#mPrev').onclick = () => { i = (i - 1 + q.length) % q.length; TTS.stop(); draw(); };
+  let celebrated = list.every(x => pr.mem[x.no] === 'ok');
+  $('#mOk').onclick = () => {
+    const p = q[i]; pr.mem[p.no] = 'ok'; save(); sfxOK();
+    if (!celebrated && list.every(x => pr.mem[x.no] === 'ok')) {
+      celebrated = true; logResult('覚える', { text: `${rangeLabel()}（${list.length}首）をぜんぶ覚えた！` });
+      tone([523, 659, 784, 1047, 1319], 0.16, 'triangle');
+      askOK('🎉 おめでとう！', `<p style="font-size:22px">${esc(rangeLabel())}の ${list.length}首を ぜんぶ「覚えた」にしたよ！</p><p>つぎは カルタモードや クイズで ためしてみよう。</p>`, { ok: 'やったね', cancel: '' });
+    }
+    next();
+  };
+  let numOrder = false;
+  $('#mMore').onclick = () => { const p = q[i]; pr.mem[p.no] = 'more'; save(); sfxTap(); q.splice(Math.min(q.length, i + 4), 0, p); next(); };
+  $('#mFuri').onclick = e => { g.furigana = !g.furigana; e.currentTarget.setAttribute('aria-pressed', g.furigana); save(); draw(); };
+  $('#mKim').onclick = e => { g.kimHL = !g.kimHL; e.currentTarget.setAttribute('aria-pressed', g.kimHL); save(); draw(); };
+  $('#mOrder').onclick = e => { numOrder = !numOrder; q = numOrder ? list.slice() : order(); i = 0; e.currentTarget.textContent = numOrder ? 'おすすめ順にする' : '番号順にする'; draw(); };
+  $('#mSay').onclick = () => { TTS.stop(); yomi.classList.remove('hide'); readPoem(q[i], rev, { kamiOnly: false }).then(() => {}); };
+  draw();
+};
+
+/* ===== 共通：ゲームの土台 ===== */
+function newGame() { const gm = { alive: true }; wake(true); cleanup = () => { gm.alive = false; TTS.stop(); clearTimeout(gm.timer); clearTimeout(gm.cpuTimer); save(); if (gm.onEnd) gm.onEnd(); }; return gm; }
+function setupPanel(fields) {
+  // fields: [{label, key, opts:[[v,label]]}]
+  const g = setg(); const el = h('<div class="panel"></div>');
+  fields.forEach(f => {
+    const r = h(`<div class="row" style="margin:4px 0"><span style="min-width:9em">${f.label}</span></div>`);
+    f.opts.forEach(([v, l]) => { const b = h(`<button class="btn sm" aria-pressed="${g[f.key] === v}">${l}</button>`); b.onclick = () => { g[f.key] = v; save(); $$('button', r).forEach(x => x.setAttribute('aria-pressed', x === b)); }; r.appendChild(b); });
+    el.appendChild(r);
+  });
+  return el;
+}
+const READ_FIELD = { label: '読み方', key: 'readMode', opts: [['voice', '音声で読む'], ['text', '文字だけで表示']] };
+function fwFor(n, maxW) { const w = Math.min(window.innerWidth - 40, maxW || 1100); const per = Math.max(3, Math.min(n, Math.floor(w / 118))); return Math.max(72, Math.min(130, Math.floor((w - per * 12) / per))); }
+
+/* ===== 2. カルタモード ===== */
+SCREENS.karuta = app => {
+  app.appendChild(header('カルタモード', '読まれた歌の札をさがしてタップしよう。'));
+  app.appendChild(rangeBar(() => go('karuta')));
+  app.appendChild(setupPanel([
+    { label: 'ならべる札', key: 'karutaN', opts: [[4, '4枚'], [8, '8枚'], [12, '12枚'], [20, '20枚']] },
+    { label: 'ヒント', key: 'hint', opts: [[0, '下の句だけ'], [1, '＋作者名'], [2, '＋作者名＋上の句']] },
+    READ_FIELD,
+    { label: '読む部分', key: 'kamiOnly', opts: [[false, '上の句と下の句'], [true, '上の句だけ']] }
+  ]));
+  app.appendChild(ttsBox());
+  const st = h('<button class="btn pri big">はじめる</button>'); app.appendChild(st);
+  st.onclick = () => playKaruta(app);
+};
+function playKaruta(app) {
+  const g = setg(); const gm = newGame();
+  let pool = shuffle(rangePoems()); const N = Math.min(g.karutaN, pool.length);
+  let board = pool.splice(0, N), taken = 0, miss = 0, target = null, missed = new Set(), t0 = 0;
+  app.innerHTML = '';
+  const top = h(`<div><div class="score"><span>取った札 <b id="kTaken">0</b>枚</span><span>お手つき <b id="kMiss">0</b></span><span>のこり <b id="kLeft"></b>枚</span>
+    <button class="btn sm" id="kAgain">もう一度読む</button><button class="btn sm" id="kPass">わからない（答えを見る）</button><button class="btn sm" id="kQuit">やめる</button></div>
+    <div class="yomi" id="kYomi">じゅんびちゅう…</div></div>`);
+  app.appendChild(top);
+  const bd = h('<div class="board" style="margin-top:10px"></div>'); app.appendChild(bd);
+  const tef = h('<div class="tefuda" aria-label="手元の札"></div>'); app.appendChild(h('<div class="muted" style="text-align:center">手元の札</div>')); app.appendChild(tef);
+  const rev = new Reveal($('#kYomi'));
+  const fw = fwFor(N <= 8 ? N : Math.ceil(N / 2));
+  function drawBoard() {
+    bd.innerHTML = '';
+    board.forEach(p => { const el = p ? fudaEl(p, { hint: g.hint, fw }) : h(`<div class="slot" style="--fw:${fw}px"></div>`); if (p) el.onclick = () => tap(p, el); bd.appendChild(el); });
+    $('#kLeft').textContent = board.filter(Boolean).length + pool.length;
+  }
+  async function round() {
+    if (!gm.alive) return;
+    const live = board.filter(Boolean);
+    if (!live.length) return finish();
+    target = live[Math.floor(Math.random() * live.length)]; t0 = performance.now();
+    TTS.stop();
+    await readPoem(target, rev, { sub: '' });
+  }
+  function tap(p, el) {
+    if (!target || !gm.alive) return;
+    if (p === target) {
+      TTS.stop(); sfxOK(); flash(true); el.classList.add('ok'); taken++;
+      if (!missed.has(p.no)) mark(p.no, true);
+      rev.msg(`<div>${esc(p.kamiK)}　${esc(p.shimoK)}</div><div class="sub">${p.no}番 ${esc(p.author)}　（${((performance.now() - t0) / 1000).toFixed(1)}秒）</div>`);
+      tef.appendChild(h('<i></i>')); $('#kTaken').textContent = taken;
+      const idx = board.indexOf(p); target = null;
+      setTimeout(() => { if (!gm.alive) return; board[idx] = pool.length ? pool.shift() : null; drawBoard(); gm.timer = setTimeout(round, g.gapNext * 1000); }, 600);
+    } else {
+      sfxNG(); el.classList.remove('ng'); void el.offsetWidth; el.classList.add('ng'); miss++; $('#kMiss').textContent = miss;
+      if (!missed.has(target.no)) { missed.add(target.no); mark(target.no, false); save(); }
+    }
+  }
+  $('#kAgain').onclick = () => { if (target) { TTS.stop(); readPoem(target, rev); } };
+  $('#kPass').onclick = () => { if (!target) return; const el = $(`.fuda[data-no="${target.no}"]`, bd); el && el.classList.add('hl'); if (!missed.has(target.no)) { missed.add(target.no); mark(target.no, false); save(); } };
+  $('#kQuit').onclick = () => go('karuta');
+  function finish() {
+    save(); logResult('カルタ', { text: `${taken}枚・お手つき${miss}` });
+    rev.msg(`<div>おしまい！</div><div class="sub">取った札 ${taken}枚・お手つき ${miss}回</div>`);
+    bd.innerHTML = ''; bd.appendChild(h(`<div class="result"><div class="big-mark o">${miss === 0 ? '◎' : '○'}</div><p>${taken}枚 取りました！</p><button class="btn pri big" id="kRe">もう一回</button> <button class="btn big" id="kBack">もどる</button></div>`));
+    $('#kRe').onclick = () => playKaruta(app); $('#kBack').onclick = () => go('karuta');
+  }
+  drawBoard();
+  (async () => { await sleep(500); if (g.joka) { await readJoka(rev); } if (gm.alive) round(); })();
+}
+
+/* ===== 3. 本番モード ===== */
+SCREENS.honban = app => {
+  app.appendChild(header('本番モード', '上の句だけが読まれます。下の句（ひらがな）の取り札をすばやく取ろう。読まれない札（空札）に注意！'));
+  app.appendChild(rangeBar(() => go('honban')));
+  app.appendChild(setupPanel([
+    { label: '札の枚数（自陣＋敵陣）', key: 'hbN', opts: [[8, '8枚'], [12, '12枚'], [20, '20枚'], [30, '30枚'], [50, '50枚']] },
+    { label: '空札', key: 'hbKara', opts: [[true, '混ぜる'], [false, '混ぜない']] },
+    { label: '敵陣の札の向き', key: 'hbRotate', opts: [[true, '逆さま（本番と同じ）'], [false, '正しい向き']] },
+    READ_FIELD,
+    { label: '読み上げ中の文字', key: 'textShow', opts: [[true, '表示する'], [false, 'かくす（耳だけ）']] }
+  ]));
+  app.appendChild(ttsBox());
+  const pr = prof(); const bests = Object.entries(pr.best);
+  if (bests.length) app.appendChild(h(`<div class="note">自己ベスト：${bests.map(([k, b]) => `${esc(k)} 平均${b.avg.toFixed(2)}秒`).join('／')}</div>`));
+  const st = h('<button class="btn pri big" style="margin-top:10px">はじめる</button>'); app.appendChild(st);
+  st.onclick = () => playHonban(app);
+};
+function playHonban(app) {
+  const g = setg(); const gm = newGame();
+  const rg = shuffle(rangePoems());
+  const N = Math.min(g.hbN, rg.length) - (Math.min(g.hbN, rg.length) % 2);
+  if (N < 2) { toast('範囲の歌が少なすぎます'); return; }
+  const onBoard = rg.slice(0, N);
+  let karaPool = rg.slice(N); if (karaPool.length < N) karaPool = karaPool.concat(shuffle(POEMS.filter(p => !onBoard.includes(p) && !karaPool.includes(p)))); karaPool = karaPool.slice(0, N);
+  const readOrder = shuffle(g.hbKara ? onBoard.concat(karaPool) : onBoard.slice());
+  const half = N / 2, rows = half <= 4 ? 1 : half <= 10 ? 2 : 3, cols = Math.ceil(half / rows) + (half > 4 ? 1 : 0), slots = cols * rows;
+  const place = cards => { const arr = Array(slots).fill(null); const pos = shuffle([...Array(slots).keys()]).slice(0, cards.length); cards.forEach((c, i) => arr[pos[i]] = c); return arr; };
+  const teki = place(onBoard.slice(0, half)), ji = place(onBoard.slice(half));
+  const fw = Math.max(64, Math.min(120, Math.floor((Math.min(window.innerWidth, 1180) - 50 - cols * 6) / cols), Math.floor((window.innerHeight - 250) / (rows * 2) / 1.38) - 6));
+  let cur = null, isKara = false, t0 = 0, takenOn = false, otetsuki = 0, results = [], idx = 0, otThis = false;
+  app.innerHTML = '';
+  app.appendChild(h(`<div><div class="score"><span>読んだ歌 <b id="hRead">0</b>/${readOrder.length}</span><span>取った札 <b id="hTaken">0</b>/${N}</span><span>お手つき <b id="hOt">0</b></span><span id="hTime" class="muted"></span><button class="btn sm" id="hQuit">やめる</button></div>
+    <div class="yomi" id="hYomi">じゅんびちゅう…</div></div>`));
+  const mk = (arr, cls, lab) => { const el = h(`<div class="jin ${cls}"><span class="lab">${lab}</span><div class="grid" style="grid-template-columns:repeat(${cols},${fw}px)"></div></div>`); const gr = $('.grid', el); arr.forEach(p => { const c = p ? fudaEl(p, { fw }) : h(`<div class="slot" style="--fw:${fw}px"></div>`); if (p) c.onclick = () => tap(p, c); gr.appendChild(c); }); return el; };
+  app.appendChild(mk(teki, g.hbRotate ? 'teki' : '', '敵陣（相手の札）'));
+  app.appendChild(mk(ji, '', '自陣（自分の札）'));
+  const rev = new Reveal($('#hYomi'));
+  async function next() {
+    if (!gm.alive) return;
+    if (results.filter(r => r.taken !== undefined).length >= N || idx >= readOrder.length) return finish();
+    cur = readOrder[idx++]; isKara = !onBoard.includes(cur) || results.some(r => r.no === cur.no); takenOn = false; otThis = false;
+    $('#hRead').textContent = idx;
+    t0 = performance.now(); TTS.stop();
+    rev.start(cur.kamiR, isKara ? '' : '');
+    const tk = TTS.token;
+    await TTS.part(cur, 'kami', tk);
+    if (!gm.alive || takenOn || tk !== TTS.token) return;
+    // 上の句を読み終わってから待つ（空札は短め）
+    gm.timer = setTimeout(() => {
+      if (!gm.alive || takenOn) return;
+      if (isKara) { rev.msg(`<div class="sub">空札でした：${cur.no}番「${esc(cur.kamiK)}」</div>`); }
+      else { const el = $(`.fuda[data-no="${cur.no}"]`, app); el && el.classList.add('hl'); results.push({ no: cur.no, taken: false, ot: otThis }); mark(cur.no, false); rev.msg(`<div>取れませんでした</div><div class="sub">${cur.no}番「${esc(nospace(cur.shimoH))}」</div>`); setTimeout(() => { if (el) el.classList.add('gone'); }, 1500); updTaken(); }
+      cur = null; gm.timer = setTimeout(next, (g.gapNext + 1) * 1000);
+    }, isKara ? 2500 : 7000);
+  }
+  function updTaken() { $('#hTaken').textContent = results.filter(r => r.taken).length; }
+  function tap(p, el) {
+    if (!cur || takenOn || !gm.alive) { sfxTap(); return; }
+    if (!isKara && p === cur) {
+      takenOn = true; TTS.stop(); clearTimeout(gm.timer);
+      const sec = (performance.now() - t0) / 1000, chars = rev.read(), full = rev.text.length;
+      sfxOK(); el.classList.add('ok'); mark(p.no, !otThis);
+      results.push({ no: p.no, taken: true, sec, chars, full, kim: kimLen(p), ot: otThis });
+      rev.msg(`<div>${esc(cur.kamiK)}</div><div class="sub">${cur.no}番 ${sec.toFixed(2)}秒　読まれていた文字：${chars >= full ? '上の句ぜんぶ' : chars + '文字'}（決まり字 ${kimLen(p)}文字「${esc(kimDisplay(p))}」）${chars <= kimLen(p) + 1 ? ' 決まり字で取れた！' : ''}</div>`);
+      $('#hTime').textContent = `直前：${sec.toFixed(2)}秒`;
+      updTaken(); cur = null; gm.timer = setTimeout(next, (g.gapNext + 1) * 1000);
+    } else {
+      sfxNG(); flash(false); el.classList.remove('ng'); void el.offsetWidth; el.classList.add('ng');
+      otetsuki++; otThis = true; $('#hOt').textContent = otetsuki;
+      toast(isKara ? 'お手つき！（空札です）' : 'お手つき！');
+    }
+  }
+  $('#hQuit').onclick = () => go('honban');
+  function finish() {
+    const tk = results.filter(r => r.taken); const total = tk.reduce((a, r) => a + r.sec, 0); const avg = tk.length ? total / tk.length : 0;
+    const key = `本番 ${N}枚${g.hbKara ? '・空札あり' : ''}`; const pr = prof();
+    let best = false;
+    if (tk.length === N && (!pr.best[key] || avg < pr.best[key].avg)) { pr.best[key] = { avg, total, otetsuki, d: new Date().toISOString() }; best = true; }
+    logResult('本番', { text: `${key}：${tk.length}/${N}枚 平均${avg.toFixed(2)}秒 お手つき${otetsuki}` }); save();
+    app.innerHTML = '';
+    app.appendChild(header('本番モードの結果'));
+    app.appendChild(h(`<div class="panel score"><span>取った札 <b>${tk.length}</b>/${N}</span><span>平均 <b>${avg.toFixed(2)}</b>秒</span><span>合計 <b>${total.toFixed(1)}</b>秒</span><span>お手つき <b>${otetsuki}</b></span>${best ? '<span class="badge g" style="font-size:18px">自己ベスト更新！</span>' : ''}</div>`));
+    app.appendChild(h(`<div class="panel"><table class="tb"><tr><th>番</th><th>上の句</th><th>決まり字</th><th>結果</th><th>タイム</th><th>取ったときに読まれていた文字数</th></tr>${results.map(r => { const p = P(r.no); return `<tr><td>${r.no}</td><td class="kyo">${esc(p.kamiK)}</td><td class="kyo">${esc(kimDisplay(p))}（${kimLen(p)}）</td><td>${r.taken ? '○' : '×'}${r.ot ? '（お手つき）' : ''}</td><td>${r.taken ? r.sec.toFixed(2) + '秒' : '-'}</td><td>${r.taken ? (r.chars >= r.full ? '上の句ぜんぶ' : r.chars + '文字') + (r.chars <= r.kim + 1 ? ' ◎決まり字で取れた' : '') : '-'}</td></tr>`; }).join('')}</table>
+      <p class="muted">※文字数は読む速さからの推定です。</p></div>`));
+    const b = h('<div class="row"><button class="btn pri big">もう一回</button><button class="btn big">もどる</button></div>'); app.appendChild(b);
+    $$('button', b)[0].onclick = () => playHonban(app); $$('button', b)[1].onclick = () => go('honban');
+  }
+  (async () => { await sleep(800); if (g.joka) await readJoka(rev); if (gm.alive) next(); })();
+}
+
+/* ===== 4. 決まり字トレーニング ===== */
+SCREENS.kimariji = app => {
+  app.appendChild(header('決まり字トレーニング', '決まり字だけが読まれます（表示されます）。すぐに札を取ろう！'));
+  app.appendChild(rangeBar(() => go('kimariji')));
+  const inR = rangePoems().length < 100;
+  const src = () => (setg().kimInRange && inR) ? rangePoems() : POEMS;
+  const cnt = l => src().filter(p => l === 0 || (l === 5 ? kimLen(p) >= 5 : kimLen(p) === l)).length;
+  app.appendChild(setupPanel([
+    { label: '段階', key: 'kimLv', opts: [[1, `一字決まり（${cnt(1)}首）`], [2, `二字決まり（${cnt(2)}）`], [3, `三字決まり（${cnt(3)}）`], [4, `四字決まり（${cnt(4)}）`], [5, `五・六字決まり（${cnt(5)}）`], [0, '範囲の歌すべて']] },
+    ...(inR ? [{ label: '出す歌', key: 'kimInRange', opts: [[true, '練習範囲の中だけ'], [false, '100首から']] }] : []),
+    READ_FIELD
+  ]));
+  app.appendChild(h('<div class="note">一字決まりは「む・す・め・ふ・さ・ほ・せ」の7首。同じ文字で始まる、まぎらわしい札もいっしょにならびます。わからないときは「こたえを見る」。2回まちがえると正解の札が光ります。</div>'));
+  $$('.panel button', app).forEach(b => b.addEventListener('click', () => setTimeout(() => go('kimariji'), 0)));
+  const st = h('<button class="btn pri big" style="margin-top:10px">はじめる（10問）</button>'); app.appendChild(st);
+  st.onclick = () => playKim(app);
+};
+function playKim(app) {
+  const g = setg(); const gm = newGame(); const lv = g.kimLv;
+  const base = (g.kimInRange && rangePoems().length < 100) ? rangePoems() : POEMS;
+  let pool = lv === 0 ? rangePoems() : base.filter(p => lv === 5 ? kimLen(p) >= 5 : kimLen(p) === lv);
+  if (!pool.length) { pool = POEMS.filter(p => lv === 5 ? kimLen(p) >= 5 : kimLen(p) === lv); toast('練習範囲にこの段階の歌がないので、100首から出します', 3500); }
+  const qs = []; let bag = []; for (let i = 0; i < 10; i++) { if (!bag.length) bag = shuffle(pool); qs.push(bag.pop()); }
+  let qi = 0, times = [], miss = 0, t0 = 0, cur = null, wrong = false;
+  app.innerHTML = '';
+  app.appendChild(h(`<div><div class="score"><span>問題 <b id="jQ">1</b>/10</span><span>お手つき <b id="jM">0</b></span><span id="jT" class="muted"></span><button class="btn sm" id="jHint">こたえを見る</button><button class="btn sm" id="jQuit">やめる</button></div>
+   <div class="yomi" id="jYomi" style="font-size:48px;min-height:120px">　</div></div>`));
+  const bd = h('<div class="board" style="margin-top:10px"></div>'); app.appendChild(bd);
+  const yomi = $('#jYomi');
+  function boardFor(t) {
+    const f = sndNorm(t.kamiH)[0];
+    const same = shuffle(POEMS.filter(p => p !== t && sndNorm(p.kamiH)[0] === f));
+    const pref2 = sndNorm(t.kamiH).slice(0, 2); same.sort((a, b) => (sndNorm(b.kamiH).startsWith(pref2)) - (sndNorm(a.kamiH).startsWith(pref2)));
+    const others = shuffle(POEMS.filter(p => p !== t && !same.includes(p)));
+    return shuffle([t, ...same.slice(0, 4), ...others].slice(0, 8));
+  }
+  async function ask() {
+    if (!gm.alive) return;
+    if (qi >= qs.length) return finish();
+    cur = qs[qi]; wrong = false; curMiss = 0; $('#jQ').textContent = qi + 1;
+    const fw = fwFor(8); bd.innerHTML = '';
+    boardFor(cur).forEach(p => { const el = fudaEl(p, { fw }); el.onclick = () => tap(p, el); bd.appendChild(el); });
+    yomi.innerHTML = '<div class="sub">よーい…</div>';
+    await sleep(900); if (!gm.alive) return;
+    const kr = kimReadOf(cur);
+    yomi.innerHTML = `<div>${esc(kr)}</div>`;
+    t0 = performance.now(); TTS.stop();
+    TTS.speak(kr, TTS.token, 1.1);
+  }
+  function tap(p, el) {
+    if (!cur || !t0) return;
+    if (p === cur) {
+      const sec = (performance.now() - t0) / 1000; times.push(sec); sfxOK(); el.classList.add('ok'); mark(p.no, !wrong);
+      yomi.innerHTML = `<div>${esc(kimDisplay(p))}</div><div class="sub">${p.no}番 ${esc(p.kamiK)}　${sec.toFixed(2)}秒</div>`;
+      $('#jT').textContent = `${sec.toFixed(2)}秒`; cur = null; t0 = 0; qi++;
+      gm.timer = setTimeout(ask, 1400);
+    } else { sfxNG(); el.classList.remove('ng'); void el.offsetWidth; el.classList.add('ng'); miss++; wrong = true; $('#jM').textContent = miss; if (++curMiss >= 2) showAns(); }
+  }
+  let curMiss = 0;
+  function showAns() { if (!cur) return; wrong = true; const el = $(`.fuda[data-no="${cur.no}"]`, bd); el && el.classList.add('hl'); yomi.innerHTML = `<div>${esc(kimReadOf(cur))}</div><div class="sub">光っている札だよ：${esc(nospace(cur.shimoH))}</div>`; }
+  $('#jHint').onclick = showAns;
+  $('#jQuit').onclick = () => go('kimariji');
+  function finish() {
+    save(); const avg = times.reduce((a, b) => a + b, 0) / (times.length || 1);
+    const bkey = `決まり字 ${lv ? (lv === 5 ? '五・六字' : lv + '字') + '決まり' : '範囲すべて'}`; const prb = prof().best; let isBest = false;
+    if (miss === 0 && (!prb[bkey] || avg < prb[bkey].avg)) { prb[bkey] = { avg, total: times.reduce((a, b) => a + b, 0), otetsuki: 0, d: new Date().toISOString() }; isBest = true; }
+    logResult('決まり字', { text: `段階${lv || '範囲'} 平均${avg.toFixed(2)}秒 お手つき${miss}` });
+    app.innerHTML = '';
+    app.appendChild(h(`<div class="result panel"><div class="big-mark o">${miss === 0 ? '◎' : '○'}</div><p>平均 <b>${avg.toFixed(2)}</b>秒・お手つき ${miss}回 ${isBest ? '<span class="badge g" style="font-size:18px">自己ベスト更新！</span>' : ''}</p>${miss ? '<p class="muted">お手つき0回でクリアすると、自己ベストに記録されるよ。</p>' : ''}
+      <table class="tb" style="max-width:640px;margin:0 auto"><tr><th>番</th><th>決まり字</th><th>上の句</th><th>タイム</th></tr>${qs.map((p, i) => `<tr><td>${p.no}</td><td class="kyo">${esc(kimDisplay(p))}</td><td class="kyo">${esc(p.kamiK)}</td><td>${times[i] ? times[i].toFixed(2) + '秒' : '-'}</td></tr>`).join('')}</table>
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri big" id="jRe">もう一回</button><button class="btn big" id="jBack">もどる</button></div></div>`));
+    $('#jRe').onclick = () => playKim(app); $('#jBack').onclick = () => go('kimariji');
+  }
+  ask();
+}
+
+/* ===== 5. クイズモード ===== */
+const QTYPES = { k2s: '上の句→下の句', s2k: '下の句→上の句', author: '作者当て', kim: '決まり字当て', yaku: '現代語訳→歌' };
+SCREENS.quiz = app => {
+  app.appendChild(header('クイズモード'));
+  app.appendChild(rangeBar(() => go('quiz')));
+  app.appendChild(setupPanel([
+    { label: '問題の種類', key: 'quizType', opts: Object.entries(QTYPES) },
+    { label: 'こたえ方', key: 'quizFmt', opts: [['choice', '4択'], ['input', 'ひらがなで入力']] },
+    { label: '問題の数', key: 'quizN', opts: [[5, '5問'], [10, '10問'], [20, '20問']] }
+  ]));
+  const st = h('<button class="btn pri big">はじめる</button>'); app.appendChild(st);
+  st.onclick = () => playQuiz(app);
+};
+const normKana = s => nospace(String(s)).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/を/g, 'お').replace(/ゐ/g, 'い').replace(/ゑ/g, 'え').replace(/ぢ/g, 'じ').replace(/づ/g, 'ず').replace(/[、。・「」]/g, '');
+function playQuiz(app, opt = {}) {
+  const g = setg(); const type = opt.type || g.quizType, fmt = opt.fmt || g.quizFmt; const back = opt.back || 'quiz';
+  const list = opt.list || rangePoems(); const want = opt.list ? opt.list.length : g.quizN; const n = Math.min(want, Math.max(list.length, 1));
+  const qs = shuffle(list).slice(0, n); while (qs.length < want && list.length) qs.push(list[Math.floor(Math.random() * list.length)]);
+  let qi = 0, score = 0; const log = [];
+  newGame();
+  function qText(p) {
+    const furi = g.furigana;
+    switch (type) {
+      case 'k2s': return { q: `<div class="muted" style="font-size:16px">上の句につづく下の句は？</div>${phraseHTML(p.kamiK, p.kamiH, furi)}<div style="font-size:18px;color:var(--ink2)">${esc(p.kamiH)}</div>`, a: p.shimoH, show: p.shimoK };
+      case 's2k': return { q: `<div class="muted" style="font-size:16px">この下の句の上の句は？</div>${phraseHTML(p.shimoK, p.shimoH, furi)}<div style="font-size:18px;color:var(--ink2)">${esc(p.shimoH)}</div>`, a: p.kamiH, show: p.kamiK };
+      case 'author': return { q: `<div class="muted" style="font-size:16px">この歌の作者は？</div>${phraseHTML(p.kamiK, p.kamiH, furi)}<br>${phraseHTML(p.shimoK, p.shimoH, furi)}`, a: p.authorYomi, show: `${p.author}（${p.authorYomi}）` };
+      case 'kim': return { q: `<div class="muted" style="font-size:16px">この歌の決まり字は？</div>${esc(p.kamiH)}<br><span style="font-size:.8em">${esc(p.shimoH)}</span>`, a: p.kim, show: kimDisplay(p) };
+      case 'yaku': return { q: `<div class="muted" style="font-size:16px">この意味の歌は？${fmt === 'input' ? '（上の句を決まり字以上入力）' : ''}</div><div style="font-size:.75em;text-align:left">${esc(p.yaku)}</div>`, a: p.kamiH, show: `${p.kamiK}　${p.shimoK}` };
+    }
+  }
+  function optLabel(p) { return { k2s: p.shimoH, s2k: p.kamiH, author: `${p.author}<br><small>${p.authorYomi}</small>`, kim: p.kim, yaku: p.kamiK }[type]; }
+  function choices(p) {
+    if (type === 'kim') {
+      const s = nospace(p.kamiH), L = kimLen(p); const set = new Set([L]);
+      [L - 1, L + 1, L - 2, L + 2, L + 3, 1, 2, 3].forEach(x => { if (set.size < 4 && x >= 1 && x <= Math.min(7, s.length) && x !== L) set.add(x); });
+      return shuffle([...set]).map(x => ({ label: s.slice(0, x), ok: x === L }));
+    }
+    const sameF = POEMS.filter(q => q !== p && (type === 'k2s' ? sndNorm(q.shimoH)[0] === sndNorm(p.shimoH)[0] : sndNorm(q.kamiH)[0] === sndNorm(p.kamiH)[0]));
+    const others = shuffle(POEMS.filter(q => q !== p && !sameF.includes(q) && (type !== 'author' || q.author !== p.author)));
+    const ds = shuffle(sameF.filter(q => type !== 'author' || q.author !== p.author)).slice(0, 1).concat(others).slice(0, 3);
+    return shuffle([p, ...ds]).map(q => ({ label: optLabel(q), ok: q === p, raw: true }));
+  }
+  // 最初の7文字以上が合っていれば「おしい！」
+  function close(x, a, b) { return x.length >= 7 && [normKana(a), normKana(b)].some(t => t.startsWith(x.slice(0, 7)) || (x.length >= t.length - 2 && t.startsWith(x))); }
+  function judgeInput(p, v) {
+    const x = normKana(v); if (!x) return false;
+    switch (type) {
+      case 'k2s': return x === normKana(p.shimoH) || x === normKana(p.shimoR) || (close(x, p.shimoH, p.shimoR) ? 'close' : false);
+      case 's2k': return x === normKana(p.kamiH) || x === normKana(p.kamiR) || (close(x, p.kamiH, p.kamiR) ? 'close' : false);
+      case 'author': return x === normKana(p.authorYomi) || nospace(v) === p.author;
+      case 'kim': return x === normKana(p.kim) || x === normKana(kimReadOf(p));
+      case 'yaku': return x.length >= kimLen(p) && (normKana(p.kamiH).startsWith(x) || normKana(p.kamiR).startsWith(x));
+    }
+  }
+  function ask() {
+    if (qi >= qs.length) return finish();
+    const p = qs[qi], Q = qText(p);
+    app.innerHTML = '';
+    const box = h(`<div class="qbox"><div class="score"><span>${opt.title ? esc(opt.title) : QTYPES[type]}</span><span>問題 <b>${qi + 1}</b>/${qs.length}</span><span>正解 <b>${score}</b></span><button class="btn sm" id="qQuit">やめる</button></div><div class="qq">${Q.q}</div><div id="qA"></div><div id="qR"></div></div>`);
+    app.appendChild(box); $('#qQuit').onclick = () => go(back);
+    const done = (res, el) => {
+      const ok = res === true, near = res === 'close';
+      if (ok) { score++; sfxOK(); flash(true); } else { sfxNG(); if (!near) flash(false); }
+      mark(p.no, ok); log.push({ no: p.no, ok });
+      $('#qR').innerHTML = `<div class="panel" style="margin-top:12px"><div class="big-mark ${ok ? 'o' : 'x'}" style="font-size:48px">${ok ? '○ 正解！' : near ? '△ おしい！' : '× ざんねん'}</div>${near ? '<p>とちゅうまで合っています。こたえとくらべてみよう。</p>' : ''}
+        <div class="kyo" style="font-size:20px">こたえ：${esc(Q.show)}</div><div class="kyo">${p.no}番　${esc(p.kamiK)}　${esc(p.shimoK)}（${esc(p.author)}）</div><div class="muted">${esc(p.yaku)}</div>
+        <button class="btn pri big" id="qNext" style="margin-top:8px">${qi + 1 < qs.length ? '次の問題' : '結果を見る'}</button></div>`;
+      $('#qNext').onclick = () => { qi++; ask(); }; $('#qNext').focus();
+    };
+    if (fmt === 'choice') {
+      const grid = h('<div class="qopts"></div>'); $('#qA').appendChild(grid);
+      const cs = choices(p);
+      cs.forEach(c => {
+        const b = h(`<button class="btn">${c.raw ? c.label : esc(c.label)}</button>`); b.dataset.ok = c.ok ? 1 : '';
+        b.onclick = () => { if (grid.dataset.done) return; grid.dataset.done = 1; b.classList.add(c.ok ? 'right' : 'wrong'); if (!c.ok) b.insertAdjacentHTML('afterbegin', '<span class="qmark">×</span>'); $$('button', grid).forEach(x => { if (x.dataset.ok) { x.classList.add('right'); x.insertAdjacentHTML('afterbegin', '<span class="qmark">○</span>'); } }); done(c.ok, b); };
+        grid.appendChild(b);
+      });
+    } else {
+      const f = h(`<form class="row" style="justify-content:center;margin-top:12px" autocomplete="off"><input type="text" id="qIn" lang="ja" inputmode="kana" placeholder="ひらがなで入力" style="font-size:22px;min-width:min(520px,90vw)" aria-label="こたえ"><button class="btn pri">こたえる</button><button type="button" class="btn" id="qGive">わからない</button></form>`);
+      $('#qA').appendChild(f); $('#qIn').focus();
+      f.onsubmit = e => { e.preventDefault(); if (f.dataset.done) return; f.dataset.done = 1; done(judgeInput(p, $('#qIn').value)); };
+      $('#qGive').onclick = () => { if (f.dataset.done) return; f.dataset.done = 1; done(false); };
+      $('#qA').appendChild(h('<p class="muted" style="text-align:center">歴史的仮名遣い（例：てふ）でも、発音どおり（例：ちょう）でも正解になります。空白は入れなくてOK。</p>'));
+    }
+  }
+  function finish() {
+    logResult(opt.title || 'クイズ', { text: `${QTYPES[type]}・${fmt === 'choice' ? '4択' : '入力'}：${score}/${qs.length}` });
+    app.innerHTML = '';
+    app.appendChild(h(`<div class="result panel"><div class="big-mark o">${score === qs.length ? '◎' : score >= qs.length * 0.6 ? '○' : '△'}</div><p><b>${qs.length}問中 ${score}問 正解！</b></p>
+      <table class="tb" style="max-width:700px;margin:0 auto"><tr><th>番</th><th>歌</th><th>結果</th></tr>${log.map(l => `<tr><td>${l.no}</td><td class="kyo">${esc(P(l.no).kamiK)}</td><td>${l.ok ? '○' : '×'}</td></tr>`).join('')}</table>
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri big" id="qRe">もう一回</button><button class="btn big" id="qBack">もどる</button></div></div>`));
+    $('#qRe').onclick = () => opt.list ? go(back === 'home' ? 'today' : back) : playQuiz(app, opt); $('#qBack').onclick = () => go(back);
+  }
+  ask();
+}
+
+/* ===== 6. 対戦モード ===== */
+SCREENS.versus = app => {
+  app.appendChild(header('対戦モード'));
+  app.appendChild(rangeBar(() => go('versus')));
+  app.appendChild(setupPanel([
+    { label: 'ならべる札', key: 'karutaN', opts: [[4, '4枚'], [8, '8枚'], [12, '12枚'], [20, '20枚']] },
+    { label: 'ヒント', key: 'hint', opts: [[0, '下の句だけ'], [1, '＋作者名'], [2, '＋作者名＋上の句']] },
+    { label: '読む部分', key: 'kamiOnly', opts: [[false, '上の句と下の句'], [true, '上の句だけ']] },
+    READ_FIELD,
+    { label: 'コンピューターの強さ', key: 'cpuLv', opts: [[1, 'やさしい'], [2, 'ふつう'], [3, 'つよい'], [4, 'めいじん']] }
+  ]));
+  app.appendChild(ttsBox());
+  const r = h(`<div class="row"><button class="btn pri big" id="v2">2人で対戦（向かい合って）</button><button class="btn ai big" id="vc">コンピューターと対戦</button></div>`);
+  app.appendChild(r);
+  app.appendChild(h('<p class="note">2人対戦：タブレットを机に置き、向かい合ってすわります。上半分は向こう側の人用に逆さまに表示されます。それぞれ自分の側の札をタップ。先に正しい札をさわった人が1枚取ります。お手つきをすると、相手に1枚わたります。</p>'));
+  $('#v2').onclick = () => playVersus('2p'); $('#vc').onclick = () => playVersus('cpu');
+};
+function playVersus(mode) {
+  const g = setg(); const gm = newGame();
+  let pool = shuffle(rangePoems()); const N = Math.min(g.karutaN, pool.length);
+  let board = pool.splice(0, N), target = null, locked = false, t0 = 0;
+  const sc = [0, 0], ot = [0, 0]; // 0: 下（あなた／プレイヤー1）, 1: 上（相手／CPU）
+  const ov = h(`<div class="vs" role="application"><div class="half top"><div class="pinfo"><span>${mode === 'cpu' ? 'コンピューター' : 'プレイヤー2'}</span><span>取った札 <b class="s1">0</b>　お手つき <span class="o1">0</span></span></div><div class="yomi y1" style="min-height:60px;font-size:22px"></div><div class="board b1"></div></div>
+    <div class="mid"><button class="btn sm" id="vAgain">もう一度読む</button><span id="vLeft"></span><button class="btn sm" id="vQuit">おわる</button></div>
+    <div class="half bot"><div class="board b0"></div><div class="yomi y0" style="min-height:60px;font-size:22px"></div><div class="pinfo"><span>${mode === 'cpu' ? 'あなた' : 'プレイヤー1'}</span><span>取った札 <b class="s0">0</b>　お手つき <span class="o0">0</span></span></div></div></div>`);
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  gm.onEnd = () => ov.remove();
+  const y0 = $('.y0', ov), y1 = $('.y1', ov);
+  const rev = new Reveal(y0); const rev2 = new Reveal(y1);
+  const origDraw = rev.draw.bind(rev); rev.draw = full => { origDraw(full); y1.innerHTML = y0.innerHTML; };
+  const origMsg = rev.msg.bind(rev); rev.msg = html => { origMsg(html); y1.innerHTML = html; };
+  const halfH = (window.innerHeight - 60) / 2 - 110; const perRow = Math.ceil(N / (N <= 4 ? 1 : 2));
+  const fw = Math.max(64, Math.min(110, Math.floor((window.innerWidth - 30) / perRow) - 12, Math.floor(halfH / (N <= 4 ? 1 : 2) / 1.38) - 8));
+  let order0 = [], order1 = [];
+  function draw() {
+    const live = board.filter(Boolean);
+    const b0 = $('.b0', ov), b1 = $('.b1', ov); b0.innerHTML = ''; b1.innerHTML = '';
+    order0.forEach(p => { const el = p && live.includes(p) ? fudaEl(p, { hint: g.hint, fw }) : h(`<div class="slot" style="--fw:${fw}px"></div>`); if (p && live.includes(p)) el.onclick = () => tap(0, p, el); b0.appendChild(el); });
+    order1.forEach(p => { const el = p && live.includes(p) ? fudaEl(p, { hint: g.hint, fw }) : h(`<div class="slot" style="--fw:${fw}px"></div>`); if (p && live.includes(p)) { if (mode === '2p') el.onclick = () => tap(1, p, el); else el.style.cursor = 'default'; } b1.appendChild(el); });
+    $('#vLeft', ov).textContent = `のこり ${live.length + pool.length}枚`;
+    $('.s0', ov).textContent = sc[0]; $('.s1', ov).textContent = sc[1]; $('.o0', ov).textContent = ot[0]; $('.o1', ov).textContent = ot[1];
+  }
+  function reorder() { order0 = shuffle(board.slice()); order1 = shuffle(board.slice()); }
+  async function round() {
+    if (!gm.alive) return;
+    const live = board.filter(Boolean); if (!live.length) return finish();
+    target = live[Math.floor(Math.random() * live.length)]; locked = false; t0 = performance.now(); TTS.stop();
+    if (mode === 'cpu') scheduleCpu();
+    await readPoem(target, rev);
+  }
+  function scheduleCpu() {
+    const lv = g.cpuLv; const ms = rev.msPerChar();
+    const kimMs = kimLen(target) * ms;
+    // やさしい・ふつうは「下の句が読まれはじめてから」反応する（札に書いてあるのは下の句なので）
+    const shimoStart = nospace(target.kamiR).length * ms + (g.kamiOnly ? 0 : g.gapMid * 1000);
+    const react = { 1: [1800, 4200], 2: [400, 1800], 3: [550, 1400], 4: [200, 700] }[lv];
+    const base = lv <= 2 ? shimoStart : kimMs;
+    const missRate = { 1: 0.25, 2: 0.12, 3: 0.05, 4: 0.02 }[lv];
+    const otRate = { 1: 0.08, 2: 0.05, 3: 0.03, 4: 0.01 }[lv];
+    clearTimeout(gm.cpuTimer);
+    let wait = base + rnd(react[0], react[1]);
+    if (Math.random() < missRate) wait += rnd(4000, 8000); // うっかり見のがす
+    if (Math.random() < otRate && board.filter(Boolean).length > 1) {
+      gm.cpuTimer = setTimeout(() => { if (!gm.alive || locked) return; ot[1]++; give(1); toast('コンピューターがお手つき！'); draw(); scheduleCpuAfterOt(wait); }, Math.max(400, wait * 0.6));
+      return;
+    }
+    gm.cpuTimer = setTimeout(() => cpuTake(), wait);
+  }
+  function scheduleCpuAfterOt(wait) { gm.cpuTimer = setTimeout(() => cpuTake(), wait * 0.6 + 800); }
+  function cpuTake() {
+    if (!gm.alive || locked || !target) return;
+    const el = $(`.b1 .fuda[data-no="${target.no}"]`, ov); el && el.classList.add('cpu');
+    const el0 = $(`.b0 .fuda[data-no="${target.no}"]`, ov); el0 && el0.classList.add('hl');
+    win(1);
+  }
+  function give(from) { // お手つき：相手に1枚（自分の取り札があれば移す）
+    const to = 1 - from; if (sc[from] > 0) { sc[from]--; } sc[to]++;
+  }
+  function tap(pl, p, el) {
+    if (!target || locked || !gm.alive) return;
+    if (p === target) {
+      el.classList.add('ok'); const other = $(`.b${1 - pl} .fuda[data-no="${p.no}"]`, ov); other && other.classList.add('hl');
+      if (mode === 'cpu') mark(p.no, true);
+      win(pl);
+    } else {
+      sfxNG(); el.classList.remove('ng'); void el.offsetWidth; el.classList.add('ng'); ot[pl]++; give(pl);
+      if (mode === 'cpu' && pl === 0) mark(target.no, false);
+      draw();
+    }
+  }
+  function win(pl) {
+    locked = true; clearTimeout(gm.cpuTimer); TTS.stop(); sc[pl]++;
+    if (pl === 0 || mode === '2p') sfxOK(); else sfxNG();
+    const p = target; const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    const who = mode === 'cpu' ? (pl === 0 ? 'あなた' : 'コンピューター') : (pl === 0 ? 'プレイヤー1' : 'プレイヤー2');
+    rev.msg(`<div>${esc(who)}が取った！</div><div class="sub">${p.no}番 ${esc(p.kamiK)}／${esc(p.shimoK)}（${sec}秒）</div>`);
+    const idx = board.indexOf(p); target = null;
+    setTimeout(() => { if (!gm.alive) return; const np = pool.length ? pool.shift() : null; board[idx] = np; order0[order0.indexOf(p)] = np; order1[order1.indexOf(p)] = np; draw(); gm.timer = setTimeout(round, g.gapNext * 1000 + 300); }, 1100);
+    draw();
+  }
+  $('#vAgain', ov).onclick = () => { if (target && !locked) { TTS.stop(); readPoem(target, rev); } };
+  $('#vQuit', ov).onclick = () => { go('versus'); };
+  function finish() {
+    save();
+    const names = mode === 'cpu' ? ['あなた', 'コンピューター'] : ['プレイヤー1', 'プレイヤー2'];
+    const res = sc[0] === sc[1] ? '引き分け' : `${sc[0] > sc[1] ? names[0] : names[1]}の勝ち！`;
+    logResult(mode === 'cpu' ? `対戦（CPU・${['', 'やさしい', 'ふつう', 'つよい', 'めいじん'][g.cpuLv]}）` : '2人対戦', { text: `${names[0]} ${sc[0]}枚 − ${names[1]} ${sc[1]}枚 ${res}` });
+    rev.msg(`<div>${res}</div><div class="sub">${names[0]} ${sc[0]}枚（お手つき${ot[0]}）　${names[1]} ${sc[1]}枚（お手つき${ot[1]}）</div>`);
+    $('.b0', ov).innerHTML = '<button class="btn pri big" id="vRe0">もう一回</button>'; $('.b1', ov).innerHTML = mode === '2p' ? '<button class="btn pri big" id="vRe1">もう一回</button>' : '';
+    $$('#vRe0,#vRe1', ov).forEach(b => b.onclick = () => { ov.remove(); cleanup = null; TTS.stop(); playVersus(mode); });
+  }
+  reorder(); draw();
+  (async () => { await sleep(600); if (g.joka) await readJoka(rev); if (gm.alive) round(); })();
+}
+
+/* ===== 7. 先生モード ===== */
+SCREENS.teacher = app => {
+  if (!guardTeacher(app)) return;
+  app.appendChild(header('先生モード（授業用）', '大型モニター・電子黒板向け。クラス全員で遊ぶときの読み手として使えます。'));
+  app.appendChild(rangeBar(() => go('teacher')));
+  app.appendChild(setupPanel([
+    { label: '読む順番', key: 'tOrder', opts: [['random', 'ランダム'], ['num', '歌番号順']] },
+    { label: '画面の表示', key: 'tShowShimo', opts: [['none', '番号だけ（札を取るとき・おすすめ）'], [false, '上の句だけ'], [true, '上の句と下の句']] },
+    { label: '文字', key: 'tShowKana', opts: [[false, '漢字かな'], [true, 'ひらがな']] },
+    { label: '読む部分', key: 'kamiOnly', opts: [[false, '上の句と下の句'], [true, '上の句だけ']] },
+    { label: '序歌', key: 'joka', opts: [[true, '最初に読む'], [false, '読まない']] },
+    { label: '下の句', key: 'shimoTwice', opts: [[false, '1回'], [true, '2回読む']] },
+    { label: '自動で続けるときの間', key: 'tGap', opts: [[3, '3秒'], [5, '5秒'], [8, '8秒'], [10, '10秒'], [15, '15秒']] },
+    READ_FIELD
+  ]));
+  app.appendChild(ttsBox());
+  app.appendChild(h(`<p class="muted">読む速さ・声の高さは「読み上げ・録音の設定」で変えられます。キーボード：<span class="kbd">スペース</span>/<span class="kbd">→</span> 次の歌、<span class="kbd">←</span> 前の歌、<span class="kbd">R</span> もう一度、<span class="kbd">S</span> 止める、<span class="kbd">Esc</span> 終わる。読み上げ中に「次」を押したときは、もう一度押すと進みます（押しまちがい防止）。</p>`));
+  const st = h('<button class="btn pri big">読み上げ画面を開く</button>'); app.appendChild(st);
+  st.onclick = () => openTeacher();
+};
+function openTeacher() {
+  const g = setg(); const gm = newGame();
+  const list = g.tOrder === 'num' ? rangePoems() : shuffle(rangePoems());
+  let idx = -1, jokaDone = !g.joka, auto = false, reading = false, callId = 0, armed = 0, revealed = false; const hist = [];
+  const ov = h(`<div class="teacher"><div class="main"><div class="disp" id="tDisp"><div class="n">「次の歌」をおすと読み上げがはじまります</div><div class="a">${esc(rangeLabel())}・${list.length}首</div></div>
+    <div class="hist"><b>読んだ歌</b><span class="muted" style="color:#cbb">（タップでもう一度）</span><ol id="tHist"></ol></div></div>
+    <div class="ctl"><button class="btn big" id="tPrev" aria-label="前の歌">◀ 前</button><button class="btn pri big" id="tNext">次の歌 ▶</button><button class="btn big" id="tRe">もう一度</button><button class="btn big" id="tStop">止める</button>
+    <button class="btn" id="tAuto" aria-pressed="false">自動で続ける（${g.tGap}秒）</button><button class="btn" id="tShow">答えを表示</button><span id="tCnt" style="font-size:20px"></span><span style="flex:1"></span><button class="btn" id="tFull">全画面</button><button class="btn" id="tEnd">終わる</button></div></div>`);
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  const disp = $('#tDisp', ov);
+  const yomiStub = { start() {}, msg() {}, read() { return 0; }, stop() {} };
+  function show(p, reveal, num) {
+    if (!p) return;
+    const mode = reveal ? true : g.tShowShimo;
+    const k = g.tShowKana ? esc(p.kamiH) : phraseHTML(p.kamiK, p.kamiH, g.furigana);
+    const s = g.tShowKana ? esc(p.shimoH) : phraseHTML(p.shimoK, p.shimoH, g.furigana);
+    disp.innerHTML = mode === 'none' ? `<div class="n">${num}首目</div><div class="k" style="opacity:.25">♪</div><div class="a">（答えは「答えを表示」）</div>` :
+      `<div class="n">${num}首目　${p.no}番</div><div class="k">${k}</div>${mode === true ? `<div class="s">${s}</div><div class="a">${esc(p.author)}</div>` : ''}`;
+    $('#tShow', ov).textContent = reveal ? '答えをかくす' : '答えを表示'; revealed = !!reveal;
+  }
+  function drawHist() {
+    const ol = $('#tHist', ov); ol.innerHTML = hist.map((p, i) => `<li><button class="hbtn ${i === idx ? 'cur' : ''}" data-i="${i}">${p.no}番 ${esc(p.kamiK.split(' ')[0])}</button></li>`).join('');
+    $$('.hbtn', ol).forEach(b => b.onclick = () => readAt(+b.dataset.i));
+    ol.parentElement.scrollTop = 1e6;
+    $('#tCnt', ov).textContent = `${hist.length} / ${list.length}`;
+  }
+  // 読み上げ（呼ぶたびに番号をふり、最新の呼び出しだけが状態を変えられるようにする）
+  async function speakPoem(p, num) {
+    TTS.stop(); clearTimeout(gm.timer);
+    const my = ++callId; reading = true; show(p, false, num);
+    const ok = await readPoem(p, yomiStub);
+    if (my !== callId || !gm.alive) return;
+    reading = false;
+    if (ok && auto) gm.timer = setTimeout(() => next(true), g.tGap * 1000);
+  }
+  function readAt(i) { if (i < 0 || i >= hist.length) return; idx = i; drawHist(); speakPoem(hist[i], i + 1); }
+  async function next(fromAuto) {
+    // 読み上げ中の押しまちがい防止：2回押したときだけ進む
+    if (reading && !fromAuto) { const now = Date.now(); if (now - armed > 2500) { armed = now; toast('読み上げ中です。進むときはもう一度押してください'); return; } }
+    armed = 0;
+    if (!jokaDone) {
+      jokaDone = true; TTS.stop(); const my = ++callId; reading = true;
+      disp.innerHTML = `<div class="n">序歌</div><div class="k">${esc(JOKA.kamiK)}</div><div class="s">${esc(JOKA.shimoK)}</div>`;
+      const ok = await readJoka(yomiStub); if (my !== callId) return; reading = false; if (ok && auto) gm.timer = setTimeout(() => next(true), g.tGap * 1000); return;
+    }
+    if (idx < hist.length - 1) { readAt(idx + 1); return; } // 前にもどっていたときは、続きから
+    if (hist.length >= list.length) { TTS.stop(); disp.innerHTML = '<div class="k">おしまい</div><div class="a">すべて読み終わりました</div>'; return; }
+    hist.push(list[hist.length]); idx = hist.length - 1; drawHist(); speakPoem(hist[idx], idx + 1);
+  }
+  const again = () => { if (idx >= 0) speakPoem(hist[idx], idx + 1); };
+  const stop = () => { TTS.stop(); clearTimeout(gm.timer); callId++; reading = false; };
+  $('#tNext', ov).onclick = () => next();
+  $('#tPrev', ov).onclick = () => { if (idx > 0) readAt(idx - 1); };
+  $('#tRe', ov).onclick = again;
+  $('#tStop', ov).onclick = stop;
+  $('#tAuto', ov).onclick = e => { auto = !auto; e.currentTarget.setAttribute('aria-pressed', auto); if (auto && !reading && hist.length) gm.timer = setTimeout(() => next(true), g.tGap * 1000); if (!auto) clearTimeout(gm.timer); };
+  $('#tShow', ov).onclick = () => { if (idx >= 0) show(hist[idx], !revealed, idx + 1); };
+  $('#tFull', ov).onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else ov.requestFullscreen && ov.requestFullscreen().catch(() => {}); };
+  $('#tEnd', ov).onclick = () => go('teacher');
+  const key = e => {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); if (idx > 0) readAt(idx - 1); }
+    else if (e.key === 'r' || e.key === 'R') again(); else if (e.key === 's' || e.key === 'S') stop(); else if (e.key === 'Escape') go('teacher');
+  };
+  document.addEventListener('keydown', key);
+  gm.onEnd = () => { document.removeEventListener('keydown', key); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); ov.remove(); };
+}
+
+/* ===== 8. 印刷 ===== */
+const CARD_SIZES = { real: ['実物大（約53×73mm）', 53, 73], big: ['大きめ・低学年向け（70×97mm）', 70, 97], meishi: ['名刺カード用紙（55×91mm）', 55, 91], trump: ['トランプ大カード（63×88mm）', 63, 88] };
+const PRINT_TYPES = { tori: '取り札（下の句・縦書き）', yomi: '読み札（歌全体と作者・縦書き）', anki: '暗記プリント（上の句・下の句・意味）', renshu: '練習プリント（下の句が空欄）', kim: '決まり字一覧表', kiroku: '対戦記録用紙' };
+SCREENS.print = app => {
+  if (!guardTeacher(app)) return;
+  const g = setg(); g.prType = g.prType || 'tori'; g.prSize = g.prSize || 'real'; g.prColor = g.prColor ?? true; g.prNo = g.prNo ?? true;
+  app.appendChild(header('印刷', '練習範囲（色・番号・えらんだ歌）に合わせて出力します。A4用紙。'));
+  app.appendChild(rangeBar(() => go('print')));
+  const cardType = ['tori', 'yomi'].includes(g.prType);
+  const sp = setupPanel([
+    { label: '印刷するもの', key: 'prType', opts: Object.entries(PRINT_TYPES) },
+    ...(cardType ? [
+      { label: '札の大きさ', key: 'prSize', opts: Object.entries(CARD_SIZES).map(([k, v]) => [k, v[0]]) },
+      { label: '五色のふち', key: 'prColor', opts: [[true, '色分けする（色名も入れる）'], [false, '色分けしない']] },
+      { label: '歌番号', key: 'prNo', opts: [[true, '小さく入れる'], [false, '入れない']] },
+      { label: 'セット数（班の数）', key: 'prSets', opts: [[1, '1セット'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']] }
+    ] : []),
+    ...(g.prType === 'renshu' ? [{ label: '解答', key: 'prAnswer', opts: [[false, '問題だけ'], [true, '解答のページもつける']] }] : [])
+  ]);
+  app.appendChild(sp);
+  $$('button', sp).forEach(b => b.addEventListener('click', () => setTimeout(() => go('print'), 0)));
+  app.appendChild(h(`<div class="row" style="margin:8px 0"><button class="btn pri big" id="prGo">印刷する</button><span class="muted">ブラウザの印刷設定：倍率100%・「背景のグラフィック」をオン。うまくいかないときは「PDFに保存」してから印刷してください。${cardType ? '切り取り線（点線）にそって切ってください。' : ''}</span></div>`));
+  const pv = h('<div class="preview" aria-label="印刷プレビュー"></div>'); app.appendChild(pv);
+  pv.innerHTML = buildPrint();
+  $('#prGo').onclick = () => { $('#printArea').innerHTML = buildPrint(); setTimeout(() => window.print(), 150); };
+};
+function buildPrint() {
+  const g = setg(); const list = rangePoems(); const t = g.prType;
+  const SET_MARK = ['', 'Ａ', 'Ｂ', 'Ｃ', 'Ｄ', 'Ｅ', 'Ｆ', 'Ｇ', 'Ｈ'];
+  const cardPages = (mk, w, hgt) => {
+    const per = Math.floor(194 / w) * Math.floor(281 / hgt); const pages = []; const sets = cardTypeSets();
+    for (let s = 1; s <= sets; s++) for (let i = 0; i < list.length; i += per) pages.push(`<div class="pg">${sets > 1 ? `<div class="setlab">${SET_MARK[s]}セット（${Math.floor(i / per) + 1}枚目）</div>` : ''}<div class="pgrid" style="width:${Math.floor(194 / w) * w}mm;margin:0 auto">${list.slice(i, i + per).map(p => mk(p, w, hgt, sets > 1 ? SET_MARK[s] : '')).join('')}</div></div>`);
+    return pages.join('');
+  };
+  const cardTypeSets = () => Math.max(1, Math.min(8, +g.prSets || 1));
+  const [, W, H] = CARD_SIZES[g.prSize] || CARD_SIZES.real;
+  const edge = p => g.prColor ? `--pe:var(--c-${colorOf(p)})` : '--pe:#3e6b46';
+  const cn = p => { const c = colorOf(p); return g.prColor ? `<span class="cn">${COLORS[c].mark}${COLORS[c].name}</span>` : ''; };
+  const pno = (p, s) => (g.prNo || s) ? `<span class="pno">${s ? s + ' ' : ''}${g.prNo ? p.no : ''}</span>` : '';
+  if (t === 'tori') return cardPages((p, w, hh, s) => `<div class="pcard" style="width:${w}mm;height:${hh}mm;${edge(p)}"><div class="in"><div class="vt" style="font-size:${(hh * 0.118).toFixed(2)}mm;font-weight:600">${esc(fudaLines(p.shimoH))}</div></div>${cn(p)}${pno(p, s)}</div>`, W, H);
+  if (t === 'yomi') return cardPages((p, w, hh, s) => {
+    const lines = [...p.kamiK.split(' '), ...p.shimoK.split(' ')];
+    const fs = Math.min(w * 0.095, hh * 0.085);
+    return `<div class="pcard" style="width:${w}mm;height:${hh}mm;${edge(p)}"><div class="in" style="justify-content:space-evenly;flex-direction:row-reverse;padding:2mm">
+      <div class="vt" style="font-size:${(fs * 0.7).toFixed(2)}mm;align-self:flex-start">${esc(p.author)}</div><div class="vt" style="font-size:${fs.toFixed(2)}mm">${esc(lines.join('\n'))}</div></div>${cn(p)}${pno(p, s)}</div>`;
+  }, W, H);
+  const nameBox = '<small class="pname">　　年　　組　　番　名前<span class="blank" style="min-width:38mm"></span></small>';
+  const title = (s) => `<div class="ptitle"><span>${s}<br><small style="font-size:3.2mm">${esc(rangeLabel())}（${list.length}首）</small></span>${nameBox}</div>`;
+  const ankiTable = (blank) => `<table class="ptable"><thead><tr><th style="width:9mm">番</th><th>上の句</th><th>${blank ? '下の句（ひらがなで）' : '下の句'}</th>${blank ? '' : '<th>意味</th>'}<th style="width:22mm">作者</th></tr></thead><tbody>
+      ${list.map(p => `<tr><td style="text-align:center">${p.no}</td><td class="kyo" style="font-size:3.8mm">${esc(p.kamiK)}<br><span style="font-size:3mm">${esc(p.kamiH)}</span></td><td class="kyo" style="font-size:3.8mm;${blank ? 'height:13mm;width:62mm' : ''}">${blank ? '' : `${esc(p.shimoK)}<br><span style="font-size:3mm">${esc(p.shimoH)}</span>`}</td>${blank ? '' : `<td style="font-size:2.9mm">${esc(p.yaku)}</td>`}<td style="font-size:3mm">${esc(p.author)}</td></tr>`).join('')}
+      </tbody></table>`;
+  if (t === 'anki') return `<div class="pg">${title('百人一首 暗記プリント')}${ankiTable(false)}</div>`;
+  if (t === 'renshu') return `<div class="pg">${title('百人一首 練習プリント（下の句を書こう）')}${ankiTable(true)}</div>` + (g.prAnswer ? `<div class="pg"><div class="ptitle"><span>練習プリント　解答<br><small style="font-size:3.2mm">${esc(rangeLabel())}</small></span></div><table class="ptable"><thead><tr><th style="width:9mm">番</th><th>上の句</th><th>下の句（こたえ）</th></tr></thead><tbody>${list.map(p => `<tr><td style="text-align:center">${p.no}</td><td class="kyo">${esc(p.kamiH)}</td><td class="kyo" style="font-size:4mm;font-weight:700">${esc(p.shimoH)}</td></tr>`).join('')}</tbody></table></div>` : '');
+  if (t === 'kim') {
+    const groups = [1, 2, 3, 4, 5, 6].map(l => [l, list.filter(p => kimLen(p) === l)]).filter(x => x[1].length);
+    return `<div class="pg">${title('決まり字一覧表')}<table class="ptable"><thead><tr><th style="width:18mm">決まり字</th><th style="width:9mm">番</th><th>上の句（ひらがな）</th><th>下の句（ひらがな）</th><th style="width:10mm">色</th></tr></thead><tbody>
+      ${groups.map(([l, ps]) => `<tr><th colspan="5" style="text-align:left">${l}字決まり（${ps.length}首）${l === 1 ? '　む・す・め・ふ・さ・ほ・せ' : ''}</th></tr>` + ps.sort((a, b) => sndNorm(a.kamiH).localeCompare(sndNorm(b.kamiH), 'ja')).map(p => `<tr><td class="kyo" style="font-size:4.4mm;font-weight:700">${esc(kimDisplay(p))}</td><td style="text-align:center">${p.no}</td><td class="kyo">${kanaKimHTML(p.kamiH, kimLen(p)).replace(/class="kim"/g, 'style="font-weight:700;text-decoration:underline"')}</td><td class="kyo">${esc(p.shimoH)}</td><td style="font-size:2.8mm">${COLORS[colorOf(p)].mark}${COLORS[colorOf(p)].name}</td></tr>`).join('')).join('')}
+      </tbody></table></div>`;
+  }
+  if (t === 'kiroku') {
+    return `<div class="pg"><div class="ptitle"><span>百人一首 対戦記録用紙<br><small style="font-size:3.2mm">${esc(rangeLabel())}</small></span><small class="pname">　　年　　組　　班<span class="blank" style="min-width:20mm"></span></small></div>
+      <table class="ptable"><thead><tr><th style="width:9mm">回</th><th style="width:20mm">日付</th><th>名前</th><th style="width:18mm">取った枚数</th><th style="width:18mm">お手つき</th><th>名前</th><th style="width:18mm">取った枚数</th><th style="width:18mm">お手つき</th><th style="width:14mm">勝ち</th></tr></thead><tbody>
+      ${Array.from({ length: 20 }, (_, i) => `<tr style="height:11mm"><td style="text-align:center">${i + 1}</td><td>　/　</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table>
+      <p style="font-size:3.2mm">お手つき：まちがった札をさわったら1回。　「正」の字で数えてもOK。</p></div>`;
+  }
+  return '';
+}
+
+/* ===== 起動 ===== */
+function init() {
+  S = loadStore(); CMAP = colorMap(); save();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+  TTS.init();
+  REC.keys().then(k => { REC_KEYS = new Set(k); });
+  startUIRuby();
+  $('#whoBtn').onclick = () => go('who');
+  $('#goHome').onclick = () => go('home'); $('#btnHome').onclick = () => go('home');
+  // 共有端末では、最初に「だれがあそぶ？」を出す
+  go(Object.keys(S.profiles).length > 1 ? 'who' : 'home');
+  if (PRESET && S.presetId === PRESET.id && S.presetToast !== PRESET.id) { S.presetToast = PRESET.id; save(); toast('先生のクラス設定を読み込みました'); }
+}
+init();
+
+})();
+</script>
+</body>
+</html>
