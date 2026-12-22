@@ -393,11 +393,13 @@ const TERM_NAMES = { "3": ["1学期","2学期","3学期"], "2": ["前期","後�
 
 function fiscalYear(){ const d = new Date(); return d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; }
 
+/* 給食当番のグループは A・B・C… と呼ぶ */
+const groupLetter = (i) => i < 26 ? String.fromCharCode(65 + i) : "G" + (i + 1);
 function defaultKyushoku(){
   const jobs = [["おかず",2,"bowl"],["ごはん",1,"rice"],["汁物",1,"soup"],["牛乳",1,"milk"],["食器",1,"dish"],["ワゴン",1,"wagon"]]
     .map(([name, count, icon]) => ({ id: uid("j"), name, count, icon }));
-  const groups = [1,2,3,4].map((n) => ({ id: uid("g"), name: n + "班", assign: {}, spare: [] }));
-  return { jobs, groups, rotateJobs: true, method: "number" };
+  const groups = [0,1,2,3].map((n) => ({ id: uid("g"), name: groupLetter(n), assign: {}, spare: [] }));
+  return { jobs, groups, rotateJobs: true, method: "number", v: 2 };
 }
 function defaultSouji(){
   const mk = (name, icon, roles) => ({ id: uid("p"), name, icon, roles: roles.map(([n, c]) => ({ id: uid("r"), name: n, count: c })), assign: {} });
@@ -488,7 +490,7 @@ function newDB(){
   return {
     format: 1, years: [y],
     cur: { y: y.id, c: y.classes[0].id, t: y.classes[0].terms[0].id },
-    printOpts: { type: "kyushoku", paper: "A4", orient: "portrait", nameMode: "full", kana: false, color: true, icons: true, maxFont: "l", souji: "place" },
+    printOpts: { type: "kyushoku", paper: "A4", orient: "landscape", nameMode: "full", kana: false, color: true, icons: true, maxFont: "l", souji: "place" },
     migratedV1: false
   };
 }
@@ -513,6 +515,12 @@ function validDB(d){
           t.students = t.students.filter((s) => s && typeof s === "object").map((s) => newStudent(s));
           if(!t.kyushoku || !Array.isArray(t.kyushoku.jobs) || !Array.isArray(t.kyushoku.groups)) t.kyushoku = defaultKyushoku();
           t.kyushoku.groups.forEach((g) => { if(!g.assign) g.assign = {}; if(!Array.isArray(g.spare)) g.spare = []; });
+          // 2026-12：グループの呼び名を「1班・2班…」から「A・B・C…」に。はじめの名前のままのときだけ1回直す
+          if(t.kyushoku.v !== 2){
+            const gs = t.kyushoku.groups;
+            if(gs.length && gs.every((g, i) => g.name === (i + 1) + "班")) gs.forEach((g, i) => { g.name = groupLetter(i); });
+            t.kyushoku.v = 2;
+          }
           if(!t.souji || !Array.isArray(t.souji.places)) t.souji = defaultSouji();
           t.souji.places.forEach((p) => { if(!Array.isArray(p.roles) || !p.roles.length) p.roles = [{ id: uid("r"), name: "", count: 2 }]; if(!p.assign) p.assign = {}; });
           if(!t.kakari || !Array.isArray(t.kakari.items)) t.kakari = defaultKakari();
@@ -572,6 +580,7 @@ function validDB(d){
     });
     const base = newDB();
     d.printOpts = Object.assign(base.printOpts, d.printOpts || {});
+    if(!d.printOpts.kyuLand){ if(d.printOpts.type === "kyushoku") d.printOpts.orient = "landscape"; d.printOpts.kyuLand = true; }   // 給食当番表はよこ向きにした（1回だけ）
     if(!d.cur || !findTerm(d, d.cur)){
       const y = d.years[0], c = y.classes[0];
       d.cur = { y: y.id, c: c.id, t: c.terms[0].id };
@@ -973,7 +982,7 @@ function newTermFrom(src, c){
     const nt = newTerm(nextTermName(c));
     nt.students = src.students.filter((s) => s.status !== "out").map((s) => Object.assign(clone(s), { inDate: "" }));
     nt.kyushoku = { jobs: clone(src.kyushoku.jobs), groups: src.kyushoku.groups.map((g) => ({ id: g.id, name: g.name, assign: {}, spare: [] })),
-                    rotateJobs: src.kyushoku.rotateJobs, method: src.kyushoku.method };
+                    rotateJobs: src.kyushoku.rotateJobs, method: src.kyushoku.method, v: 2 };
     nt.souji = { places: src.souji.places.map((p) => ({ id: p.id, name: p.name, icon: p.icon, roles: clone(p.roles), assign: {} })),
                  period: src.souji.period, method: src.souji.method };
     nt.kakari = { cats: clone(src.kakari.cats || defaultCats()), items: clone(src.kakari.items), wishes: {}, assign: {}, hanAssign: {}, hanCount: src.kakari.hanCount || 6, motto: src.kakari.motto || "", both: !!src.kakari.both,
@@ -1275,7 +1284,8 @@ function renderRoster(){
       el("div", { style: "font-weight:800;margin-bottom:6px;", text: "Excelの名簿がまだないときは、ひな形を使うと簡単です" }),
       el("div", { class: "row", style: "gap:8px 14px;" },
         el("button", { class: "btn", text: "📥 名簿のひな形（Excel）をダウンロード", onclick: downloadRosterTemplate }),
-        el("span", { class: "note", style: "margin:0;", text: "① ひな形をダウンロード → ② 番号・姓・名・ふりがな・班を入れて保存 → ③ 下の「Excel・CSVファイルを選ぶ」で読み込む" }))),
+        el("span", { class: "note", style: "margin:0;", text: "① ひな形をダウンロード → ② 番号・姓・名・ふりがな・班を入れて保存 → ③ 下の「Excel・CSVファイルを選ぶ」で読み込む" })),
+      el("div", { class: "note", style: "margin:8px 0 0;", text: "💡 姓と名が1つの列（例：山田 花子）のときは、姓の列の1人目に「山田」と打ち、その下のセルで Ctrl＋E を押すと、残りの人も自動で分かれます（Excelのフラッシュフィル。名も同じ）。姓と名の間にスペースがあると、うまく分かれます。1つの列のままでも、このツールは読み込めます。" })),
     el("div", { class: "row" },
       el("button", { class: "btn pri big", text: "📄 Excel・CSVファイルを選ぶ", onclick: () => fileIn.click() }),
       el("button", { class: "btn big", text: "📋 コピーした表を貼り付ける", onclick: () => openPaste() }),
@@ -1711,6 +1721,7 @@ function downloadRosterTemplate(){
     [{ v: "" }],
     [{ v: "1. 「名簿」のシートの2行目から、1人1行で入れます。1行目（見出し）は変えないでください。", s: 5 }],
     [{ v: "2. 「姓」「名」は分けて入れます。「せい」「めい」はふりがな（ひらがな）です。", s: 5 }],
+    [{ v: "　💡 もとの名簿が「山田 花子」のように1つの列のときは、姓の列の1人目に「山田」と打ち、下のセルで Ctrl＋E を押すと残りも自動で分かれます（名も同じ）。", s: 5 }],
     [{ v: "3. 「班」は 1班・2班 などです。給食当番・組織図で使います。なくてもかまいません。", s: 5 }],
     [{ v: "4. 「メモ」は先生用です（配慮することなど）。なくてもかまいません。", s: 5 }],
     [{ v: "5. 41人以上のときは、下の行に続けて番号と名前を入れてください。名前のない行は読み込まれません。", s: 5 }],
@@ -1844,7 +1855,7 @@ function renderKyushoku(){
           if(lost && !confirm("グループをへらすと、消えるグループの " + lost + "人は「まだ決まっていない子」にもどります。よろしいですか？")) return;
         }
         mutate(() => {
-          while(k.groups.length < n) k.groups.push({ id: uid("g"), name: (k.groups.length + 1) + "班", assign: {}, spare: [] });
+          while(k.groups.length < n) k.groups.push({ id: uid("g"), name: groupLetter(k.groups.length), assign: {}, spare: [] });
           k.groups.length = n;
         });
       } }),
@@ -2258,7 +2269,7 @@ function renderPrintTab(){
   const noSplit = activeOf(t).filter((s) => s.sei && !s.mei).length;
   p.appendChild(el("div", { class: "card no-print" },
     el("h2", { text: "印刷する掲示物" }),
-    el("div", { class: "row" }, el("span", { class: "lbl", text: "掲示物" }), selectEl(PTYPES, o.type, (v) => setO("type", v), { style: "font-size:16px;" })),
+    el("div", { class: "row" }, el("span", { class: "lbl", text: "掲示物" }), selectEl(PTYPES, o.type, (v) => { if(v === "kyushoku") DB.printOpts.orient = "landscape"; setO("type", v); }, { style: "font-size:16px;" })),
     el("div", { class: "row" }, el("span", { class: "lbl", text: "タイトル" }), titleIn,
       el("button", { class: "btn sm", text: "もとにもどす", onclick: () => mutate(() => { delete t.printTitles[o.type]; }) })),
     el("div", { class: "row" },
@@ -2341,16 +2352,17 @@ function printTable(G, title, cols, rows, opt){
 function printKyushoku(G){
   const k = G.t.kyushoku;
   if(!k.jobs.length || !k.groups.length){ G.area.appendChild(el("div", { class: "msg warn no-print", text: "給食当番の仕事とグループを作ってください。" })); return; }
-  // 1枚を掲示して、当番のグループや仕事をマグネットでずらしていく形。たて＝仕事、よこ＝グループ
+  // 1枚を掲示して、当番のグループや仕事をマグネットでずらしていく形。よこ＝仕事（いちばん上）、たて＝グループ（A・B・C…）
   const hasSpare = k.groups.some((g) => g.spare.length);
-  const cols = [{ w: 15, head: ["仕事"] }].concat(k.groups.map((g) => ({ w: 14, head: [g.name] })));
+  const cols = [{ w: 9, head: ["グループ"] }].concat(k.jobs.map((j, i) => ({ w: 14, bg: hdrBg(G, i), head: [printIcon(j.icon, G.o), el("b", { text: j.name })] })))
+    .concat(hasSpare ? [{ w: 11, head: ["仕事なし"] }] : []);
   const names = (ids) => ids.filter((sid) => G.sm.get(sid)).map((sid) => pname(G.sm.get(sid), G.o, G.all));
-  const rows = k.jobs.map((j, i) => [{ kids: [el("span", { class: "ln", style: "display:flex;align-items:center;justify-content:center;gap:.25em;font-weight:800;" }, printIcon(j.icon, G.o), j.name)], bg: hdrBg(G, i), fs: G.fsMax }]
-    .concat(k.groups.map((g) => ({ kids: names(g.assign[j.id] || []), eq: "job-" + j.id }))));
-  if(hasSpare) rows.push([{ kids: [el("span", { class: "ln", text: "仕事なし" })], bg: "#f6f6f6", fs: G.fsMax * 0.8 }].concat(k.groups.map((g) => ({ kids: names(g.spare), fs: G.fsMax * 0.8, eq: "spare" }))));
-  const maxLines = Math.max(1, ...k.jobs.map((j) => j.count));
-  const availH = G.ch - G.th - 3 - 16 - 4;
-  printTable(G, titleOf("kyushoku"), cols, rows, { minRow: Math.min(availH / rows.length - 0.01, Math.max(12, 7 * maxLines * (G.o.kana ? 1.4 : 1))), maxRow: 60 });
+  const rows = k.groups.map((g) => [{ kids: [el("span", { class: "ln", style: "font-weight:900;font-size:1.25em;", text: g.name })], bg: "#eef2f7", fs: G.fsMax * 1.4, eq: "grp" }]
+    .concat(k.jobs.map((j) => ({ kids: names(g.assign[j.id] || []), eq: "job-" + j.id })))
+    .concat(hasSpare ? [{ kids: names(g.spare), fs: G.fsMax * 0.8, eq: "spare" }] : []));
+  const headH = Math.min(18, Math.max(12, G.ch * 0.08));   // 仕事の見出しは大きく
+  const availH = G.ch - G.th - 3 - headH - 4;
+  printTable(G, titleOf("kyushoku"), cols, rows, { headH, minRow: Math.max(10, availH / rows.length - 0.01), maxRow: 80 });
 }
 
 /* ---------- 学級組織図 ----------
