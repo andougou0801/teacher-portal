@@ -2079,7 +2079,7 @@ const MM = 96 / 25.4;
 const PAPERS = { A4: [210, 297], A3: [297, 420], B4: [257, 364] };   // B4 は日本の B4（JIS）。海外の B4 は 250×353
 const PTYPES = [
   ["kyushoku", "給食当番表（1枚で掲示）"], ["wheel", "給食当番の回転式当番表（円盤）"],
-  ["soujiPlace", "掃除分担表（場所ごと・1枚で掲示）"], ["soujiName", "掃除分担表（出席番号の順）"],
+  ["soujiPlace", "掃除分担表（場所×役割の表・1枚で掲示）"], ["soujiName", "掃除分担表（出席番号の順）"],
   ["org", "学級組織図"], ["kakari", "係カード（係ごとのカード）"], ["teacher", "教員用の一覧表（全分担を1枚に）"]
 ];
 const MAXFONT = { l: 14, m: 10, s: 7 };
@@ -2462,19 +2462,22 @@ function gridLayout(n, W, H, gap, ratio){
 function printSoujiPlace(G){
   const sj = G.t.souji, sch = soujiSchedule(G.t).slice(0, 1);
   if(!sch.length){ G.area.appendChild(el("div", { class: "msg warn no-print", text: "掃除の場所を作ってください。" })); return; }
-    const sheet = newSheet(G, titleOf("soujiPlace"), 1, 1);
-    const top = G.pad + G.th + 4, H = G.ch - G.th - 4;
-    const L = gridLayout(sj.places.length, G.cw, H, 4, 1.3);
-    sch[0].places.forEach((x, i) => {
-      const cx = i % L.c, cy = Math.floor(i / L.c);
-      const hh = Math.min(22, L.h * 0.24);
-      const cardEl = el("div", { class: "kcard", style: abs(G.pad + cx * (L.w + 4), top + cy * (L.h + 4), L.w, L.h) },
-        el("div", { class: "kh fit", "data-fit": String(hh * 0.62), style: "height:" + hh + "mm;background:" + hdrBg(G, i) + ";" }, printIcon(x.place.icon, G.o), x.place.name),
-        el("div", { class: "kb" }, eq(box(L.w - 4, L.h - hh - 3, x.roles.filter((rr) => rr.sids.length).map((rr) => el("span", { style: "display:block;margin:.1em 0;" },
-          rr.role.name ? el("span", { class: "ln", style: "font-size:.55em;font-weight:800;color:#444;", text: rr.role.name }) : null,
-          rr.sids.map((sid) => pname(G.sm.get(sid), G.o, G.all)))), G.fsMax), "souji")));
-      sheet.appendChild(cardEl);
-    });
+  // たて＝掃除場所、よこ＝役割（ほうき・ぞうきん…）。同じ名前の役割は同じ列にそろえる
+  const roleKey = (r) => norm(r.name) || "担当";
+  const roleCols = [];
+  sj.places.forEach((pl) => pl.roles.forEach((r) => { const k = roleKey(r); if(!roleCols.includes(k)) roleCols.push(k); }));
+  const cols = [{ w: 16, head: ["掃除場所"] }].concat(roleCols.map((k) => ({ w: 14, head: [k] })));
+  const names = (ids) => ids.filter((sid) => G.sm.get(sid)).map((sid) => pname(G.sm.get(sid), G.o, G.all));
+  const rows = sch[0].places.map((x, i) => [{ kids: [el("span", { class: "ln", style: "display:flex;align-items:center;justify-content:center;gap:.25em;font-weight:800;" }, printIcon(x.place.icon, G.o), x.place.name)], bg: hdrBg(G, i), fs: G.fsMax }]
+    .concat(roleCols.map((k) => {
+      const rs = x.roles.filter((rr) => roleKey(rr.role) === k);
+      if(!rs.length) return { kids: [], bg: "repeating-linear-gradient(135deg,#f3f3f3 0 2mm,#e2e2e2 2mm 2.6mm)" };   // この場所にはない役割
+      return { kids: names(rs.flatMap((rr) => rr.sids).concat(k === roleKey(x.roles[0].role) ? x.extra : [])), eq: "souji-" + x.place.id };
+    })));
+  const maxLines = Math.max(1, ...sj.places.flatMap((pl) => pl.roles.map((r) => r.count)));
+  const headH = Math.min(16, Math.max(11, G.ch * 0.07));   // 役割の見出しは名前と同じくらい目立たせる
+  const availH = G.ch - G.th - 3 - headH - 4;
+  printTable(G, titleOf("soujiPlace"), cols, rows, { headH, minRow: Math.min(availH / rows.length - 0.01, Math.max(12, 7 * maxLines * (G.o.kana ? 1.4 : 1))), maxRow: 60 });
 }
 /* ---------- 掃除分担表（名前ごと） ---------- */
 function printSoujiName(G){
