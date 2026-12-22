@@ -418,10 +418,14 @@ function defaultSouji(){
    はじめの4種類の id は前の版の値（top/han/class/subject）と同じにして、データをそのまま使えるようにしている */
 const CAT_COLORS = ["#b3261e", "#1d7a44", "#2457c5", "#c25e00", "#6a3fb5", "#00838f", "#ad1457", "#5d4037", "#37474f", "#827717"];
 const CAT_KINDS = [["top", "いちばん上（学級委員など）"], ["han", "班ごとに並べる（班長など）"], ["role", "役員（生活班長など・係と別に持つ）"], ["main", "係（全員がどれかに入る）"]];
+/* 種類の「主な役割」（組織図にのせる短い説明） */
+const CAT_DESC = { top: "クラスのまとめ役。朝の会・帰りの会の司会をする", han: "班をまとめる。班の話し合いを進める",
+  life: "学級の生活をよりよくする（環境・学習・給食）", class: "毎日のクラスの仕事を受け持つ", subject: "授業の準備や先生との連絡をする" };
 function defaultCats(){
   return [{ id: "top", name: "学級委員", kind: "top", color: 0, total: 2 }, { id: "han", name: "班長", kind: "han", color: 1, total: 6 },
           { id: "life", name: "生活班長", kind: "role", color: 4, total: 6 },
-          { id: "class", name: "毎日の係", kind: "main", color: 2, total: 21 }, { id: "subject", name: "教科係", kind: "main", color: 3, total: 9 }];
+          { id: "class", name: "毎日の係", kind: "main", color: 2, total: 21 }, { id: "subject", name: "教科係", kind: "main", color: 3, total: 9 }]
+    .map((c) => Object.assign(c, { desc: CAT_DESC[c.id] }));
 }
 function catOf(kk, it){ return kk.cats.find((c) => c.id === it.cat) || kk.cats.find((c) => c.kind === "main") || kk.cats[0] || { id: "", name: "係", kind: "main", color: 2 }; }
 const kindOf = (kk, it) => catOf(kk, it).kind;
@@ -517,7 +521,8 @@ function validDB(d){
           const kc = t.kakari;
           if(!Array.isArray(kc.cats) || !kc.cats.length) kc.cats = defaultCats();
           kc.cats = kc.cats.filter((c) => c && typeof c === "object" && c.id).map((c) => ({ id: String(c.id), name: String(c.name || "係"), kind: ["top", "han", "role", "main"].includes(c.kind) ? c.kind : "main", color: clampInt(c.color, 0, 99, 2),
-            total: c.total == null || c.total === "" ? null : clampInt(c.total, 0, 60, 0) }));
+            total: c.total == null || c.total === "" ? null : clampInt(c.total, 0, 60, 0),
+            desc: typeof c.desc === "string" ? c.desc.slice(0, 40) : (CAT_DESC[c.id] || "") }));
           if(!kc.cats.length) kc.cats = defaultCats();
           kc.items.forEach((it) => {
             if(kc.cats.some((c) => c.id === it.cat)) return;
@@ -541,7 +546,7 @@ function validDB(d){
             let life = kc.cats.find((c) => c.kind === "role");
             const lifeRe = /生活班長|環境班長|学習班長|給食班長|保健班長/;
             if(!life){
-              life = { id: kc.cats.some((c) => c.id === "life") ? uid("kc") : "life", name: "生活班長", kind: "role", color: 4, total: null };
+              life = { id: kc.cats.some((c) => c.id === "life") ? uid("kc") : "life", name: "生活班長", kind: "role", color: 4, total: null, desc: CAT_DESC.life };
               const hi = kc.cats.findIndex((c) => c.kind === "han"); kc.cats.splice(hi >= 0 ? hi + 1 : Math.min(1, kc.cats.length), 0, life);
             }
             kc.items.forEach((it) => {
@@ -1965,6 +1970,8 @@ function renderKakari(){
         selectEl(CAT_COLORS.map((_, i) => [i, "色" + (i + 1)]), c.color, (v) => mutate(() => { c.color = Number(v); }), { "aria-label": "種類の色", style: "width:5.5em;" })),
       el("td", {}, el("input", { type: "text", value: c.name, maxlength: "12", style: "min-width:8em;font-weight:700;", "aria-label": "種類の名前", onchange: (e) => mutate(() => { c.name = norm(e.target.value) || c.name; }) })),
       el("td", {}, selectEl(CAT_KINDS, c.kind, (v) => mutate(() => { c.kind = v; }), { "aria-label": "はたらき" })),
+      el("td", {}, el("input", { type: "text", value: c.desc || "", maxlength: "40", style: "min-width:15em;", placeholder: "例：班をまとめる", "aria-label": c.name + "の主な役割",
+        onchange: (e) => mutate(() => { c.desc = norm(e.target.value); }, { render: false }) })),
       el("td", { style: "white-space:nowrap;" }, el("input", { type: "number", min: "0", max: "60", value: c.total ?? sumOf(c), style: "width:4.6em;", "aria-label": c.name + "の人数",
         onchange: (e) => mutate(() => {
           c.total = clampInt(e.target.value, 0, 60, sumOf(c));
@@ -2020,9 +2027,9 @@ function renderKakari(){
       el("span", { class: "note", style: "margin:0;", text: "組織図のいちばん上に入ります（なくてもかまいません）。" })),
     el("h3", { text: "係の種類と人数", style: "margin:14px 0 4px;" }),
     el("p", { class: "note", style: "margin:0 0 6px;", text: "まず種類ごとに人数を入れます。そのあと下の「内訳」で、どの役割に何人かを分けます。種類ごとに組織図の枝が分かれ、上から順に左から並びます。" }),
-    el("div", { class: "tbl-wrap" }, el("table", { class: "ed", style: "max-width:900px;" }, el("thead", {}, el("tr", {}, ["色", "種類の名前", "はたらき", "人数", "内訳", ""].map((h) => el("th", { text: h })))), catRows)),
+    el("div", { class: "tbl-wrap" }, el("table", { class: "ed", style: "max-width:1180px;" }, el("thead", {}, el("tr", {}, ["色", "種類の名前", "はたらき", "主な役割（組織図にのせる）", "人数", "内訳", ""].map((h) => el("th", { text: h })))), catRows)),
     el("div", { class: "row", style: "margin:6px 0 4px;" }, el("button", { class: "btn sm", text: "＋ 種類をふやす", onclick: () => mutate(() => {
-      kk.cats.push({ id: uid("kc"), name: "新しい種類", kind: "main", color: kk.cats.length % CAT_COLORS.length, total: null });
+      kk.cats.push({ id: uid("kc"), name: "新しい種類", kind: "main", color: kk.cats.length % CAT_COLORS.length, total: null, desc: "" });
     }) })),
     el("h3", { text: "内訳（種類ごとの役割と人数）", style: "margin:16px 0 4px;" }),
     el("p", { class: "note", text: "はたらきが「係」以外の役割（学級委員・班長・生活班長など）は、係とは別に持てます（重なっても警告は出ません）。" }),
@@ -2079,7 +2086,7 @@ const MM = 96 / 25.4;
 const PAPERS = { A4: [210, 297], A3: [297, 420], B4: [257, 364] };   // B4 は日本の B4（JIS）。海外の B4 は 250×353
 const PTYPES = [
   ["kyushoku", "給食当番表（1枚で掲示）"], ["wheel", "給食当番の回転式当番表（円盤）"],
-  ["soujiPlace", "掃除分担表（場所×役割の表・1枚で掲示）"], ["soujiName", "掃除分担表（出席番号の順）"],
+  ["soujiPlace", "掃除分担表（場所ごとの役割と名前・1枚で掲示）"], ["soujiName", "掃除分担表（出席番号の順）"],
   ["org", "学級組織図"], ["kakari", "係カード（係ごとのカード）"], ["teacher", "教員用の一覧表（全分担を1枚に）"]
 ];
 const MAXFONT = { l: 14, m: 10, s: 7 };
@@ -2194,6 +2201,7 @@ function newSheet(G, title, pageNo, pages){
   G.area.appendChild(wrap);
   return sheet;
 }
+const PALETTE_DARK = (i) => ["#b3261e", "#b45309", "#8a6d00", "#2e7d32", "#00838f", "#2457c5", "#6a3fb5", "#ad1457"][i % 8];
 const hdrBg = (G, i) => G.o.color ? PALETTE[i % PALETTE.length] : "#ececec";
 
 /* ---------- 表の共通部品（行が多ければページを分ける） ---------- */
@@ -2212,11 +2220,17 @@ function printTable(G, title, cols, rows, opt){
     const sheet = newSheet(G, title, pg + 1, pages);
     const table = el("table", { class: "pt", style: "width:" + G.cw + "mm;" });
     table.appendChild(el("colgroup", {}, colW.map((w) => el("col", { style: "width:" + w + "mm;" }))));
-    table.appendChild(el("thead", {}, el("tr", {}, cols.map((c, i) => el("th", { style: "height:" + headH + "mm;background:" + (c.bg || "#ececec") + ";" },
-      eq(box(colW[i] - 1.4, headH - 1.4, el("span", { style: "display:flex;align-items:center;justify-content:center;gap:.25em;white-space:nowrap;" }, c.head), Math.min(G.fsMax, headH * 0.55)), "head"))))));
+    const th = (w, kids, span, bg) => el("th", Object.assign(span ? { colspan: String(span) } : {}, { style: "height:" + headH + "mm;background:" + (bg || "#ececec") + ";" }),
+      eq(box(w - 1.4, headH - 1.4, el("span", { style: "display:flex;align-items:center;justify-content:center;gap:.25em;white-space:nowrap;" }, kids), Math.min(G.fsMax, headH * 0.55)), "head"));
+    table.appendChild(el("thead", {}, el("tr", {}, opt.spanHead
+      ? [th(colW[0], cols[0].head), th(colW.slice(1).reduce((a, w) => a + w, 0), [opt.spanHead], cols.length - 1)]
+      : cols.map((c, i) => th(colW[i], c.head, 0, c.bg)))));
     const tb = el("tbody");
-    rows.slice(pg * per, pg * per + per).forEach((r) => tb.appendChild(el("tr", {}, r.map((cell, i) => el("td", { style: "height:" + rowH + "mm;" + (cell.bg ? "background:" + cell.bg + ";" : "") },
-      eq(box(colW[i] - 1.4, rowH - 1.4, cell.kids, cell.fs || G.fsMax), cell.eq || "col" + i))))));
+    // cell.label があるときは、ます目の上に同じ大きさの帯（役割の名前など）を出し、その下に名前を入れる
+    const lh = Math.min(7, Math.max(4.2, rowH * 0.2));
+    rows.slice(pg * per, pg * per + per).forEach((r) => tb.appendChild(el("tr", {}, r.map((cell, i) => el("td", { style: "height:" + rowH + "mm;" + (cell.label != null ? "padding:0;vertical-align:top;" : "") + (cell.bg ? "background:" + cell.bg + ";" : "") },
+      cell.label ? el("div", { style: "height:" + lh + "mm;line-height:" + lh + "mm;font-size:" + (lh * 0.68) + "mm;font-weight:900;letter-spacing:.1em;text-align:center;white-space:nowrap;overflow:hidden;color:#fff;background:" + (cell.labelBg || "#333") + ";", text: cell.label }) : null,
+      eq(box(colW[i] - 1.4, rowH - 1.4 - (cell.label ? lh : 0), cell.kids, cell.fs || G.fsMax, cell.label ? "margin:.7mm auto 0;" : ""), cell.eq || "col" + i))))));
     table.appendChild(tb);
     sheet.appendChild(el("div", { style: abs(G.pad, top, G.cw) }, table));
   }
@@ -2273,8 +2287,11 @@ function printOrg(G){
 
   /* たての割りふり */
   const hqH = kk.motto ? clamp(H * 0.16, 25, 38) : clamp(H * 0.12, 18, 28);
-  const g1 = 8, leadH = tops.length ? clamp(H * 0.12, 17, 30) : 0, g2 = tops.length ? 9 : 0, brH = 10, g3 = 6;
-  const yLead = hqH + g1, yBr = (tops.length ? yLead + leadH + g2 : hqH + g1 + 2), yC = yBr + brH + g3;
+  const topDesc = tops.length ? (kk.cats.find((c) => c.kind === "top" && c.desc) || {}).desc || "" : "";
+  const brDesc = branches.some((b) => b.cat.desc);
+  const dH = clamp(H * 0.065, 8, 13);   // 説明の帯の高さ（2行まで入る）
+  const g1 = 8, leadH = tops.length ? clamp(H * 0.12, 17, 30) : 0, g2 = tops.length ? 9 + (topDesc ? dH + 2 : 0) : 0, brH = 10, g3 = 6;
+  const yLead = hqH + g1, yBr = (tops.length ? yLead + leadH + g2 : hqH + g1 + 2), yC = yBr + brH + (brDesc ? dH + 3 : 0) + g3;
   const contentH = Math.max(30, H - yC);
 
   /* いちばん上：クラス名と学級目標 */
@@ -2286,6 +2303,8 @@ function printOrg(G){
     kk.motto ? box(hqW - 12, hqH * 0.2, el("span", { class: "ln", style: "font-weight:700;" }, "学級目標　「" + kk.motto + "」"), hqH * 0.17, "display:flex;align-items:center;justify-content:center;margin-top:.6mm;") : null
   ], "background:" + INK + ";color:#fff;border-radius:3mm;padding:2.8mm 0 1.8mm;display:flex;flex-direction:column;align-items:center;justify-content:center;outline:.6mm solid " + (col ? "#e0b93a" : "#fff") + ";outline-offset:-1.8mm;");
 
+  // 主な役割の説明（2行まで。枠に合わせて字を小さくする）
+  const descEl = (txt, h) => el("div", { class: "fit", "data-fit": String(Math.min(G.fsMax * 0.8, h * 0.4)), style: "width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;font-weight:700;color:#222;padding:0 1.8mm;box-sizing:border-box;", text: txt });
   /* 学級委員など */
   let fromY = hqH;
   if(tops.length){
@@ -2304,6 +2323,12 @@ function printOrg(G){
       ], "background:#fff;border:.7mm solid " + catColor(catOf(kk, it)) + ";border-radius:1.5mm;overflow:hidden;");
     });
     fromY = yLead + leadH;
+    if(topDesc){
+      const c0 = kk.cats.find((c) => c.kind === "top" && c.desc), dw = Math.min(W * 0.7, Math.max(total, 110));
+      line(W / 2, fromY, W / 2, fromY + 2);
+      node((W - dw) / 2, fromY + 2, dw, dH, descEl(topDesc, dH), "background:" + tint(c0) + ";border:.35mm solid " + catColor(c0) + ";border-radius:1.2mm;");
+      fromY += 2 + dH;
+    }
   }
   if(!branches.length) return;
 
@@ -2320,6 +2345,11 @@ function printOrg(G){
     node(b.cx - pw / 2, yBr, pw, brH, el("div", { class: "fit", "data-fit": String(brH * 0.56), style: "width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:.3em;white-space:nowrap;font-weight:900;letter-spacing:.15em;" },
       "▶ " + b.title), "background:" + catColor(b.cat) + ";color:#fff;border-radius:" + (brH / 2) + "mm;");
     line(b.cx, yBr + brH, b.cx, yC);
+    if(b.cat.desc){
+      const dw = Math.min(b.w, Math.max(pw + 10, b.w * 0.92));
+      node(b.cx - dw / 2, yBr + brH + 1.5, dw, dH, descEl(b.cat.desc, dH),
+        "background:" + tint(b.cat) + ";border:.35mm solid " + catColor(b.cat) + ";border-radius:1.2mm;");
+    }
 
     if(b.team){
       // 班のカード：見出し＝班の名前、中＝班長など（ドラッグで入れた子のうち、その班の子）と、班のメンバー
@@ -2462,22 +2492,21 @@ function gridLayout(n, W, H, gap, ratio){
 function printSoujiPlace(G){
   const sj = G.t.souji, sch = soujiSchedule(G.t).slice(0, 1);
   if(!sch.length){ G.area.appendChild(el("div", { class: "msg warn no-print", text: "掃除の場所を作ってください。" })); return; }
-  // たて＝掃除場所、よこ＝役割（ほうき・ぞうきん…）。同じ名前の役割は同じ列にそろえる
-  const roleKey = (r) => norm(r.name) || "担当";
-  const roleCols = [];
-  sj.places.forEach((pl) => pl.roles.forEach((r) => { const k = roleKey(r); if(!roleCols.includes(k)) roleCols.push(k); }));
-  const cols = [{ w: 16, head: ["掃除場所"] }].concat(roleCols.map((k) => ({ w: 14, head: [k] })));
+  // たて＝掃除場所。その右に、その場所の役割（場所ごとにちがう）を並べ、ます目の中に役割名と名前を入れる
+  const N = Math.max(1, ...sj.places.map((pl) => pl.roles.length));
+  const cols = [{ w: 16, head: ["掃除場所"] }].concat(Array.from({ length: N }, () => ({ w: 14, head: [] })));
   const names = (ids) => ids.filter((sid) => G.sm.get(sid)).map((sid) => pname(G.sm.get(sid), G.o, G.all));
   const rows = sch[0].places.map((x, i) => [{ kids: [el("span", { class: "ln", style: "display:flex;align-items:center;justify-content:center;gap:.25em;font-weight:800;" }, printIcon(x.place.icon, G.o), x.place.name)], bg: hdrBg(G, i), fs: G.fsMax }]
-    .concat(roleCols.map((k) => {
-      const rs = x.roles.filter((rr) => roleKey(rr.role) === k);
-      if(!rs.length) return { kids: [], bg: "repeating-linear-gradient(135deg,#f3f3f3 0 2mm,#e2e2e2 2mm 2.6mm)" };   // この場所にはない役割
-      return { kids: names(rs.flatMap((rr) => rr.sids).concat(k === roleKey(x.roles[0].role) ? x.extra : [])), eq: "souji-" + x.place.id };
+    .concat(Array.from({ length: N }, (_, ri) => {
+      const rr = x.roles[ri];
+      if(!rr) return { kids: [], bg: "#f6f6f6" };   // この場所は役割が少ない
+      const ids = rr.sids.concat(ri === 0 ? x.extra : []);
+      return { label: rr.role.name || "", labelBg: G.o.color ? PALETTE_DARK(i) : "#333", kids: names(ids), eq: "souji-" + x.place.id };
     })));
-  const maxLines = Math.max(1, ...sj.places.flatMap((pl) => pl.roles.map((r) => r.count)));
-  const headH = Math.min(16, Math.max(11, G.ch * 0.07));   // 役割の見出しは名前と同じくらい目立たせる
+  const maxLines = Math.max(1, ...sj.places.flatMap((pl) => pl.roles.map((r) => r.count))) + 0.6;
+  const headH = Math.min(12, Math.max(9, G.ch * 0.05));
   const availH = G.ch - G.th - 3 - headH - 4;
-  printTable(G, titleOf("soujiPlace"), cols, rows, { headH, minRow: Math.min(availH / rows.length - 0.01, Math.max(12, 7 * maxLines * (G.o.kana ? 1.4 : 1))), maxRow: 60 });
+  printTable(G, titleOf("soujiPlace"), cols, rows, { headH, spanHead: "役割と担当", minRow: Math.min(availH / rows.length - 0.01, Math.max(12, 7 * maxLines * (G.o.kana ? 1.4 : 1))), maxRow: 60 });
 }
 /* ---------- 掃除分担表（名前ごと） ---------- */
 function printSoujiName(G){
