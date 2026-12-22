@@ -425,6 +425,8 @@ function defaultCats(){
 function catOf(kk, it){ return kk.cats.find((c) => c.id === it.cat) || kk.cats.find((c) => c.kind === "main") || kk.cats[0] || { id: "", name: "係", kind: "main", color: 2 }; }
 const kindOf = (kk, it) => catOf(kk, it).kind;
 const isMain = (kk, it) => kindOf(kk, it) === "main";
+/* 班の役割は班ごとに何人でも。前の版は1人だけ（文字列）だったので、配列にそろえて読む */
+function hanGet(kk, roleId, h){ const v = ((kk.hanAssign || {})[roleId] || {})[h]; return Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []; }
 const catColorOf = (c) => CAT_COLORS[(c.color || 0) % CAT_COLORS.length];
 function lighten(hex, k){ const n = parseInt(hex.slice(1), 16); const f = (v) => Math.round(v + (255 - v) * k); return "rgb(" + f(n >> 16) + "," + f((n >> 8) & 255) + "," + f(n & 255) + ")"; }
 function guessCat(name){
@@ -510,6 +512,7 @@ function validDB(d){
             it.cat = (kc.cats.find((c) => c.id === g) || kc.cats.find((c) => c.kind === "main") || kc.cats[0]).id;
           });
           if(!t.kakari.hanAssign || typeof t.kakari.hanAssign !== "object" || Array.isArray(t.kakari.hanAssign)) t.kakari.hanAssign = {};
+          Object.values(t.kakari.hanAssign).forEach((m) => { if(m && typeof m === "object") for(const h in m) m[h] = Array.isArray(m[h]) ? m[h].filter((x) => typeof x === "string" && x) : typeof m[h] === "string" && m[h] ? [m[h]] : []; });
           if(typeof t.kakari.motto !== "string") t.kakari.motto = "";
           if(typeof t.kakari.both !== "boolean") t.kakari.both = false;
           t.kakari.hanCount = clampInt(t.kakari.hanCount, 1, 12, 6);
@@ -1158,7 +1161,7 @@ function roleOfTab(t, tab, sid){
   }else if(tab === "kakari"){
     const kk = t.kakari, mains = [], extra = [];
     for(const k of kk.items){
-      if(kindOf(kk, k) === "han"){ const m = (kk.hanAssign || {})[k.id] || {}; for(const h in m) if(m[h] === sid) extra.push(h + "の" + k.name); }
+      if(kindOf(kk, k) === "han"){ const m = (kk.hanAssign || {})[k.id] || {}; for(const h in m) if(hanGet(kk, k.id, h).includes(sid)) extra.push(h + "の" + k.name); }
       else if((kk.assign[k.id] || []).includes(sid)) (isMain(kk, k) ? mains : extra).push(k.name);
     }
     if(mains.length || extra.length) return { main: mains.join("・"), full: extra.concat(mains).join("・") };
@@ -1185,7 +1188,7 @@ function removeFromAssignments(t, sid){
   t.kyushoku.groups.forEach((g) => { Object.keys(g.assign).forEach((k) => { g.assign[k] = g.assign[k].filter((x) => x !== sid); }); g.spare = g.spare.filter((x) => x !== sid); });
   t.souji.places.forEach((p) => Object.keys(p.assign).forEach((k) => { p.assign[k] = p.assign[k].filter((x) => x !== sid); }));
   Object.keys(t.kakari.assign).forEach((k) => { t.kakari.assign[k] = t.kakari.assign[k].filter((x) => x !== sid); });
-  Object.values(t.kakari.hanAssign || {}).forEach((m) => { for(const h in m) if(m[h] === sid) delete m[h]; });
+  Object.values(t.kakari.hanAssign || {}).forEach((m) => { for(const h in m) m[h] = [].concat(m[h] || []).filter((x) => x !== sid); });
 }
 function cleanupAssignments(t){
   const ok = new Set(t.students.filter((s) => s.status !== "out").map((s) => s.id));
@@ -1193,7 +1196,7 @@ function cleanupAssignments(t){
   t.kyushoku.groups.forEach((g) => { Object.keys(g.assign).forEach((k) => { g.assign[k] = f(g.assign[k]); }); g.spare = f(g.spare); });
   t.souji.places.forEach((p) => Object.keys(p.assign).forEach((k) => { p.assign[k] = f(p.assign[k]); }));
   Object.keys(t.kakari.assign).forEach((k) => { t.kakari.assign[k] = f(t.kakari.assign[k]); });
-  Object.values(t.kakari.hanAssign || {}).forEach((m) => { for(const h in m) if(!ok.has(m[h])) delete m[h]; });
+  Object.values(t.kakari.hanAssign || {}).forEach((m) => { for(const h in m) m[h] = [].concat(m[h] || []).filter((x) => ok.has(x)); });
   Object.keys(t.kakari.wishes).forEach((sid) => { if(!t.students.some((s) => s.id === sid)) delete t.kakari.wishes[sid]; });
 }
 
@@ -1912,7 +1915,12 @@ function renderKakari(){
     el("td", {}, el("span", { class: "sw", style: "background:" + catColorOf(catOf(kk, it)) + ";border-radius:3px;" }), " ",
       selectEl(kk.cats.map((c) => [c.id, c.name]), it.cat, (v) => mutate(() => { it.cat = v; }), { "aria-label": "種類", style: "width:8.5em;" })),
     el("td", {}, el("input", { type: "text", value: it.name, maxlength: "12", style: "min-width:7em;", "aria-label": "名前", onchange: (e) => mutate(() => { it.name = norm(e.target.value) || it.name; if(it.icon === "none") it.icon = guessIcon(it.name); }) })),
-    el("td", {}, kindOf(kk, it) === "han" ? el("span", { class: "note", style: "margin:0;", text: "各班1人" })
+    el("td", { style: "white-space:nowrap;" }, kindOf(kk, it) === "han"
+      ? [el("span", { class: "note", style: "margin:0 4px 0 0;", text: "各班" }),
+         el("input", { type: "number", min: "1", max: "5", value: it.cap, "aria-label": "1つの班の人数", onchange: (e) => mutate(() => {
+           it.cap = clampInt(e.target.value, 1, 5, 1);
+           const m = kk.hanAssign[it.id] || {}; for(const h in m) m[h] = hanGet(kk, it.id, h).slice(0, it.cap);   // へらしたら、あふれた子は外す
+         }) }), el("span", { class: "note", style: "margin:0 0 0 4px;", text: "人" })]
       : el("input", { type: "number", min: "1", max: "20", value: it.cap, "aria-label": "定員", onchange: (e) => mutate(() => { it.cap = clampInt(e.target.value, 1, 20, 1); }) })),
     el("td", {}, iconSelect(it.icon, (v) => mutate(() => { it.icon = v; }, { render: false }))),
     el("td", {}, el("input", { type: "text", value: it.desc, maxlength: "40", style: "min-width:14em;", placeholder: "掲示用の短い説明", "aria-label": "仕事内容", onchange: (e) => mutate(() => { it.desc = norm(e.target.value); }, { render: false }) })),
@@ -1968,10 +1976,14 @@ function renderKakari(){
   H.list.forEach((h) => {
     const members = H.fromRoster ? act.filter((s) => norm(s.han) === h) : act;
     hanT.appendChild(el("tr", {}, el("td", { style: "font-weight:800;white-space:nowrap;", text: h }),
-      hans.map((it) => el("td", {}, selectEl(stuOpts(members), ((kk.hanAssign[it.id] || {})[h]) || "", (v) => mutate(() => {
-        const m = kk.hanAssign[it.id] || (kk.hanAssign[it.id] = {});
-        if(v) m[h] = v; else delete m[h];
-      }), { "aria-label": h + "の" + it.name })))));
+      hans.map((it) => {
+        const cur = hanGet(kk, it.id, h), n = clampInt(it.cap, 1, 5, 1);
+        return el("td", {}, el("div", { style: "display:flex;flex-direction:column;gap:4px;" }, Array.from({ length: n }, (_, i) => selectEl(stuOpts(members), cur[i] || "", (v) => mutate(() => {
+          const m = kk.hanAssign[it.id] || (kk.hanAssign[it.id] = {});
+          const a = hanGet(kk, it.id, h).slice(); while(a.length < n) a.push(""); a[i] = v;
+          m[h] = a.filter(Boolean);
+        }), { "aria-label": h + "の" + it.name + (n > 1 ? (i + 1) : "") }))));
+      })));
   });
   if(tops.length || hans.length) p.appendChild(el("div", { class: "card" },
     el("h2", { text: "② 学級委員・班の役割" }),
@@ -2327,7 +2339,7 @@ function printOrg(G){
         hans.map((it) => el("th", { style: "background:" + catColor(b.cat) + ";color:#fff;" }, box(cw2 - 1.4, headH - 1.4, el("span", { style: "display:flex;align-items:center;justify-content:center;gap:.2em;white-space:nowrap;" }, printIcon(it.icon, G.o), it.name), headH * 0.55))))));
       const body = el("tbody");
       H2.forEach((h) => body.appendChild(el("tr", {}, el("td", { style: "height:" + rowH + "mm;background:" + tint(b.cat) + ";font-weight:900;" }, box(c0 - 1.4, rowH - 1.4, el("span", { class: "ln", text: h }), Math.min(G.fsMax, rowH * 0.5))),
-        hans.map((it) => { const sid = ((kk.hanAssign || {})[it.id] || {})[h]; return el("td", {}, eq(box(cw2 - 1.4, rowH - 1.4, sid ? nameList([sid]) : "", Math.min(G.fsMax, rowH * 0.55)), "orghan")); }))));
+        hans.map((it) => { const ids = hanGet(kk, it.id, h); return el("td", {}, eq(box(cw2 - 1.4, rowH - 1.4, ids.length ? nameList(ids) : "", Math.min(G.fsMax, rowH * 0.55)), "orghan")); }))));
       tb.appendChild(body);
       node(b.x, yC, b.w, null, tb);
     }else{
