@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  GRADES,
   REAL_SUBJECTS,
   SUBJECTS,
   SUBJECT_OTHER,
@@ -40,6 +41,7 @@ export default function LinksBrowser({ links: allLinks }: Props) {
     [allLinks]
   );
   const [subject, setSubject] = useState<string>(ALL);
+  const [grade, setGrade] = useState<string>(ALL);
   const [keyword, setKeyword] = useState("");
 
   /** 「その他」＝教科が決まっていないサイト */
@@ -57,6 +59,12 @@ export default function LinksBrowser({ links: allLinks }: Props) {
     [links]
   );
 
+  /** 実際に使われている学年だけをボタンに出す */
+  const usedGrades = useMemo(
+    () => GRADES.filter((g) => links.some((l) => l.grade?.includes(g))),
+    [links]
+  );
+
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
     return links.filter((l) => {
@@ -65,15 +73,16 @@ export default function LinksBrowser({ links: allLinks }: Props) {
       } else if (subject !== ALL && !l.subject?.includes(subject)) {
         return false;
       }
+      if (grade !== ALL && !l.grade?.includes(grade)) return false;
       if (kw) {
         const hay = `${l.name} ${l.description} ${l.whenToUse} ${l.subject ?? ""}`.toLowerCase();
         if (!hay.includes(kw)) return false;
       }
       return true;
     });
-  }, [links, subject, keyword]);
+  }, [links, subject, grade, keyword]);
 
-  const isFiltering = subject !== ALL || keyword.trim() !== "";
+  const isFiltering = subject !== ALL || grade !== ALL || keyword.trim() !== "";
 
   const groups = useMemo(() => {
     const known = CATEGORY_ORDER.filter((c) =>
@@ -122,6 +131,36 @@ export default function LinksBrowser({ links: allLinks }: Props) {
           </div>
         </div>
 
+        {usedGrades.length > 0 && (
+          <div className="mb-3">
+            <div className="mb-1.5 text-sm font-bold text-navy">
+              学年でしぼる
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                className={chip(grade === ALL)}
+                onClick={() => setGrade(ALL)}
+              >
+                {ALL}
+              </button>
+              {usedGrades.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  className={chip(grade === g)}
+                  onClick={() => setGrade(grade === g ? ALL : g)}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[13px] text-muted">
+              学年が決まっていないサイトは「すべて」で出ます。
+            </p>
+          </div>
+        )}
+
         <div>
           <label
             htmlFor="link-keyword"
@@ -148,6 +187,7 @@ export default function LinksBrowser({ links: allLinks }: Props) {
               type="button"
               onClick={() => {
                 setSubject(ALL);
+                setGrade(ALL);
                 setKeyword("");
               }}
               className="rounded-full border border-line px-3 py-1 text-sm font-bold text-muted hover:border-accent hover:text-accent"
@@ -183,6 +223,11 @@ export default function LinksBrowser({ links: allLinks }: Props) {
                   {link.subject && (
                     <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[13px] font-bold text-accent">
                       {link.subject}
+                    </span>
+                  )}
+                  {link.grade && (
+                    <span className="rounded-full bg-navy/10 px-2 py-0.5 text-[13px] font-bold text-navy">
+                      {link.grade}
                     </span>
                   )}
                   <span className="rounded-full bg-background px-2 py-0.5 text-[13px] font-bold text-muted">
