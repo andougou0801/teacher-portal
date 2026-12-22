@@ -420,12 +420,19 @@ const CAT_COLORS = ["#b3261e", "#1d7a44", "#2457c5", "#c25e00", "#6a3fb5", "#008
 const CAT_KINDS = [["top", "リーダー（組織図のいちばん上）"], ["han", "班ごとに1人（班長など）"], ["main", "係（希望やドラッグで決める）"]];
 function defaultCats(){
   return [{ id: "top", name: "学級委員など", kind: "top", color: 0 }, { id: "han", name: "班長会", kind: "han", color: 1 },
-          { id: "class", name: "学級の係", kind: "main", color: 2 }, { id: "subject", name: "教科の係", kind: "main", color: 3 }];
+          { id: "class", name: "毎日の係", kind: "main", color: 2 }, { id: "subject", name: "教科係", kind: "main", color: 3 }];
 }
 function catOf(kk, it){ return kk.cats.find((c) => c.id === it.cat) || kk.cats.find((c) => c.kind === "main") || kk.cats[0] || { id: "", name: "係", kind: "main", color: 2 }; }
 const kindOf = (kk, it) => catOf(kk, it).kind;
 const isMain = (kk, it) => kindOf(kk, it) === "main";
 /* 班の役割は班ごとに何人でも。前の版は1人だけ（文字列）だったので、配列にそろえて読む */
+/* 班の担当：班ごとに1つ（環境班・学習班・給食班など）。班の中の「○○班長」ではなく、班そのものが受け持つ仕事 */
+function defaultDuties(){
+  return [{ id: "d1", name: "環境班", desc: "教室の整とん・そうじの点検", color: 1 },
+          { id: "d2", name: "学習班", desc: "授業の準備・宿題の点検", color: 2 },
+          { id: "d3", name: "給食班", desc: "給食の準備・片づけの声かけ", color: 3 }];
+}
+function dutyOf(kk, h){ const id = (kk.hanDuty || {})[h]; return id ? (kk.hanDuties || []).find((d) => d.id === id) || null : null; }
 function hanGet(kk, roleId, h){ const v = ((kk.hanAssign || {})[roleId] || {})[h]; return Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []; }
 const catColorOf = (c) => CAT_COLORS[(c.color || 0) % CAT_COLORS.length];
 function lighten(hex, k){ const n = parseInt(hex.slice(1), 16); const f = (v) => Math.round(v + (255 - v) * k); return "rgb(" + f(n >> 16) + "," + f((n >> 8) & 255) + "," + f(n & 255) + ")"; }
@@ -440,7 +447,6 @@ function defaultKakari(){
   const list = [
     ["学級委員",2,"star","クラスのまとめ役。朝の会・帰りの会の司会","top"],
     ["班長",1,"pin","班をまとめる。班の話し合いの司会","han"],
-    ["環境班長",1,"plant","班の机の整とんと、そうじのまとめ","han"],
     ["保健係",3,"heart","健康観察カードを集める・ハンカチ調べ","class"],
     ["図書係",3,"book","学級文庫の整理・本の貸し出し","class"],
     ["生き物係",3,"fish","生き物のえさやり・水かえ","class"],
@@ -455,7 +461,8 @@ function defaultKakari(){
   ];
   return {
     items: list.map(([name, cap, icon, desc, cat], i) => ({ id: uid("k"), name, cap, icon, desc, cat, color: i % PALETTE.length })),
-    cats: defaultCats(), wishes: {}, assign: {}, hanAssign: {}, hanCount: 6, motto: "", both: false
+    cats: defaultCats(), wishes: {}, assign: {}, hanAssign: {}, hanCount: 6, motto: "", both: false,
+    hanDuties: defaultDuties(), hanDuty: {}, dutyTitle: "班の担当"
   };
 }
 function newTerm(name){
@@ -514,6 +521,10 @@ function validDB(d){
           if(!t.kakari.hanAssign || typeof t.kakari.hanAssign !== "object" || Array.isArray(t.kakari.hanAssign)) t.kakari.hanAssign = {};
           Object.values(t.kakari.hanAssign).forEach((m) => { if(m && typeof m === "object") for(const h in m) m[h] = Array.isArray(m[h]) ? m[h].filter((x) => typeof x === "string" && x) : typeof m[h] === "string" && m[h] ? [m[h]] : []; });
           if(typeof t.kakari.motto !== "string") t.kakari.motto = "";
+          if(!Array.isArray(t.kakari.hanDuties)) t.kakari.hanDuties = defaultDuties();
+          t.kakari.hanDuties = t.kakari.hanDuties.filter((d) => d && d.id).map((d) => ({ id: String(d.id), name: String(d.name || "担当"), desc: String(d.desc || ""), color: clampInt(d.color, 0, 99, 1) }));
+          if(!t.kakari.hanDuty || typeof t.kakari.hanDuty !== "object" || Array.isArray(t.kakari.hanDuty)) t.kakari.hanDuty = {};
+          if(typeof t.kakari.dutyTitle !== "string" || !t.kakari.dutyTitle) t.kakari.dutyTitle = "班の担当";
           if(typeof t.kakari.both !== "boolean") t.kakari.both = false;
           t.kakari.hanCount = clampInt(t.kakari.hanCount, 1, 12, 6);
           if(!isDateStr(t.startDate)) t.startDate = getMonday(todayStr());
@@ -927,7 +938,8 @@ function newTermFrom(src, c){
                     rotateJobs: src.kyushoku.rotateJobs, method: src.kyushoku.method };
     nt.souji = { places: src.souji.places.map((p) => ({ id: p.id, name: p.name, icon: p.icon, roles: clone(p.roles), assign: {} })),
                  period: src.souji.period, method: src.souji.method };
-    nt.kakari = { cats: clone(src.kakari.cats || defaultCats()), items: clone(src.kakari.items), wishes: {}, assign: {}, hanAssign: {}, hanCount: src.kakari.hanCount || 6, motto: src.kakari.motto || "", both: !!src.kakari.both };
+    nt.kakari = { cats: clone(src.kakari.cats || defaultCats()), items: clone(src.kakari.items), wishes: {}, assign: {}, hanAssign: {}, hanCount: src.kakari.hanCount || 6, motto: src.kakari.motto || "", both: !!src.kakari.both,
+      hanDuties: clone(src.kakari.hanDuties || defaultDuties()), hanDuty: {}, dutyTitle: src.kakari.dutyTitle || "班の担当" };
     nt.weeks = src.weeks;
     c.terms.push(nt);
     DB.cur = { y: DB.cur.y, c: c.id, t: nt.id };
@@ -1161,7 +1173,7 @@ function roleOfTab(t, tab, sid){
   }else if(tab === "kakari"){
     const kk = t.kakari, mains = [], extra = [];
     for(const k of kk.items){
-      if(kindOf(kk, k) === "han"){ const m = (kk.hanAssign || {})[k.id] || {}; for(const h in m) if(hanGet(kk, k.id, h).includes(sid)) extra.push(h + "の" + k.name); }
+      if(kindOf(kk, k) === "han"){ const m = (kk.hanAssign || {})[k.id] || {}; for(const h in m) if(hanGet(kk, k.id, h).includes(sid)){ const du = dutyOf(kk, h); extra.push(h + (du ? "（" + du.name + "）" : "") + "の" + k.name); } }
       else if((kk.assign[k.id] || []).includes(sid)) (isMain(kk, k) ? mains : extra).push(k.name);
     }
     if(mains.length || extra.length) return { main: mains.join("・"), full: extra.concat(mains).join("・") };
@@ -1973,9 +1985,13 @@ function renderKakari(){
   });
   const H = hanList(t);
   const hanT = el("tbody");
+  const dutyOpts = [["", "—"]].concat(kk.hanDuties.map((d) => [d.id, d.name]));
   H.list.forEach((h) => {
     const members = H.fromRoster ? act.filter((s) => norm(s.han) === h) : act;
+    const du = dutyOf(kk, h);
     hanT.appendChild(el("tr", {}, el("td", { style: "font-weight:800;white-space:nowrap;", text: h }),
+      el("td", {}, el("span", { class: "sw", style: "background:" + (du ? CAT_COLORS[du.color % CAT_COLORS.length] : "#e2e8f0") + ";border-radius:3px;" }), " ",
+        selectEl(dutyOpts, (kk.hanDuty || {})[h] || "", (v) => mutate(() => { if(v) kk.hanDuty[h] = v; else delete kk.hanDuty[h]; }), { "aria-label": h + "の担当" })),
       hans.map((it) => {
         const cur = hanGet(kk, it.id, h), n = clampInt(it.cap, 1, 5, 1);
         return el("td", {}, el("div", { style: "display:flex;flex-direction:column;gap:4px;" }, Array.from({ length: n }, (_, i) => selectEl(stuOpts(members), cur[i] || "", (v) => mutate(() => {
@@ -1985,14 +2001,36 @@ function renderKakari(){
         }), { "aria-label": h + "の" + it.name + (n > 1 ? (i + 1) : "") }))));
       })));
   });
-  if(tops.length || hans.length) p.appendChild(el("div", { class: "card" },
-    el("h2", { text: "② 学級委員・班の役割" }),
+  // 班の担当の一覧（名前・説明・色）
+  const dutyRows = el("tbody");
+  kk.hanDuties.forEach((d, di) => dutyRows.appendChild(el("tr", {},
+    el("td", {}, el("span", { class: "sw", style: "background:" + CAT_COLORS[d.color % CAT_COLORS.length] + ";border-radius:3px;" }), " ",
+      selectEl(CAT_COLORS.map((_, i) => [i, "色" + (i + 1)]), d.color, (v) => mutate(() => { d.color = Number(v); }), { "aria-label": "担当の色", style: "width:5.5em;" })),
+    el("td", {}, el("input", { type: "text", value: d.name, maxlength: "10", style: "width:8em;font-weight:700;", "aria-label": "担当の名前", onchange: (e) => mutate(() => { d.name = norm(e.target.value) || d.name; }) })),
+    el("td", {}, el("input", { type: "text", value: d.desc, maxlength: "30", style: "min-width:16em;", placeholder: "掲示用の短い説明", "aria-label": "担当の説明", onchange: (e) => mutate(() => { d.desc = norm(e.target.value); }, { render: false }) })),
+    el("td", {}, el("button", { class: "x", text: "×", "aria-label": "担当を消す", onclick: () => mutate(() => {
+      kk.hanDuties.splice(di, 1); for(const h in kk.hanDuty) if(kk.hanDuty[h] === d.id) delete kk.hanDuty[h];
+    }) })))));
+  const dutyBox = el("div", { style: "margin-top:16px;padding-top:12px;border-top:1px dashed #cbd5e1;" },
+    el("div", { class: "row" }, el("span", { class: "lbl", text: "班が受け持つ仕事の呼び名" }),
+      el("input", { type: "text", value: kk.dutyTitle, maxlength: "10", style: "width:9em;font-weight:700;", "aria-label": "班の担当の呼び名", onchange: (e) => mutate(() => { kk.dutyTitle = norm(e.target.value) || "班の担当"; }) }),
+      el("span", { class: "note", style: "margin:0;", text: "例：班の担当／担当班／班の仕事。班ごとに1つ、上の表の「" + kk.dutyTitle + "」の列で選びます。" })),
+    el("div", { class: "tbl-wrap" }, el("table", { class: "ed", style: "max-width:720px;" }, el("thead", {}, el("tr", {}, ["色", "名前", "説明（掲示用）", ""].map((x) => el("th", { text: x })))), dutyRows)),
+    el("div", { class: "row", style: "margin-top:6px;" },
+      el("button", { class: "btn sm", text: "＋ ふやす", onclick: () => mutate(() => { kk.hanDuties.push({ id: uid("d"), name: "○○班", desc: "", color: (kk.hanDuties.length + 4) % CAT_COLORS.length }); }) }),
+      el("button", { class: "btn sm soft", text: "1班から順番に割りふる", onclick: () => {
+        if(!kk.hanDuties.length){ alert("先に担当を作ってください。"); return; }
+        mutate(() => { H.list.forEach((h, i) => { kk.hanDuty[h] = kk.hanDuties[i % kk.hanDuties.length].id; }); });
+      } })));
+  p.appendChild(el("div", { class: "card" },
+    el("h2", { text: "② 学級委員・班" }),
     tops.length ? topBox : null,
-    hans.length ? el("div", { style: "margin-top:14px;" },
+    el("div", { style: "margin-top:14px;" },
       H.fromRoster ? el("p", { class: "note", text: "班は名簿の「班」の列から作っています。その班の子だけを選べます。" })
         : el("div", { class: "row" }, el("span", { class: "note", style: "margin:0;", text: "名簿に「班」を入れると、その班の子だけを選べるようになります。今は班の数を決めて、全員から選びます。" }),
             el("span", { class: "lbl", text: "班の数" }), el("input", { type: "number", min: "1", max: "12", value: kk.hanCount, "aria-label": "班の数", onchange: (e) => mutate(() => { kk.hanCount = clampInt(e.target.value, 1, 12, 6); }) })),
-      el("div", { class: "tbl-wrap" }, el("table", { class: "ed", style: "max-width:720px;" }, el("thead", {}, el("tr", {}, el("th", { text: "班" }), hans.map((it) => el("th", { text: it.name })))), hanT))) : null));
+      el("div", { class: "tbl-wrap" }, el("table", { class: "ed", style: "max-width:820px;" }, el("thead", {}, el("tr", {}, el("th", { text: "班" }), el("th", { text: kk.dutyTitle }), hans.map((it) => el("th", { text: it.name })))), hanT)),
+      dutyBox)));
 
   /* ③ 希望 */
   const itemOpts = [["", "—"]].concat(mains.map((it) => [it.id, it.name]));
@@ -2270,13 +2308,25 @@ function printOrg(G){
   // 種類の並び順どおりに：リーダーは上の段、それ以外は枝（班ごと＝表、係＝カード）
   const tops = kk.cats.filter((c) => c.kind === "top").flatMap((c) => kk.items.filter((x) => x.cat === c.id));
   const branches = [];
+  // 班（班長・班の担当・メンバー）は1本の枝にまとめる。班の役割の種類がいくつあっても、カードの中に並べる
+  const HLb = hanList(t);
+  const hanItems = kk.cats.filter((c) => c.kind === "han").flatMap((c) => kk.items.filter((x) => x.cat === c.id));
+  const anyDuty = HLb.list.some((h) => dutyOf(kk, h));
+  const teamWgt = 1.2 + 0.26 * HLb.list.length;
+  let teamDone = false;
   kk.cats.forEach((cat) => {
     if(cat.kind === "top") return;
+    if(cat.kind === "han"){
+      if(teamDone) return; teamDone = true;
+      if(hanItems.length || anyDuty || HLb.fromRoster) branches.push({ cat, title: cat.name, items: hanItems, team: true, wgt: teamWgt });
+      return;
+    }
     const items = kk.items.filter((x) => x.cat === cat.id);
     if(!items.length) return;
     // 名前の多い枝ほど広くする
-    branches.push({ cat, title: cat.name, items, wgt: cat.kind === "han" ? 0.9 + 0.45 * items.length : Math.max(1, 0.4 + 0.08 * items.reduce((a, x) => a + x.cap, 0)) });
+    branches.push({ cat, title: cat.name, items, wgt: Math.max(1, 0.4 + 0.08 * items.reduce((a, x) => a + x.cap, 0)) });
   });
+  if(!teamDone && (anyDuty || HLb.fromRoster)) branches.unshift({ cat: { id: "_team", name: "班", kind: "han", color: 1 }, title: "班", items: [], team: true, wgt: teamWgt });
 
   /* たての割りふり */
   const hqH = kk.motto ? clamp(H * 0.16, 25, 38) : clamp(H * 0.12, 18, 28);
@@ -2328,20 +2378,34 @@ function printOrg(G){
       "▶ " + b.title), "background:" + catColor(b.cat) + ";color:#fff;border-radius:" + (brH / 2) + "mm;");
     line(b.cx, yBr + brH, b.cx, yC);
 
-    if(b.cat.kind === "han"){
-      const hans = b.items;
-      const H2 = hanList(t).list;
-      const headH = Math.min(9, contentH / (H2.length + 1)), rowH = Math.min(17, (contentH - headH) / H2.length);
-      const c0 = Math.min(18, b.w * 0.22), cw2 = (b.w - c0) / hans.length;
-      const tb = el("table", { class: "pt", style: "width:" + b.w + "mm;border-color:" + catColor(b.cat) + ";" });
-      tb.appendChild(el("colgroup", {}, el("col", { style: "width:" + c0 + "mm;" }), hans.map(() => el("col", { style: "width:" + cw2 + "mm;" }))));
-      tb.appendChild(el("thead", {}, el("tr", {}, el("th", { style: "height:" + headH + "mm;background:" + catColor(b.cat) + ";color:#fff;" }, box(c0 - 1.4, headH - 1.4, "班", headH * 0.55)),
-        hans.map((it) => el("th", { style: "background:" + catColor(b.cat) + ";color:#fff;" }, box(cw2 - 1.4, headH - 1.4, el("span", { style: "display:flex;align-items:center;justify-content:center;gap:.2em;white-space:nowrap;" }, printIcon(it.icon, G.o), it.name), headH * 0.55))))));
-      const body = el("tbody");
-      H2.forEach((h) => body.appendChild(el("tr", {}, el("td", { style: "height:" + rowH + "mm;background:" + tint(b.cat) + ";font-weight:900;" }, box(c0 - 1.4, rowH - 1.4, el("span", { class: "ln", text: h }), Math.min(G.fsMax, rowH * 0.5))),
-        hans.map((it) => { const ids = hanGet(kk, it.id, h); return el("td", {}, eq(box(cw2 - 1.4, rowH - 1.4, ids.length ? nameList(ids) : "", Math.min(G.fsMax, rowH * 0.55)), "orghan")); }))));
-      tb.appendChild(body);
-      node(b.x, yC, b.w, null, tb);
+    if(b.team){
+      // 班のカード：見出し＝班の名前と担当（環境班など）、中＝班長などの役割と、班のメンバー全員
+      const HL = hanList(t);
+      const used = kk.hanDuties.filter((d) => HL.list.some((h) => (kk.hanDuty || {})[h] === d.id));
+      const legH = used.length ? Math.min(contentH * 0.24, 4 + 5 * used.length) : 0;
+      const gridH = contentH - legH - (legH ? 3 : 0);
+      const L = gridLayout(HL.list.length, b.w, gridH, 3, 0.95);
+      const dColor = (d) => col ? CAT_COLORS[d.color % CAT_COLORS.length] : "#222";
+      HL.list.forEach((h, i) => {
+        const cx = i % L.c, cy = Math.floor(i / L.c);
+        const du = dutyOf(kk, h), dc = du ? dColor(du) : catColor(b.cat);
+        const hh = Math.min(11, L.h * 0.24);
+        const leaders = b.items.map((it) => ({ it, ids: hanGet(kk, it.id, h) })).filter((x) => x.ids.length);
+        const lead = new Set(leaders.flatMap((x) => x.ids));
+        const members = HL.fromRoster ? G.all.filter((s) => norm(s.han) === h && !lead.has(s.id)) : [];
+        const bodyKids = leaders.map((x) => el("div", { style: "display:flex;align-items:center;justify-content:center;gap:.35em;margin:.06em 0;" },
+            el("span", { style: "font-size:.58em;font-weight:900;background:" + dc + ";color:#fff;border-radius:.3em;padding:.08em .4em;white-space:nowrap;", text: x.it.name }), nameList(x.ids)))
+          .concat(members.length ? [el("div", { style: "margin-top:.2em;font-size:.82em;" }, nameList(members.map((s) => s.id)))] : []);
+        node(b.x + cx * (L.w + 3), yC + cy * (L.h + 3), L.w, L.h, [
+          el("div", { class: "fit", "data-eq": "teamh", "data-fit": String(hh * 0.62), style: "height:" + hh + "mm;background:" + dc + ";color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;gap:.5em;white-space:nowrap;letter-spacing:.06em;" },
+            el("span", { text: h }), du ? el("span", { style: "background:#fff;color:" + dc + ";border-radius:1mm;padding:0 .45em;font-size:.86em;", text: du.name }) : null),
+          eq(box(L.w - 2.4, L.h - hh - 2, bodyKids, G.fsMax, "display:flex;flex-direction:column;align-items:center;justify-content:center;margin:.5mm auto 0;"), "team")
+        ], "background:#fff;border:.7mm solid " + dc + ";border-radius:1.5mm;overflow:hidden;");
+      });
+      if(legH) node(b.x, yC + gridH + 3, b.w, legH, box(b.w - 3, legH - 1.6, used.map((d) => el("div", { class: "ln", style: "display:flex;align-items:center;gap:.4em;white-space:nowrap;" },
+          el("span", { style: "display:inline-block;width:.9em;height:.9em;border-radius:.2em;background:" + dColor(d) + ";" }), el("b", { text: d.name }), d.desc ? "：" + d.desc : "")),
+          4.4, "display:flex;flex-direction:column;justify-content:center;align-items:flex-start;margin:.8mm auto 0;"),
+        "border:.4mm dashed #888;border-radius:1.5mm;");
     }else{
       const L = gridLayout(b.items.length, b.w, contentH, 3, 1.3);
       b.items.forEach((it, i) => {
