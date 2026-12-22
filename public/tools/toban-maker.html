@@ -175,6 +175,11 @@
   .sheet .fit{overflow:hidden;}
   .sheet .ln{display:block;white-space:nowrap;line-height:1.18;}
   .sheet .kn{display:block;white-space:nowrap;line-height:1.1;color:#333;}
+  .sheet .pn2{white-space:nowrap;}
+  .sheet .pn2 .pp{display:inline-block;vertical-align:bottom;text-align:center;}
+  .sheet .pn2 .pp + .pp{margin-left:.32em;}
+  .sheet .stk .pn2 .pp{display:block;}
+  .sheet .stk .pn2 .pp + .pp{margin-left:0;}
   .sheet table.pt{border-collapse:collapse;table-layout:fixed;}
   .sheet table.pt th,.sheet table.pt td{border:.5mm solid #222;padding:0;text-align:center;vertical-align:middle;overflow:hidden;}
   .sheet table.pt th{font-weight:800;}
@@ -2201,7 +2206,7 @@ const PTYPES = [
   ["soujiPlace", "掃除分担表（場所ごとの役割と名前・1枚で掲示）"], ["soujiName", "掃除分担表（出席番号の順）"],
   ["org", "学級組織図"], ["kakari", "係カード（係ごとのカード）"], ["teacher", "教員用の一覧表（全分担を1枚に）"]
 ];
-const MAXFONT = { l: 14, m: 10, s: 7 };
+const MAXFONT = { l: 20, m: 12, s: 8 };
 function paperOf(o){ let [w, h] = PAPERS[o.paper] || PAPERS.A4; if(o.orient === "landscape") [w, h] = [h, w]; return { w, h }; }
 function defaultTitle(type){
   const { c, t } = C();
@@ -2224,11 +2229,18 @@ function printKana(s, o){
   return kanaOf(s);
 }
 function pname(s, o, all){
+  // フルネームは「姓」「名」を別の部品にする。枠がたて長のときは、姓の下に名を置いて字を大きくできる（fitAll が決める）
+  if(o.nameMode === "full" && s.sei && s.mei){
+    const part = (txt, kana) => el("span", { class: "pp" }, o.kana ? el("span", { class: "kn", style: "font-size:.42em;", text: kana || "\u00a0" }) : null, el("span", { class: "ln", text: txt }));
+    return el("span", { class: "pn2", style: "display:block;margin:.04em 0;" }, part(s.sei, s.seiK), part(s.mei, s.meiK));
+  }
   const kids = [];
   if(o.kana) kids.push(el("span", { class: "kn", style: "font-size:.42em;", text: printKana(s, o) || "\u00a0" }));
   kids.push(el("span", { class: "ln", text: printName(s, o, all) }));
   return el("span", { style: "display:block;margin:.04em 0;" }, kids);
 }
+/* 1つのます目に何人かいるときは、横に並べて折り返す（2行の名前どうしを横に並べられる） */
+const nameWrap = (nodes) => el("div", { style: "display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.1em .55em;max-width:100%;" }, nodes);
 function box(w, h, kids, fs, extra){
   return el("div", { class: "cellbox fit", "data-fit": String(fs), style: "width:" + Math.max(1, w) + "mm;height:" + Math.max(1, h) + "mm;" + (extra || "") }, kids);
 }
@@ -2240,23 +2252,39 @@ function printIcon(key, o){
   return s;
 }
 const eq = (node, key) => { node.dataset.eq = key; return node; };
+function fitOne(b){
+  let fs = parseFloat(b.dataset.fit);
+  const min = 1.4;
+  b.style.fontSize = fs + "mm";
+  let g = 0;
+  while((b.scrollWidth > b.clientWidth + 0.5 || b.scrollHeight > b.clientHeight + 0.5) && fs > min && g++ < 80){
+    fs *= 0.95; b.style.fontSize = fs + "mm";
+  }
+  return fs;
+}
 function fitAll(root){
-  root.querySelectorAll(".fit[data-fit]").forEach((b) => {
-    let fs = parseFloat(b.dataset.fit);
-    const min = 1.4;
-    b.style.fontSize = fs + "mm";
-    let g = 0;
-    while((b.scrollWidth > b.clientWidth + 0.5 || b.scrollHeight > b.clientHeight + 0.5) && fs > min && g++ < 80){
-      fs *= 0.93; b.style.fontSize = fs + "mm";
-    }
+  // 1行（姓 名）と2行（姓の下に名）の両方で測り、字が大きくなるほうを使う
+  const all = Array.from(root.querySelectorAll(".fit[data-fit]"));
+  const res = new Map();
+  all.forEach((b) => {
+    b.classList.remove("stk");
+    const a = fitOne(b);
+    let s = a;
+    if(b.querySelector(".pn2")){ b.classList.add("stk"); s = fitOne(b); b.classList.remove("stk"); }
+    res.set(b, { a, s });
   });
-  // 同じ表・同じ図の中の名前は、いちばん小さい枠に合わせて大きさをそろえる（ばらばらだと見にくい）
-  const groups = {};
-  root.querySelectorAll(".fit[data-eq]").forEach((b) => { (groups[b.dataset.eq] = groups[b.dataset.eq] || []).push(b); });
+  const apply = (list, stack) => {
+    const m = Math.min(...list.map((b) => stack ? res.get(b).s : res.get(b).a));
+    list.forEach((b) => { b.classList.toggle("stk", stack); b.style.fontSize = m + "mm"; });
+  };
+  // 同じ表・同じ図の中の名前は、いちばん小さい枠に合わせて大きさと並べ方をそろえる（ばらばらだと見にくい）
+  const groups = {}, solo = [];
+  all.forEach((b) => { if(b.dataset.eq) (groups[b.dataset.eq] = groups[b.dataset.eq] || []).push(b); else solo.push(b); });
   Object.values(groups).forEach((list) => {
-    const m = Math.min(...list.map((b) => parseFloat(b.style.fontSize) || 99));
-    list.forEach((b) => { b.style.fontSize = m + "mm"; });
+    const ma = Math.min(...list.map((b) => res.get(b).a)), ms = Math.min(...list.map((b) => res.get(b).s));
+    apply(list, ms > ma * 1.08);
   });
+  solo.forEach((b) => { const r = res.get(b); apply([b], r.s > r.a * 1.08); });
 }
 
 function renderPrintTab(){
@@ -2332,11 +2360,11 @@ function printTable(G, title, cols, rows, opt){
     const sheet = newSheet(G, title, pg + 1, pages);
     const table = el("table", { class: "pt", style: "width:" + G.cw + "mm;" });
     table.appendChild(el("colgroup", {}, colW.map((w) => el("col", { style: "width:" + w + "mm;" }))));
-    const th = (w, kids, span, bg) => el("th", Object.assign(span ? { colspan: String(span) } : {}, { style: "height:" + headH + "mm;background:" + (bg || "#ececec") + ";" }),
-      eq(box(w - 1.4, headH - 1.4, el("span", { style: "display:flex;align-items:center;justify-content:center;gap:.25em;white-space:nowrap;" }, kids), Math.min(G.fsMax, headH * 0.55)), "head"));
+    const th = (w, kids, span, bg, key) => el("th", Object.assign(span ? { colspan: String(span) } : {}, { style: "height:" + headH + "mm;background:" + (bg || "#ececec") + ";" }),
+      eq(box(w - 1.4, headH - 1.4, el("span", { style: "display:flex;align-items:center;justify-content:center;gap:.25em;white-space:nowrap;" }, kids), Math.min(G.fsMax, headH * 0.55)), key || "head"));
     table.appendChild(el("thead", {}, el("tr", {}, opt.spanHead
-      ? [th(colW[0], cols[0].head), th(colW.slice(1).reduce((a, w) => a + w, 0), [opt.spanHead], cols.length - 1)]
-      : cols.map((c, i) => th(colW[i], c.head, 0, c.bg)))));
+      ? [th(colW[0], cols[0].head, 0, null, "head0"), th(colW.slice(1).reduce((a, w) => a + w, 0), [opt.spanHead], cols.length - 1)]
+      : cols.map((c, i) => th(colW[i], c.head, 0, c.bg, i === 0 || c.headKey ? (c.headKey || "head0") : "head")))));
     const tb = el("tbody");
     // cell.label があるときは、ます目の上に同じ大きさの帯（役割の名前など）を出し、その下に名前を入れる
     const lh = Math.min(7, Math.max(4.2, rowH * 0.2));
@@ -2354,11 +2382,11 @@ function printKyushoku(G){
   if(!k.jobs.length || !k.groups.length){ G.area.appendChild(el("div", { class: "msg warn no-print", text: "給食当番の仕事とグループを作ってください。" })); return; }
   // 1枚を掲示して、当番のグループや仕事をマグネットでずらしていく形。よこ＝仕事（いちばん上）、たて＝グループ（A・B・C…）
   const hasSpare = k.groups.some((g) => g.spare.length);
-  const cols = [{ w: 9, head: ["グループ"] }].concat(k.jobs.map((j, i) => ({ w: 14, bg: hdrBg(G, i), head: [printIcon(j.icon, G.o), el("b", { text: j.name })] })))
-    .concat(hasSpare ? [{ w: 11, head: ["仕事なし"] }] : []);
+  const cols = [{ w: 9, head: ["グループ"] }].concat(k.jobs.map((j, i) => ({ w: 14 + 9 * Math.min(2, Math.max(0, j.count - 1)), bg: hdrBg(G, i), head: [printIcon(j.icon, G.o), el("b", { text: j.name })] })))
+    .concat(hasSpare ? [{ w: 11, head: ["仕事なし"], headKey: "headx" }] : []);
   const names = (ids) => ids.filter((sid) => G.sm.get(sid)).map((sid) => pname(G.sm.get(sid), G.o, G.all));
   const rows = k.groups.map((g) => [{ kids: [el("span", { class: "ln", style: "font-weight:900;font-size:1.25em;", text: g.name })], bg: "#eef2f7", fs: G.fsMax * 1.4, eq: "grp" }]
-    .concat(k.jobs.map((j) => ({ kids: names(g.assign[j.id] || []), eq: "job-" + j.id })))
+    .concat(k.jobs.map((j) => ({ kids: [nameWrap(names(g.assign[j.id] || []))], eq: "job-" + j.id })))
     .concat(hasSpare ? [{ kids: names(g.spare), fs: G.fsMax * 0.8, eq: "spare" }] : []));
   const headH = Math.min(18, Math.max(12, G.ch * 0.08));   // 仕事の見出しは大きく
   const availH = G.ch - G.th - 3 - headH - 4;
@@ -2614,7 +2642,7 @@ function printSoujiPlace(G){
       const rr = x.roles[ri];
       if(!rr) return { kids: [], bg: "#f6f6f6" };   // この場所は役割が少ない
       const ids = rr.sids.concat(ri === 0 ? x.extra : []);
-      return { label: rr.role.name || "", labelBg: G.o.color ? PALETTE_DARK(i) : "#333", kids: names(ids), eq: "souji-" + x.place.id };
+      return { label: rr.role.name || "", labelBg: G.o.color ? PALETTE_DARK(i) : "#333", kids: [nameWrap(names(ids))], eq: "souji-" + x.place.id };
     })));
   const maxLines = Math.max(1, ...sj.places.flatMap((pl) => pl.roles.map((r) => r.count))) + 0.6;
   const headH = Math.min(12, Math.max(9, G.ch * 0.05));
