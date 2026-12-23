@@ -20,6 +20,8 @@
   }
   .wrap{max-width:880px;margin:0 auto;padding:16px 14px 60px;}
   .hidden{display:none !important;}
+  button{font-family:inherit;}
+  button:focus-visible,.mode-btn:focus-visible{outline:3px solid #ffb703;outline-offset:2px;}
   ruby{ruby-align:center;}
   rt{font-size:0.55em;font-weight:700;color:#7a8a86;user-select:none;}
 
@@ -39,9 +41,11 @@
   .mode-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:6px;}
   .mode-btn{
     border:3px solid #e5ece8;background:#fbfdfc;border-radius:16px;
-    padding:14px 16px;cursor:pointer;text-align:left;
-    display:flex;align-items:center;gap:12px;transition:all .15s;
+    padding:14px 16px;cursor:pointer;text-align:left;width:100%;color:inherit;
+    display:flex;align-items:center;gap:12px;transition:all .15s;touch-action:manipulation;
   }
+  .mode-btn .go{margin-left:auto;flex:none;font-size:20px;color:#b9c4c0;font-weight:800;}
+  @media (hover:hover){ .mode-btn:hover{background:#fffbe8;box-shadow:0 4px 10px rgba(0,0,0,0.08);} .mode-btn:hover .go{color:var(--accent);} }
   .mode-btn:active{transform:scale(0.98);}
   .mode-btn .emoji{font-size:30px;flex:none;}
   .mode-btn .txt b{display:block;font-size:15px;color:#333;line-height:1.7;}
@@ -50,8 +54,39 @@
   .mode-btn[data-mode="D"]{border-color:#b8c0f0;}
   .mode-btn[data-mode="E"]{border-color:#f5c6a5;}
   .mode-btn[data-mode="T"]{border-color:#ffb703;background:#fffaf0;}
-  .mode-btn.selected{background:#fffbe8;box-shadow:0 0 0 3px #ffd23f,0 4px 10px rgba(0,0,0,0.1);position:relative;}
-  .mode-btn.selected::after{content:"✓";position:absolute;top:-10px;right:-8px;background:#ffd23f;color:#5c3d00;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;box-shadow:0 2px 4px rgba(0,0,0,0.2);}
+  /* 「れんしゅう」か「テスト」かを、ボタンの左上の札で見せる */
+  .mode-grid{gap:18px;margin-top:14px;}
+  .mode-btn{position:relative;}
+  .mode-btn .kind{position:absolute;top:-11px;left:14px;background:#2e9e6b;color:#fff;font-size:11px;font-weight:800;border-radius:9px;padding:2px 10px;line-height:1.6;}
+  .mode-btn .kind.test{background:#d98a00;}
+  .home-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px;}
+  .home-actions .btn-secondary{margin-top:0;}
+  #screen-home>details.teacher-note{margin-top:16px;}
+
+  /* 音のオン・オフ */
+  .sound-btn{border:none;background:#fff;border-radius:20px;min-width:44px;min-height:38px;font-size:17px;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,0.07);touch-action:manipulation;}
+  .sound-btn:active{transform:scale(0.94);}
+
+  /* ---- ホームの「開拓マップ」（進み具合を絵で見せる） ---- */
+  .home-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;}
+  .home-grid>.card{margin-bottom:0;}
+  .home-progress{order:2;}
+  .rank-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+  .rank-row .rk-emoji{font-size:44px;line-height:1;flex:none;}
+  .rank-row .rk-name{font-size:19px;font-weight:800;color:var(--accent-dark);line-height:1.7;}
+  .rank-row .rk-count{font-size:13px;font-weight:800;color:#6b7472;}
+  .rank-row .rk-count b{font-size:22px;color:#e08a3c;}
+  .next-rank{background:#f6faf8;border-radius:14px;padding:10px 12px;margin-bottom:10px;}
+  .next-rank .nr-text{font-size:12.5px;font-weight:800;color:#6b7472;line-height:1.9;margin-bottom:5px;}
+  .nr-bar{display:flex;align-items:center;gap:8px;}
+  .nr-track{flex:1;height:14px;border-radius:8px;background:#e3ece8;overflow:hidden;}
+  .nr-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#8fd6a8,#2e9e6b);transition:width .6s ease;min-width:0;}
+  .nr-goal{font-size:24px;line-height:1;filter:grayscale(1);opacity:0.45;flex:none;}
+  .nr-goal.reached{filter:none;opacity:1;}
+  .region-prog{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .region-prog span{display:inline-flex;align-items:center;gap:5px;background:#fff;border:2px solid #e5ece8;border-radius:10px;padding:4px 9px;font-size:11.5px;font-weight:800;color:#6b7472;line-height:1.9;}
+  .region-prog span.full{background:#fffbe8;border-color:#ffd23f;color:#8a6a2a;}
+  .map-empty-note{font-size:12.5px;color:#6b7472;line-height:1.9;text-align:center;margin:8px 0 0;font-weight:700;}
 
   .btn-primary{width:100%;padding:15px;border:none;border-radius:16px;background:var(--accent);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,0.12);}
   .btn-primary:active{transform:scale(0.98);}
@@ -96,10 +131,26 @@
 
   /* ---- map ---- */
   /* 地図は正方形なので、幅を縛れば高さも縛れる。問題文と地図を1画面に収めるため */
-  .map-box{background:#eef6fb;border-radius:16px;padding:10px;position:relative;overflow:hidden;max-width:min(100%,70vh);margin:0 auto;}
-  .map-box svg{width:100%;height:auto;display:block;}
+  .map-box{background:#dcedf8;border-radius:16px;padding:10px;position:relative;overflow:hidden;max-width:min(100%,70vh);margin:0 auto;}
+  .map-box svg{width:100%;height:auto;display:block;touch-action:manipulation;}
+  /* 確認テストで「えらんだ県」。名前は出さず、どこを押したかだけ見せる */
+  .prefecture.picked{fill:#ffd23f !important;stroke:#7a4a00;stroke-width:3;}
+  /* けっか画面の地図：今回の結果を色で見せる */
+  .prefecture.res-clean{fill:#7ed6a0 !important;}
+  .prefecture.res-soso{fill:#ffd76a !important;}
+  .prefecture.res-miss{fill:#ff9d9d !important;}
+  .prefecture.res-new{stroke:#ff9f1c;stroke-width:3;}
+  .prefecture.pop-in{animation:popIn .5s ease;}
+  @keyframes popIn{0%{filter:brightness(1.6) drop-shadow(0 0 10px #ffd23f);}100%{filter:none;}}
+  /* 地方を大きくうつしているときの、日本全体の中での位置 */
+  .locator{display:flex;align-items:center;gap:10px;background:#f1f6fb;border-radius:12px;padding:6px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#4a6a86;line-height:1.8;}
+  .locator .loc-map{width:58px;flex:none;background:#fff;border-radius:8px;padding:2px;}
+  .locator .loc-map svg{width:100%;height:auto;display:block;pointer-events:none;}
+  .locator .loc-map .prefecture{fill:#cfd9df;stroke-width:0.5;cursor:default;}
+  .locator .loc-map .prefecture.in-region{fill:#2e9e6b;}
+  .locator .loc-map .loc-rect{fill:none;stroke:#e0523a;stroke-width:2;vector-effect:non-scaling-stroke;}
   /* non-scaling-stroke: 画面が小さいときも県境の線が消えないようにする */
-  .prefecture{fill:#d7e0e6;stroke:#ffffff;stroke-width:1.4;cursor:pointer;transition:fill .2s;vector-effect:non-scaling-stroke;}
+  .prefecture{fill:#c3ced5;stroke:#ffffff;stroke-width:1.4;cursor:pointer;transition:fill .2s;vector-effect:non-scaling-stroke;}
   @media (hover:hover){ .prefecture:hover{filter:brightness(0.93);} }
   .prefecture.discovered.hokkaido{fill:#8ecae6;}
   .prefecture.discovered.tohoku{fill:#a8dadc;}
@@ -109,7 +160,9 @@
   .prefecture.discovered.chugoku{fill:#bdb2ff;}
   .prefecture.discovered.shikoku{fill:#ffc6ff;}
   .prefecture.discovered.kyushu-okinawa{fill:#fdffb6;}
-  .boundary-line{stroke:#eef6fb !important;}
+  .boundary-line{stroke:#b9d3e6 !important;}
+  /* 地方を大きくうつすときは、区切り線の切れはしが四角く見えてしまうので消す */
+  svg.zoomed .boundary-line{display:none;}
   .pref-icon{font-size:17px;text-anchor:middle;opacity:0;pointer-events:none;transition:opacity .25s;}
   .pref-icon.show{opacity:1;}
   .flash-wrong{animation:wrongPulse .5s ease;}
@@ -139,6 +192,16 @@
   .reveal-card .rv-note{font-size:11.5px;color:#9a8878;line-height:1.8;margin-bottom:10px;}
   .reveal-card.test-wrong{background:#fff4f4;border-color:#ff9a9a;}
   .reveal-card.test-wrong .rv-head{color:#b23a3a;}
+  .reveal-card.correct{background:#f1fbf5;border-color:#5bb98a;}
+  .reveal-card.correct .rv-head{color:#1f7a51;font-size:19px;}
+  .reveal-card .rv-pts{font-weight:800;color:#c07a1f;font-size:13.5px;margin-bottom:10px;line-height:1.9;}
+  .reveal-card .rv-name{font-size:16px;font-weight:800;color:#2c5c46;line-height:1.9;}
+
+  /* 確認テスト：えらんでから決める（小さい県のおしまちがいで不合格にならないように） */
+  .confirm-box{background:#fffbe8;border:3px solid #ffd23f;border-radius:16px;padding:14px 16px;margin-top:4px;}
+  .confirm-box .cf-text{font-size:14px;font-weight:800;color:#6a5416;line-height:1.9;margin-bottom:10px;}
+  .confirm-box .cf-note{font-size:12px;color:#8a7a4a;line-height:1.8;margin:8px 0 0;}
+  .test-guide{background:#fffaf0;border:2px dashed #f0c778;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:700;color:#8a6a2a;line-height:1.9;}
 
   .not-yet-toast{
     background:#fff;border-radius:14px;margin-bottom:10px;
@@ -183,9 +246,11 @@
   .modal-card .pts{text-align:center;font-weight:800;color:#c07a1f;font-size:13px;margin-bottom:14px;}
 
   /* ---- result screen ---- */
-  .result-hero{text-align:center;padding:10px 0 18px;}
-  .result-hero .big-emoji{font-size:56px;}
-  .result-hero .rank-name{font-size:22px;font-weight:800;color:var(--accent-dark);margin:6px 0 2px;line-height:1.8;}
+  .result-hero{display:flex;align-items:center;justify-content:center;gap:14px;padding:0 0 10px;}
+  .result-hero .big-emoji{font-size:46px;line-height:1;}
+  .result-hero .rank-name{font-size:21px;font-weight:800;color:var(--accent-dark);margin:0;line-height:1.7;}
+  .result-actions{display:grid;grid-template-columns:1fr;gap:10px;}
+  .result-actions .btn-secondary{margin-top:0;}
   .result-hero .rank-sub{font-size:12.5px;color:#888;}
   .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
   .stat-box{background:#f6faf8;border-radius:14px;padding:14px;text-align:center;}
@@ -251,9 +316,133 @@
   .study-sel .pref-shape, .prefecture.study-sel{fill:#ffd23f !important;}
   .prefecture.study-sel{stroke:#b5502e;stroke-width:2.6;}
 
-  .atlas-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:11.5px;color:#777;}
+  .atlas-legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;font-size:11.5px;color:#777;justify-content:center;}
   .atlas-legend span{display:inline-flex;align-items:center;gap:4px;}
   .legend-dot{width:12px;height:12px;border-radius:4px;display:inline-block;}
+
+  /* ---- けっか画面：今回の結果を地図と点で見せる ---- */
+  .res-map-title{font-size:13.5px;font-weight:800;color:#555;line-height:1.9;margin:0 0 6px;text-align:center;}
+  .res-counter{text-align:center;font-size:14px;font-weight:800;color:#6b7472;margin:8px 0 0;line-height:1.9;}
+  .res-counter b{font-size:24px;color:#e08a3c;}
+  .q-dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px;}
+  .q-dots i{width:18px;height:18px;border-radius:50%;display:inline-block;background:#e3ece8;transition:background .2s, transform .2s;}
+  .q-dots i.clean{background:#4fc17f;}
+  .q-dots i.soso{background:#ffc93c;}
+  .q-dots i.miss{background:#ff8a8a;}
+  .q-dots i.on{transform:scale(1.25);}
+  .res-next-tip{background:#f1f6fb;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:700;color:#4a6a86;line-height:1.9;margin-bottom:12px;text-align:center;}
+  .missed-list button{background:#fff;border:2px solid #ffd9d9;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:800;color:#7a4a4a;line-height:1.7;cursor:pointer;min-height:40px;touch-action:manipulation;}
+  .missed-list button:active{transform:scale(0.96);}
+
+  /* ---- 並べ方：せまい画面は たてに1列 ---- */
+  .quiz-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "map" "side";gap:12px;}
+  .quiz-head{grid-area:head;min-width:0;}
+  .quiz-mapcol{grid-area:map;min-width:0;}
+  .quiz-side{grid-area:side;min-width:0;}
+  .quiz-head .question-card{margin-bottom:0;}
+  .quiz-side.answered .hint-panel,.quiz-side.answered #wrong-toast-area,.quiz-side.answered .skip-hint-row{display:none;}
+  .result-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+  .result-mapcol .map-box{max-width:min(100%,46vh);}
+  .study-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+  /* スマホでは題名の行が3段になって場所を取るので、小さくまとめる */
+  @media (max-width:520px){
+    .app-header{padding:2px 2px 10px;gap:6px;}
+    .app-title{font-size:15px;}
+    .app-title .sub{display:none;}
+    .badge{padding:5px 10px;font-size:12px;}
+    .sound-btn{min-height:34px;}
+    .card{padding:16px 14px;}
+    p.lead{line-height:2;margin-bottom:8px;}
+  }
+  /* せまい画面では、問題中とけっかの間は題名の行をしまって地図を大きくする */
+  @media (max-width:899px){
+    body.playing .app-header{display:none;}
+    body.playing .wrap{padding-top:10px;}
+    .quiz-mapcol .map-box{max-width:min(100%,58vh);}
+  }
+
+  /* ---- 並べ方：パソコンやよこ向きのタブレットは、画面いっぱいに横2列 ---- */
+  @media (min-width:900px){
+    .wrap{max-width:1600px;padding:12px 20px 20px;}
+    .app-header{padding:2px 4px 10px;}
+    .card{padding:18px 20px;}
+    p.lead{font-size:14.5px;}
+    h2.section-title{margin-bottom:6px;}
+    .home-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 86px);}
+    .home-progress{order:0;display:flex;flex-direction:column;position:relative;}
+    .rank-wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px;}
+    .rank-wrap .rank-row,.rank-wrap .next-rank{margin-bottom:0;}
+    .home-mapwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0;}
+    .home-mapwrap .map-box{width:100%;max-width:min(100%,calc(100vh - 386px));margin:0;}
+    .home-mapwrap .region-prog{margin-top:0;justify-content:center;}
+    #atlas-detail{position:absolute;left:18px;right:18px;bottom:14px;z-index:5;}
+    #atlas-detail .not-yet-toast{margin:0;}
+    /* モードは大きなタイルを2×2にならべる（1列だと720pxの高さに入らない） */
+    .home-modes{display:flex;flex-direction:column;}
+    .home-modes p.lead{margin-bottom:4px;line-height:1.95;}
+    .mode-grid{grid-template-columns:1fr 1fr;flex:1;gap:14px;margin-top:10px;}
+    .mode-btn{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:14px 10px 8px;}
+    .mode-btn .go{display:none;}
+    .mode-btn .txt b{font-size:clamp(17px,1.5vw,22px);}
+    .mode-btn .txt span{font-size:13px;}
+    .mode-btn .emoji{font-size:clamp(32px,min(3.2vw,5.2vh),52px);line-height:1.1;}
+    .mode-btn .txt b{line-height:1.6;}
+    .mode-btn .txt span{line-height:1.7;margin-top:0;}
+    .qcount-row{margin:8px 0 0;}
+    .home-actions{margin-top:8px;}
+    .home-actions{grid-template-columns:1fr 1fr;}
+
+    .quiz-card{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"map head" "map side";grid-template-rows:auto 1fr;column-gap:22px;min-height:calc(100vh - 96px);margin-bottom:0;}
+    .quiz-mapcol{display:flex;align-items:center;justify-content:center;}
+    .quiz-mapcol .map-box{width:100%;max-width:min(100%,calc(100vh - 150px));}
+    .question-card{font-size:clamp(17px,1.55vw,24px);padding:20px;}
+    .hint-btn{font-size:14px;padding:12px 8px;}
+    .hint-text{font-size:15px;}
+    .not-yet-toast{font-size:15px;}
+    .reveal-card .rv-head{font-size:18px;}
+    .reveal-card.correct .rv-head{font-size:22px;}
+    .reveal-card .rv-fact{font-size:15.5px;}
+    .reveal-card .rv-note{font-size:13px;}
+    .reveal-card .rv-name{font-size:18px;}
+    .confirm-box .cf-text{font-size:16px;}
+    .test-guide{font-size:15px;}
+    .mode-tag{font-size:13.5px;}
+    .q-progress{font-size:15px;}
+
+    .result-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:22px;align-items:center;min-height:calc(100vh - 124px);}
+    /* まちがえた県が多くて右の列が長くなっても、地図は見えたままにする */
+    .result-mapcol{position:sticky;top:10px;align-self:start;}
+    .result-mapcol .map-box{max-width:min(100%,calc(100vh - 236px));}
+    .result-actions{grid-template-columns:1fr 1fr;}
+    .result-info .celebrate-banner{padding:9px 12px;margin-bottom:9px;}
+    .result-info .stat-grid{margin:10px 0;}
+    .result-info .stat-box{padding:8px;}
+    .result-info .stat-box b{font-size:20px;}
+    .result-info .missed-box{padding:10px 13px;margin-bottom:9px;}
+    .result-info .next-rank{margin-bottom:0;}
+    .result-info .q-dots{margin-bottom:9px;}
+    #screen-result .card{margin-bottom:0;}
+
+    .study-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:22px;align-items:start;}
+    .study-left .map-box{max-width:min(100%,calc(100vh - 330px));}
+    .study-right{order:2;}
+    .bubble{font-size:16px;}
+    .bubble .bl{font-size:13px;}
+    .region-grid{grid-template-columns:repeat(3,1fr);}
+    .region-btn b{font-size:17px;}
+    .region-btn span{font-size:13px;}
+  }
+  /* 広いパソコンでは、地方ごとの進み具合を地図のよこにならべて、地図をさらに大きくする */
+  @media (min-width:1200px){
+    .home-mapwrap{flex-direction:row;}
+    .home-mapwrap .map-box{flex:1 1 auto;max-width:min(calc(100% - 166px),calc(100vh - 262px));}
+    .home-mapwrap .region-prog{flex:none;width:156px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;}
+    .home-mapwrap .region-prog span{white-space:nowrap;}
+  }
+  /* 高さのないパソコン画面では、説明文をしまってボタンを優先する */
+  @media (min-width:900px) and (max-height:700px){
+    .home-modes p.lead{display:none;}
+  }
 </style>
 </head>
 <body>
@@ -267,52 +456,81 @@
       <div class="badge rank" id="hdr-rank">🔰 -</div>
       <div class="badge score" id="hdr-progress">0/47</div>
       <div class="badge total" id="hdr-total">🌟 0点</div>
+      <button type="button" class="sound-btn" id="btn-sound" aria-label="おとのオン・オフ" title="おとのオン・オフ">🔊</button>
     </div>
   </div>
 
   <!-- ===== HOME ===== -->
   <div id="screen-home">
-    <div class="card">
-      <h2 class="section-title">🚩 <span class="rb">たんけんに出発しよう!</span></h2>
-      <p class="lead rb">ヒントを手がかりに、日本地図の中のこたえの都道府県をタップして見つけよう!まずは練習のクイズでなれて、じしんがついたら「確認テスト」に挑戦。テストで正解した県が図鑑に記録されるよ。</p>
-      <div class="mode-grid">
-        <div class="mode-btn" data-mode="D"><div class="emoji">🔤</div><div class="txt"><b class="rb">県名クイズ：これはどこかな？</b><span class="rb">都道府県の名前を見て地図でさがす（ヒントあり・低学年にもおすすめ）</span></div></div>
-        <div class="mode-btn" data-mode="E"><div class="emoji">🏛️</div><div class="txt"><b class="rb">県庁所在地クイズ</b><span class="rb">市の名前から、どの都道府県かをさがす（ヒントあり）</span></div></div>
-        <div class="mode-btn" data-mode="A"><div class="emoji">🗾</div><div class="txt"><b class="rb">社会科クイズ</b><span class="rb">地形・気候・食料生産・工業・交通のヒントからさがす（5年生向け）</span></div></div>
-        <div class="mode-btn test" data-mode="T"><div class="emoji">✅</div><div class="txt"><b class="rb">確認テスト</b><span class="rb">ヒントなし・1回勝負。合格した県だけが図鑑に記録されるよ</span></div></div>
+    <div class="home-grid">
+
+      <div class="card home-progress">
+        <h2 class="section-title">🗺️ <span class="rb">きみの開拓マップ</span></h2>
+        <div class="rank-wrap">
+          <div class="rank-row">
+            <div class="rk-emoji" id="home-rank-emoji">🔰</div>
+            <div>
+              <div class="rk-name" id="home-rank-name"></div>
+              <div class="rk-count" id="home-rank-count"></div>
+            </div>
+          </div>
+          <div class="next-rank" id="home-next-rank"></div>
+        </div>
+        <div class="home-mapwrap">
+          <div class="map-box" id="atlas-map-box">
+            <div id="atlas-map"></div>
+          </div>
+          <div class="region-prog" id="home-region-prog"></div>
+        </div>
+        <p class="map-empty-note" id="home-map-note"></p>
+        <div id="atlas-detail"></div>
       </div>
-      <div class="qcount-row">
-        <span class="qcount-label rb">1回の問題数</span>
-        <div class="qcount-btns" id="qcount-btns">
-          <button type="button" data-n="5">5問</button>
-          <button type="button" data-n="10">10問</button>
-          <button type="button" data-n="15">15問</button>
-          <button type="button" data-n="0" class="rb">ぜんぶ</button>
+
+      <div class="card home-modes">
+        <h2 class="section-title">🚩 <span class="rb">たんけんに出発しよう!</span></h2>
+        <p class="lead rb">こたえの都道府県を、地図からタップして見つけよう!れんしゅうでなれたら「確認テスト」に挑戦。テストで正解した県が、開拓マップに記録されるよ。</p>
+        <div class="mode-grid">
+          <button type="button" class="mode-btn" data-mode="D"><span class="kind">れんしゅう</span><span class="emoji">🔤</span><span class="txt"><b class="rb">県名クイズ</b><span class="rb">都道府県の名前を見て地図でさがす（低学年にもおすすめ）</span></span><span class="go">▶</span></button>
+          <button type="button" class="mode-btn" data-mode="E"><span class="kind">れんしゅう</span><span class="emoji">🏛️</span><span class="txt"><b class="rb">県庁所在地クイズ</b><span class="rb">市の名前から、どの都道府県かをさがす</span></span><span class="go">▶</span></button>
+          <button type="button" class="mode-btn" data-mode="A"><span class="kind">れんしゅう</span><span class="emoji">🗾</span><span class="txt"><b class="rb">社会科クイズ</b><span class="rb">地形・気候・産業のヒントからさがす（5年生向け）</span></span><span class="go">▶</span></button>
+          <button type="button" class="mode-btn test" data-mode="T"><span class="kind test">テスト</span><span class="emoji">✅</span><span class="txt"><b class="rb">確認テスト</b><span class="rb">ヒントなし・1回勝負。正解した県が記録されるよ</span></span><span class="go">▶</span></button>
+        </div>
+        <div class="qcount-row">
+          <span class="qcount-label rb">れんしゅうの問題数</span>
+          <div class="qcount-btns" id="qcount-btns">
+            <button type="button" data-n="5">5問</button>
+            <button type="button" data-n="10">10問</button>
+            <button type="button" data-n="15">15問</button>
+            <button type="button" data-n="0" class="rb">ぜんぶ</button>
+          </div>
+        </div>
+        <div id="home-notice"></div>
+        <div class="home-actions">
+          <button type="button" class="btn-secondary rb" id="btn-study">📚 都道府県ずかんで調べる</button>
+          <button type="button" class="btn-secondary rb" id="btn-review">🔁 苦手な県を復習する（0県）</button>
         </div>
       </div>
-      <button class="btn-primary" id="btn-start" style="margin-top:6px;">えらんだモードでスタート！</button>
-      <div id="home-notice"></div>
-      <button class="btn-secondary rb" id="btn-study">📚 都道府県ずかんで調べる（学習ページ）</button>
-      <button class="btn-secondary rb" id="btn-atlas">📖 開拓図鑑をひらく（進み具合を見る）</button>
-      <button class="btn-secondary rb" id="btn-review">🔁 苦手な県を復習する（0県）</button>
-      <details class="teacher-note">
-        <summary>👩‍🏫 先生方へ（活用のヒント）</summary>
-        <ul>
-          <li><b>練習と評価を分けています。</b>「県名クイズ」「県庁所在地クイズ」「社会科クイズ」はヒントつきの練習で、何度やっても図鑑の記録は変わりません。<b>「確認テスト」で正解した県だけが図鑑に記録されます</b>（テストで間違えた県は記録から外れます）。図鑑の数がそのまま「テストで言い当てられた県の数」になります。</li>
-          <li>「確認テスト」はヒントなし・1回勝負で、選んだ地方の全県を順に出題します（全国なら47問）。終わると正答率と「もう一度覚えたい県」の一覧が出るので、ノートに書かせたり次時のめあてにしたりできます。</li>
-          <li>低学年のクラスや、まず名前と位置を覚えたい段階では「県名クイズ」がおすすめです。地方ごとに絞れるので短時間でも取り組めます。「1回の問題数」で5問・10問・15問に調整できます。</li>
-          <li>各単元の振り返りには「社会科クイズ」（地形・気候・食料生産・工業・交通をまとめて出題）を使ってください。開拓図鑑と記録は端末ごとに保存されます。</li>
-          <li><b>記録は端末ごと（ブラウザごと）に1つです。</b>1台を複数の児童で使う場合は記録が合算されるので、交代するときや学年のはじめに下のボタンでリセットしてください。</li>
-        </ul>
-        <div class="reset-box">
-          <button type="button" id="btn-reset" class="btn-danger rb">🗑️ この端末の記録をぜんぶ消す</button>
-          <p class="reset-note rb">開拓図鑑・累計スコア・にがてな県がすべて消えます。消すと元にもどせません。</p>
-        </div>
-      </details>
+
     </div>
+    <details class="teacher-note">
+          <summary>👩‍🏫 先生方へ（活用のヒント）</summary>
+          <ul>
+            <li><b>練習と評価を分けています。</b>「県名クイズ」「県庁所在地クイズ」「社会科クイズ」はヒントつきの練習で、何度やっても開拓マップの記録は変わりません。<b>「確認テスト」で正解した県だけが記録されます</b>（テストで間違えた県は記録から外れます）。開拓マップの数がそのまま「テストで言い当てられた県の数」になります。</li>
+            <li>「確認テスト」はヒントなし・1回勝負で、選んだ地方の全県を順に出題します（全国なら47問）。<b>県をタップして選び、「けってい」を押して答える</b>形にしています（小さい県の押し間違いで不合格にならないようにするためです）。終わると正答率と「もう一度覚えたい県」の一覧が出ます。</li>
+            <li>地方を選ぶと、その地方を拡大して出題します（小さい県もタップしやすくなります）。日本全体の中での位置は、問題の上の小さな地図で確かめられます。</li>
+            <li>練習のあとの「けっか」では、今回の出来を地図の色で振り返れます（緑＝1回で正解、黄＝やり直して正解、赤＝答えを見た）。これは今回かぎりの表示で、開拓マップには記録されません。</li>
+            <li>低学年のクラスや、まず名前と位置を覚えたい段階では「県名クイズ」がおすすめです。「れんしゅうの問題数」で5問・10問・15問に調整できます。各単元の振り返りには「社会科クイズ」を使ってください。</li>
+            <li>効果音は右上の 🔊 ボタンで消せます（設定は端末に保存されます）。</li>
+            <li><b>記録は端末ごと（ブラウザごと）に1つです。</b>1台を複数の児童で使う場合は記録が合算されるので、交代するときや学年のはじめに下のボタンでリセットしてください。</li>
+          </ul>
+          <div class="reset-box">
+            <button type="button" id="btn-reset" class="btn-danger rb">🗑️ この端末の記録をぜんぶ消す</button>
+            <p class="reset-note rb">開拓マップ・累計スコア・にがてな県がすべて消えます。消すと元にもどせません。</p>
+          </div>
+    </details>
   </div>
 
-  <!-- ===== REGION PICK (mode D) ===== -->
+  <!-- ===== REGION PICK ===== -->
   <div id="screen-region" class="hidden">
     <div class="card">
       <h2 class="section-title rb" id="region-title">🔤 県名クイズ：地方をえらぼう</h2>
@@ -324,30 +542,37 @@
 
   <!-- ===== QUIZ ===== -->
   <div id="screen-quiz" class="hidden">
-    <div class="card">
-      <div class="quiz-topbar">
-        <button class="quit-btn" id="btn-quiz-quit">✕ <span class="rb">やめる</span></button>
-        <span class="mode-tag" id="quiz-mode-tag">モード</span>
-        <span class="combo-badge" id="quiz-combo">🔥 x3</span>
-        <span class="q-progress" id="quiz-progress">1 / 10</span>
-      </div>
-      <div class="question-card" id="quiz-question">問題文</div>
-
-      <div class="hint-panel">
-        <div class="hint-buttons">
-          <button class="hint-btn" data-hint="region">🗺️ <span class="rb">地方名</span></button>
-          <button class="hint-btn" data-hint="neighbor">🧭 <span class="rb">隣接する県</span></button>
-          <button class="hint-btn" data-hint="product">🍎 <span class="rb">名産品</span></button>
+    <div class="card quiz-card">
+      <div class="quiz-head">
+        <div class="quiz-topbar">
+          <button type="button" class="quit-btn" id="btn-quiz-quit">✕ <span class="rb">やめる</span></button>
+          <span class="mode-tag" id="quiz-mode-tag">モード</span>
+          <span class="combo-badge" id="quiz-combo">🔥 x3</span>
+          <span class="q-progress" id="quiz-progress">1 / 10</span>
         </div>
-        <div id="hint-text-area"></div>
+        <div id="quiz-locator"></div>
+        <div class="question-card" id="quiz-question">問題文</div>
       </div>
 
-      <div id="wrong-toast-area"></div>
-      <div id="reveal-panel"></div>
-      <div class="skip-hint-row"><button id="btn-give-up" class="hidden">😢 <span class="rb">わからない…答えを見る</span></button></div>
+      <div class="quiz-mapcol">
+        <div class="map-box" id="quiz-map-box">
+          <div id="quiz-map"></div>
+        </div>
+      </div>
 
-      <div class="map-box" id="quiz-map-box">
-        <div id="quiz-map"></div>
+      <div class="quiz-side" id="quiz-side">
+        <div class="hint-panel">
+          <div class="hint-buttons">
+            <button type="button" class="hint-btn" data-hint="region">🗺️ <span class="rb">地方名</span></button>
+            <button type="button" class="hint-btn" data-hint="neighbor">🧭 <span class="rb">隣接する県</span></button>
+            <button type="button" class="hint-btn" data-hint="product">🍎 <span class="rb">名産品</span></button>
+          </div>
+          <div id="hint-text-area"></div>
+        </div>
+        <div id="confirm-area"></div>
+        <div id="wrong-toast-area"></div>
+        <div id="reveal-panel"></div>
+        <div class="skip-hint-row"><button type="button" id="btn-give-up" class="hidden">😢 <span class="rb">わからない…答えを見る</span></button></div>
       </div>
     </div>
   </div>
@@ -355,41 +580,33 @@
   <!-- ===== RESULT ===== -->
   <div id="screen-result" class="hidden">
     <div class="card">
-      <div class="result-hero">
-        <div class="big-emoji" id="res-emoji">🏅</div>
-        <div class="rank-name" id="res-rank">称号</div>
-        <div class="rank-sub" id="res-rank-sub">開拓図鑑 0/47県</div>
+      <div class="result-grid">
+        <div class="result-mapcol">
+          <p class="res-map-title" id="res-map-title"></p>
+          <div class="map-box"><div id="result-map"></div></div>
+          <div class="atlas-legend" id="res-legend"></div>
+          <p class="res-counter" id="res-counter"></p>
+        </div>
+        <div class="result-info">
+          <div class="result-hero">
+            <div class="big-emoji" id="res-emoji">🏅</div>
+            <div>
+              <div class="rank-name" id="res-rank">称号</div>
+              <div class="rank-sub" id="res-rank-sub">開拓マップ 0/47県</div>
+            </div>
+          </div>
+          <div class="q-dots" id="res-dots"></div>
+          <div id="res-banners"></div>
+          <div class="stat-grid">
+            <div class="stat-box"><b id="res-correct">0</b><span class="rb">1回で正解できた数</span></div>
+            <div class="stat-box"><b id="res-score">0</b><span class="rb">今回のスコア</span></div>
+          </div>
+          <div class="result-actions">
+            <button type="button" class="btn-primary rb" id="btn-replay">🔁 もういちど挑戦</button>
+            <button type="button" class="btn-secondary" id="btn-tohome">🏠 ホームにもどる</button>
+          </div>
+        </div>
       </div>
-      <div id="res-banners"></div>
-      <div class="stat-grid">
-        <div class="stat-box"><b id="res-correct">0</b><span class="rb">正解した問題数</span></div>
-        <div class="stat-box"><b id="res-score">0</b><span class="rb">今回のスコア</span></div>
-      </div>
-      <button class="btn-primary" id="btn-replay">もういちど同じモードで挑戦</button>
-      <button class="btn-secondary" id="btn-tohome">ホームにもどる</button>
-    </div>
-  </div>
-
-  <!-- ===== ATLAS ===== -->
-  <div id="screen-atlas" class="hidden">
-    <div class="card">
-      <h2 class="section-title rb">📖 開拓図鑑</h2>
-      <p class="lead rb">確認テストで正解した都道府県はここに色がつくよ。タップすると、その県のミニ知識をもう一度見られるよ。</p>
-      <div class="atlas-legend">
-        <span><i class="legend-dot" style="background:#8ecae6"></i>北海道</span>
-        <span><i class="legend-dot" style="background:#a8dadc"></i>東北</span>
-        <span><i class="legend-dot" style="background:#ffd6a5"></i>関東</span>
-        <span><i class="legend-dot" style="background:#caffbf"></i>中部</span>
-        <span><i class="legend-dot" style="background:#ffadad"></i>近畿</span>
-        <span><i class="legend-dot" style="background:#bdb2ff"></i>中国</span>
-        <span><i class="legend-dot" style="background:#ffc6ff"></i>四国</span>
-        <span><i class="legend-dot" style="background:#fdffb6"></i>九州・沖縄</span>
-      </div>
-      <div id="atlas-detail"></div>
-      <div class="map-box" id="atlas-map-box">
-        <div id="atlas-map"></div>
-      </div>
-      <button class="btn-secondary" id="btn-atlas-back" style="margin-top:14px;">ホームにもどる</button>
     </div>
   </div>
 
@@ -398,12 +615,16 @@
     <div class="card">
       <h2 class="section-title rb">📚 都道府県ずかん</h2>
       <p class="lead rb">調べたい都道府県をえらぼう。地図をタップしてもえらべるよ。</p>
-      <div id="study-detail"></div>
-      <div class="map-box" id="study-map-box">
-        <div id="study-map"></div>
+      <div class="study-grid">
+        <div class="study-right"><div id="study-detail"></div></div>
+        <div class="study-left">
+          <div class="map-box" id="study-map-box">
+            <div id="study-map"></div>
+          </div>
+          <div id="study-list"></div>
+        </div>
       </div>
-      <div id="study-list"></div>
-      <button class="btn-secondary" id="btn-study-back" style="margin-top:14px;">ホームにもどる</button>
+      <button type="button" class="btn-secondary" id="btn-study-back" style="margin-top:14px;">ホームにもどる</button>
     </div>
   </div>
 
@@ -555,7 +776,13 @@ var FURIGANA = {
 /* 読み直しで見つかった誤読の修正。1文字ルビが先に当たると
    「5年生→ごねんい」「一年中→いちねんなか」のようになるので、語として登録する。 */
 "5年生":"ごねんせい","一年中":"いちねんじゅう","日本中":"にほんじゅう","鎖国中":"さこくちゅう",
-"空の玄関口":"そらのげんかんぐち","次々":"つぎつぎ"
+"空の玄関口":"そらのげんかんぐち","次々":"つぎつぎ",
+/* 2026-12-23 文字列リテラルまで検査して見つかった分。
+   「手作業→てつくぎょう」「大人気→おおにんき」「出島→でしま」は誤読、ほかはルビなしだった。 */
+"手作業":"てさぎょう","大人気":"だいにんき","出島":"でじま",
+"職人":"しょくにん","土地":"とち","自然":"しぜん",
+"国勢調査":"こくせいちょうさ","国土地理院":"こくどちりいん",
+"正しい":"ただしい","押":"お","新しく":"あたらしく"
 };
 var FURIGANA_KEYS = Object.keys(FURIGANA).map(function(k){ return {key:k, len:Array.from(k).length, reading:FURIGANA[k]}; }).sort(function(a,b){return b.len-a.len;});
 
@@ -1186,6 +1413,13 @@ function iconCenter(g){
   return {x: best.x+best.width/2, y: best.y+best.height/2};
 }
 
+function prefIdOf(g){
+  for(var i=0;i<g.classList.length;i++){
+    if(PREF_BY_ID[g.classList[i]]) return g.classList[i];
+  }
+  return null;
+}
+
 function buildMap(containerId, opts){
   opts = opts||{};
   var container = document.getElementById(containerId);
@@ -1195,10 +1429,7 @@ function buildMap(containerId, opts){
   var groups = {};
   var prefEls = svg.querySelectorAll(".prefecture");
   prefEls.forEach(function(g){
-    var id = null;
-    for(var i=0;i<g.classList.length;i++){
-      if(PREF_BY_ID[g.classList[i]]){ id = g.classList[i]; break; }
-    }
+    var id = prefIdOf(g);
     if(!id) return;
     g.setAttribute("data-id", id);
     var c = iconCenter(g);
@@ -1219,12 +1450,13 @@ function buildMap(containerId, opts){
   }
   /* 列挙されないように定義する（Object.keys / Object.values で回している箇所があるため） */
   Object.defineProperty(groups, "__quizMode", {value: !!opts.quizMode});
+  Object.defineProperty(groups, "__svg", {value: svg});
   refreshMapColors(groups);
   return groups;
 }
 
 /* クイズ中は「発見済み」の色づけとアイコンを出さない。
-   出すと、図鑑が埋まるほど答えが分かってしまう（🍒=山形 のように絵文字が答えと1対1になる）。 */
+   出すと、開拓マップが埋まるほど答えが分かってしまう（🍒=山形 のように絵文字が答えと1対1になる）。 */
 function refreshMapColors(groups){
   var hide = !!groups.__quizMode;
   Object.keys(groups).forEach(function(id){
@@ -1235,38 +1467,157 @@ function refreshMapColors(groups){
   });
 }
 
+/* 地方をえらんだときは、その地方を大きくうつす。
+   全国の地図のままだと、スマホでは香川県が19×14pxしかなく、知っていても押しまちがえる。
+   地図は正方形なので、地方が入る正方形を求めて viewBox にする。 */
+function regionViewBox(groups, ids){
+  var svg = groups.__svg;
+  var sr = svg.getBoundingClientRect();
+  if(!sr.width) return null;
+  var k = 1000/sr.width;
+  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  ids.forEach(function(id){
+    var el = groups[id];
+    if(!el) return;
+    var b = el.g.getBoundingClientRect();
+    x0 = Math.min(x0,(b.left-sr.left)*k); y0 = Math.min(y0,(b.top-sr.top)*k);
+    x1 = Math.max(x1,(b.right-sr.left)*k); y1 = Math.max(y1,(b.bottom-sr.top)*k);
+  });
+  if(x1<x0) return null;
+  var m = Math.max(x1-x0, y1-y0);
+  var side = m + Math.max(40, m*0.1)*2;
+  if(side>800) return null;   /* ほとんど変わらないなら拡大しない */
+  var x = Math.min(Math.max((x0+x1)/2 - side/2, 0), 1000-side);
+  var y = Math.min(Math.max((y0+y1)/2 - side/2, 0), 1000-side);
+  return {x:Math.round(x), y:Math.round(y), side:Math.round(side)};
+}
+
+/* 拡大しているあいだ、日本全体の中での場所を小さな地図で見せる */
+function renderLocator(vb, regionName, ids){
+  var box = document.getElementById("quiz-locator");
+  if(!vb){ box.innerHTML = ""; return; }
+  box.innerHTML = "<div class='locator'><div class='loc-map'>"+MAP_SVG_MARKUP+"</div><div>🔍 "+
+    toRuby("「"+regionName+"」を大きくうつしているよ。赤いわくが、日本の中での場所だよ。")+"</div></div>";
+  var svg = box.querySelector("svg");
+  svg.setAttribute("aria-hidden","true");
+  svg.querySelectorAll("title").forEach(function(t){ t.remove(); });
+  svg.querySelectorAll(".prefecture").forEach(function(g){
+    var id = prefIdOf(g);
+    if(id && ids.indexOf(id)>=0) g.classList.add("in-region");
+  });
+  var rect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+  rect.setAttribute("class","loc-rect");
+  rect.setAttribute("x",vb.x); rect.setAttribute("y",vb.y);
+  rect.setAttribute("width",vb.side); rect.setAttribute("height",vb.side);
+  rect.setAttribute("rx","20");
+  svg.appendChild(rect);
+}
+
+/* ---------------- sound ---------------- */
+/* 効果音はその場で合成する（音声ファイルを持たないのでオフラインでも鳴る）。
+   教室で使うので、右上のボタンでいつでも消せるようにしてある。 */
+var soundOn = (function(){ try{ return localStorage.getItem("pref_sound")!=="0"; }catch(e){ return true; } })();
+var audioCtx = null;
+function ensureAudio(){
+  if(!soundOn) return null;
+  try{
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      audioCtx = new AC();
+    }
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
+}
+function tone(freq, start, dur, type, vol){
+  var ctx = ensureAudio();
+  if(!ctx) return;
+  try{
+    var t = ctx.currentTime + start;
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type||"sine";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol||0.18, t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+var SFX = {
+  correct:function(){ tone(784,0,0.14,"triangle",0.2); tone(1047,0.1,0.24,"triangle",0.2); },
+  combo:function(){ tone(784,0,0.1,"triangle",0.2); tone(988,0.08,0.1,"triangle",0.2); tone(1319,0.16,0.3,"triangle",0.2); },
+  wrong:function(){ tone(220,0,0.16,"sine",0.22); tone(175,0.12,0.26,"sine",0.22); },
+  pick:function(){ tone(660,0,0.07,"sine",0.12); },
+  pop:function(i){ tone(523*Math.pow(1.06, Math.min(i,18)),0,0.16,"triangle",0.16); },
+  soft:function(){ tone(392,0,0.1,"sine",0.1); },
+  fanfare:function(){
+    [523,659,784,1047].forEach(function(f,i){ tone(f,i*0.13,0.3,"triangle",0.2); });
+    tone(1319,0.55,0.55,"triangle",0.18);
+  }
+};
+function renderSoundButton(){
+  var b = document.getElementById("btn-sound");
+  b.textContent = soundOn ? "🔊" : "🔇";
+  b.setAttribute("aria-pressed", soundOn ? "true" : "false");
+}
+document.getElementById("btn-sound").addEventListener("click", function(){
+  soundOn = !soundOn;
+  try{ localStorage.setItem("pref_sound", soundOn ? "1" : "0"); }catch(e){}
+  renderSoundButton();
+  if(soundOn) SFX.correct();
+});
+
+var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function isNarrow(){ return window.innerWidth < 900; }
+/* せまい画面では地図の下にカードが出るので、見える位置まで少しだけ送る */
+function bringIntoView(el){
+  if(!el || !isNarrow() || !el.scrollIntoView) return;
+  try{ el.scrollIntoView({block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); }catch(e){ el.scrollIntoView(); }
+}
+function focusQuietly(el){
+  if(!el) return;
+  try{ el.focus({preventScroll:true}); }catch(e){}
+}
+
 /* ---------------- screens ---------------- */
-var screens = ["home","quiz","result","atlas","region","study"];
+var screens = ["home","quiz","result","region","study"];
+var resultAnimToken = 0;
 function showScreen(name){
   screens.forEach(function(s){
     document.getElementById("screen-"+s).classList.toggle("hidden", s!==name);
   });
+  document.body.classList.toggle("playing", name==="quiz" || name==="result");
+  resultAnimToken++;   /* けっか画面のアニメーションが残っていたら止める */
+  window.scrollTo(0,0);
+}
+function goHome(){
+  showScreen("home");
+  updateHeader();
+  renderHome();
 }
 
 /* ---- home ---- */
-var selectedMode = "A";
+/* どのモードも、押したらすぐ始まる（前は「社会科クイズ」だけ、えらんでからスタートを押す形で、
+   押しても何も起きないように見えた）。 */
 document.querySelectorAll(".mode-btn").forEach(function(btn){
   btn.addEventListener("click", function(){
+    ensureAudio();
     var m = btn.getAttribute("data-mode");
     if(m==="D"||m==="E"||m==="T"){ openRegionPicker(m); return; }
-    document.querySelectorAll(".mode-btn").forEach(function(b){b.classList.remove("selected");});
-    selectedMode = m;
-    btn.classList.add("selected");
+    startQuiz(m);
   });
 });
-document.querySelector('.mode-btn[data-mode="A"]').classList.add("selected");
 
-document.getElementById("btn-start").addEventListener("click", function(){ startQuiz(selectedMode); });
-document.getElementById("btn-atlas").addEventListener("click", function(){ openAtlas(); });
-document.getElementById("btn-atlas-back").addEventListener("click", function(){ showScreen("home"); updateHeader(); });
-document.getElementById("btn-region-back").addEventListener("click", function(){ showScreen("home"); });
+document.getElementById("btn-region-back").addEventListener("click", function(){ goHome(); });
 document.getElementById("btn-quiz-quit").addEventListener("click", function(){
   if(!confirm("とちゅうで やめて、ホームに もどりますか？")) return;
-  showScreen("home");
-  updateHeader();
+  goHome();
 });
 document.getElementById("btn-review").addEventListener("click", function(){
   if(weakPrefs.size===0) return;
+  ensureAudio();
   startQuiz("W");
 });
 
@@ -1277,7 +1628,7 @@ document.getElementById("btn-reset").addEventListener("click", function(){
     return;
   }
   var msg = "この端末の記録をぜんぶ消しますか？\n\n"+
-    "・開拓図鑑：" + discovered.size + "県\n"+
+    "・開拓マップ：" + discovered.size + "県\n"+
     "・累計スコア：" + totalScore + "点\n"+
     "・にがてな県：" + weakPrefs.size + "県\n\n"+
     "消すと元にもどせません。";
@@ -1293,10 +1644,61 @@ document.getElementById("btn-reset").addEventListener("click", function(){
     localStorage.removeItem("pref_weak");
   }catch(e){}
   studyId = null;
-  updateHeader();
-  showScreen("home");
+  goHome();
   showHomeNotice("記録をぜんぶ消しました。はじめから挑戦できます！");
 });
+
+function nextRankOf(count){
+  for(var i=0;i<RANKS.length;i++){ if(RANKS[i].min>count) return RANKS[i]; }
+  return null;
+}
+/* つぎの称号までの道のり。「あと何県」と、つぎにもらえる印を先に見せる。 */
+function nextRankHtml(){
+  var n = discovered.size;
+  var cur = rankFor(n), next = nextRankOf(n);
+  if(!next){
+    return "<div class='nr-text'>🎊 "+toRuby("47都道府県をぜんぶ開拓したよ！おめでとう！")+"</div>"+
+      "<div class='nr-bar'><div class='nr-track'><div class='nr-fill' style='width:100%'></div></div><div class='nr-goal reached'>🏆</div></div>";
+  }
+  var pct = Math.round((n-cur.min)/(next.min-cur.min)*100);
+  return "<div class='nr-text'>"+toRuby("つぎの称号「"+next.name+"」まで あと"+(next.min-n)+"県")+"</div>"+
+    "<div class='nr-bar'><div class='nr-track'><div class='nr-fill' style='width:"+pct+"%'></div></div><div class='nr-goal'>"+next.emoji+"</div></div>";
+}
+
+function renderHome(){
+  var n = discovered.size;
+  var r = rankFor(n);
+  document.getElementById("home-rank-emoji").textContent = r.emoji;
+  document.getElementById("home-rank-name").innerHTML = toRuby(r.name);
+  document.getElementById("home-rank-count").innerHTML = "<b>"+n+"</b> / 47"+toRuby("県")+toRuby("を開拓");
+  document.getElementById("home-next-rank").innerHTML = nextRankHtml();
+  document.getElementById("home-map-note").innerHTML = toRuby(n===0
+    ? "確認テストで正解すると、ここに色とマークがつくよ。"
+    : "色のついた県をタップすると、ミニ知識が見られるよ。");
+  document.getElementById("atlas-detail").innerHTML = "";
+
+  buildMap("atlas-map", {onClick:function(id){
+    var box = document.getElementById("atlas-detail");
+    var p = PREF_BY_ID[id];
+    if(discovered.has(id)){
+      box.innerHTML = "<div class='not-yet-toast' style='margin-top:10px'><div>"+p.icon+"</div><div><b>"+toRuby(p.name)+"</b><br>"+toRuby(p.fact)+
+        "<br><button type='button' class='hint-btn' id='atlas-to-study' style='margin-top:6px'>📚 "+toRuby("ずかんでくわしく見る")+"</button></div><button class='close-x' type='button' aria-label='とじる'>✕</button></div>";
+      box.querySelector("#atlas-to-study").addEventListener("click", function(){ openStudy(id); });
+    } else {
+      box.innerHTML = "<div class='not-yet-toast' style='margin-top:10px'><div>❓</div><div>"+toRuby("まだ記録されていない県だよ。確認テストで正解すると色がつくよ！")+"</div><button class='close-x' type='button' aria-label='とじる'>✕</button></div>";
+    }
+    box.querySelector(".close-x").addEventListener("click", function(){ box.innerHTML=""; });
+    bringIntoView(box);
+  }});
+
+  document.getElementById("home-region-prog").innerHTML = REGION_ORDER.map(function(region){
+    var list = PREFS.filter(function(p){ return p.region===region; });
+    var got = list.filter(function(p){ return discovered.has(p.id); }).length;
+    var full = got===list.length;
+    return "<span"+(full?" class='full'":"")+"><i class='legend-dot' style='background:"+REGION_COLOR[region]+"'></i>"+
+      toRuby(region.replace("地方",""))+" "+got+"/"+list.length+(full?" ✨":"")+"</span>";
+  }).join("");
+}
 
 function openRegionPicker(mode){
   var titles = {
@@ -1306,42 +1708,38 @@ function openRegionPicker(mode){
   };
   var leads = {
     E:"市の名前を見て、どの都道府県かを地図の中からタップしてこたえよう。",
-    T:"ヒントはなし。1回だけタップしてこたえよう。正解した県が図鑑に記録されるよ。",
+    T:"ヒントはなし。県をタップしてえらび、「けってい」をおしてこたえよう。正解した県が開拓マップに記録されるよ。",
     D:"「〇〇県はどこかな？」を見て、地図の中からタップしてこたえよう。"
   };
   document.getElementById("region-title").innerHTML = toRuby(titles[mode] || titles.D);
   document.getElementById("region-lead").innerHTML = toRuby(leads[mode] || leads.D);
+  /* れんしゅうは「問題数」の設定で減ることがあるので、実際に出る数を見せる */
+  function shown(count){
+    if(isTestMode(mode) || questionCount<=0) return count;
+    return Math.min(count, questionCount);
+  }
   var grid = document.getElementById("region-grid");
   grid.innerHTML = "";
   var allBtn = document.createElement("button");
+  allBtn.type = "button";
   allBtn.className = "region-btn all";
-  allBtn.innerHTML = "<b>🌏 全国チャレンジ</b><span>47問</span>";
+  allBtn.innerHTML = "<b>🌏 "+toRuby("全国チャレンジ")+"</b><span>"+shown(47)+toRuby("問")+"</span>";
   allBtn.addEventListener("click", function(){ startQuiz(mode,"ALL"); });
   grid.appendChild(allBtn);
   REGION_ORDER.forEach(function(r){
-    var count = PREFS.filter(function(p){return p.region===r;}).length;
+    var list = PREFS.filter(function(p){return p.region===r;});
+    var got = list.filter(function(p){ return discovered.has(p.id); }).length;
     var btn = document.createElement("button");
+    btn.type = "button";
     btn.className = "region-btn";
     btn.style.borderColor = REGION_COLOR[r];
-    btn.innerHTML = "<b>"+toRuby(r)+"</b><span>"+count+"問</span>";
+    var sub = shown(list.length)+toRuby("問");
+    if(isTestMode(mode)) sub += "　"+(got===list.length ? "✨ " : "")+toRuby("記録")+" "+got+"/"+list.length;
+    btn.innerHTML = "<b>"+toRuby(r)+"</b><span>"+sub+"</span>";
     btn.addEventListener("click", function(){ startQuiz(mode, r); });
     grid.appendChild(btn);
   });
   showScreen("region");
-}
-
-function openAtlas(){
-  showScreen("atlas");
-  buildMap("atlas-map", {onClick:function(id){
-    var box = document.getElementById("atlas-detail");
-    var p = PREF_BY_ID[id];
-    if(discovered.has(id)){
-      box.innerHTML = "<div class='not-yet-toast'><div>"+p.icon+"</div><div><b>"+toRuby(p.name)+"</b><br>"+toRuby(p.fact)+"</div><button class='close-x'>✕</button></div>";
-    } else {
-      box.innerHTML = "<div class='not-yet-toast'><div>❓</div><div>"+toRuby("まだ見つけていない県だよ。クイズに挑戦して見つけよう！")+"</div><button class='close-x'>✕</button></div>";
-    }
-    box.querySelector(".close-x").addEventListener("click", function(){ box.innerHTML=""; });
-  }});
 }
 
 /* ---- 都道府県ずかん（学習ページ） ---- */
@@ -1372,11 +1770,12 @@ var CHIZUMARU_SVG =
 var studyGroups = null;
 var studyId = null;
 
-function openStudy(){
+function openStudy(id){
   showScreen("study");
-  studyGroups = buildMap("study-map", {onClick:function(id){ showStudyDetail(id); }});
+  if(id && PREF_BY_ID[id]) studyId = id;
+  studyGroups = buildMap("study-map", {onClick:function(pid){ showStudyDetail(pid, true); }});
   renderStudyList();
-  if(studyId){ showStudyDetail(studyId); } else { showStudyPlaceholder(); }
+  if(studyId){ showStudyDetail(studyId, false); } else { showStudyPlaceholder(); }
 }
 
 function showStudyPlaceholder(){
@@ -1385,7 +1784,7 @@ function showStudyPlaceholder(){
       "<div class='chizu-avatar'>"+CHIZUMARU_SVG+"</div>"+
       "<div class='bubble bubble-intro'>"+
         "<b>"+toRuby("やあ、ぼくは「ちずまる」！")+"</b><br>"+
-        toRuby("日本中を旅してきた地図の精だよ。知りたい都道府県をえらぶと、ぼくが くわしく教えてあげる！下のボタンか、地図をタップしてね。")+
+        toRuby("日本中を旅してきた地図の精だよ。知りたい都道府県をえらぶと、ぼくが くわしく教えてあげる！県の名前のボタンか、地図をタップしてね。")+
       "</div>"+
     "</div>";
 }
@@ -1406,11 +1805,11 @@ function renderStudyList(){
     return "<div class='study-region'><h3>"+toRuby(region)+"</h3><div class='study-chips'>"+chips+"</div></div>";
   }).join("");
   box.querySelectorAll("button").forEach(function(b){
-    b.addEventListener("click", function(){ showStudyDetail(b.getAttribute("data-id")); });
+    b.addEventListener("click", function(){ showStudyDetail(b.getAttribute("data-id"), true); });
   });
 }
 
-function showStudyDetail(id){
+function showStudyDetail(id, fromUser){
   var p = PREF_BY_ID[id];
   if(!p) return;
   studyId = id;
@@ -1448,7 +1847,7 @@ function showStudyDetail(id){
         bubble("🌊","面している海",seaText)+
         bubble("💡","ここだけの小ネタ",info.trivia)+
       "</div>"+
-      "<p class='study-src rb'>人口は2020年の国勢調査、面積は国土地理院のデータをもとにしたおよその数です。</p>"+
+      "<p class='study-src'>"+toRuby("人口は2020年の国勢調査、面積は国土地理院のデータをもとにしたおよその数です。")+"</p>"+
       "<div class='study-nav'>"+
         "<button type='button' id='study-prev'>← "+toRuby("前の県")+"</button>"+
         "<button type='button' id='study-next'>"+toRuby("次の県")+" →</button>"+
@@ -1457,10 +1856,10 @@ function showStudyDetail(id){
 
   var idx = PREFS.findIndex(function(x){ return x.id===id; });
   document.getElementById("study-prev").addEventListener("click", function(){
-    showStudyDetail(PREFS[(idx-1+PREFS.length)%PREFS.length].id);
+    showStudyDetail(PREFS[(idx-1+PREFS.length)%PREFS.length].id, true);
   });
   document.getElementById("study-next").addEventListener("click", function(){
-    showStudyDetail(PREFS[(idx+1)%PREFS.length].id);
+    showStudyDetail(PREFS[(idx+1)%PREFS.length].id, true);
   });
 
   /* 地図側の選択表示とボタンの選択状態を合わせる */
@@ -1472,6 +1871,17 @@ function showStudyDetail(id){
   document.querySelectorAll("#study-list button").forEach(function(b){
     b.classList.toggle("on", b.getAttribute("data-id")===id);
   });
+  /* せまい画面では説明が地図より上にあるので、下のボタンでえらんだら説明の先頭まで送る
+     （送らないと、押しても何も変わらないように見える） */
+  if(fromUser){
+    var card = document.querySelector("#study-detail .study-card");
+    if(card){
+      var top = card.getBoundingClientRect().top;
+      if(top<0 || top>window.innerHeight*0.6){
+        try{ card.scrollIntoView({block:"start", behavior: reduceMotion ? "auto" : "smooth"}); }catch(e){ card.scrollIntoView(); }
+      }
+    }
+  }
 }
 
 function bubble(emoji, label, text){
@@ -1484,7 +1894,7 @@ function fmt(n){
 }
 
 document.getElementById("btn-study").addEventListener("click", function(){ openStudy(); });
-document.getElementById("btn-study-back").addEventListener("click", function(){ showScreen("home"); updateHeader(); });
+document.getElementById("btn-study-back").addEventListener("click", function(){ goHome(); });
 
 /* ---- quiz state ---- */
 var quiz = null;
@@ -1494,7 +1904,7 @@ function shuffle(arr){
   return a;
 }
 var MODE_LABEL = {A:"社会科クイズ",D:"県名クイズ",E:"県庁所在地クイズ",T:"確認テスト",W:"にがてな県の復習"};
-/* 確認テストだけが図鑑に記録される。ほかは練習なので、何回やっても記録は変わらない。 */
+/* 確認テストだけが開拓マップに記録される。ほかは練習なので、何回やっても記録は変わらない。 */
 function isTestMode(mode){ return mode==="T"; }
 
 function startQuiz(mode, regionFilter){
@@ -1521,17 +1931,30 @@ function startQuiz(mode, regionFilter){
   /* 確認テストは「この範囲を全部たしかめる」ものなので、問題数の設定では削らない */
   if(!isTestMode(mode) && questionCount>0 && pool.length>questionCount){ pool = pool.slice(0, questionCount); }
   if(pool.length===0){
-    showScreen("home");
-    updateHeader();
+    goHome();
     showHomeNotice(mode==="W"
       ? "にがてな県はもうないよ！ぜんぶ覚えられたね。すごい！"
       : "出せる問題がありませんでした。");
     return;
   }
   quiz = {mode:mode, regionFilter:regionFilter, list:pool, idx:0, correctCount:0, score:0, wrongAttempts:0, hintUsed:false, groups:null,
-    streak:0, bestStreak:0, perfect:true, rankAtStart:rankFor(discovered.size).name, answered:false, missed:[]};
+    streak:0, bestStreak:0, perfect:true, rankAtStart:rankFor(discovered.size).name, countAtStart:discovered.size,
+    answered:false, missed:[], results:[], newly:[], picked:null};
   showScreen("quiz");
   quiz.groups = buildMap("quiz-map", {onClick:onMapClickInQuiz, quizMode:true});
+
+  /* 地方をえらんだクイズは、その地方を大きくうつす */
+  var vb = null, regionIds = [];
+  if(regionFilter && regionFilter!=="ALL"){
+    regionIds = PREFS.filter(function(p){ return p.region===regionFilter; }).map(function(p){ return p.id; });
+    vb = regionViewBox(quiz.groups, regionIds);
+    if(vb){
+      quiz.groups.__svg.setAttribute("viewBox", vb.x+" "+vb.y+" "+vb.side+" "+vb.side);
+      quiz.groups.__svg.classList.add("zoomed");
+    }
+  }
+  quiz.vb = vb;
+  renderLocator(vb, regionFilter, regionIds);
   renderQuestion();
 }
 
@@ -1550,7 +1973,7 @@ function updateComboBadge(){
 function resetMapMarks(){
   if(!quiz || !quiz.groups) return;
   Object.values(quiz.groups).forEach(function(el){
-    el.g.classList.remove("flash-wrong","flash-correct","answer-reveal");
+    el.g.classList.remove("flash-wrong","flash-correct","answer-reveal","picked","res-clean","res-miss");
   });
 }
 
@@ -1558,29 +1981,36 @@ function renderQuestion(){
   quiz.wrongAttempts = 0;
   quiz.hintUsed = false;
   quiz.answered = false;
+  quiz.picked = null;
   document.querySelectorAll(".hint-btn").forEach(function(b){b.classList.remove("used");});
   document.getElementById("hint-text-area").innerHTML="";
   document.getElementById("btn-give-up").classList.add("hidden");
   document.getElementById("reveal-panel").innerHTML="";
   document.getElementById("wrong-toast-area").innerHTML="";
+  document.getElementById("quiz-side").classList.remove("answered");
 
   var q = currentQ();
   /* 確認テストはヒントなし・1回勝負 */
   var isTest = isTestMode(q.mode);
   document.querySelector(".hint-panel").classList.toggle("hidden", isTest);
+  document.getElementById("confirm-area").innerHTML = isTest
+    ? "<div class='test-guide'>👆 "+toRuby("地図の県をタップしてえらぼう。えらんだら「けってい」をおしてね。")+"</div>"
+    : "";
 
   var tag = document.getElementById("quiz-mode-tag");
-  tag.innerHTML = toRuby(isTest ? MODE_LABEL[q.mode] : ("モード"+q.mode+"："+MODE_LABEL[q.mode]));
+  tag.innerHTML = toRuby(MODE_LABEL[q.mode]);
   tag.className = "mode-tag "+q.mode;
   document.getElementById("quiz-progress").textContent = (quiz.idx+1)+" / "+quiz.list.length;
   document.getElementById("quiz-question").innerHTML = toRuby(q.q);
   updateComboBadge();
 
   resetMapMarks();
+  if(isNarrow()) window.scrollTo(0,0);
 }
 
-document.querySelectorAll(".hint-btn").forEach(function(btn){
+document.querySelectorAll(".hint-btn[data-hint]").forEach(function(btn){
   btn.addEventListener("click", function(){
+    if(!quiz || quiz.answered) return;
     var kind = btn.getAttribute("data-hint");
     var p = PREF_BY_ID[currentQ().a];
     var txt = "";
@@ -1598,6 +2028,7 @@ document.getElementById("btn-give-up").addEventListener("click", function(){
   quiz.answered = true;
   quiz.streak = 0;
   quiz.perfect = false;
+  quiz.results.push({id:currentQ().a, o:"miss"});
   updateComboBadge();
   resetMapMarks();
   revealAnswerOnMap();
@@ -1610,20 +2041,17 @@ function revealAnswerOnMap(){
   if(el) el.g.classList.add("answer-reveal");
 }
 
-function showRevealPanel(){
-  var q = currentQ();
-  var p = PREF_BY_ID[q.a];
+/* 答えたあとのカード。地図をかくさないよう、地図のよこ（せまい画面では下）に出す。 */
+function mountFeedback(html){
   var isLast = quiz.idx >= quiz.list.length-1;
   var box = document.getElementById("reveal-panel");
-  box.innerHTML =
-    "<div class='reveal-card'>"+
-      "<div class='rv-head'>📚 "+p.icon+" "+toRuby(p.name)+toRuby("はここ！")+"</div>"+
-      "<div class='rv-note'>"+toRuby("地図の光っているところを見てね。")+"</div>"+
-      "<div class='rv-fact'>"+toRuby(p.fact)+"</div>"+
-      "<button class='btn-primary' id='reveal-next'>"+(isLast?"けっかを見る":toRuby("つぎの問題へ"))+"</button>"+
-    "</div>";
+  document.getElementById("quiz-side").classList.add("answered");
+  document.getElementById("confirm-area").innerHTML = "";
   document.getElementById("btn-give-up").classList.add("hidden");
-  box.querySelector("#reveal-next").addEventListener("click", function(){
+  box.innerHTML = html.replace("%NEXT%",
+    "<button type='button' class='btn-primary' id='reveal-next'>"+(isLast?"けっかを見る":toRuby("つぎの問題へ"))+" ▶</button>");
+  var next = box.querySelector("#reveal-next");
+  next.addEventListener("click", function(){
     box.innerHTML = "";
     if(isLast){
       finishQuiz();
@@ -1632,17 +2060,69 @@ function showRevealPanel(){
       renderQuestion();
     }
   });
+  focusQuietly(next);
+  bringIntoView(box.firstChild);
+}
+
+function showRevealPanel(){
+  var p = PREF_BY_ID[currentQ().a];
+  mountFeedback(
+    "<div class='reveal-card'>"+
+      "<div class='rv-head'>📚 "+p.icon+" "+toRuby(p.name)+toRuby("はここ！")+"</div>"+
+      "<div class='rv-note'>"+toRuby("地図の光っているところを見てね。")+"</div>"+
+      "<div class='rv-fact'>"+toRuby(p.fact)+"</div>"+
+      "%NEXT%"+
+    "</div>");
 }
 
 function onMapClickInQuiz(id, groups){
   if(quiz.answered) return;
+  ensureAudio();
+  if(isTestMode(currentQ().mode)){
+    pickInTest(id);
+    return;
+  }
+  judge(id);
+}
+
+/* 確認テストは、えらんでから「けってい」で答える。
+   1回勝負で記録にも残るので、小さい県の押しまちがいがそのまま不合格にならないようにする。
+   えらんだ県の名前は出さない（出すと答えが分かる）。 */
+function pickInTest(id){
+  quiz.picked = id;
+  Object.keys(quiz.groups).forEach(function(k){
+    quiz.groups[k].g.classList.toggle("picked", k===id);
+  });
+  SFX.pick();
+  var area = document.getElementById("confirm-area");
+  if(!area.querySelector("#btn-confirm")){
+    area.innerHTML =
+      "<div class='confirm-box'>"+
+        "<div class='cf-text'>👆 "+toRuby("きいろの県をえらんでいるよ。ここでこたえる？")+"</div>"+
+        "<button type='button' class='btn-primary' id='btn-confirm'>✅ "+toRuby("けってい！")+"</button>"+
+        "<p class='cf-note'>"+toRuby("ちがう県をタップすると、えらびなおせるよ。")+"</p>"+
+      "</div>";
+    area.querySelector("#btn-confirm").addEventListener("click", function(){
+      if(quiz.answered || !quiz.picked) return;
+      judge(quiz.picked);
+    });
+  }
+  focusQuietly(area.querySelector("#btn-confirm"));
+  bringIntoView(area.firstChild);
+}
+
+function judge(id){
+  var groups = quiz.groups;
   var q = currentQ();
   var el = groups[id];
   if(id === q.a){
     quiz.answered = true;
-    /* 図鑑に記録されるのは確認テストで一発正解したときだけ。
-       ほかのモードは練習なので、何回やっても図鑑は変わらない。 */
-    if(isTestMode(q.mode) && quiz.wrongAttempts===0){ discovered.add(id); }
+    /* 開拓マップに記録されるのは確認テストで正解したときだけ。
+       ほかのモードは練習なので、何回やっても記録は変わらない。 */
+    if(isTestMode(q.mode) && quiz.wrongAttempts===0){
+      if(!discovered.has(id)) quiz.newly.push(id);
+      discovered.add(id);
+    }
     var base;
     if(quiz.wrongAttempts>0){
       base = 5;
@@ -1656,6 +2136,7 @@ function onMapClickInQuiz(id, groups){
       base = 10;
       quiz.streak++;
     }
+    quiz.results.push({id:id, o:(quiz.wrongAttempts>0 ? "soso" : "clean")});
     quiz.bestStreak = Math.max(quiz.bestStreak, quiz.streak);
     var comboBonus = (quiz.streak>0 && quiz.streak%3===0) ? 5 : 0;
     var pts = base + comboBonus;
@@ -1663,13 +2144,13 @@ function onMapClickInQuiz(id, groups){
     totalScore += pts;
     quiz.correctCount++;
     if(quiz.wrongAttempts===0){ weakPrefs.delete(id); }
-    refreshMapColors(groups);
     resetMapMarks();
-    el.g.classList.add("flash-correct");
+    el.g.classList.add("flash-correct","res-clean");
     updateComboBadge();
     saveProgress();
     updateHeader();
-    showAnswerModal(pts, base, comboBonus);
+    if(comboBonus>0) SFX.combo(); else SFX.correct();
+    showCorrectPanel(pts, base, comboBonus);
   } else if(isTestMode(q.mode)){
     /* 確認テストは1回勝負。まちがえたらそこで終わりにして、正しい場所を見せる。 */
     quiz.answered = true;
@@ -1677,17 +2158,17 @@ function onMapClickInQuiz(id, groups){
     quiz.perfect = false;
     quiz.wrongAttempts++;
     quiz.missed.push(q.a);
+    quiz.results.push({id:q.a, o:"miss"});
     weakPrefs.add(q.a);
     discovered.delete(q.a);
     saveProgress();
-    updateReviewButton();
     updateComboBadge();
     updateHeader();
-    el.g.classList.add("flash-wrong");
     resetMapMarks();
-    el.g.classList.add("flash-wrong");
+    el.g.classList.add("flash-wrong","res-miss");
     revealAnswerOnMap();
-    showTestWrongPanel(id);
+    SFX.wrong();
+    showTestWrongPanel();
   } else {
     quiz.wrongAttempts++;
     weakPrefs.add(q.a);
@@ -1695,6 +2176,7 @@ function onMapClickInQuiz(id, groups){
     updateReviewButton();
     el.g.classList.add("flash-wrong");
     setTimeout(function(){ el.g.classList.remove("flash-wrong"); }, 500);
+    SFX.wrong();
     showWrongToast(id);
     if(quiz.wrongAttempts>=2){
       document.getElementById("btn-give-up").classList.remove("hidden");
@@ -1703,24 +2185,15 @@ function onMapClickInQuiz(id, groups){
 }
 
 /* 確認テストで まちがえたときの表示。地図は隠さず、正しい場所を見せる。 */
-function showTestWrongPanel(wrongId){
-  var q = currentQ();
-  var p = PREF_BY_ID[q.a];
-  var w = PREF_BY_ID[wrongId];
-  var isLast = quiz.idx >= quiz.list.length-1;
-  var box = document.getElementById("reveal-panel");
-  box.innerHTML =
+function showTestWrongPanel(){
+  var p = PREF_BY_ID[currentQ().a];
+  mountFeedback(
     "<div class='reveal-card test-wrong'>"+
       "<div class='rv-head'>❌ "+toRuby("ざんねん！")+p.icon+" "+toRuby(p.name)+toRuby("はここだよ。")+"</div>"+
-      "<div class='rv-note'>"+toRuby("タップしたのは「"+w.region+"」のあたりだったよ。地図の光っているところを見てね。")+"</div>"+
+      "<div class='rv-note'>"+toRuby("赤いところが、きみのえらんだ県。光っているところが、正しい場所だよ。")+"</div>"+
       "<div class='rv-fact'>"+toRuby(p.fact)+"</div>"+
-      "<button class='btn-primary' id='reveal-next'>"+(isLast?"けっかを見る":toRuby("つぎの問題へ"))+"</button>"+
-    "</div>";
-  box.querySelector("#reveal-next").addEventListener("click", function(){
-    box.innerHTML = "";
-    if(isLast){ finishQuiz(); }
-    else { quiz.idx++; renderQuestion(); }
-  });
+      "%NEXT%"+
+    "</div>");
 }
 
 /* 押した県の名前とミニ知識は出さない。出すと総当たりで県名が分かり、
@@ -1736,54 +2209,61 @@ function showWrongToast(wrongId){
     : "そこはちがうよ。いま押したのは「"+p.region+"」の県だね。";
   box.innerHTML = "<div class='not-yet-toast'><div>🤔</div><div>"+
     toRuby(msg)+"<br><b>"+
-    toRuby("もう一度チャレンジしよう！")+"</b></div><button class='close-x'>✕</button></div>";
+    toRuby("もう一度チャレンジしよう！")+"</b></div><button type='button' class='close-x' aria-label='とじる'>✕</button></div>";
   box.querySelector(".close-x").addEventListener("click", function(){ box.innerHTML=""; });
-  setTimeout(function(){ if(box) box.innerHTML=""; }, 4000);
+  var token = quiz.idx+":"+quiz.wrongAttempts;
+  setTimeout(function(){
+    if(quiz && (quiz.idx+":"+quiz.wrongAttempts)===token) box.innerHTML="";
+  }, 4000);
 }
 
-function showAnswerModal(pts, base, comboBonus){
-  var q = currentQ();
-  var p = PREF_BY_ID[q.a];
-  var backdrop = document.createElement("div");
-  backdrop.className = "modal-backdrop";
-  var isLast = quiz.idx >= quiz.list.length-1;
-  var ptsLine = "";
+function showCorrectPanel(pts, base, comboBonus){
+  var p = PREF_BY_ID[currentQ().a];
+  var ptsLine;
   if(comboBonus>0){
-    ptsLine = "<div class='pts'>+"+base+toRuby("点")+" 🔥"+toRuby(quiz.streak+"連続ボーナス")+"+"+comboBonus+toRuby("点")+" ＝ +"+pts+toRuby("点！")+"</div>";
+    ptsLine = "+"+base+toRuby("点")+" 🔥"+toRuby(quiz.streak+"連続ボーナス")+"+"+comboBonus+toRuby("点")+" ＝ +"+pts+toRuby("点！");
   } else {
-    ptsLine = "<div class='pts'>+"+pts+toRuby("点獲得！")+"</div>";
+    ptsLine = "+"+pts+toRuby("点獲得！");
   }
-  backdrop.innerHTML =
-    "<div class='modal-card'>"+
-      "<div class='result-emoji'>"+(comboBonus>0?"🔥":"🎉")+"</div>"+
-      "<h3>"+toRuby("正解！")+"</h3>"+
-      "<div class='fact-box'>"+p.icon+" <b>"+toRuby(p.name)+"</b><br>"+toRuby(p.fact)+"</div>"+
-      ptsLine+
-      "<button class='btn-primary' id='modal-next'>"+(isLast?"けっかを見る":toRuby("つぎの問題へ"))+"</button>"+
-    "</div>";
-  document.body.appendChild(backdrop);
-  backdrop.querySelector("#modal-next").addEventListener("click", function(){
-    backdrop.remove();
-    if(isLast){
-      finishQuiz();
-    } else {
-      quiz.idx++;
-      renderQuestion();
-    }
+  mountFeedback(
+    "<div class='reveal-card correct'>"+
+      "<div class='rv-head'>"+(comboBonus>0?"🔥":"🎉")+" "+toRuby("正解！")+"</div>"+
+      "<div class='rv-name'>"+p.icon+" "+toRuby(p.name)+"</div>"+
+      "<div class='rv-fact'>"+toRuby(p.fact)+"</div>"+
+      "<div class='rv-pts'>"+ptsLine+"</div>"+
+      "%NEXT%"+
+    "</div>");
+}
+
+/* ---- けっか ---- */
+/* 1つの県に何問か出たとき（社会科クイズ）は、いちばん悪い結果を地図の色にする */
+function worstOutcomeById(){
+  var order = {clean:0, soso:1, miss:2};
+  var map = {};
+  quiz.results.forEach(function(r){
+    if(!(r.id in map) || order[r.o]>order[map[r.id]]) map[r.id] = r.o;
   });
+  return map;
 }
 
 function finishQuiz(){
+  var isTest = isTestMode(quiz.mode);
+  var n = quiz.list.length;
+  var firstTry = quiz.results.filter(function(r){ return r.o==="clean"; }).length;
   var banners = [];
-  if(quiz.perfect && quiz.list.length>=5){
+  var celebrate = false;
+
+  if(quiz.perfect && n>=5){
     var bonus = 20;
     quiz.score += bonus;
     totalScore += bonus;
     saveProgress();
+    celebrate = true;
     banners.push("<div class='celebrate-banner'>🌟 "+toRuby("全問パーフェクト達成！ノーヒント・ノーミスでボーナス")+"+"+bonus+toRuby("点！")+"</div>");
   }
   var r = rankFor(discovered.size);
-  if(r.name !== quiz.rankAtStart){
+  if(r.name !== quiz.rankAtStart && discovered.size>quiz.countAtStart){
+    celebrate = true;
     banners.push("<div class='celebrate-banner rankup'>🎉 "+toRuby("称号アップ！")+r.emoji+" "+toRuby(r.name)+" "+toRuby("になったよ！")+"</div>");
   } else if(quiz.bestStreak>=3){
     banners.push("<div class='celebrate-banner'>🔥 "+toRuby("最大")+quiz.bestStreak+toRuby("連続正解を達成したよ！")+"</div>");
@@ -1791,38 +2271,158 @@ function finishQuiz(){
   if(banners.length===0 && quiz.mode==="W"){
     banners.push("<div class='celebrate-banner'>👏 "+toRuby("苦手な県にチャレンジしてえらいね！またがんばろう！")+"</div>");
   }
-  /* 確認テストは点数より「どこを間違えたか」が大事なので、まちがえた県を一覧で出す */
-  if(isTestMode(quiz.mode)){
-    var n = quiz.list.length;
-    var ok = quiz.correctCount;
+
+  /* もう一度見ておきたい県。押すと「都道府県ずかん」のその県がひらく。 */
+  var worst = worstOutcomeById();
+  var reviewIds = Object.keys(worst).filter(function(id){ return worst[id]!=="clean"; });
+  function reviewBox(title, note){
+    return "<div class='missed-box'><b>"+toRuby(title)+"（"+reviewIds.length+toRuby("県")+"）</b><div class='missed-list'>"+
+      reviewIds.map(function(id){
+        var p = PREF_BY_ID[id];
+        return "<button type='button' data-study='"+id+"'>"+p.icon+" "+toRuby(p.name)+"</button>";
+      }).join("")+"</div><p class='missed-note'>"+toRuby(note)+"</p></div>";
+  }
+
+  if(isTest){
     banners.unshift("<div class='celebrate-banner test-score'>✅ "+
-      toRuby("確認テストのけっか")+"<br>"+ok+" / "+n+toRuby("問 正解")+
-      "（"+Math.round(ok/n*100)+"%）</div>");
-    if(quiz.missed.length){
-      banners.push("<div class='missed-box'><b>"+toRuby("もう一度 覚えたい県")+"（"+quiz.missed.length+toRuby("県")+"）</b><div class='missed-list'>"+
-        quiz.missed.map(function(id){
-          var p = PREF_BY_ID[id];
-          return "<span>"+p.icon+" "+toRuby(p.name)+"</span>";
-        }).join("")+"</div><p class='missed-note'>"+
-        toRuby("この県は「にがてな県の復習」で もう一度ためせるよ。")+"</p></div>");
+      toRuby("確認テストのけっか")+"　"+firstTry+" / "+n+toRuby("問 正解")+
+      "（"+Math.round(firstTry/n*100)+"%）</div>");
+    if(reviewIds.length){
+      banners.push(reviewBox("もう一度 覚えたい県", "県の名前をおすと、ずかんでくわしく見られるよ。「にがてな県の復習」でも ためせるよ。"));
     } else {
       banners.push("<div class='celebrate-banner'>🏆 "+toRuby("全問正解！この範囲はばっちりだね！")+"</div>");
     }
+    banners.push("<div class='next-rank'>"+nextRankHtml()+"</div>");
+  } else {
+    if(reviewIds.length){
+      banners.push(reviewBox("もう一度 見ておきたい県", "県の名前をおすと、ずかんでくわしく見られるよ。"));
+    } else if(n>=3){
+      banners.push("<div class='res-next-tip'>💪 "+toRuby("ぜんぶ1回で正解！じしんがついたら「確認テスト」に挑戦しよう。")+
+        "<button type='button' class='btn-secondary' id='res-to-test' style='margin-top:8px'>✅ "+toRuby("確認テストにすすむ")+"</button></div>");
+    }
   }
+
   document.getElementById("res-banners").innerHTML = banners.join("");
+  document.querySelectorAll("#res-banners [data-study]").forEach(function(b){
+    b.addEventListener("click", function(){ openStudy(b.getAttribute("data-study")); });
+  });
+  var toTest = document.getElementById("res-to-test");
+  if(toTest){
+    toTest.addEventListener("click", function(){
+      if((quiz.mode==="D"||quiz.mode==="E") && quiz.regionFilter){ startQuiz("T", quiz.regionFilter); }
+      else { openRegionPicker("T"); }
+    });
+  }
   document.getElementById("res-emoji").textContent = r.emoji;
   document.getElementById("res-rank").innerHTML = toRuby(r.name);
-  document.getElementById("res-rank-sub").innerHTML = toRuby("開拓図鑑 "+discovered.size+"/47県");
-  document.getElementById("res-correct").textContent = quiz.correctCount+" / "+quiz.list.length;
+  document.getElementById("res-rank-sub").innerHTML = toRuby("開拓マップ "+discovered.size+"/47県");
+  document.getElementById("res-correct").textContent = firstTry+" / "+n;
   document.getElementById("res-score").textContent = quiz.score;
+
   showScreen("result");
   updateHeader();
+  playResultMap(isTest, celebrate);
+}
+
+/* けっかを地図で見せる。出た順に1県ずつ色がつく。
+   ・確認テスト：新しく記録された県が、開拓マップに1つずつ増えていく
+   ・れんしゅう：今回の出来を色で見せるだけ（開拓マップには記録しない） */
+function playResultMap(isTest, celebrate){
+  var token = resultAnimToken;
+  var results = quiz.results.slice();
+  var worst = worstOutcomeById();
+  var newly = quiz.newly.slice();
+  var groups = buildMap("result-map", {quizMode: !isTest});
+  var counter = document.getElementById("res-counter");
+  var shownCount = discovered.size - newly.length;
+  /* れんしゅうのけっかは、出題した地方を大きくうつしたまま見せる（全国の地図だと色が小さすぎる）。
+     確認テストは「開拓マップ」そのものなので、全国のまま見せる。 */
+  if(!isTest && quiz.vb){
+    groups.__svg.setAttribute("viewBox", quiz.vb.x+" "+quiz.vb.y+" "+quiz.vb.side+" "+quiz.vb.side);
+    groups.__svg.classList.add("zoomed");
+  }
+
+  document.getElementById("res-map-title").innerHTML = toRuby(isTest
+    ? "🗺️ きみの開拓マップ"
+    : "📝 今回のれんしゅうのけっか（開拓マップには記録されないよ）");
+  document.getElementById("res-legend").innerHTML = isTest
+    ? "<span><i class='legend-dot' style='background:#fff;border:3px solid #ff9f1c'></i>"+toRuby("新しく記録された県")+"</span>"+
+      "<span><i class='legend-dot' style='background:#ff9d9d'></i>"+toRuby("まちがえた県")+"</span>"
+    : "<span><i class='legend-dot' style='background:#7ed6a0'></i>"+toRuby("1回で正解")+"</span>"+
+      "<span><i class='legend-dot' style='background:#ffd76a'></i>"+toRuby("やりなおして正解")+"</span>"+
+      "<span><i class='legend-dot' style='background:#ff9d9d'></i>"+toRuby("答えを見た")+"</span>";
+  function drawCounter(){
+    counter.innerHTML = isTest ? (toRuby("開拓マップ")+" <b>"+shownCount+"</b> / 47"+toRuby("県")) : "";
+  }
+
+  /* 新しく記録された県は、いったん色を消してから1つずつ出す */
+  if(isTest){
+    newly.forEach(function(id){
+      groups[id].g.classList.remove("discovered");
+      groups[id].icon.classList.remove("show");
+    });
+  }
+  drawCounter();
+
+  var dots = document.getElementById("res-dots");
+  dots.innerHTML = results.map(function(){ return "<i></i>"; }).join("");
+  var dotEls = dots.querySelectorAll("i");
+
+  var cleanSeen = 0;
+  function step(i, quiet){
+    var res = results[i];
+    var el = groups[res.id];
+    dotEls[i].className = res.o + (quiet ? "" : " on");
+    if(!quiet){ setTimeout(function(){ if(dotEls[i]) dotEls[i].classList.remove("on"); }, 220); }
+    if(isTest){
+      if(res.o==="miss"){
+        el.g.classList.add("res-miss");
+      } else if(newly.indexOf(res.id)>=0){
+        el.g.classList.add("discovered","res-new");
+        el.icon.classList.add("show");
+        shownCount++;
+        drawCounter();
+        if(!quiet){ el.g.classList.add("pop-in"); SFX.pop(cleanSeen); }
+        cleanSeen++;
+      } else if(!quiet){
+        SFX.soft();
+      }
+    } else {
+      var w = worst[res.id];
+      el.g.classList.remove("res-clean","res-soso","res-miss");
+      el.g.classList.add(w==="clean" ? "res-clean" : (w==="soso" ? "res-soso" : "res-miss"));
+      if(!quiet){
+        el.g.classList.add("pop-in");
+        if(res.o==="clean"){ SFX.pop(cleanSeen); } else if(res.o==="soso"){ SFX.soft(); }
+      }
+      if(res.o==="clean") cleanSeen++;
+    }
+  }
+
+  if(reduceMotion || results.length===0){
+    for(var i=0;i<results.length;i++) step(i, true);
+    if(celebrate) SFX.fanfare();
+    return;
+  }
+  var interval = Math.max(90, Math.min(340, Math.round(5200/results.length)));
+  var idx = 0;
+  (function tick(){
+    if(token!==resultAnimToken) return;   /* 画面をはなれたら止める */
+    if(idx>=results.length){
+      if(celebrate) SFX.fanfare();
+      return;
+    }
+    step(idx, false);
+    idx++;
+    setTimeout(tick, interval);
+  })();
 }
 
 document.getElementById("btn-replay").addEventListener("click", function(){ startQuiz(quiz.mode, quiz.regionFilter); });
-document.getElementById("btn-tohome").addEventListener("click", function(){ showScreen("home"); updateHeader(); });
+document.getElementById("btn-tohome").addEventListener("click", function(){ goHome(); });
 
-updateHeader();
+renderSoundButton();
+goHome();
 })();
 </script>
 </body>
