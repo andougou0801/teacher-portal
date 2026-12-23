@@ -128,7 +128,7 @@
     .wrap h1{padding-right:44px;}
   }
   body.fs-on{padding-top:34px;align-items:flex-start;}
-  body.fs-on .wrap{max-width:880px;}
+  body.fs-on .wrap{max-width:none;}
   body.fs-on h1{font-size:27px;}
   body.fs-on .privacy-note{display:none;}
   body.fs-on .card{padding:26px 30px;border-radius:24px;}
@@ -935,6 +935,128 @@
   .ime-note.show{opacity:1;transform:translate(-50%,0);}
 
   /* =========================================================
+     ひろい画面（パソコン・電子黒板）では、メニューや結果も横に広げる
+     ========================================================= */
+  @media (min-width: 900px){
+    body{padding:18px clamp(16px,3vw,48px) 40px;}
+    .wrap{max-width:1280px;}
+    h1{font-size:clamp(22px,1.9vw,30px);}
+    .card{padding:clamp(22px,2vw,34px) clamp(22px,2.4vw,40px);border-radius:24px;}
+    h2{font-size:clamp(17px,1.5vw,24px);}
+    p.lead{font-size:clamp(13.5px,1.1vw,16.5px);}
+    .btn-main{font-size:clamp(16px,1.45vw,22px);}
+    .btn-main .btn-desc{font-size:clamp(11.5px,0.95vw,14.5px);}
+    .btn-sub{font-size:clamp(14px,1.1vw,17px);padding:15px 16px;}
+
+    /* はじめの画面：2つのモードを左右にならべる */
+    #startCard{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;}
+    #startCard > *{grid-column:1 / -1;}
+    #startCard > #toSimpleBtn{grid-column:1;}
+    #startCard > #toArcadeBtn{grid-column:2;}
+    #startCard > .btn-main{margin:0;padding:clamp(28px,3.2vw,52px) 20px;font-size:clamp(19px,1.9vw,28px);}
+
+    /* まちの画面：左に大きなまちの絵、右にゲームえらび */
+    #gameHubCard{
+      display:grid;
+      grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);
+      column-gap:clamp(18px,2vw,32px);
+      align-items:start;
+    }
+    #gameHubCard > *{grid-column:2;}
+    #gameHubCard > .town-panel{grid-column:1;grid-row:1 / span 7;margin:0;padding:12px 14px 14px;}
+    #gameHubCard > .btn-main{margin:0 0 12px;padding:clamp(14px,1.5vw,22px) 18px;}
+    #gameHubCard > .btn-row{margin-top:2px;}
+    #gameHubCard .town-level{font-size:clamp(13px,1.15vw,17px);margin-top:8px;}
+    #gameHubCard .town-next{font-size:clamp(11.5px,0.95vw,14.5px);}
+    #gameHubCard .town-bar{height:12px;}
+
+    /* むずかしさえらび：ボタンを横にならべる */
+    #simpleCard, #zooMenuCard, #towerMenuCard, #spaceMenuCard, #arcadeMenuCard{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      column-gap:16px;
+    }
+    #simpleCard > :not(.btn-main),
+    #zooMenuCard > :not(.btn-main),
+    #towerMenuCard > :not(.btn-main),
+    #spaceMenuCard > :not(.btn-main),
+    #arcadeMenuCard > :not(.btn-main){grid-column:1 / -1;}
+    #simpleCard > .btn-main,
+    #zooMenuCard > .btn-main,
+    #towerMenuCard > .btn-main,
+    #spaceMenuCard > .btn-main,
+    #arcadeMenuCard > .btn-main{margin:0;padding:clamp(20px,2.4vw,38px) 18px;text-align:center;font-size:clamp(17px,1.6vw,24px);}
+
+    /* けっか画面：左にまちの絵、右に記録 */
+    #resultCard{
+      display:grid;
+      grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);
+      column-gap:clamp(18px,2vw,32px);
+      align-items:start;
+    }
+    #resultCard > *{grid-column:1 / -1;}
+    #resultCard > .result-town{grid-column:1;grid-row:2 / span 2;margin:0;}
+    #resultCard > .town-gain{grid-column:2;grid-row:2;}
+    #resultCard > .stat-grid{grid-column:2;grid-row:3;margin:12px 0 0;}
+    #resultCard > .btn-row{grid-row:4;}
+    .result-hero .big-emoji{font-size:clamp(40px,3.4vw,56px);}
+    .result-hero .msg{font-size:clamp(16px,1.4vw,22px);}
+    .town-gain{font-size:clamp(13px,1.1vw,16.5px);}
+    .town-gain .tg-new{font-size:clamp(12.5px,1vw,15px);}
+    .town-gain .tg-next{font-size:clamp(12px,0.95vw,14px);}
+    .stat-box b{font-size:clamp(24px,2vw,32px);}
+    .stat-box span{font-size:clamp(11.5px,0.9vw,13.5px);}
+    .best-scores{font-size:clamp(12.5px,1vw,15px);}
+  }
+
+  /* ひろくて高さもある画面では、メニューもウィンドウの高さいっぱいにつかう */
+  @media (min-width: 900px) and (min-height: 560px){
+    #startCard, #gameHubCard, #simpleCard, #zooMenuCard, #towerMenuCard, #spaceMenuCard, #arcadeMenuCard, #resultCard{
+      min-height:calc(var(--vv-h,100vh) - 150px);
+      margin-bottom:0;
+    }
+    /* はじめの画面：モードのボタンを大きく */
+    #startCard{grid-template-rows:auto auto 1fr auto auto auto;align-content:stretch;}
+    #startCard > .btn-main{min-height:clamp(160px,34vh,380px);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(22px,2.4vw,38px);}
+    #startCard > .btn-main .btn-desc{font-size:clamp(13px,1.2vw,18px);margin-top:10px;}
+    #startCard > .toolbar-row{margin-top:20px;}
+
+    /* まちの画面：絵を大きく、ボタンは右の列いっぱいに */
+    #gameHubCard{
+      grid-template-columns:minmax(0,2fr) minmax(300px,1fr);
+      grid-template-rows:auto auto repeat(4,minmax(58px,1fr)) auto;
+      align-items:stretch;
+    }
+    #gameHubCard > .town-panel{grid-row:1 / -1;align-self:center;}
+    #gameHubCard .town-view{aspect-ratio:16 / 9;}
+    #gameHubCard > .btn-main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 14px;margin-bottom:10px;font-size:clamp(17px,1.6vw,26px);}
+    #gameHubCard > .btn-main .btn-desc{margin-top:3px;}
+    #gameHubCard > p.lead{margin-bottom:12px;line-height:1.7;}
+
+    /* むずかしさえらび：3つ（シンプルは2つ）を横いっぱいに、高さもたっぷり */
+    #zooMenuCard, #towerMenuCard, #spaceMenuCard, #arcadeMenuCard{grid-template-columns:repeat(3,1fr);}
+    #simpleCard{grid-template-columns:repeat(2,1fr);}
+    #simpleCard, #zooMenuCard, #towerMenuCard, #spaceMenuCard, #arcadeMenuCard{grid-template-rows:auto auto 1fr auto;align-content:stretch;}
+    #simpleCard > .btn-main,
+    #zooMenuCard > .btn-main,
+    #towerMenuCard > .btn-main,
+    #spaceMenuCard > .btn-main,
+    #arcadeMenuCard > .btn-main{
+      min-height:clamp(150px,30vh,360px);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      font-size:clamp(20px,2.2vw,34px);
+    }
+    #simpleCard .btn-desc, #zooMenuCard .btn-desc, #towerMenuCard .btn-desc, #spaceMenuCard .btn-desc, #arcadeMenuCard .btn-desc{
+      font-size:clamp(12.5px,1.15vw,17px);margin-top:10px;
+    }
+    #simpleCard > .btn-row, #zooMenuCard > .btn-row, #towerMenuCard > .btn-row, #spaceMenuCard > .btn-row, #arcadeMenuCard > .btn-row{margin-top:18px;}
+
+    /* けっか画面 */
+    #resultCard{grid-template-rows:auto auto 1fr auto;}
+    #resultCard > .result-town{align-self:center;}
+  }
+
+  /* =========================================================
      プレイ中は、カードをウィンドウいっぱいにひろげる
      （ボタンをおさなくても、ゲームがはじまると自動で大きくなる）
      ========================================================= */
@@ -1730,7 +1852,8 @@ const SCREENS = {
 const PLAY_SCREENS = new Set(['game', 'arcade', 'zoo', 'tower', 'space']);
 function showScreen(name){
   Object.keys(SCREENS).forEach(key => {
-    SCREENS[key].style.display = (key === name) ? (PLAY_SCREENS.has(key) ? 'flex' : 'block') : 'none';
+    // メニューや結果は CSS 側のならべかた（ひろい画面では横ならび）にまかせる
+    SCREENS[key].style.display = (key === name) ? (PLAY_SCREENS.has(key) ? 'flex' : '') : 'none';
   });
   document.body.classList.toggle('playing', PLAY_SCREENS.has(name));
   if(!PLAY_SCREENS.has(name)) window.scrollTo(0, 0);
