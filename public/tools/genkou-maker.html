@@ -119,7 +119,10 @@
     border-radius:12px;padding:16px;margin:12px 0;
   }
   /* line-height を 0 にしないと、inline-block の下に行間ぶんの余白ができて用紙からはみ出す */
-  .sheet{display:inline-block;background:#fff;line-height:0;}
+  /* vertical-align:top が無いと、文字の下がり（ベースラインの下）のぶん2mmほど下に余白ができ、
+     用紙の高さいっぱいのノート（国語12行など）では、中身が印刷範囲より1mm弱高くなっていた
+     （印刷用CSSを画面に当てて測った値。2枚目に白紙が出るおそれがある） */
+  .sheet{display:inline-block;background:#fff;line-height:0;vertical-align:top;}
   .sheet-head{margin-bottom:3mm;font-size:12px;line-height:1.5;}
   /* 外わく。マスの線より太くする（市販の原稿用紙と同じ） */
   .genkou-frame{
@@ -263,6 +266,16 @@
     display:flex;gap:6mm;margin-bottom:3mm;font-size:11pt;line-height:1.6;
   }
   .note-head span{border-bottom:1px solid var(--masu-line);flex:1;}
+  /* 絵や図をかくわく（絵日記・観察カード） */
+  .note-ebox{
+    border:1.2px solid var(--masu-line);border-radius:1.5mm;
+    box-sizing:border-box;margin-bottom:3mm;
+    /* はばは、下のマス目・罫線と同じにする（わく自身は用紙のはばを広げない） */
+    width:100%;
+  }
+  /* 横罫・英語の4線・方眼・五線は、線を図形（SVG）で引く。
+     背景ではないので、印刷設定に関係なく出る */
+  svg.note-svg{display:block;overflow:visible;}
 
   /* 用紙に収まるかの知らせ */
   .fitbox{border-radius:10px;padding:9px 14px;font-size:13px;margin:10px 0;line-height:1.9;}
@@ -507,8 +520,9 @@
   <p class="note no-print" style="margin-top:0;">
     小学校で使われているノートのマス目を、市販品と同じ大きさ・同じマスの数で印刷できます。
     ノートを忘れた子のかわりの紙や、練習プリントの下地に使えます。
-    （ショウワノート「ジャポニカ学習帳」「ジャポニカフレンド」「ジャポニカセクション」の
-    罫内容に合わせています。）
+    （国語・算数・漢字・行ノートは、ショウワノート「ジャポニカ学習帳」「ジャポニカフレンド」
+    「ジャポニカセクション」の罫内容に合わせています。）
+    大学ノートの横罫、英語の4線、グラフ用紙、ドット方眼、五線、絵日記や観察カードの形も作れます。
   </p>
   <div class="no-print" id="note-presets"></div>
   <div class="note no-print" id="n-preset-note"></div>
@@ -521,10 +535,15 @@
     <label>種類</label>
     <select id="n-kind">
       <option value="masu" selected>マス目（国語・算数・漢字）</option>
-      <option value="gyo">横の罫線だけ（算数の行ノート）</option>
-      <option value="tate">たての罫線だけ（国語の行ノート）</option>
+      <option value="gyo">横の罫線（大学ノート・算数の行ノート）</option>
+      <option value="tate">たての罫線（国語の行ノート）</option>
+      <option value="eigo">英語の4線</option>
+      <option value="hougan">方眼・グラフ用紙</option>
+      <option value="dot">ドット方眼（点だけ）</option>
+      <option value="iso">ななめ方眼（立体の図）</option>
+      <option value="gosen">五線（音楽）</option>
     </select>
-    <label>1マスの大きさ</label>
+    <label id="n-size-label">1マスの大きさ</label>
     <select id="n-size">
       <option value="25">25mm（国語8マス）</option>
       <option value="22">22mm（算数6マス・漢字50字）</option>
@@ -554,15 +573,30 @@
     </select>
     <label>よこ</label>
     <input type="number" id="n-cols" min="1" max="60" step="1" value="10" style="width:70px;">
-    <label>たて</label>
+    <label id="n-rows-label">たて</label>
     <input type="number" id="n-rows" min="1" max="60" step="1" value="14" style="width:70px;">
     <span class="note" style="margin:0;">いま使わない欄は、うすく表示されます</span>
   </div>
   <div class="row no-print">
     <label class="toggle"><input type="checkbox" id="n-leader" checked>
-      リーダー（マスの中の点線）を入れる</label>
+      <span id="n-leader-label">リーダー（マスの中の点線）を入れる</span></label>
     <label class="toggle"><input type="checkbox" id="n-name" checked>
       上に名前・日づけのらんをつける</label>
+  </div>
+  <div class="row no-print" id="n-eigo-row" style="display:none;">
+    <label class="toggle"><input type="checkbox" id="n-wide" checked>
+      まん中を広くする（小学校の教科書と同じ 2:3:2。2本目は点線）</label>
+    <label class="toggle"><input type="checkbox" id="n-red" checked>
+      基線（下から2本目）を赤にする</label>
+  </div>
+  <div class="row no-print">
+    <label>絵や図をかくわく</label>
+    <select id="n-ebox">
+      <option value="0" selected>つけない</option>
+      <option value="30">上につける（小さめ・用紙の3割）</option>
+      <option value="45">上につける（半分弱・絵日記）</option>
+      <option value="60">上につける（大きめ・観察カード）</option>
+    </select>
   </div>
 
   <h2 class="sec no-print">用紙</h2>
@@ -823,6 +857,15 @@
       <li>漢字れんしゅうの「○字」は、1ページぶんのマスの数です（50字＝よこ5×たて10）。</li>
       <li>市販品と同じ数ではなく用紙いっぱいに並べたいときは、
         「用紙に入るだけ並べる」を押してください。</li>
+      <li><b>大学ノートの横罫</b>は、A罫（7mm・30行）、B罫（6mm・35行）、U罫（8mm）、C罫（5mm）から選べます。
+        罫線の上に点を入れた「ドット入り」にもできます。</li>
+      <li><b>英語の4線</b>は、8段・10段・13段・15段。8段と10段は、小学校の教科書と同じ
+        「まん中が広い」形（線のあいだ 2:3:2）です。文字をのせる基線は赤い線にできます。</li>
+      <li><b>方眼</b>は、5mm方眼（実線）、1mm方眼（グラフ用紙）、ドット方眼、
+        立体の図をかくための「ななめ方眼」も選べます。</li>
+      <li><b>五線</b>（音楽）は、6段・8段・10段。線と線のあいだを2〜3mmで選べます。</li>
+      <li>「絵や図をかくわく」をつけると、<b>絵日記</b>や<b>観察カード</b>の用紙になります
+        （マス目・たて罫・横罫のどれとも組み合わせられます）。</li>
     </ul>
     <h2 class="sec">3. 文章を入れる</h2>
     <ul style="font-size:13.5px;line-height:2;">
@@ -2059,6 +2102,25 @@ var NOTE_PRESETS = [
   { k: "方眼", g: "2〜3年", label: "12mm方眼（点線なし）", kind: "masu",
     size: 12, fill: true, paper: "B5", orient: "portrait", leader: false,
     note: "12mmの実線だけの方眼です。17マスのノートと同じ大きさです。" },
+  { k: "方眼", g: "高学年〜", label: "5mm方眼（実線）", kind: "hougan",
+    size: 5, fill: true, paper: "B5", orient: "portrait", leader: true,
+    note: "5mmの線がすべて実線の方眼です。10mmごとの線だけ少し太くしています" +
+      "（太い線がいらないときは、こまかい設定の「10mmごとに太い線を入れる」を外してください）。" +
+      "表やグラフ、図形の作図に使えます。" },
+  { k: "方眼", g: "4〜6年", label: "1mm方眼（グラフ用紙）", kind: "hougan",
+    size: 1, fill: true, paper: "A4", orient: "portrait", leader: true,
+    note: "1mmの方眼です。5mmごとに少し太い線、10mmごとに太い線が入ります。" +
+      "折れ線グラフや比例のグラフ、縮図・拡大図をかくときに使えます。" +
+      "線が細いので、プリンターによっては「きれい」の設定で印刷したほうがはっきり出ます。" },
+  { k: "方眼", g: "3年〜", label: "ドット方眼 5mm", kind: "dot",
+    size: 5, fill: true, paper: "B5", orient: "portrait", leader: false,
+    note: "5mmおきに点だけを打った方眼です。線がじゃまにならないので、" +
+      "図形・表・メモのどれにも使えます。" },
+  { k: "方眼", g: "4〜6年", label: "ななめ方眼（立体の図）", kind: "iso",
+    size: 10, fill: true, paper: "B5", orient: "portrait", leader: false,
+    note: "たての線と、ななめ30度の線でできた方眼です（斜眼紙）。" +
+      "線にそってかくと、立方体や直方体の見取図がかんたんにかけます。" +
+      "点だけにしたいときは、こまかい設定の「線ではなく点にする」を入れてください。" },
 
   /* ---- 漢字れんしゅう。すべて十字リーダー入り。字数＝マスの数 ---- */
   { k: "漢字", g: "1〜2年", label: "50字", kind: "masu",
@@ -2093,12 +2155,137 @@ var NOTE_PRESETS = [
     note: "横の罫線だけのノートです（1行12mm・17行）。" },
   { k: "行ノート", g: "算数 3〜6年", label: "算数 22行", kind: "gyo",
     size: 10, rows: 22, paper: "B5", orient: "portrait", leader: false,
-    note: "横の罫線だけのノートです（1行10mm・22行）。10mm方眼と行の高さが同じです。" }
+    note: "横の罫線だけのノートです（1行10mm・22行）。10mm方眼と行の高さが同じです。" },
+
+  /* ---- 大学ノートの横罫。罫のはばは コクヨ キャンパスノートの呼び方
+          （A罫7mm・B罫6mm・C罫5mm・U罫8mm・UL罫10mm）。
+          セミB5の行数は A罫30行・B罫35行。U罫とC罫は行数を確かめられなかったので
+          「入るだけ」にしている ---- */
+  { k: "横罫", g: "高学年〜", label: "A罫 7mm・30行", kind: "gyo",
+    size: 7, rows: 30, paper: "B5", orient: "portrait", leader: false,
+    note: "大学ノートでいちばんふつうの横罫です（A罫・罫のはば7mm。B5のノートと同じ30行）。" +
+      "いちばん上と下の線は少し太くしています。" },
+  { k: "横罫", g: "高学年〜", label: "A罫 7mm（ドット入り）", kind: "gyo",
+    size: 7, rows: 30, paper: "B5", orient: "portrait", leader: true,
+    note: "A罫（7mm・30行）の罫線の上に、7mmおきの点を入れたものです。" +
+      "点を目印にすると、文頭をそろえたり、たての線や図・表をまっすぐかいたりできます。" },
+  { k: "横罫", g: "中学〜", label: "B罫 6mm・35行", kind: "gyo",
+    size: 6, rows: 35, paper: "B5", orient: "portrait", leader: false,
+    note: "A罫より少しせまい横罫です（B罫・罫のはば6mm。B5のノートと同じ35行）。" +
+      "たくさん書きたいときや、字が小さめの人に向いています。" },
+  { k: "横罫", g: "中学年〜", label: "U罫 8mm", kind: "gyo",
+    size: 8, fill: true, paper: "B5", orient: "portrait", leader: false,
+    note: "A罫より広い横罫です（U罫・罫のはば8mm）。用紙に入るだけ並べます。" +
+      "字を大きく書きたいときに向いています。" },
+  { k: "横罫", g: "高校〜", label: "C罫 5mm", kind: "gyo",
+    size: 5, fill: true, paper: "B5", orient: "portrait", leader: false,
+    note: "いちばんせまい横罫です（C罫・罫のはば5mm）。用紙に入るだけ並べます。" },
+
+  /* ---- 英語の4線。線と線のあいだは コクヨ キャンパスノート 英習罫の表示
+          （8段＝5mm・10段＝4mm・13段＝3.5mm・15段＝3mm）。
+          「まん中が広い」は比率2:3:2。市販品の実寸は公表されていないので、
+          4線の高さは変えずに、あいだの比率だけを2:3:2にしている ---- */
+  { k: "英語", g: "3〜4年", label: "4線 8段（まん中が広い）", kind: "eigo",
+    size: 5, rows: 8, paper: "B5", orient: "portrait", wide: true, red: true,
+    note: "英語の4線です（8段）。小学校の英語の教科書と同じように、" +
+      "小文字の入るまん中を広くしています（線のあいだの比率 2:3:2）。" +
+      "上から2本目は点線、文字をのせる基線（下から2本目）は赤い線です。" },
+  { k: "英語", g: "5〜6年", label: "4線 10段（まん中が広い）", kind: "eigo",
+    size: 4, rows: 10, paper: "B5", orient: "portrait", wide: true, red: true,
+    note: "英語の4線です（10段）。まん中を広くした、小学校の教科書と同じ形です" +
+      "（線のあいだの比率 2:3:2）。8段より字が小さくなります。" },
+  { k: "英語", g: "中学〜", label: "4線 13段", kind: "eigo",
+    size: 3.5, rows: 13, paper: "B5", orient: "portrait", wide: false, red: true,
+    note: "英習字ノートでよく使われる13段の4線です（線と線のあいだ3.5mm・等間隔）。" +
+      "基線（下から2本目）は赤い線です。" },
+  { k: "英語", g: "中学〜", label: "4線 15段", kind: "eigo",
+    size: 3, rows: 15, paper: "B5", orient: "portrait", wide: false, red: true,
+    note: "15段の4線です（線と線のあいだ3mm・等間隔）。たくさん書きたいときに使います。" },
+
+  /* ---- 音楽の五線。市販の音楽ノートの実寸は確かめていないので、
+          「同じです」とは書かない ---- */
+  { k: "音楽", g: "低学年", label: "五線 6段（大きめ）", kind: "gosen",
+    size: 3, rows: 6, paper: "B5", orient: "portrait",
+    note: "線と線のあいだを3mmにした、大きめの五線です（6段）。" +
+      "音符をはじめてかく学年でも、玉を線と間にのせやすい大きさです。" },
+  { k: "音楽", g: "中学年〜", label: "五線 8段", kind: "gosen",
+    size: 2.5, rows: 8, paper: "B5", orient: "portrait",
+    note: "線と線のあいだ2.5mmの五線です（8段）。リコーダーや歌のふしを書き写すのに使えます。" },
+  { k: "音楽", g: "高学年〜", label: "五線 10段", kind: "gosen",
+    size: 2, rows: 10, paper: "B5", orient: "portrait",
+    note: "線と線のあいだ2mmの五線です（10段）。ふつうの五線紙に近い大きさです。" },
+
+  /* ---- 絵や図をかくわく＋マス目・罫線 ---- */
+  { k: "絵と文", g: "1〜2年", label: "絵日記（絵＋15mmマス）", kind: "masu",
+    size: 15, fill: true, paper: "B5", orient: "portrait", leader: true, ebox: 45,
+    note: "上に絵をかくわく、下に15mmのマス目をつけた絵日記の用紙です。" +
+      "マスは用紙に入るだけ並べます。わくの大きさは、こまかい設定の「絵や図をかくわく」で変えられます。" },
+  { k: "絵と文", g: "3年〜", label: "絵日記（絵＋たて罫）", kind: "tate",
+    size: 12, cols: 12, paper: "B5", orient: "portrait", leader: true, ebox: 45,
+    note: "上に絵をかくわく、下に12mmのたて罫をつけた用紙です。" +
+      "マス目を卒業した学年の絵日記や、行事の作文に使えます。" },
+  { k: "絵と文", g: "全学年", label: "観察カード（図＋横罫）", kind: "gyo",
+    size: 10, fill: true, paper: "B5", orient: "portrait", leader: false, ebox: 60,
+    note: "上に大きなわく、下に10mmの横罫をつけた用紙です。" +
+      "生活科・理科の観察カードや、見学のメモ、図工のアイデアスケッチに使えます。" }
 ];
 /** 名前・日づけのらんが使うたての長さ（おおよそ） */
 var NOTE_HEAD_MM = 10;
 function noteCellH(o) { return Number(o.sizeH) > 0 ? Number(o.sizeH) : Number(o.size); }
+
+/* ---- 種類ごとの「大きさ」の選択肢 ----
+   マス目・横罫・英語の4線・方眼では、選べる大きさも呼び名もちがうので、
+   種類を変えたら選択肢ごと入れかえる。
+   [値(mm), 表示, その種類を選んだときの既定か] */
+var NOTE_SIZES = {
+  masu: { label: "1マスの大きさ", list: [
+    [25, "25mm（国語8マス）"], [22, "22mm（算数6マス・漢字50字）"], [21, "21mm（国語10マス）"],
+    [18, "18mm（国語12マス・算数7マス）"], [17, "17mm（漢字91字）"],
+    [15, "15mm（国語15マス・算数14マス）", true], [14, "14mm（漢字120字）"],
+    [12, "12mm（国語18マス・算数17マス）"], [10, "10mm（算数10mm方眼）"],
+    [8, "8mm"], [5, "5mm（5mm方眼）"]] },
+  gyo: { label: "罫のはば", list: [
+    [15, "15mm"], [12, "12mm（算数17行）"], [10, "10mm（算数22行・UL罫）"],
+    [8, "8mm（U罫）"], [7, "7mm（A罫・大学ノート）", true], [6, "6mm（B罫・大学ノート）"],
+    [5, "5mm（C罫）"]] },
+  eigo: { label: "線と線のあいだ", list: [
+    [5, "5mm（8段）"], [4, "4mm（10段）", true], [3.5, "3.5mm（13段）"], [3, "3mm（15段）"]] },
+  gosen: { label: "線と線のあいだ", list: [
+    [3, "3mm（大きめ）"], [2.5, "2.5mm", true], [2, "2mm（ふつうの五線紙）"]] },
+  hougan: { label: "1目の大きさ", list: [
+    [10, "10mm"], [5, "5mm", true], [2, "2mm"], [1, "1mm（グラフ用紙）"]] },
+  dot: { label: "点と点のあいだ", list: [
+    [10, "10mm"], [7, "7mm"], [5, "5mm", true]] },
+  iso: { label: "1辺の長さ", list: [
+    [15, "15mm"], [10, "10mm", true], [5, "5mm"]] }
+};
+NOTE_SIZES.tate = { label: "1行のはば", list: NOTE_SIZES.masu.list.map(function (x) {
+  return [x[0], x[0] + "mm" + (x[0] === 12 ? "（国語12行）" : x[0] === 10 ? "（国語15行）" : ""),
+    x[0] === 12];
+}) };
+/** 線を図形（SVG）で引く種類か（マス目とたて罫は表で引く） */
+function noteIsSvg(kind) { return kind !== "masu" && kind !== "tate"; }
+/** 「大きさ」の選択肢を、いまの種類のものに入れかえる。値は残せるなら残す */
+function syncNoteSizeOptions() {
+  var sel = $("n-size"), kind = $("n-kind").value;
+  var def = NOTE_SIZES[kind] || NOTE_SIZES.masu;
+  $("n-size-label").textContent = def.label;
+  if (sel.dataset.kind === kind) return;
+  var prev = sel.value, keep = null, kitei = null;
+  sel.innerHTML = "";
+  def.list.forEach(function (x) {
+    var op = document.createElement("option");
+    op.value = String(x[0]); op.textContent = x[1];
+    sel.appendChild(op);
+    if (String(x[0]) === prev) keep = prev;
+    if (x[2]) kitei = String(x[0]);
+  });
+  // 種類を変えた直後は、その種類のふつうの大きさにする（最初の読みこみは値を残す）
+  sel.value = (sel.dataset.kind ? null : keep) || kitei || String(def.list[0][0]);
+  sel.dataset.kind = kind;
+}
 function noteOpts() {
+  syncNoteSizeOptions();
   return {
     kind: $("n-kind").value,
     size: Number($("n-size").value) || 15,
@@ -2107,6 +2294,9 @@ function noteOpts() {
     cols: Math.max(1, Math.min(60, Number($("n-cols").value) || 10)),
     rows: Math.max(1, Math.min(60, Number($("n-rows").value) || 14)),
     leader: $("n-leader").checked,
+    wide: $("n-wide").checked,
+    red: $("n-red").checked,
+    ebox: Number($("n-ebox").value) || 0,
     nameRow: $("n-name").checked,
     paper: $("n-paper").value,
     orient: $("n-orient").value,
@@ -2122,17 +2312,220 @@ function noteOpts() {
  * 罫線のはばで計算より数mm大きくなるので、
  * 入るだけのときは描いたあとに実寸で詰めなおす（renderNote）。
  */
+/** 絵や図をかくわくの高さ（mm）。用紙の使える高さに対する割合で決める */
+function noteEboxMm(o) {
+  if (!o.ebox) return 0;
+  return Math.round(usableMm(o).h * o.ebox / 100);
+}
+/** マス目・罫線の上に置くもの（名前らん・絵のわく）が使うたての長さ */
+function noteExtraH(o) {
+  return (o.nameRow ? NOTE_HEAD_MM : 0) + (o.ebox ? noteEboxMm(o) + 3 : 0);
+}
+/** いつも「用紙に入るだけ」で並べる種類（数を決める意味がないもの） */
+function noteAlwaysFill(kind) { return kind === "hougan" || kind === "dot" || kind === "iso"; }
+/** 英語の4線・五線の、1段の高さ（いちばん上の線から下の線まで） */
+function staffH(o) { return Number(o.size) * (o.kind === "gosen" ? 4 : 3); }
+/** 英語の4線の、線と線のあいだ（上から3つ）。まん中を広くしても4線の高さは変えない */
+function eigoGaps(o) {
+  var s = Number(o.size);
+  return o.wide ? [s * 6 / 7, s * 9 / 7, s * 6 / 7] : [s, s, s];
+}
+/** 図形で引く種類の、線を引く範囲のよこはば（mm）。用紙の使えるはばいっぱい */
+function svgFullW(o) { return Math.max(20, usableMm(o).w - 1.5); }
+/** 方眼を「きりのいい数」で終わらせるための単位（太い線の間隔） */
+function houganSnap(o) {
+  var s = Number(o.size);
+  return (o.leader && s < 10 && (10 / s) % 1 === 0) ? 10 : s;
+}
 function noteCount(o) {
   var u = usableMm(o);
   var cw = Number(o.size), chh = noteCellH(o);
-  var availH = u.h - (o.nameRow ? NOTE_HEAD_MM : 0);
-  if (o.countMode === "note") {
+  var availH = u.h - noteExtraH(o);
+  var fill = o.countMode !== "note" || noteAlwaysFill(o.kind);
+  if (noteIsSvg(o.kind)) {
+    // 線のはばと丸めのぶん、1.5mmのゆとりを見る
+    var aH = availH - 1.5, aW = svgFullW(o);
+    if (o.kind === "gyo") {
+      return { cols: 1, rows: fill ? Math.max(1, Math.floor(aH / cw)) : o.rows };
+    }
+    if (o.kind === "eigo" || o.kind === "gosen") {
+      var p = staffPitch(o, 0, aH);
+      return { cols: 1, rows: fill ? Math.max(1, Math.floor((aH - staffH(o)) / p) + 1) : o.rows };
+    }
+    if (o.kind === "hougan") {
+      var snap = houganSnap(o);
+      return {
+        cols: Math.max(1, Math.floor(aW / snap)) * Math.round(snap / cw),
+        rows: Math.max(1, Math.floor(aH / snap)) * Math.round(snap / cw)
+      };
+    }
+    if (o.kind === "iso") {
+      return {
+        cols: Math.max(1, Math.floor(aW / (cw * Math.sqrt(3) / 2))),
+        rows: Math.max(1, Math.floor(aH / cw))
+      };
+    }
+    // ドット方眼
+    return { cols: Math.max(1, Math.floor(aW / cw)), rows: Math.max(1, Math.floor(aH / cw)) };
+  }
+  if (!fill) {
     return { cols: o.cols, rows: o.rows };
   }
   return {
     cols: Math.max(1, Math.floor(u.w / cw)),
     rows: Math.max(1, Math.floor(availH / chh))
   };
+}
+/**
+ * 英語の4線・五線の「1段ぶんの送り」（段の上の線から、次の段の上の線まで）。
+ * ノートと同じ段数のときは、段と段のあいだを用紙の高さに合わせて広げる
+ * （市販のノートも、段数を決めてからページの高さに割りふっている）。
+ * ただし広げすぎ・詰めすぎにならないよう、上限と下限を決めておく。
+ */
+function staffPitch(o, rows, availH) {
+  var sh = staffH(o), eigo = (o.kind === "eigo");
+  var minP = sh * (eigo ? 1.3 : 1.5), maxP = sh * (eigo ? 2.2 : 2.6);
+  if (!rows || rows < 2) return sh * (eigo ? 1.75 : 2.1);
+  return Math.max(minP, Math.min(maxP, (availH - sh) / (rows - 1)));
+}
+/** 図形で引く種類の、できあがりの大きさ（mm）と1段の送り */
+function svgGeo(o, c) {
+  var s = Number(o.size), w = svgFullW(o), h, pitch = 0;
+  var aH = usableMm(o).h - noteExtraH(o) - 1.5;
+  if (o.kind === "gyo") {
+    h = c.rows * s;
+  } else if (o.kind === "eigo" || o.kind === "gosen") {
+    var fill = o.countMode !== "note";
+    pitch = staffPitch(o, fill ? 0 : c.rows, aH);
+    h = (c.rows - 1) * pitch + staffH(o);
+  } else if (o.kind === "iso") {
+    w = c.cols * s * Math.sqrt(3) / 2;
+    h = c.rows * s;
+  } else {
+    w = c.cols * s;
+    h = c.rows * s;
+  }
+  return { w: w, h: h, pitch: pitch };
+}
+/** 図形（SVG）で線を引く。単位はすべてmm */
+function drawNoteSvg(o, c) {
+  var g = svgGeo(o, c), s = Number(o.size), W = g.w, H = g.h;
+  var col = o.color;
+  // 線の太さ（mm）。細＝グラフ用紙の1mm線、並＝ふつうの罫線、太＝区切りの線
+  var HOSO = 0.1, NAMI = 0.2, FUTO = 0.4;
+  var P = 0.5;   // 線の太さがはみ出さないよう、まわりに0.5mmのゆとり
+  var parts = [];
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function path(d, w, extra) {
+    if (!d) return;
+    parts.push('<path d="' + d + '" fill="none" stroke="' + (extra && extra.color || col) +
+      '" stroke-width="' + w + '"' + (extra && extra.dash ? ' stroke-dasharray="' + extra.dash + '"' : "") +
+      (extra && extra.op ? ' stroke-opacity="' + extra.op + '"' : "") +
+      // たて・よこのふつうの線は、画面でにじんで濃さがばらつかないようにする（印刷には関係しない）
+      (w >= 0.2 && o.kind !== "iso" ? ' shape-rendering="crispEdges"' : "") + "/>");
+  }
+  function hline(y) { return "M0 " + r2(y) + "H" + r2(W); }
+  function vline(x) { return "M" + r2(x) + " 0V" + r2(H); }
+  function dots(list, r) {
+    if (!list.length) return;
+    // 点は、長さ0の線の先を丸くして打つ（1つずつ円を置くより軽い）
+    parts.push('<path d="' + list.join("") + '" fill="none" stroke="' + col +
+      '" stroke-width="' + (r * 2) + '" stroke-linecap="round"/>');
+  }
+  var i, j, y, x;
+
+  if (o.kind === "gyo") {
+    var nami = "", futo = "";
+    for (i = 0; i <= c.rows; i++) {
+      if (i === 0 || i === c.rows) futo += hline(i * s); else nami += hline(i * s);
+    }
+    path(nami, NAMI); path(futo, FUTO);
+    if (o.leader) {
+      // 罫線の上に、罫のはばと同じ間隔で点を打つ。左右のあまりは半分ずつ
+      var n = Math.floor(W / s), x0 = (W - n * s) / 2, dl = [];
+      for (i = 0; i <= c.rows; i++) for (j = 0; j <= n; j++) {
+        dl.push("M" + r2(x0 + j * s) + " " + r2(i * s) + "h0");
+      }
+      dots(dl, 0.35);
+    }
+  } else if (o.kind === "eigo") {
+    var gaps = eigoGaps(o), l1 = "", l2 = "", l3 = "", l4 = "";
+    for (i = 0; i < c.rows; i++) {
+      y = i * g.pitch;
+      l1 += hline(y);
+      l2 += hline(y + gaps[0]);
+      l3 += hline(y + gaps[0] + gaps[1]);
+      l4 += hline(y + gaps[0] + gaps[1] + gaps[2]);
+    }
+    path(l1, NAMI); path(l4, NAMI);
+    // 上から2本目：まん中が広い形では点線（大文字の高さの目安と区別するため）
+    path(l2, NAMI, o.wide ? { dash: "1.2 1.2" } : null);
+    // 基線（文字をのせる線）は太くして、赤にもできる
+    path(l3, FUTO, o.red ? { color: "#d0453a" } : null);
+  } else if (o.kind === "gosen") {
+    var gl = "";
+    for (i = 0; i < c.rows; i++) for (j = 0; j < 5; j++) gl += hline(i * g.pitch + j * s);
+    path(gl, NAMI + 0.05);
+  } else if (o.kind === "hougan") {
+    var hoso = "", chuu = "", fu = "", waku = "";
+    var per10 = Math.round(10 / s), per5 = Math.round(5 / s);
+    var kiri10 = o.leader && s < 10 && (10 / s) % 1 === 0;
+    var kiri5 = o.leader && s < 5 && (5 / s) % 1 === 0;
+    var bunrui = function (k, total, mk) {
+      var d = mk(k * s);
+      if (k === 0 || k === total) waku += d;
+      else if (kiri10 && k % per10 === 0) fu += d;
+      else if (kiri5 && k % per5 === 0) chuu += d;
+      else hoso += d;
+    };
+    for (i = 0; i <= c.rows; i++) bunrui(i, c.rows, hline);
+    for (j = 0; j <= c.cols; j++) bunrui(j, c.cols, vline);
+    // 1mm・2mmの線はごく細く。5mm以上の線はふつうの罫線の太さ
+    path(hoso, s < 5 ? HOSO : NAMI, s < 5 ? { op: 0.75 } : null);
+    path(chuu, NAMI);
+    path(fu, s < 5 ? 0.3 : FUTO);
+    path(waku, FUTO);
+  } else if (o.kind === "dot") {
+    var dd = [];
+    for (i = 0; i <= c.rows; i++) for (j = 0; j <= c.cols; j++) {
+      dd.push("M" + r2(j * s) + " " + r2(i * s) + "h0");
+    }
+    dots(dd, 0.3);
+  } else if (o.kind === "iso") {
+    var dx = s * Math.sqrt(3) / 2, t = Math.tan(Math.PI / 6);
+    if (o.leader) {
+      // 点だけ：たての線とななめの線が交わるところ
+      var di = [];
+      for (j = 0; j <= c.cols; j++) {
+        for (y = (j % 2) * s / 2; y <= H + 0.01; y += s) {
+          di.push("M" + r2(j * dx) + " " + r2(y) + "h0");
+        }
+      }
+      dots(di, 0.3);
+    } else {
+      var il = "";
+      for (j = 0; j <= c.cols; j++) il += vline(j * dx);
+      // ななめ30度の線。わくの外へ出るぶんは、下の clip-path で切り落とす
+      var k0 = -Math.ceil(W * t / s) - 1, k1 = c.rows + 1;
+      for (i = k0; i <= k1; i++) {
+        il += "M0 " + r2(i * s) + "L" + r2(W) + " " + r2(i * s + W * t);
+        il += "M0 " + r2(i * s) + "L" + r2(W) + " " + r2(i * s - W * t);
+      }
+      parts.push('<clipPath id="iso-clip"><rect x="-0.1" y="-0.1" width="' + r2(W + 0.2) +
+        '" height="' + r2(H + 0.2) + '"/></clipPath>');
+      parts.push('<g clip-path="url(#iso-clip)">');
+      path(il, 0.15);
+      parts.push("</g>");
+      path("M0 0H" + r2(W) + "V" + r2(H) + "H0Z", NAMI);
+    }
+  }
+
+  var svgW = r2(W + P * 2), svgH = r2(H + P * 2);
+  var box = document.createElement("div");
+  box.innerHTML = '<svg class="note-svg" xmlns="http://www.w3.org/2000/svg" ' +
+    'width="' + svgW + 'mm" height="' + svgH + 'mm" viewBox="' +
+    (-P) + " " + (-P) + " " + svgW + " " + svgH + '">' + parts.join("") + "</svg>";
+  return { el: box.firstChild, w: svgW, h: svgH };
 }
 /** マス目を実際に描く */
 function drawNote(host, o, c, geo) {
@@ -2149,6 +2542,20 @@ function drawNote(host, o, c, geo) {
     head.className = "note-head";
     head.innerHTML = "なまえ <span></span> 日づけ <span></span>";
     host.appendChild(head);
+  }
+
+  // 図形で引く種類（横罫・英語の4線・方眼・ドット・ななめ方眼・五線）
+  var svg = noteIsSvg(o.kind) ? drawNoteSvg(o, c) : null;
+  // 絵や図をかくわく。はばは、下のマス目・罫線と同じにする
+  if (o.ebox) {
+    var ebox = document.createElement("div");
+    ebox.className = "note-ebox";
+    ebox.style.height = noteEboxMm(o) + "mm";
+    host.appendChild(ebox);
+  }
+  if (svg) {
+    host.appendChild(svg.el);
+    return;
   }
 
   var tbl = document.createElement("table");
@@ -2174,12 +2581,17 @@ function drawNote(host, o, c, geo) {
 /** 収まらないとき、どの用紙・向き・余白なら収まるかを探して伝える */
 function noteSuggest(o, c) {
   var cw = Number(o.size), chh = noteCellH(o);
-  var needW = c.cols * cw + 1.5;
-  var needH = (o.kind === "tate" ? 40 : c.rows * chh) +
-    (o.nameRow ? NOTE_HEAD_MM : 0) + 1.5;
   function fits(t) {
     var u = usableMm(t);
-    return needW <= u.w && needH <= u.h;
+    // 絵のわくは用紙の高さに合わせて変わるので、ためす用紙ごとに計算しなおす
+    var extra = noteExtraH(t) + 1.5;
+    if (noteIsSvg(t.kind)) {
+      var sh = (t.kind === "gyo") ? c.rows * cw
+        : (c.rows - 1) * staffPitch(t, 2, 0) + staffH(t);   // いちばん詰めたときの高さ
+      return 30 <= u.w && sh + extra + 1 <= u.h;
+    }
+    return c.cols * cw + 1.5 <= u.w &&
+      (t.kind === "tate" ? 40 : c.rows * chh) + extra <= u.h;
   }
   function kae(k, v) {
     var t = {}; for (var x in o) t[x] = o[x];
@@ -2212,11 +2624,17 @@ function markChosenNote(o, c) {
     if (p.kind !== o.kind || Number(p.size) !== Number(o.size)) return;
     if (Number(p.sizeH || 0) !== Number(o.sizeH || 0)) return;
     if ((p.paper || "B5") !== o.paper || (p.orient || "portrait") !== o.orient) return;
-    if (!!p.leader !== !!o.leader) return;
-    if (p.fill ? o.countMode !== "fill" : o.countMode !== "note") return;
-    if (!p.fill) {
-      if (p.cols && p.cols !== c.cols) return;
-      if (p.rows && p.rows !== c.rows) return;
+    // 点線・太線の入れ方を選べない種類（英語の4線・五線・ドット）では、くらべない
+    var leaderAru = !(p.kind === "eigo" || p.kind === "gosen" || p.kind === "dot");
+    if (leaderAru && !!p.leader !== !!o.leader) return;
+    if (p.kind === "eigo" && (!!p.wide !== !!o.wide || !!p.red !== !!o.red)) return;
+    if (Number(p.ebox || 0) !== Number(o.ebox || 0)) return;
+    if (!noteAlwaysFill(p.kind)) {
+      if (p.fill ? o.countMode !== "fill" : o.countMode !== "note") return;
+      if (!p.fill) {
+        if (p.cols && p.kind !== "gyo" && p.cols !== c.cols) return;
+        if (p.rows && p.rows !== c.rows) return;
+      }
     }
     hit = i;
   });
@@ -2224,7 +2642,7 @@ function markChosenNote(o, c) {
     b.classList.toggle("chosen", Number(b.dataset.note) === hit);
   });
   if (hit >= 0) $("n-preset-note").textContent = NOTE_PRESETS[hit].note;
-  else if (o.countMode === "fill") $("n-preset-note").textContent =
+  else if (o.countMode === "fill" && !noteAlwaysFill(o.kind)) $("n-preset-note").textContent =
     "用紙に入るだけ並べています。市販のノートと同じ数にもどすときは、上のボタンを押してください。";
   else $("n-preset-note").textContent = "";
 }
@@ -2233,52 +2651,74 @@ function renderNote() {
   var host = $("n-sheet");
   var u = usableMm(o);
   var c = noteCount(o);
+  var svgKind = noteIsSvg(o.kind);
+  var fill = (o.countMode === "fill") || noteAlwaysFill(o.kind);
+  var extraH = noteExtraH(o);
   var geo = {
     // たての罫線だけのときは、使える高さいっぱいを1行の長さにする
-    lineLen: Math.max(20, u.h - (o.nameRow ? NOTE_HEAD_MM : 0) - 1),
-    // 横の罫線だけのときは、横はばいっぱいに引く
-    widthMm: (o.kind === "gyo") ? Math.max(20, u.w - 1) : c.cols * Number(o.size)
+    lineLen: Math.max(20, u.h - extraH - 1),
+    widthMm: c.cols * Number(o.size)
   };
   // 実寸をはかって判定する。「用紙に入るだけ」のときは、
   // はみ出していたら1つずつ減らして必ず1枚に収める
   var f;
-  var limit = (o.countMode === "fill") ? 8 : 1;
+  var limit = fill ? 8 : 1;
+  // 方眼は、太い線の区切り（10mm）ごとに減らす
+  var heru = (o.kind === "hougan") ? Math.round(houganSnap(o) / Number(o.size)) : 1;
   for (var attempt = 0; attempt < limit; attempt++) {
-    geo.widthMm = (o.kind === "gyo") ? Math.max(20, u.w - 1) : c.cols * Number(o.size);
+    geo.widthMm = c.cols * Number(o.size);
     drawNote(host, o, c, geo);
     o.measured = measuredMm(host, null);
     // タブを開いていないあいだは実寸が測れない（はば0）。
     // そのときは計算した大きさを使い、詰めなおしはしない
     var noMeasure = !o.measured;
     if (noMeasure) {
+      var sg = svgKind ? svgGeo(o, c) : null;
       o.measured = {
-        w: (o.kind === "gyo") ? geo.widthMm : c.cols * Number(o.size),
-        h: (o.kind === "tate" ? geo.lineLen : c.rows * noteCellH(o)) +
-          (o.nameRow ? NOTE_HEAD_MM : 0)
+        w: sg ? sg.w + 1 : c.cols * Number(o.size),
+        h: (sg ? sg.h + 1 : (o.kind === "tate" ? geo.lineLen : c.rows * noteCellH(o))) + extraH
       };
     }
     f = fitCheck(o);
     if (f.fits || noMeasure) break;
+    // 数を自分で決めているときは、勝手に減らさない
+    // （以前はここで1つ減らしたまま描きなおさず、知らせの数だけが1つ少なく出ていた）
+    if (!fill) break;
     var changed = false;
-    if (o.measured.w > u.w && o.kind !== "gyo" && c.cols > 1) { c.cols--; changed = true; }
+    var yokoKotei = (o.kind === "gyo" || o.kind === "eigo" || o.kind === "gosen");
+    if (o.measured.w > u.w && !yokoKotei && c.cols > heru) { c.cols -= heru; changed = true; }
     if (o.measured.h > u.h) {
       if (o.kind === "tate") { geo.lineLen -= 3; changed = true; }
-      else if (c.rows > 1) { c.rows--; changed = true; }
+      else if (c.rows > heru) { c.rows -= heru; changed = true; }
     }
     if (!changed) break;
   }
   // 数が変わったときは、入力欄も合わせる（画面と数字が食いちがわないように）
-  if (o.countMode === "fill") {
-    if (o.kind !== "gyo") $("n-cols").value = String(c.cols);
+  var tateDake = (o.kind === "gyo" || o.kind === "eigo" || o.kind === "gosen");   // たての数だけ決める種類
+  if (fill && !noteAlwaysFill(o.kind)) {
+    if (!tateDake) $("n-cols").value = String(c.cols);
     if (o.kind !== "tate") $("n-rows").value = String(c.rows);
   }
 
   // いま使わない設定は選べないようにして、見ただけで分かるようにする
-  var fill = (o.countMode === "fill");
   $("n-sizeh").disabled = (o.kind !== "masu");
-  $("n-cols").disabled = fill || (o.kind === "gyo");
+  $("n-count-mode").disabled = noteAlwaysFill(o.kind);
+  $("n-cols").disabled = fill || tateDake;
   $("n-rows").disabled = fill || (o.kind === "tate");
   $("n-cols").previousElementSibling.textContent = (o.kind === "tate") ? "行の数" : "よこ";
+  $("n-rows-label").textContent = (o.kind === "gyo") ? "行の数"
+    : (o.kind === "eigo" || o.kind === "gosen") ? "段の数" : "たて";
+  // 点線・太線のチェックは、種類によって意味が変わる
+  var leaderLabel = {
+    masu: "リーダー（マスの中の点線）を入れる",
+    tate: "縦リーダー（行の真ん中の点線）を入れる",
+    gyo: "罫線の上にドット（点）を入れる",
+    hougan: "10mmごとに太い線を入れる",
+    iso: "線ではなく点にする"
+  }[o.kind];
+  $("n-leader").disabled = !leaderLabel;
+  $("n-leader-label").textContent = leaderLabel || "（この種類では使いません）";
+  $("n-eigo-row").style.display = (o.kind === "eigo") ? "" : "none";
 
   var m = applyPageSize(o, "p-note");
   var paper = (PAPERS[o.paper] || PAPERS.A4).name +
@@ -2286,6 +2726,20 @@ function renderNote() {
   var nokosu;
   if (o.kind === "gyo") {
     nokosu = c.rows + "行（1行 " + o.size + "mm）";
+  } else if (o.kind === "eigo") {
+    var sgE = svgGeo(o, c);
+    nokosu = "英語の4線 " + c.rows + "段（4線の高さ " + (Math.round(staffH(o) * 10) / 10) +
+      "mm・段と段のあいだ " + (Math.round((sgE.pitch - staffH(o)) * 10) / 10) + "mm）";
+  } else if (o.kind === "gosen") {
+    var sgG = svgGeo(o, c);
+    nokosu = "五線 " + c.rows + "段（五線の高さ " + (Math.round(staffH(o) * 10) / 10) +
+      "mm・段と段のあいだ " + (Math.round((sgG.pitch - staffH(o)) * 10) / 10) + "mm）";
+  } else if (o.kind === "hougan") {
+    nokosu = o.size + "mm方眼 よこ" + (c.cols * o.size) + "mm × たて" + (c.rows * o.size) + "mm";
+  } else if (o.kind === "dot") {
+    nokosu = o.size + "mmのドット方眼 よこ" + (c.cols * o.size) + "mm × たて" + (c.rows * o.size) + "mm";
+  } else if (o.kind === "iso") {
+    nokosu = "ななめ方眼（1辺 " + o.size + "mm）たて" + (c.rows * o.size) + "mm";
   } else if (o.kind === "tate") {
     nokosu = c.cols + "行（1行 " + o.size + "mm・たての長さ " +
       Math.round(geo.lineLen) + "mm）";
@@ -2570,6 +3024,8 @@ function wire() {
     if (i == null) return;
     var p = NOTE_PRESETS[Number(i)];
     $("n-kind").value = p.kind;
+    // 「大きさ」の選択肢は種類ごとにちがうので、先に入れかえてから値を入れる
+    syncNoteSizeOptions();
     $("n-size").value = String(p.size);
     $("n-sizeh").value = String(p.sizeH || 0);
     $("n-count-mode").value = p.fill ? "fill" : "note";
@@ -2578,10 +3034,20 @@ function wire() {
     $("n-paper").value = p.paper || "B5";
     $("n-orient").value = p.orient || "portrait";
     $("n-leader").checked = !!p.leader;
+    if (p.kind === "eigo") {
+      $("n-wide").checked = !!p.wide;
+      $("n-red").checked = !!p.red;
+    }
+    $("n-ebox").value = String(p.ebox || 0);
     renderNote();
   });
+  // 種類を自分で変えたときは、前の種類の「たて15」などが残って用紙からはみ出さないよう、
+  // いったん「用紙に入るだけ」にする（数は、そのあとで決めなおせる）
+  $("n-kind").addEventListener("change", function () {
+    $("n-count-mode").value = "fill";
+  });
   ["n-kind", "n-size", "n-sizeh", "n-count-mode", "n-cols", "n-rows",
-    "n-leader", "n-name", "n-paper", "n-orient",
+    "n-leader", "n-name", "n-paper", "n-orient", "n-wide", "n-red", "n-ebox",
     "n-margin", "n-color"].forEach(function (id) {
       $(id).addEventListener("input", renderNote);
       $(id).addEventListener("change", renderNote);
@@ -2650,6 +3116,7 @@ var SAVE_IDS = [
   "b-hashira", "b-gyobi", "b-head", "b-rules", "b-color",
   "n-kind", "n-size", "n-sizeh", "n-count-mode", "n-cols", "n-rows",
   "n-leader", "n-name", "n-paper", "n-orient", "n-margin", "n-color",
+  "n-wide", "n-red", "n-ebox",
   "t-ji", "t-gyou", "t-size", "t-ruby", "t-dir", "t-paper", "t-orient", "t-margin",
   "t-hashira", "t-gyobi", "t-mark", "t-thin",
   "t-title-aki", "t-name-aki", "t-body-start", "t-kaiwa-indent", "t-bang-aki",
@@ -2681,6 +3148,13 @@ function loadSettings() {
     if (!el || !(id in d.v)) return;
     if (el.type === "checkbox") el.checked = !!d.v[id];
     else el.value = d.v[id];
+    // 「大きさ」の選択肢は種類ごとにちがう。種類を戻したらすぐ入れかえて、
+    // 次に戻す「大きさ」の値が選択肢の中にあるようにする
+    if (id === "n-kind") {
+      if (!NOTE_SIZES[el.value]) el.value = "masu";
+      $("n-size").dataset.kind = "";
+      syncNoteSizeOptions();
+    }
   });
   if (d.tmode) {
     var r = document.querySelector('input[name="tmode"][value="' + d.tmode + '"]');
