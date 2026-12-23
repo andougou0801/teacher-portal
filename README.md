@@ -106,6 +106,7 @@ npm run dev
 | `筆算マスター.html` | `teacher-portal/public/tools/written-calc-master.html` | 子ども |
 | `都道府県マスターゲーム.html` | `teacher-portal/public/tools/prefecture-master-game.html` | 子ども |
 | `座席表作成.html` | `teacher-portal/public/tools/seating-chart-maker.html` | 先生 |
+| `懇談日程ツール.html` | `teacher-portal/public/tools/kondan-scheduler.html` | 先生 |
 | `授業用タイマー.html` | `teacher-portal/public/tools/class-timer.html` | 先生 |
 | `抽選・あみだくじツール.html` | `teacher-portal/public/tools/lottery-tools.html` | 先生 |
 | `班分けツール.html` | `teacher-portal/public/tools/group-divider.html` | 先生 |

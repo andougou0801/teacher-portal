@@ -26,6 +26,7 @@ const GROUPS: GroupDef[] = [
       "seiseki-kanri",
       "minutes-maker",
       "roster-tools",
+      "kondan-scheduler",
       "yaritai-list",
     ],
   },

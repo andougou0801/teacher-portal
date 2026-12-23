@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三者懇談 日程自動作成ツール</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--line:#d9dde3;--text:#1f2933;--sub:#61707f;--accent:#2d6cdf;--accent2:#e8f0fd;--ok:#2e8b57;--best:#d9480f;--warn:#b7791f;--ng:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;position:sticky;top:0;z-index:5}
+  header h1{font-size:18px;margin:0 16px 0 0}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav button{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+  nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .spacer{flex:1}
+  .privacy{background:#eef4ff;color:#33507a;font-size:12.5px;padding:5px 20px;border-bottom:1px solid var(--line)}
+  main{max-width:1200px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 10px}
+  .hint{color:var(--sub);font-size:13px;margin:4px 0 10px;line-height:1.6}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+  input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  textarea{width:100%}
+  button{font:inherit;cursor:pointer}
+  .btn{border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:6px}
+  .btn:hover{background:#f0f2f5}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.primary:hover{background:#1f54b8}
+  .btn.big{padding:10px 22px;font-size:16px}
+  .btn.danger{color:var(--ng)}
+  .btn.small{padding:2px 8px;font-size:12px}
+  table{border-collapse:collapse;width:100%}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+  th{background:#f0f3f7;font-weight:600;font-size:13px}
+  .grid-wrap{overflow:auto;max-height:70vh}
+  .grid th{position:sticky;top:0;z-index:2;text-align:center;white-space:nowrap}
+  .grid td.pref{text-align:center;cursor:pointer;user-select:none;font-size:18px;width:90px;min-width:80px}
+  .grid td.pref:hover{background:var(--accent2)}
+  .p1{color:var(--ok);background:#eef8f1}
+  .p2{color:var(--best);background:#fff1e8;font-weight:bold}
+  .grid input.name{width:9em}
+  .grid input.no{width:3.5em}
+  .grid input.note{width:12em}
+  .grid tr.noans td:not(.pref){background:#fff8e1}
+  .legend span{display:inline-block;margin-right:14px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+  .stat{background:var(--accent2);border-radius:8px;padding:8px 14px}
+  .stat b{font-size:20px;margin-left:6px}
+  .day{margin-bottom:18px}
+  .day h3{margin:0 0 6px;font-size:15px}
+  tr.blocked td{background:#eceff3;color:#8a96a3}
+  tr.empty td.who{color:var(--sub)}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid}
+  .tag.p2{border-color:var(--best)}
+  .tag.p1{border-color:var(--ok)}
+  .tag.p0{color:var(--ng);border-color:var(--ng);background:#fdecea}
+  .warnbox{background:#fff8e1;border:1px solid #f1d38a;border-radius:8px;padding:10px 14px;margin:10px 0}
+  .okbox{background:#eef8f1;border:1px solid #a8d5b8;border-radius:8px;padding:10px 14px;margin:10px 0}
+  .lock{border:none;background:none;font-size:16px;cursor:pointer;opacity:.35}
+  .lock.on{opacity:1}
+  .slip{border:1px dashed #888;padding:16px 20px;margin:0 0 14px;white-space:pre-wrap;line-height:1.8;background:#fff;page-break-inside:avoid;break-inside:avoid}
+  .slip .ttl{font-weight:bold;font-size:16px;margin-bottom:6px;white-space:normal}
+  .tt-wrap{overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:8px}
+  .tt{border-collapse:separate;border-spacing:0;width:auto;min-width:100%}
+  .tt th,.tt td{border:none;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .tt tr:first-child th{position:sticky;top:0;z-index:3;text-align:center;min-width:150px;font-size:14px}
+  .tt th.tcol{position:sticky;left:0;z-index:2;white-space:nowrap;font-weight:normal;font-size:13px;min-width:auto}
+  .tt tr:first-child th.tcol{z-index:4}
+  .tt td{padding:4px 5px;min-width:150px;vertical-align:top}
+  .tt td select{width:100%;font-size:13px;padding:3px 4px;background:transparent}
+  .tt td.none{background:repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6 6px,#e9ecef 6px,#e9ecef 12px)}
+  .tt .c2,.cell-legend.c2{background:#ffe8d9}
+  .tt .c1,.cell-legend.c1{background:#e3f4e8}
+  .tt .c0,.cell-legend.c0{background:#fbdcd8}
+  .tt .cb,.cell-legend.cb{background:#e1e4e8;color:#6b7785}
+  .tt .ce,.cell-legend.ce{background:#fff}
+  .cell-legend{padding:1px 8px;border:1px solid var(--line);border-radius:4px}
+  .brk{text-align:center;padding:4px 0;font-size:13px}
+  .cell-ft{display:flex;align-items:center;gap:4px;font-size:12px;margin-top:2px}
+  .cell-ft .lock{font-size:12px;padding:0}
+  .cell-ft .blk{margin-left:auto;color:var(--sub);white-space:nowrap;cursor:pointer}
+  .cell-ft .blk input{margin:0 2px 0 0;vertical-align:middle}
+  .ptt th,.ptt td{text-align:center;font-size:10.5pt}
+  .ptt td.none{background:#eee}
+  .grid td.pref:focus{outline:3px solid var(--accent);outline-offset:-3px}
+  .tt .cs,.cell-legend.cs{background:#dbe9fb}
+  .tag.ps{color:#1c5fa8;border-color:#1c5fa8;background:#eaf2fc}
+  dialog{border:1px solid var(--line);border-radius:10px;padding:18px 20px;max-width:440px}
+  dialog::backdrop{background:rgba(0,0,0,.35)}
+  dialog h3{margin:0 0 6px;font-size:16px}
+  button:disabled{opacity:.4;cursor:default}
+  #printArea{display:none}
+  @media print{
+    header,main,.noprint{display:none!important}
+    #printArea{display:block}
+    body{background:#fff;font-size:12pt}
+    table{font-size:11pt}
+    th,td{padding:4px 6px}
+    .pbreak{page-break-before:always}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="appTitle">三者懇談 日程自動作成ツール</h1>
+  <nav>
+    <button data-tab="setup">① 時間帯の設定</button>
+    <button data-tab="students">② アンケート入力</button>
+    <button data-tab="result">③ 日程を組む</button>
+    <button data-tab="print">④ お知らせ・出力</button>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn" id="btnUndo" title="1つ前の状態に戻す（Ctrl+Z）" disabled>↩ 元に戻す</button>
+  <button class="btn" id="btnRedo" title="元に戻した操作をやり直す（Ctrl+Y）" disabled>↪ やり直し</button>
+  <button class="btn" id="btnBackup" title="入力内容をファイルに保存">💾 バックアップ保存</button>
+  <label class="btn" title="保存したファイルから復元">📂 読込<input type="file" id="fileLoad" accept=".json" hidden></label>
+</header>
+<div class="privacy noprint">🔒 入力した名簿・アンケート結果は、この端末のブラウザ内だけで処理されます（外部サーバーへの送信はありません）</div>
+<main id="main"></main>
+<div id="printArea"></div>
+<dialog id="sibDlg">
+  <h3>兄弟姉妹の懇談時刻</h3>
+  <p class="hint" id="sibWho"></p>
+  <p class="hint">他のクラスにいる兄弟姉妹の懇談日時を入れると、そのすぐ前か後の枠に優先して入れます。重なる時刻には入れません。</p>
+  <div class="row">日付 <select id="sibDate"></select></div>
+  <div class="row">時間 <input type="time" id="sibStart" step="300"> 〜 <input type="time" id="sibEnd" step="300"></div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn primary" id="sibOk">決定</button>
+    <button class="btn danger" id="sibClear">設定を消す</button>
+    <button class="btn" id="sibCancel">キャンセル</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+const LS = 'kondan-tool-v1';
+const WD = '日月火水木金土';
+const MARK = ['', '○', '◎'];
+const PREF_TEXT = ['希望外', '可', '第一希望'];
+const DEFAULT_MSG = '{名前} さんの保護者様\n\n三者懇談の日時が決まりましたのでお知らせします。\n\n　日時：{日時}\n\nご都合が悪くなった場合は、お早めに担任までご連絡ください。';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const fmt = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+function dateObj(d){ return new Date(d + 'T00:00:00'); }
+function dShort(d){ const o = dateObj(d); return `${o.getMonth()+1}/${o.getDate()}(${WD[o.getDay()]})`; }
+function dLong(d){ const o = dateObj(d); return `${o.getMonth()+1}月${o.getDate()}日(${WD[o.getDay()]})`; }
+
+function defaultState(){
+  return { title:'三者懇談', slotMin:15, windows:[], students:[], assign:{}, locked:{}, blocked:[], msg:DEFAULT_MSG, includeNoAnswer:false, ran:false };
+}
+let S;
+try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(LS)) || {}); } catch(e){ S = defaultState(); }
+let undoStack = [], redoStack = [], lastJson = JSON.stringify(S), lastTag = null;
+function persist(){ try { localStorage.setItem(LS, lastJson); } catch(e){ /* 保存できない環境ではバックアップ保存を利用 */ } updUndoBtn(); }
+// tag付きの連続した保存（文字入力など）は、元に戻す1回分にまとめる
+function save(tag){
+  const j = JSON.stringify(S);
+  if (j !== lastJson){
+    if (!(tag && tag === lastTag)){ undoStack.push(lastJson); if (undoStack.length > 100) undoStack.shift(); }
+    redoStack = []; lastJson = j; lastTag = tag || null;
+  }
+  persist();
+}
+function undo(){ if (!undoStack.length) return; redoStack.push(lastJson); lastJson = undoStack.pop(); S = JSON.parse(lastJson); lastTag = null; B = null; persist(); render(); }
+function redo(){ if (!redoStack.length) return; undoStack.push(lastJson); lastJson = redoStack.pop(); S = JSON.parse(lastJson); lastTag = null; B = null; persist(); render(); }
+function updUndoBtn(){ $('#btnUndo').disabled = !undoStack.length; $('#btnRedo').disabled = !redoStack.length; }
+
+let tab = 'setup';
+let B = null; // 時間帯まとめ登録フォームの入力値
+
+/* ---------- 枠の計算 ---------- */
+function sortedWindows(){
+  return [...S.windows].sort((a,b) => (a.date + a.start).localeCompare(b.date + b.start));
+}
+function winLabel(w){ return `${dShort(w.date)} ${w.start}〜${w.end}`; }
+function allSlots(){
+  const map = new Map();
+  for (const w of sortedWindows()){
+    const s = toMin(w.start), e = toMin(w.end);
+    let pos = 0;
+    for (let t = s; t + S.slotMin <= e; t += S.slotMin, pos++){
+      const key = `${w.date}|${fmt(t)}`;
+      if (!map.has(key)) map.set(key, { key, date:w.date, start:t, end:t + S.slotMin, wins:[], pos });
+      map.get(key).wins.push(w.id);
+    }
+  }
+  return [...map.values()].sort((a,b) => (a.date.localeCompare(b.date)) || (a.start - b.start));
+}
+function slotCount(w){ return Math.max(0, Math.floor((toMin(w.end) - toMin(w.start)) / S.slotMin)); }
+function pref(st, slot){ let p = 0; for (const wid of slot.wins) p = Math.max(p, st.prefs[wid] || 0); return p; }
+// 兄弟姉妹の懇談との関係：'overlap'=重なる / 'adj'=すぐ前後 / 'day'=同じ日 / null=別の日・設定なし
+function sibRel(st, sl){
+  const b = st.sib; if (!b || b.date !== sl.date) return null;
+  const s = toMin(b.start), e = toMin(b.end);
+  if (sl.start < e && s < sl.end) return 'overlap';
+  const gap = sl.end <= s ? s - sl.end : sl.start - e;
+  return gap < S.slotMin ? 'adj' : 'day';
+}
+function sibLabel(st){ return st.sib ? `${dShort(st.sib.date)} ${st.sib.start}〜${st.sib.end}` : ''; }
+// 決まった枠の種類：2=第一希望 1=可 's'=兄弟の前後（希望欄は空欄） 0=希望外
+function kind(st, sl){ const p = pref(st, sl); return p || (sibRel(st, sl) === 'adj' ? 's' : 0); }
+const KIND_TEXT = {2:'第一希望', 1:'可', s:'兄弟の前後', 0:'希望外'};
+const KIND_MARK = {2:'◎', 1:'○', s:'👪', 0:'×'};
+function hasAnswer(st){ return Object.values(st.prefs).some(v => v > 0); }
+function sortedStudents(){
+  return [...S.students].sort((a,b) => {
+    const na = parseFloat(a.no), nb = parseFloat(b.no);
+    if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+    return String(a.no).localeCompare(String(b.no), 'ja', {numeric:true});
+  });
+}
+function slotOf(sid){ for (const k in S.assign) if (S.assign[k] === sid) return k; return null; }
+function slotLabel(slot, long){ return `${long ? dLong(slot.date) : dShort(slot.date)} ${fmt(slot.start)}〜${fmt(slot.end)}`; }
+
+/* ---------- 自動割り当て（最小費用流） ---------- */
+function MCMF(n){ this.g = Array.from({length:n}, () => []); }
+MCMF.prototype.add = function(u, v, cap, cost){
+  this.g[u].push({v, cap, cost, rev:this.g[v].length});
+  this.g[v].push({v:u, cap:0, cost:-cost, rev:this.g[u].length - 1});
+};
+MCMF.prototype.run = function(s, t){
+  const n = this.g.length, g = this.g;
+  while (true){
+    const dist = new Array(n).fill(Infinity), inq = new Array(n).fill(false), pv = new Array(n), pe = new Array(n);
+    dist[s] = 0; const q = [s]; inq[s] = true;
+    while (q.length){
+      const u = q.shift(); inq[u] = false;
+      g[u].forEach((e, i) => {
+        if (e.cap > 0 && dist[u] + e.cost < dist[e.v]){
+          dist[e.v] = dist[u] + e.cost; pv[e.v] = u; pe[e.v] = i;
+          if (!inq[e.v]){ inq[e.v] = true; q.push(e.v); }
+        }
+      });
+    }
+    if (dist[t] === Infinity) break;
+    for (let v = t; v !== s; v = pv[v]){
+      const e = g[pv[v]][pe[v]]; e.cap -= 1; g[v][e.rev].cap += 1;
+    }
+  }
+};
+
+function autoSchedule(){
+  const slots = allSlots();
+  const slotMap = new Map(slots.map(s => [s.key, s]));
+  const blocked = new Set(S.blocked);
+  const ids = new Set(S.students.map(s => s.id));
+  const assign = {};
+  // ロック済みを先に配置
+  for (const sid in S.locked){
+    const k = S.locked[sid];
+    if (!ids.has(sid) || !slotMap.has(k) || blocked.has(k) || assign[k]) { delete S.locked[sid]; continue; }
+    assign[k] = sid;
+  }
+  const lockedSids = new Set(Object.values(assign));
+  const studs = S.students.filter(st => !lockedSids.has(st.id) && (hasAnswer(st) || st.sib || S.includeNoAnswer));
+  const free = slots.filter(s => !blocked.has(s.key) && !assign[s.key]);
+  const N = studs.length, M = free.length, src = 0, sink = N + M + 1;
+  const f = new MCMF(N + M + 2);
+  studs.forEach((st, i) => {
+    f.add(src, i + 1, 1, 0);
+    const ans = hasAnswer(st);
+    free.forEach((sl, j) => {
+      const p = pref(st, sl), r = sibRel(st, sl);
+      if (r === 'overlap') return; // 兄弟の懇談と重なる枠には入れない
+      let c;
+      if (p > 0) c = p === 2 ? 0 : 100;
+      else if (r === 'adj') c = 100;                       // 兄弟のすぐ前後は希望欄が空でも可
+      else if (!ans && S.includeNoAnswer) c = 1000;        // 未回答の人は残り枠へ
+      else return;
+      if (st.sib) c += r === 'adj' ? 0 : r === 'day' ? 200 : 300; // 兄弟の前後を最優先
+      f.add(i + 1, N + 1 + j, 1, c + sl.pos);
+    });
+  });
+  free.forEach((sl, j) => f.add(N + 1 + j, sink, 1, 0));
+  f.run(src, sink);
+  studs.forEach((st, i) => {
+    for (const e of f.g[i + 1]) if (e.v > N && e.v <= N + M && e.cap === 0 && e.cost >= 0) assign[free[e.v - N - 1].key] = st.id;
+  });
+  S.assign = assign; S.ran = true; save();
+}
+
+/* ---------- 画面描画 ---------- */
+function render(){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#appTitle').textContent = `${S.title || '三者懇談'} 日程自動作成ツール`;
+  ({setup:renderSetup, students:renderStudents, result:renderResult, print:renderPrint})[tab]();
+}
+
+function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function buildWindows(b){
+  if (!b.from) return { error:'期間の開始日を入力してください。' };
+  if (b.to < b.from) return { error:'期間の終了日が開始日より前になっています。' };
+  if (!b.days.length) return { error:'曜日を1つ以上選んでください。' };
+  if (!b.start || !b.end) return { error:'時間を入力してください。' };
+  const s = toMin(b.start), e = toMin(b.end);
+  if (e - s < S.slotMin) return { error:`終了時刻は開始時刻より後にしてください（${S.slotMin}分以上必要です）。` };
+  const step = b.step || (e - s);
+  if (step < S.slotMin) return { error:'区切りが1人あたりの時間より短くなっています。' };
+  const parts = [];
+  for (let t = s; t < e; t += step) parts.push([t, Math.min(t + step, e)]);
+  const dates = [];
+  for (let d = dateObj(b.from); ymd(d) <= b.to && dates.length < 400; d.setDate(d.getDate() + 1))
+    if (b.days.includes(d.getDay())) dates.push(ymd(d));
+  if (!dates.length) return { error:'その期間に選んだ曜日の日がありません。' };
+  const list = [];
+  dates.forEach(date => parts.forEach(([a, z]) => list.push({ date, start:fmt(a).padStart(5, '0'), end:fmt(z).padStart(5, '0') })));
+  return { list, dates, per:parts.length };
+}
+
+function renderSetup(){
+  const ws = sortedWindows();
+  B = Object.assign({ from:'', to:'', days:[1,2,3,4,5], start:'13:00', end:'16:00', step:60 }, S._bulk || {}, B || {});
+  const total = ws.reduce((a, w) => a + slotCount(w), 0);
+  $('#main').innerHTML = `
+  <section class="card">
+    <h2>基本設定</h2>
+    <div class="row"><label>懇談の名前：<input id="title" value="${esc(S.title)}" style="width:16em"></label></div>
+    <div class="row"><label>1人あたりの時間：<select id="slotMin">${[10,15,20,25,30].map(m => `<option value="${m}" ${m == S.slotMin ? 'selected' : ''}>${m}分</option>`).join('')}</select></label>
+      <span class="hint">（例：15分なら 13:00〜14:00 の時間帯に4人入ります）</span></div>
+  </section>
+  <section class="card">
+    <h2>アンケートの選択肢（時間帯）</h2>
+    <p class="hint">保護者アンケートで選んでもらう「〇曜日の〇時〜〇時」をまとめて登録します。<br>
+    例：期間 12/21〜12/25、曜日 月〜金、時間 13:00〜16:00、1時間ごと → 「12/21(月) 13:00〜14:00」「14:00〜15:00」「15:00〜16:00」…が5日分できます。<br>
+    1日だけ登録したいときは、開始日と終了日を同じ日にしてください。</p>
+    <table style="max-width:760px">
+      <tr><th style="width:90px">期間</th><td><input type="date" id="wFrom" value="${esc(B.from)}"> 〜 <input type="date" id="wTo" value="${esc(B.to)}"></td></tr>
+      <tr><th>曜日</th><td>${[1,2,3,4,5,6,0].map(d => `<label style="margin-right:10px;white-space:nowrap"><input type="checkbox" class="wday" value="${d}" ${B.days.includes(d) ? 'checked' : ''}> ${WD[d]}</label>`).join('')}</td></tr>
+      <tr><th>時間</th><td><input type="time" id="wStart" value="${esc(B.start)}" step="300"> 〜 <input type="time" id="wEnd" value="${esc(B.end)}" step="300"></td></tr>
+      <tr><th>区切り</th><td><select id="wStep">${[[30,'30分ごと'],[60,'1時間ごと'],[90,'1時間30分ごと'],[120,'2時間ごと'],[0,'区切らない（1つの時間帯）']].map(([v, t]) => `<option value="${v}" ${v == B.step ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <span class="hint">＝ アンケートの1つの選択肢の長さ</span></td></tr>
+    </table>
+    <div class="row" style="margin-top:8px">
+      <button class="btn primary" id="addW">＋ まとめて追加</button>
+      <span class="hint" id="wPreview"></span>
+    </div>
+    ${ws.length ? `<div class="row" style="margin-top:14px"><b>登録済み：${ws.length} 個の選択肢</b> <button class="btn small danger" id="delAllW">すべて削除</button></div>
+    <table style="margin-top:6px;max-width:640px">
+      <tr><th>#</th><th>選択肢</th><th>人数枠</th><th></th></tr>
+      ${ws.map((w, i) => `<tr><td>${i+1}</td><td>${esc(winLabel(w))}</td><td>${slotCount(w)} 人</td>
+        <td><button class="btn small danger" data-delw="${w.id}">削除</button></td></tr>`).join('')}
+      <tr><th colspan="2" style="text-align:right">合計</th><th colspan="2">${total} 人分</th></tr>
+    </table>` : '<p class="hint">まだ登録されていません。</p>'}
+  </section>
+  <section class="card">
+    <h2>はじめての方へ</h2>
+    <p class="hint">① で時間帯を登録 → ② でアンケート結果を入力 → ③ で「自動で日程を組む」→ ④ でお知らせを印刷、の順に進めます。<br>
+    入力内容はこのパソコンのブラウザ内に自動保存されます（外部には送信されません）。念のため右上の「バックアップ保存」もご利用ください。</p>
+    <div class="row">
+      <button class="btn" id="sample">サンプルデータで試す</button>
+      <button class="btn danger" id="resetAll">すべて消去して最初から</button>
+    </div>
+  </section>`;
+  $('#title').onchange = e => { S.title = e.target.value; save(); render(); };
+  $('#slotMin').onchange = e => {
+    if (Object.keys(S.assign).length && !confirm('時間を変更すると、組んだ日程はリセットされます。よろしいですか？')){ e.target.value = S.slotMin; return; }
+    S.slotMin = Number(e.target.value); S.assign = {}; S.locked = {}; S.blocked = []; S.ran = false; save(); render();
+  };
+  const readForm = () => {
+    B.from = $('#wFrom').value; B.to = $('#wTo').value || B.from;
+    B.days = [...document.querySelectorAll('.wday:checked')].map(c => Number(c.value));
+    B.start = $('#wStart').value; B.end = $('#wEnd').value; B.step = Number($('#wStep').value);
+    S._bulk = B; save('form');
+  };
+  const updPreview = () => {
+    readForm();
+    const r = buildWindows(B);
+    $('#wPreview').textContent = r.error ? r.error : `→ ${r.dates.length}日 × ${r.per}個 ＝ ${r.list.length}個の選択肢を追加します`;
+  };
+  document.querySelectorAll('#wFrom,#wTo,.wday,#wStart,#wEnd,#wStep').forEach(el => el.onchange = () => {
+    if (el.id === 'wFrom' && (!$('#wTo').value || $('#wTo').value < el.value)) $('#wTo').value = el.value;
+    updPreview();
+  });
+  updPreview();
+  $('#addW').onclick = () => {
+    readForm();
+    const r = buildWindows(B);
+    if (r.error) return alert(r.error);
+    const exists = new Set(S.windows.map(w => `${w.date}|${w.start}|${w.end}`));
+    const add = r.list.filter(w => !exists.has(`${w.date}|${w.start}|${w.end}`));
+    const overlap = add.some(a => S.windows.some(w => w.date === a.date && toMin(a.start) < toMin(w.end) && toMin(w.start) < toMin(a.end)));
+    if (overlap && !confirm('すでに登録済みの時間帯と重なるものがあります。追加しますか？')) return;
+    add.forEach(w => S.windows.push({ id:uid(), ...w }));
+    save(); render();
+    if (add.length < r.list.length) alert(`${r.list.length - add.length}個は登録済みのため追加しませんでした。`);
+  };
+  if ($('#delAllW')) $('#delAllW').onclick = () => {
+    if (!confirm('登録済みの時間帯をすべて削除しますか？（入力済みの希望も消えます）')) return;
+    S.windows = []; S.students.forEach(st => st.prefs = {}); cleanupAssign(); save(); render();
+  };
+  document.querySelectorAll('[data-delw]').forEach(b => b.onclick = () => {
+    if (!confirm('この時間帯を削除しますか？（この時間帯の希望入力も消えます）')) return;
+    const id = b.dataset.delw;
+    S.windows = S.windows.filter(w => w.id !== id);
+    S.students.forEach(st => delete st.prefs[id]);
+    cleanupAssign(); save(); render();
+  });
+  $('#sample').onclick = loadSample;
+  $('#resetAll').onclick = () => { if (confirm('すべての入力内容を消去します。よろしいですか？')){ S = defaultState(); save(); render(); } };
+}
+
+function cleanupAssign(){
+  const keys = new Set(allSlots().map(s => s.key)), ids = new Set(S.students.map(s => s.id));
+  for (const k in S.assign) if (!keys.has(k) || !ids.has(S.assign[k])) delete S.assign[k];
+  for (const sid in S.locked) if (!ids.has(sid) || !keys.has(S.locked[sid])) delete S.locked[sid];
+  S.blocked = S.blocked.filter(k => keys.has(k));
+}
+
+function renderStudents(){
+  const ws = sortedWindows(), studs = sortedStudents();
+  const cnt = ws.map(w => { let a = 0, b = 0; studs.forEach(st => { const v = st.prefs[w.id] || 0; if (v === 2) a++; if (v >= 1) b++; }); return {best:a, ok:b}; });
+  const noAns = studs.filter(st => !hasAnswer(st)).length;
+  $('#main').innerHTML = `
+  <section class="card">
+    <h2>児童の登録</h2>
+    <p class="hint">Excelや名簿から「番号　名前」を1行に1人ずつ貼り付けて「まとめて追加」できます（番号は省略可）。</p>
+    <textarea id="bulk" rows="4" placeholder="1 山田 太郎&#10;2 佐藤 花子&#10;3 鈴木 一郎"></textarea>
+    <div class="row"><button class="btn primary" id="addBulk">まとめて追加</button> <button class="btn" id="addOne">1人追加</button></div>
+  </section>
+  <section class="card">
+    <h2>アンケート結果の入力</h2>
+    ${!ws.length ? '<div class="warnbox">先に「① 時間帯の設定」で時間帯を登録してください。</div>' : ''}
+    <p class="hint legend">マスをクリックするたびに切り替わります：<span>空欄 ＝ 都合が悪い</span><span class="p1">&nbsp;○ ＝ 都合がよい&nbsp;</span><span class="p2">&nbsp;◎ ＝ 特に希望（第一希望）&nbsp;</span><br>
+    アンケートが「〇をつける」形式なら○だけ、「第1希望・第2希望」形式なら第1希望を◎、それ以外を○にしてください。黄色の行はまだ何も入力されていない（未回答）児童です。<br>
+    <b>キーボードでも入力できます：</b>マスを1回クリックしたあと、<b>1</b>＝○、<b>2</b>＝◎、<b>0</b>＝空欄（入力すると自動で右のマスへ進みます）。矢印キーで移動、スペースキーで切り替え。まちがえたら右上の「元に戻す」（Ctrl+Z）で戻せます。</p>
+    ${studs.length ? `<div class="grid-wrap"><table class="grid">
+      <tr><th>番号</th><th>氏名</th>${ws.map(w => `<th>${esc(dShort(w.date))}<br>${esc(w.start)}〜${esc(w.end)}</th>`).join('')}<th>まとめて</th><th>兄弟姉妹の懇談</th><th>備考</th><th></th></tr>
+      ${studs.map(st => `<tr class="${hasAnswer(st) ? '' : 'noans'}">
+        <td><input class="no" data-f="no" data-sid="${st.id}" value="${esc(st.no)}"></td>
+        <td><input class="name" data-f="name" data-sid="${st.id}" value="${esc(st.name)}"></td>
+        ${ws.map(w => { const v = st.prefs[w.id] || 0; return `<td class="pref p${v}" tabindex="0" data-sid="${st.id}" data-wid="${w.id}">${MARK[v]}</td>`; }).join('')}
+        <td style="white-space:nowrap"><button class="btn small" data-all="${st.id}">全部○</button> <button class="btn small" data-clr="${st.id}">クリア</button></td>
+        <td style="white-space:nowrap"><button class="btn small" data-sib="${st.id}">${st.sib ? '👪 ' + esc(sibLabel(st)) : '＋ 設定'}</button></td>
+        <td><input class="note" data-f="note" data-sid="${st.id}" value="${esc(st.note)}" placeholder="例：兄が4組"></td>
+        <td><button class="btn small danger" data-del="${st.id}">削除</button></td>
+      </tr>`).join('')}
+      <tr><th colspan="2" style="text-align:right">希望人数 / 枠</th>${ws.map((w, i) => {
+        const over = cnt[i].best > slotCount(w);
+        return `<th data-cnt="${w.id}" style="font-weight:normal;${over ? 'color:var(--ng)' : ''}" title="◎の人数 / ○以上の人数 / 枠数">◎${cnt[i].best}・○${cnt[i].ok} / ${slotCount(w)}枠</th>`; }).join('')}<th colspan="4"></th></tr>
+    </table></div>
+    <p class="hint" id="stSummary">${esc(stSummary())}</p>`
+    : '<p class="hint">まだ児童が登録されていません。</p>'}
+  </section>`;
+  $('#addBulk').onclick = () => {
+    const lines = $('#bulk').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let n = S.students.reduce((m, s) => Math.max(m, parseInt(s.no) || 0), 0);
+    for (const l of lines){
+      const m = l.match(/^(\d+)[\s\t,、.．:：]+(.+)$/);
+      S.students.push(m ? { id:uid(), no:m[1], name:m[2].replace(/\t/g, ' ').trim(), prefs:{}, note:'' } : { id:uid(), no:String(++n), name:l, prefs:{}, note:'' });
+      if (m) n = Math.max(n, parseInt(m[1]));
+    }
+    save(); render();
+  };
+  $('#addOne').onclick = () => {
+    const n = S.students.reduce((m, s) => Math.max(m, parseInt(s.no) || 0), 0) + 1;
+    S.students.push({ id:uid(), no:String(n), name:'', prefs:{}, note:'' }); save(); render();
+  };
+  const find = id => S.students.find(s => s.id === id);
+  document.querySelectorAll('.grid input[data-f]').forEach(inp => inp.onchange = () => { find(inp.dataset.sid)[inp.dataset.f] = inp.value; save(); });
+  const setPref = (td, v) => {   // v を省略すると 空欄→○→◎ と切り替え
+    const st = find(td.dataset.sid), w = td.dataset.wid;
+    if (v == null) v = ((st.prefs[w] || 0) + 1) % 3;
+    if (v) st.prefs[w] = v; else delete st.prefs[w];
+    save();
+    td.className = `pref p${v}`; td.textContent = MARK[v];
+    td.parentElement.classList.toggle('noans', !hasAnswer(st));
+    updateCounts();
+  };
+  const cells = [...document.querySelectorAll('td.pref')], ncol = ws.length;
+  cells.forEach((td, i) => {
+    td.onclick = () => { setPref(td); td.focus(); };
+    td.onkeydown = e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const go = j => { if (cells[j]) cells[j].focus(); };
+      const k = e.key;
+      if (k === 'ArrowRight') go(i + 1); else if (k === 'ArrowLeft') go(i - 1);
+      else if (k === 'ArrowDown') go(i + ncol); else if (k === 'ArrowUp') go(i - ncol);
+      else if (k === '0' || k === '1' || k === '2'){ setPref(td, Number(k)); go(i + 1); }
+      else if (k === 'Delete' || k === 'Backspace') setPref(td, 0);
+      else if (k === ' ' || k === 'Enter') setPref(td);
+      else return;
+      e.preventDefault();
+    };
+  });
+  document.querySelectorAll('[data-sib]').forEach(b => b.onclick = () => openSib(find(b.dataset.sib)));
+  document.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { const st = find(b.dataset.all); ws.forEach(w => { if (!st.prefs[w.id]) st.prefs[w.id] = 1; }); save(); render(); });
+  document.querySelectorAll('[data-clr]').forEach(b => b.onclick = () => { find(b.dataset.clr).prefs = {}; save(); render(); });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const st = find(b.dataset.del);
+    if (!confirm(`${st.name || '（名前なし）'} を削除しますか？`)) return;
+    S.students = S.students.filter(s => s.id !== st.id); cleanupAssign(); save(); render();
+  });
+}
+function stSummary(){
+  return `登録児童 ${S.students.length} 人　（未回答 ${S.students.filter(st => !hasAnswer(st)).length} 人）　／　枠の合計 ${S.windows.reduce((a, w) => a + slotCount(w), 0)} 人分`;
+}
+function updateCounts(){   // 表を作り直さずに、下の集計だけ更新（入力中のマスの位置を保つため）
+  S.windows.forEach(w => {
+    const th = document.querySelector(`[data-cnt="${w.id}"]`); if (!th) return;
+    let a = 0, b = 0; S.students.forEach(st => { const v = st.prefs[w.id] || 0; if (v === 2) a++; if (v >= 1) b++; });
+    th.textContent = `◎${a}・○${b} / ${slotCount(w)}枠`; th.style.color = a > slotCount(w) ? 'var(--ng)' : '';
+  });
+  if ($('#stSummary')) $('#stSummary').textContent = stSummary();
+}
+let sibTarget = null;
+function openSib(st){
+  sibTarget = st.id;
+  const days = [...new Set(S.windows.map(w => w.date))].sort();
+  if (!days.length) return alert('先に「① 時間帯の設定」で時間帯を登録してください。');
+  $('#sibWho').textContent = `${st.no} ${st.name}`;
+  $('#sibDate').innerHTML = days.map(d => `<option value="${d}">${esc(dLong(d))}</option>`).join('');
+  if (st.sib && days.includes(st.sib.date)) $('#sibDate').value = st.sib.date;
+  $('#sibStart').value = st.sib ? st.sib.start : '';
+  $('#sibEnd').value = st.sib ? st.sib.end : '';
+  $('#sibClear').style.display = st.sib ? '' : 'none';
+  $('#sibDlg').showModal();
+}
+$('#sibStart').onchange = () => {   // 終了時刻を自動で入れる
+  const s = $('#sibStart').value, e = $('#sibEnd').value;
+  if (s && (!e || toMin(e) <= toMin(s))) $('#sibEnd').value = fmt(toMin(s) + S.slotMin).padStart(5, '0');
+};
+$('#sibOk').onclick = () => {
+  const d = $('#sibDate').value, s = $('#sibStart').value, e = $('#sibEnd').value;
+  if (!d || !s || !e) return alert('日付と時間を入力してください。');
+  if (toMin(e) <= toMin(s)) return alert('終了時刻は開始時刻より後にしてください。');
+  S.students.find(x => x.id === sibTarget).sib = { date:d, start:s, end:e };
+  $('#sibDlg').close(); save(); render();
+};
+$('#sibClear').onclick = () => { delete S.students.find(x => x.id === sibTarget).sib; $('#sibDlg').close(); save(); render(); };
+$('#sibCancel').onclick = () => $('#sibDlg').close();
+
+function renderResult(){
+  const slots = allSlots(), studs = sortedStudents();
+  const byId = new Map(S.students.map(s => [s.id, s]));
+  const blocked = new Set(S.blocked);
+  const assignedIds = new Set(Object.values(S.assign));
+  const unassigned = studs.filter(st => !assignedIds.has(st.id));
+  let best = 0, ok = 0, ng = 0, sibOk = 0; const sibNg = [];
+  for (const k in S.assign){
+    const sl = slots.find(s => s.key === k), st = byId.get(S.assign[k]); if (!sl || !st) continue;
+    const kd = kind(st, sl); if (kd === 2) best++; else if (kd === 0) ng++; else ok++;
+    if (st.sib){ const r = sibRel(st, sl); if (r === 'adj') sibOk++; else sibNg.push({ st, sl, r }); }
+  }
+  const days = [...new Set(slots.map(s => s.date))];
+  const times = [...new Set(slots.map(s => s.start))].sort((a, b) => a - b);
+  const slotByKey = new Map(slots.map(s => [s.key, s]));
+  const ws = sortedWindows();
+  const opts =(cur, slot) => `<option value="">（空き）</option>` + studs.map(st => {
+    const where = slotOf(st.id);
+    return `<option value="${st.id}" ${st.id === cur ? 'selected' : ''}>${esc(st.no)} ${esc(st.name)}　${sibRel(st, slot) === 'overlap' ? '⚠兄弟と重なる' : KIND_MARK[kind(st, slot)]}${where && st.id !== cur ? '（配置済）' : ''}</option>`;
+  }).join('');
+
+  $('#main').innerHTML = `
+  <section class="card noprint">
+    <h2>自動で日程を組む</h2>
+    <p class="hint">◎（第一希望）をできるだけ優先し、そのうえで全員が入れるように組み合わせを計算します。各時間帯の中では前から詰めて配置します。<br>
+    🔒 の付いた人（手で動かした人）はそのまま固定され、残りの人だけを組み直します。休憩にしたい枠は「休憩」にチェックしてから組んでください。</p>
+    <div class="row">
+      <button class="btn primary big" id="run">${S.ran ? '組み直す' : '自動で日程を組む'}</button>
+      <label><input type="checkbox" id="incNo" ${S.includeNoAnswer ? 'checked' : ''}> 未回答の児童も空いている枠に入れる</label>
+      ${Object.keys(S.locked).length ? `<button class="btn" id="unlock">🔓 固定をすべて解除（${Object.keys(S.locked).length}人）</button>` : ''}
+      ${Object.keys(S.assign).length ? `<button class="btn danger" id="clearAssign">日程をクリア</button>` : ''}
+    </div>
+    ${!ws.length || !studs.length ? '<div class="warnbox">先に ①時間帯 と ②アンケート結果 を入力してください。</div>' : ''}
+  </section>
+  ${S.ran || Object.keys(S.assign).length ? `
+  <section class="card">
+    <div class="stats">
+      <div class="stat">配置済み<b>${assignedIds.size}</b> / ${studs.length}人</div>
+      <div class="stat">◎第一希望で決定<b>${best}</b>人</div>
+      <div class="stat">○可で決定<b>${ok}</b>人</div>
+      ${ng ? `<div class="stat" style="background:#fdecea">希望外（手動・未回答）<b>${ng}</b>人</div>` : ''}
+      ${sibOk + sibNg.length ? `<div class="stat" style="background:#dbe9fb">👪兄弟の前後に配置<b>${sibOk}</b> / ${sibOk + sibNg.length}人</div>` : ''}
+    </div>
+    ${sibNg.length ? `<div class="warnbox"><b>兄弟姉妹の懇談の前後に入れられなかった児童（${sibNg.length}人）</b><br>
+      ${sibNg.map(({st, sl, r}) => `・${esc(st.no)} ${esc(st.name)}：${esc(slotLabel(sl))} に配置（兄弟は ${esc(sibLabel(st))}）${r === 'overlap' ? '　<b style="color:var(--ng)">※時刻が重なっています</b>' : ''}`).join('<br>')}
+      <br><span class="hint">→ 前後の枠が他の児童の固定や休憩でふさがっている場合は、下の表で手動で入れ替えてください。</span></div>` : ''}
+    ${unassigned.length ? `<div class="warnbox"><b>まだ決まっていない児童（${unassigned.length}人）</b><br>
+      ${unassigned.map(st => {
+        const ans = hasAnswer(st);
+        const choices = ws.filter(w => st.prefs[w.id]).map(w => `${winLabel(w)}${st.prefs[w.id] === 2 ? '◎' : ''}`).join('、');
+        return `・${esc(st.no)} ${esc(st.name)}：${ans ? `希望の時間帯が満員です（希望：${esc(choices)}）` : 'アンケート未回答です'}`;
+      }).join('<br>')}
+      <br><span class="hint">→ 下の表で空き枠のプルダウンから手動で入れるか、保護者に別の日時を相談してください。</span></div>`
+      : '<div class="okbox">全員の日程が決まりました。</div>'}
+    <p class="hint">プルダウンで人を入れ替えられます（入れた人は自動で🔒固定になります）。</p>
+    <p class="hint legend"><span class="cell-legend c2">◎ 第一希望</span><span class="cell-legend c1">○ 可</span><span class="cell-legend cs">👪 兄弟の前後</span><span class="cell-legend c0">× 希望外</span><span class="cell-legend cb">休憩</span><span class="cell-legend ce">空き</span>　「休」にチェックでその枠を休憩にします。</p>
+    <div class="tt-wrap"><table class="tt">
+      <tr><th class="tcol">時間</th>${days.map(d => `<th>${esc(dShort(d))}</th>`).join('')}</tr>
+      ${times.map(t => `<tr><th class="tcol">${fmt(t)}〜${fmt(t + S.slotMin)}</th>${days.map(d => {
+        const sl = slotByKey.get(`${d}|${fmt(t)}`);
+        if (!sl) return '<td class="none"></td>';
+        const sid = S.assign[sl.key], st = sid && byId.get(sid), isB = blocked.has(sl.key), p = st ? pref(st, sl) : 0;
+        const kd = st ? kind(st, sl) : 0, sr = st ? sibRel(st, sl) : null;
+        const cls = isB ? 'cb' : st ? `c${kd}` : 'ce';
+        return `<td class="${cls}" title="${st ? esc(`${st.no} ${st.name}　${KIND_TEXT[kd]}${st.sib ? '　兄弟：' + sibLabel(st) : ''}${st.note ? '　備考：' + st.note : ''}`) : ''}">
+          ${isB ? '<div class="brk">休憩</div>' : `<select data-slot="${sl.key}">${opts(sid, sl)}</select>`}
+          <div class="cell-ft">
+            ${st ? `<button class="lock ${S.locked[sid] === sl.key ? 'on' : ''}" data-lock="${sid}" data-k="${sl.key}" title="固定する/解除する">🔒</button>${st.sib ? `<span title="兄弟：${esc(sibLabel(st))}">👪${sr === 'adj' ? '' : '⚠'}</span>` : ''}${st.note ? '<span title="' + esc(st.note) + '">📝</span>' : ''}` : '<span></span>'}
+            <label class="blk"><input type="checkbox" data-block="${sl.key}" ${isB ? 'checked' : ''}>休</label>
+          </div></td>`;
+      }).join('')}</tr>`).join('')}
+    </table></div>
+  </section>
+  <section class="card">
+    <h2>児童ごとの一覧（番号順）</h2>
+    <table><tr><th style="width:60px">番号</th><th>氏名</th><th>日時</th><th>希望</th></tr>
+    ${studs.map(st => { const k = slotOf(st.id), sl = k && slots.find(s => s.key === k), kd = sl ? kind(st, sl) : 0;
+      return `<tr><td>${esc(st.no)}</td><td>${esc(st.name)}</td><td>${sl ? esc(slotLabel(sl, true)) : '<span style="color:var(--ng)">未定</span>'}</td><td>${sl ? `<span class="tag p${kd}">${KIND_TEXT[kd]}</span>` : ''}${st.sib ? ` <span class="hint">👪 兄弟 ${esc(sibLabel(st))}</span>` : ''}</td></tr>`; }).join('')}
+    </table>
+  </section>` : ''}`;
+
+  $('#run').onclick = () => {
+    if (!ws.length || !studs.length) return;
+    const slotsN = slots.filter(s => !blocked.has(s.key)).length;
+    autoSchedule(); render();
+    if (studs.length > slotsN) alert(`枠（${slotsN}人分）より児童（${studs.length}人）が多いため、全員は入りきりません。時間帯を追加してください。`);
+  };
+  $('#incNo').onchange = e => { S.includeNoAnswer = e.target.checked; save(); };
+  if ($('#unlock')) $('#unlock').onclick = () => { S.locked = {}; save(); render(); };
+  if ($('#clearAssign')) $('#clearAssign').onclick = () => { if (confirm('組んだ日程をすべてクリアしますか？（固定も解除されます）')){ S.assign = {}; S.locked = {}; S.ran = false; save(); render(); } };
+  document.querySelectorAll('select[data-slot]').forEach(sel => sel.onchange = () => {
+    const k = sel.dataset.slot, sid = sel.value, prev = S.assign[k];
+    if (prev){ delete S.assign[k]; if (S.locked[prev] === k) delete S.locked[prev]; }
+    if (sid){
+      const old = slotOf(sid); if (old) delete S.assign[old];
+      S.assign[k] = sid; S.locked[sid] = k;
+    }
+    save(); render();
+  });
+  document.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => {
+    const sid = b.dataset.lock;
+    if (S.locked[sid] === b.dataset.k) delete S.locked[sid]; else S.locked[sid] = b.dataset.k;
+    save(); render();
+  });
+  document.querySelectorAll('[data-block]').forEach(cb => cb.onchange = () => {
+    const k = cb.dataset.block;
+    if (cb.checked){
+      S.blocked.push(k);
+      const sid = S.assign[k]; if (sid){ delete S.assign[k]; if (S.locked[sid] === k) delete S.locked[sid]; }
+    } else S.blocked = S.blocked.filter(x => x !== k);
+    save(); render();
+  });
+}
+
+function renderPrint(){
+  const slots = allSlots(), studs = sortedStudents();
+  const fixed = studs.map(st => { const k = slotOf(st.id); return { st, sl: k && slots.find(s => s.key === k) }; });
+  $('#main').innerHTML = `
+  <section class="card">
+    <h2>出力</h2>
+    <div class="row">
+      <button class="btn primary" id="pSchedule">🖨 日程表を印刷（時間順）</button>
+      <button class="btn primary" id="pList">🖨 児童一覧を印刷（番号順）</button>
+      <button class="btn primary" id="pSlips">🖨 お知らせを印刷（1人1枚の切り取り式）</button>
+      <button class="btn" id="csv">📄 Excel用ファイル（CSV）で保存</button>
+    </div>
+    <p class="hint">印刷画面で「PDFに保存」を選ぶとPDFにもできます。</p>
+  </section>
+  <section class="card">
+    <h2>お知らせの文面</h2>
+    <p class="hint">{名前} は児童名、{日時} は決まった日時、{番号} は番号に置き換わります。</p>
+    <textarea id="msg" rows="8">${esc(S.msg)}</textarea>
+    <div class="row"><button class="btn small" id="msgReset">元の文面に戻す</button></div>
+  </section>
+  <section class="card">
+    <h2>お知らせのプレビュー</h2>
+    <div id="slips">${slipsHtml(fixed)}</div>
+  </section>`;
+  $('#msg').oninput = e => { S.msg = e.target.value; save('msg'); $('#slips').innerHTML = slipsHtml(fixed); };
+  $('#msgReset').onclick = () => { S.msg = DEFAULT_MSG; save(); render(); };
+  $('#pSlips').onclick = () => doPrint(slipsHtml(fixed.filter(x => x.sl)));
+  $('#pSchedule').onclick = () => doPrint(scheduleHtml());
+  $('#pList').onclick = () => doPrint(listHtml());
+  $('#csv').onclick = exportCsv;
+}
+function slipsHtml(list){
+  if (!list.length) return '<p class="hint">児童が登録されていません。</p>';
+  return list.map(({st, sl}) => `<div class="slip"><div class="ttl">${esc(S.title)}のお知らせ</div>${esc(
+    S.msg.replaceAll('{名前}', st.name).replaceAll('{番号}', st.no).replaceAll('{日時}', sl ? slotLabel(sl, true) : '（未定）'))}</div>`).join('');
+}
+function scheduleHtml(){
+  const slots = allSlots(), byId = new Map(S.students.map(s => [s.id, s])), blocked = new Set(S.blocked);
+  const days = [...new Set(slots.map(s => s.date))];
+  const times = [...new Set(slots.map(s => s.start))].sort((a, b) => a - b);
+  const keys = new Set(slots.map(s => s.key));
+  // 日数が多いときは6日ずつに分けて印刷
+  const chunks = []; for (let i = 0; i < days.length; i += 6) chunks.push(days.slice(i, i + 6));
+  return chunks.map((ds, ci) => `<div class="${ci ? 'pbreak' : ''}"><h2>${esc(S.title)} 日程表</h2><table class="ptt">
+    <tr><th>時間</th>${ds.map(d => `<th>${esc(dShort(d))}</th>`).join('')}</tr>
+    ${times.map(t => `<tr><th style="white-space:nowrap">${fmt(t)}〜${fmt(t + S.slotMin)}</th>${ds.map(d => {
+      const k = `${d}|${fmt(t)}`;
+      if (!keys.has(k)) return '<td class="none"></td>';
+      const st = byId.get(S.assign[k]);
+      return `<td>${blocked.has(k) ? '（休憩）' : st ? `${esc(st.no)} ${esc(st.name)}` : ''}</td>`;
+    }).join('')}</tr>`).join('')}</table></div>`).join('');
+}
+function listHtml(){
+  const slots = allSlots();
+  return `<h2>${esc(S.title)} 児童別日程一覧</h2><table><tr><th style="width:60px">番号</th><th>氏名</th><th>日時</th><th>備考</th></tr>` +
+    sortedStudents().map(st => { const k = slotOf(st.id), sl = k && slots.find(s => s.key === k);
+      return `<tr><td>${esc(st.no)}</td><td>${esc(st.name)}</td><td>${sl ? esc(slotLabel(sl, true)) : '未定'}</td><td>${esc(st.note)}</td></tr>`; }).join('') + '</table>';
+}
+function doPrint(html){ $('#printArea').innerHTML = html; setTimeout(() => window.print(), 50); }
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportCsv(){
+  const slots = allSlots(), byId = new Map(S.students.map(s => [s.id, s])), blocked = new Set(S.blocked);
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['日付','曜日','開始','終了','番号','氏名','希望','備考']];
+  for (const sl of slots){
+    const st = byId.get(S.assign[sl.key]), o = dateObj(sl.date), kd = st ? kind(st, sl) : 0;
+    rows.push([`${o.getMonth()+1}/${o.getDate()}`, WD[o.getDay()], fmt(sl.start), fmt(sl.end), st ? st.no : '', blocked.has(sl.key) ? '（休憩）' : st ? st.name : '（空き）', st ? KIND_TEXT[kd] : '', st ? st.note : '']);
+  }
+  const un = sortedStudents().filter(st => !slotOf(st.id));
+  if (un.length){ rows.push([]); rows.push(['未定の児童']); un.forEach(st => rows.push(['', '', '', '', st.no, st.name, '', st.note])); }
+  download(`${S.title || '懇談'}_日程.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
+}
+
+function loadSample(){
+  if ((S.students.length || S.windows.length) && !confirm('今の入力内容はサンプルで上書きされます。よろしいですか？')) return;
+  S = defaultState();
+  const base = new Date(); base.setDate(base.getDate() + ((8 - base.getDay()) % 7 || 7)); // 次の月曜
+  const ds = [0, 1, 2].map(i => { const d = new Date(base); d.setDate(d.getDate() + i); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; });
+  const times = [['13:00','14:00'], ['14:00','15:00'], ['15:00','16:00']];
+  ds.forEach(d => times.forEach(([a, b]) => S.windows.push({ id:uid(), date:d, start:a, end:b })));
+  const names = ['青木 ひなた','石井 そうた','上田 ゆい','遠藤 はると','岡本 さくら','加藤 れん','木村 あおい','小林 ゆうと','斎藤 めい','清水 りく','高橋 こはる','田中 けんと','中村 みお','西田 だいち','橋本 えま','藤井 かいと','松本 りこ','森 たいが','山口 ゆな','吉田 そら'];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  names.forEach((n, i) => {
+    const prefs = {};
+    if (i !== 19) S.windows.forEach(w => { const r = rnd(); if (r < 0.12) prefs[w.id] = 2; else if (r < 0.42) prefs[w.id] = 1; });
+    const st = { id:uid(), no:String(i + 1), name:n, prefs, note: i === 4 ? '弟が2年1組' : '' };
+    if (i === 4) st.sib = { date:ds[1], start:'14:30', end:'14:45' };
+    S.students.push(st);
+  });
+  save(); tab = 'students'; render();
+}
+
+/* ---------- ヘッダー操作 ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
+$('#btnUndo').onclick = undo;
+$('#btnRedo').onclick = redo;
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || $('#sibDlg').open) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)){ e.preventDefault(); redo(); }
+});
+$('#btnBackup').onclick = () => {
+  const d = new Date();
+  download(`${S.title || '懇談'}_バックアップ_${d.getMonth()+1}月${d.getDate()}日.json`, JSON.stringify(S, null, 1), 'application/json');
+};
+$('#fileLoad').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.students) || !Array.isArray(d.windows)) throw 0;
+      if (!confirm('今の入力内容を、このファイルの内容で置き換えます。よろしいですか？')) return;
+      S = Object.assign(defaultState(), d); save(); render();
+    } catch(_){ alert('このファイルは読み込めませんでした。'); }
+    e.target.value = '';
+  };
+  r.readAsText(f);
+};
+render();
+</script>
+</body>
+</html>
