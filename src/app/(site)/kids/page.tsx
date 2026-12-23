@@ -8,7 +8,7 @@ import FavoriteButton from "@/components/FavoriteButton";
 export const metadata: Metadata = {
   title: "子どもの便利ツール | 全国教員支援ポータル",
   description:
-    "漢字・計算・タイピングなど、子どもが学校や家庭で使える学習ツールをまとめるページです。",
+    "漢字・計算・タイピングなど、子どもが学校でも家でも使える学習ツールをまとめるページです。登録も料金もいりません。",
 };
 
 export const revalidate = 60;
@@ -27,8 +27,16 @@ export default async function KidsPage() {
         </div>
         <h1 className="mt-2 mb-2 text-2xl font-bold">🎮 子どもの便利ツール</h1>
         <p className="mx-auto max-w-lg text-sm text-muted">
-          漢字・計算・タイピングなど、子どもが学校や家庭で楽しく使える学習ツールをここに集めます。
+          漢字・計算・タイピングなど、子どもが学校でも家でも楽しく使える学習ツールをここに集めます。
           大きなボタンとシンプルな操作で、スマホ・タブレットでも使いやすい形を目指します。
+        </p>
+        {/* このサイトは先生向けだが、ここのツールは家庭でもそのまま使える。
+            保護者に向けて一度だけ説明する（2026-12-23、運営者の指示）。 */}
+        <p className="mx-auto mt-4 max-w-lg rounded-2xl border border-line bg-white px-5 py-3.5 text-left text-sm text-muted">
+          <strong className="text-navy">おうちの方へ：</strong>
+          どのツールも<strong className="text-navy">登録なし・無料</strong>で、
+          おうちの学習にそのままお使いいただけます。
+          打ちこんだ内容や記録は、お使いの端末の中だけで処理し、外に送ることはありません。
         </p>
       </div>
 
