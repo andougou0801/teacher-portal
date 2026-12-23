@@ -150,7 +150,6 @@
   body.fs-on .animal .a-emoji{font-size:44px;}
   body.fs-on .animal .a-word{font-size:18px;}
   body.fs-on .animal .a-meter{height:11px;}
-  body.fs-on .town-scene{font-size:30px;}
   body.fs-on .stat-box b{font-size:30px;}
   body.fs-on .stat-box span{font-size:13px;}
   body.fs-on .arcade-hud,
@@ -269,8 +268,8 @@
   .score-mini{font-size:13px;color:#8a93a3;font-weight:700;}
 
   /* --- result screen --- */
-  .result-hero{text-align:center;padding:6px 0 14px;}
-  .result-hero .big-emoji{font-size:48px;}
+  .result-hero{text-align:center;padding:0 0 10px;}
+  .result-hero .big-emoji{font-size:40px;}
   .result-hero .msg{font-size:16px;font-weight:800;color:var(--accent-dark);margin-top:6px;line-height:1.7;}
   .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
   .stat-box{background:#f6f8fd;border-radius:14px;padding:14px;text-align:center;}
@@ -482,6 +481,86 @@
     line-height:1.7;
   }
   .town-gain .lvup{color:#c2752a;display:block;}
+  /* --- まちの絵 --- */
+  .town-view{
+    position:relative;
+    width:100%;
+    aspect-ratio:16 / 8;
+    border-radius:14px;
+    overflow:hidden;
+    container-type:inline-size;
+    --sky1:#bfe3ff; --sky2:#eef8ff; --hill1:#a6d9a0; --hill2:#93cf8d; --g1:#a9dc9a; --g2:#86c77f;
+    background:
+      radial-gradient(ellipse 46% 22% at 22% 58%, var(--hill1) 0 98%, transparent 100%),
+      radial-gradient(ellipse 44% 20% at 80% 59%, var(--hill2) 0 98%, transparent 100%),
+      linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 58%, var(--g1) 58%, var(--g2) 100%);
+    transition:filter 0.6s;
+  }
+  .town-view.tv-sky1{--sky1:#7cc4ff; --sky2:#d6efff;}
+  .town-view.tv-sky2{--sky1:#ff9f7a; --sky2:#ffe0b0; --hill1:#9ccf8c; --hill2:#8cc27e; --g1:#a3d08e; --g2:#7fb872;}
+  .town-view.tv-sky3{--sky1:#232a63; --sky2:#7a5aa8; --hill1:#4f7d63; --hill2:#466f59; --g1:#5a8a62; --g2:#3f6c4c;}
+  .tv-item{
+    position:absolute;
+    transform:translateX(-50%);
+    font-size:calc(var(--s,1) * 7cqw);
+    line-height:1;
+    user-select:none;
+    transform-origin:bottom center;
+  }
+  .tv-sky3 .tv-item.glow{filter:drop-shadow(0 0 0.12em #ffd76a) drop-shadow(0 0 0.3em rgba(255,200,90,0.6));}
+  .tv-item.ghost{filter:brightness(0);opacity:0.16;animation:ghostPulse 2.4s ease-in-out infinite;}
+  .tv-sky3 .tv-item.ghost{filter:brightness(0) invert(1);opacity:0.22;}
+  @keyframes ghostPulse{0%,100%{opacity:0.12;}50%{opacity:0.26;}}
+  .tv-item.tv-hidden,.tv-road.tv-hidden,.tv-sea.tv-hidden{visibility:hidden;}
+  .tv-item.tv-pop{animation:tvPop 0.6s cubic-bezier(.3,1.6,.5,1);}
+  @keyframes tvPop{0%{transform:translateX(-50%) scale(0);}70%{transform:translateX(-50%) scale(1.25);}100%{transform:translateX(-50%) scale(1);}}
+  .tv-road.tv-pop,.tv-sea.tv-pop{animation:tvFade 0.6s;}
+  @keyframes tvFade{from{opacity:0;}to{opacity:1;}}
+  .tv-spark{
+    position:absolute;
+    transform:translateX(-50%);
+    font-size:5cqw;
+    pointer-events:none;
+    z-index:300;
+    animation:sparkUp 0.9s forwards;
+  }
+  @keyframes sparkUp{0%{opacity:0;transform:translateX(-50%) scale(0.4);}30%{opacity:1;transform:translateX(-50%) scale(1.2);}100%{opacity:0;transform:translateX(-50%) translateY(-4cqw) scale(0.8);}}
+  .tv-road{
+    position:absolute;left:0;right:0;bottom:17%;height:6.5%;
+    background:
+      repeating-linear-gradient(90deg,#f3f3f3 0 4%,transparent 4% 8%) center / 100% 0.5cqw no-repeat,
+      #9aa1aa;
+    border-top:0.4cqw solid #c7ccd3;
+    border-bottom:0.4cqw solid #7d848d;
+    z-index:150;
+  }
+  .tv-sea{
+    position:absolute;right:0;bottom:0;width:23%;height:44%;
+    background:linear-gradient(180deg,#6cc0ef,#2f86c9);
+    border-top-left-radius:60% 30%;
+    box-shadow:inset 0 0.6cqw 0 rgba(255,255,255,0.45);
+    z-index:151;
+  }
+  .tv-sky3 .tv-sea{background:linear-gradient(180deg,#3d5fa8,#1f3270);}
+  .town-count{display:inline-block;margin-left:10px;color:#2f9e6b;}
+  .town-next b{color:#2a2a2a;}
+  .result-town{margin-bottom:10px;border:2px solid #dde8f2;}
+  .tv-banner{
+    position:absolute;left:50%;top:42%;z-index:400;
+    transform:translate(-50%,-50%);
+    background:rgba(255,255,255,0.94);
+    border:0.5cqw solid #f2c94c;border-radius:3cqw;
+    padding:1.6cqw 4cqw;
+    font-size:4.4cqw;font-weight:800;line-height:1.35;text-align:center;color:#c2752a;
+    white-space:nowrap;
+    box-shadow:0 1cqw 3cqw rgba(0,0,0,0.25);
+    animation:bannerIn 3.6s forwards;
+    pointer-events:none;
+  }
+  @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(0.5);}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08);}20%{transform:translate(-50%,-50%) scale(1);}82%{opacity:1;}100%{opacity:0;}}
+  .town-gain .tg-new{display:block;color:#2a2a2a;font-size:12.5px;margin-top:2px;}
+  .town-gain .tg-next{display:block;color:#8a93a3;font-size:12px;margin-top:2px;}
+
 
   /* --- どうぶつ広場 --- */
   .zoo-hud{
@@ -992,7 +1071,7 @@
     <h2>🏘 ことばのまち</h2>
     <p class="lead">きみが打ったことばは、ぜんぶ「まち」のエネルギーになるよ。<br>あそべばあそぶほど、まちがそだっていく！</p>
     <div class="town-panel">
-      <div class="town-scene" id="townScene"></div>
+      <div class="town-view" id="townView"></div>
       <div class="town-level" id="townLevel"></div>
       <div class="town-bar"><div class="town-bar-fill" id="townBarFill"></div></div>
       <div class="town-next" id="townNext"></div>
@@ -1162,8 +1241,9 @@
       <div class="big-emoji" id="resultEmoji">🎉</div>
       <div class="msg" id="resultMsg"></div>
     </div>
-    <div class="stat-grid" id="resultStats"></div>
+    <div class="town-view result-town" id="resultTown"></div>
     <div class="town-gain" id="townGain"></div>
+    <div class="stat-grid" id="resultStats"></div>
     <div class="btn-row">
       <button class="btn-sub" id="retryBtn">もういちど</button>
       <button class="btn-sub" id="backBtn">メニューにもどる</button>
@@ -1674,10 +1754,96 @@ document.getElementById('spaceBackBtn').addEventListener('click', () => showScre
 /* =========================================================
    ことばのまち（ぜんぶのゲームできょうつうの成長）
    ========================================================= */
-const townScene = document.getElementById('townScene');
+const townView = document.getElementById('townView');
 const townLevelEl = document.getElementById('townLevel');
 const townBarFill = document.getElementById('townBarFill');
 const townNextEl = document.getElementById('townNext');
+const resultTown = document.getElementById('resultTown');
+
+/* まちにたつもの。need＝それまでに打ったことばの合計。
+   x＝よこの位置（%）、b＝下からの高さ（%）、s＝大きさ、g＝夜に明かりがつく
+   地面は下から42%まで。うしろの列ほど b が大きい。
+   t:'road'（どうろ）・t:'sea'（うみ）は、絵ではなく地面のもよう */
+const TOWN_ITEMS = [
+  // はらっぱ
+  { need:0,    e:'☀️', name:'たいよう',          x:88, b:78, s:1.0 },
+  { need:0,    e:'🌱', name:'め',                x:24, b:5,  s:0.75 },
+  { need:0,    e:'🪨', name:'いわ',              x:68, b:5,  s:0.85 },
+  { need:4,    e:'🌿', name:'くさ',              x:36, b:8,  s:0.75 },
+  { need:8,    e:'🌼', name:'はな',              x:56, b:4,  s:0.7 },
+  { need:12,   e:'🌳', name:'大きな木',          x:8,  b:36, s:1.0 },
+  { need:16,   e:'🦋', name:'ちょうちょ',        x:46, b:54, s:0.55 },
+  { need:20,   e:'🐇', name:'うさぎ',            x:76, b:8,  s:0.75 },
+  { need:25,   e:'⛺', name:'テント',            x:62, b:27, s:1.0 },
+  // ちいさなむら
+  { need:30,   e:'🏠', name:'はじめてのいえ',    x:30, b:27, s:1.2, g:1 },
+  { need:36,   e:'🐔', name:'にわとり',          x:44, b:6,  s:0.65 },
+  { need:42,   e:'🌳', name:'木',                x:20, b:37, s:0.9 },
+  { need:48,   e:'🏠', name:'となりのいえ',      x:46, b:28, s:1.1, g:1 },
+  { need:55,   e:'🌾', name:'はたけ',            x:12, b:25, s:1.0 },
+  { need:62,   e:'🛖', name:'こや',              x:75, b:37, s:0.85 },
+  { need:70,   e:'🐄', name:'うし',              x:63, b:5,  s:0.95 },
+  // にぎやかなむら
+  { need:80,   t:'road', le:'🛣️', name:'どうろ' },
+  { need:88,   e:'🏡', name:'にわつきのいえ',    x:33, b:37, s:1.0, g:1 },
+  { need:96,   e:'🌻', name:'ひまわり',          x:4,  b:5,  s:0.8 },
+  { need:106,  e:'🐕', name:'いぬ',              x:30, b:4,  s:0.7 },
+  { need:118,  e:'🏪', name:'おみせ',            x:63, b:37, s:1.05, g:1 },
+  { need:130,  e:'🚲', name:'じてんしゃ',        x:20, b:17, s:0.75 },
+  { need:140,  e:'🌳', name:'みちの木',          x:76, b:26, s:0.9 },
+  // ことばのまち
+  { need:150,  e:'🏫', name:'がっこう',          x:47, b:44, s:1.45, g:1 },
+  { need:165,  e:'🌷', name:'チューリップ',      x:14, b:4,  s:0.7 },
+  { need:180,  e:'🏥', name:'びょういん',        x:93, b:47, s:1.0, g:1 },
+  { need:196,  e:'🚌', name:'バス',              x:60, b:17, s:1.0 },
+  { need:212,  e:'🧒', name:'まちのこども',      x:40, b:4,  s:0.65 },
+  { need:230,  e:'🌲', name:'もみの木',          x:53, b:36, s:0.85 },
+  // 大きなまち
+  { need:250,  e:'🏬', name:'デパート',          x:6,  b:46, s:1.25, g:1 },
+  { need:270,  e:'🚗', name:'くるま',            x:34, b:17, s:0.85 },
+  { need:292,  e:'🏢', name:'ビル',              x:82, b:48, s:1.3, g:1 },
+  { need:316,  e:'⛲', name:'ふんすい',          x:50, b:5,  s:0.95 },
+  { need:342,  e:'🎈', name:'ふうせん',          x:24, b:70, s:0.7 },
+  { need:370,  e:'🚏', name:'バスてい',          x:54, b:22, s:0.55 },
+  // みなとまち
+  { need:400,  t:'sea', le:'🌊', name:'うみ' },
+  { need:416,  e:'⛵', name:'ヨット',            x:88, b:27, s:0.9 },
+  { need:436,  e:'🐟', name:'さかな',            x:92, b:7,  s:0.6 },
+  { need:458,  e:'🏭', name:'こうじょう',        x:70, b:48, s:1.1, g:1 },
+  { need:482,  e:'🚢', name:'ふね',              x:84, b:14, s:1.2 },
+  { need:510,  e:'🕊️', name:'はと',              x:60, b:72, s:0.6 },
+  { need:540,  e:'🐳', name:'くじら',            x:95, b:21, s:0.75 },
+  { need:570,  e:'🐬', name:'いるか',            x:80, b:5,  s:0.7 },
+  // おしろのまち
+  { need:600,  e:'🏰', name:'おしろ',            x:29, b:50, s:1.6, g:1 },
+  { need:628,  e:'🎪', name:'サーカス',          x:59, b:50, s:1.1, g:1 },
+  { need:660,  e:'🐴', name:'うま',              x:9,  b:10, s:0.8 },
+  { need:694,  e:'🚃', name:'でんしゃ',          x:47, b:17, s:0.95 },
+  { need:730,  e:'🌸', name:'さくら',            x:4,  b:29, s:0.8 },
+  { need:770,  e:'☁️', name:'くも',              x:70, b:77, s:1.0 },
+  { need:810,  e:'🪁', name:'たこあげ',          x:40, b:78, s:0.7 },
+  // ひかるまち
+  { need:850,  e:'🎡', name:'かんらんしゃ',      x:17, b:48, s:1.4, g:1 },
+  { need:885,  e:'🎠', name:'メリーゴーランド',  x:21, b:25, s:0.9, g:1 },
+  { need:925,  e:'✨', name:'きらきら',          x:50, b:66, s:0.7 },
+  { need:965,  e:'🎢', name:'ジェットコースター', x:70, b:42, s:1.0, g:1 },
+  { need:1010, e:'🏨', name:'ホテル',            x:39, b:44, s:1.0, g:1 },
+  { need:1060, e:'🎏', name:'こいのぼり',        x:54, b:46, s:0.8 },
+  { need:1120, e:'🚒', name:'しょうぼうしゃ',    x:8,  b:17, s:0.9 },
+  // そらにとどくまち
+  { need:1200, e:'🗼', name:'ことばタワー',      x:38, b:54, s:1.7, g:1 },
+  { need:1260, e:'🚁', name:'ヘリコプター',      x:12, b:80, s:0.8 },
+  { need:1330, e:'🌈', name:'にじ',              x:76, b:72, s:1.6 },
+  { need:1410, e:'✈️', name:'ひこうき',          x:54, b:81, s:0.8 },
+  { need:1500, e:'🚀', name:'ロケット',          x:96, b:40, s:0.9 },
+  { need:1600, e:'🛰️', name:'じんこうえいせい',  x:28, b:84, s:0.6 },
+  // ことばのみやこ
+  { need:1700, e:'🚄', name:'しんかんせん',      x:72, b:17, s:1.0 },
+  { need:1800, e:'🎆', name:'はなび',            x:34, b:76, s:1.0 },
+  { need:1950, e:'🎇', name:'おおきなはなび',    x:63, b:78, s:0.9 },
+  { need:2150, e:'🌠', name:'ながれぼし',        x:8,  b:80, s:0.8 },
+  { need:2400, e:'🎊', name:'まちのおいわい',    x:48, b:74, s:1.0 },
+];
 
 function townWords(){
   return loadBest().townWords || 0;
@@ -1689,23 +1855,107 @@ function townLevelOf(words){
   }
   return lv;
 }
+function townBuiltCount(words){ return TOWN_ITEMS.filter(it => it.need <= words).length; }
+function townNextItem(words){ return TOWN_ITEMS.find(it => it.need > words) || null; }
+function townItemLabel(it){ const ic = it.e || it.le; return (ic ? ic + ' ' : '') + it.name; }
+/* そらの色：レベルがあがると 朝→ひる→夕方→夜（明かりがともる） */
+function townSkyOf(lv){ return lv >= 7 ? 3 : lv >= 5 ? 2 : lv >= 3 ? 1 : 0; }
+
+/* まちの絵をかく。showUpTo までにできたものを出し、
+   そのつぎのもの1つを「かげ（もうすぐできる）」で出す */
+function drawTown(el, showUpTo, skyWords){
+  el.innerHTML = '';
+  el.className = el.className.replace(/\btv-sky\d\b/g, '').trim() + ' tv-sky' + townSkyOf(townLevelOf(skyWords));
+  const made = {};
+  const next = townNextItem(showUpTo);
+  TOWN_ITEMS.forEach((it, i) => {
+    const isGhost = it === next;
+    if(it.need > showUpTo && !isGhost) return;
+    let node;
+    if(it.t){
+      if(isGhost) return; // 地面のもようは かげを出さない
+      node = document.createElement('div');
+      node.className = 'tv-' + it.t;
+    }else{
+      node = document.createElement('span');
+      node.className = 'tv-item' + (it.g ? ' glow' : '') + (isGhost ? ' ghost' : '');
+      node.textContent = it.e;
+      node.title = it.name;
+      node.style.left = it.x + '%';
+      node.style.bottom = it.b + '%';
+      node.style.setProperty('--s', it.s);
+      node.style.zIndex = 200 - Math.round(it.b * 2);
+    }
+    el.appendChild(node);
+    made[i] = node;
+  });
+  return made;
+}
+
 function renderTown(){
   const words = townWords();
   const lv = townLevelOf(words);
-  const scene = [];
-  for(let i = 0; i <= lv; i++) scene.push(...TOWN_LEVELS[i].add);
-  townScene.textContent = scene.join('');
-  townLevelEl.textContent = `レベル${lv + 1}「${TOWN_LEVELS[lv].name}」　ためたことば ${words}`;
-  const next = TOWN_LEVELS[lv + 1];
+  drawTown(townView, words, words);
+  townLevelEl.innerHTML = `レベル${lv + 1}「${TOWN_LEVELS[lv].name}」` +
+    `<span class="town-count">たてたもの ${townBuiltCount(words)} / ${TOWN_ITEMS.length}</span>`;
+  const next = townNextItem(words);
   if(next){
-    const from = TOWN_LEVELS[lv].need;
-    const ratio = Math.min(1, (words - from) / (next.need - from));
+    const prev = [...TOWN_ITEMS].reverse().find(it => it.need <= words);
+    const from = prev ? prev.need : 0;
+    const ratio = Math.min(1, (words - from) / Math.max(1, next.need - from));
     townBarFill.style.width = (ratio * 100) + '%';
-    townNextEl.textContent = `つぎの「${next.name}」まで あと ${next.need - words} ことば`;
+    townNextEl.innerHTML = `つぎにできるのは <b>${townItemLabel(next)}</b>（あと ${next.need - words} ことば）`;
   }else{
     townBarFill.style.width = '100%';
-    townNextEl.textContent = 'まちは さいごまで そだったよ！ もっと大きな記録をめざそう！';
+    townNextEl.textContent = 'まちが かんせいしたよ！ おめでとう！';
   }
+}
+
+/* けっか画面：まちの絵の上で、あたらしくできたものを1つずつ たてる */
+let townAnimTimers = [];
+function playTownGain(before, after){
+  townAnimTimers.forEach(t => clearTimeout(t));
+  townAnimTimers = [];
+  const made = drawTown(resultTown, after, before);
+  const fresh = [];
+  TOWN_ITEMS.forEach((it, i) => {
+    if(it.need > before && it.need <= after && made[i]) fresh.push({ it, node: made[i] });
+  });
+  // まだできていないことにして かくしておく
+  const ghost = resultTown.querySelector('.ghost');
+  if(fresh.length && ghost) ghost.style.visibility = 'hidden';
+  fresh.forEach(f => f.node.classList.add('tv-hidden'));
+  const step = fresh.length ? Math.max(180, Math.min(520, 3200 / fresh.length)) : 0;
+  fresh.forEach((f, k) => {
+    townAnimTimers.push(setTimeout(() => {
+      f.node.classList.remove('tv-hidden');
+      f.node.classList.add('tv-pop');
+      if(!f.it.t){
+        const sp = document.createElement('span');
+        sp.className = 'tv-spark';
+        sp.textContent = '✨';
+        sp.style.left = f.it.x + '%';
+        sp.style.bottom = (f.it.b + 6) + '%';
+        resultTown.appendChild(sp);
+        setTimeout(() => sp.remove(), 900);
+      }
+      beep(700 + Math.min(k, 12) * 60, 90, 'triangle');
+    }, 500 + k * step));
+  });
+  // さいごに、そらの色とつぎのかげを出す
+  townAnimTimers.push(setTimeout(() => {
+    resultTown.className = resultTown.className.replace(/\btv-sky\d\b/g, '').trim() + ' tv-sky' + townSkyOf(townLevelOf(after));
+    if(ghost) ghost.style.visibility = '';
+    const lvA = townLevelOf(after);
+    if(lvA > townLevelOf(before)){
+      const bn = document.createElement('div');
+      bn.className = 'tv-banner';
+      bn.innerHTML = `🎊 レベル${lvA + 1}<br>「${TOWN_LEVELS[lvA].name}」に なった！`;
+      resultTown.appendChild(bn);
+      beepLevelUp();
+    }
+  }, 500 + fresh.length * step + 150));
+  return fresh.map(f => f.it);
 }
 
 /* ゲームのおわりに、打ったことばの数をまちに加える */
@@ -1718,15 +1968,24 @@ function addTownWords(n){
   renderTown();
   const lvBefore = townLevelOf(before);
   const lvAfter = townLevelOf(after);
+  const fresh = playTownGain(before, after);
   const gainEl = document.getElementById('townGain');
-  if(n <= 0){
-    gainEl.textContent = 'まちにとどいたことば：0（つぎはがんばろう！）';
-  }else{
-    gainEl.innerHTML = `🏘 まちに <b>${n}</b> ことば とどけた！` +
-      (lvAfter > lvBefore
-        ? `<span class="lvup">🎊 まちがそだった！ レベル${lvAfter + 1}「${TOWN_LEVELS[lvAfter].name}」</span>`
-        : '');
+  const next = townNextItem(after);
+  const nextLine = next
+    ? `<span class="tg-next">つぎは ${townItemLabel(next)} まで あと <b>${next.need - after}</b> ことば</span>`
+    : '<span class="tg-next">まちが かんせいしたよ！</span>';
+  let html = n > 0
+    ? `🏘 まちに <b>${n}</b> ことば とどけた！`
+    : 'まちにとどいたことば：0（つぎはがんばろう！）';
+  if(fresh.length){
+    const names = fresh.map(townItemLabel);
+    const shown = names.length > 6 ? names.slice(0, 6).join('・') + ` ほか${names.length - 6}こ` : names.join('・');
+    html += `<span class="tg-new">あたらしく できたもの：${shown}</span>`;
   }
+  if(lvAfter > lvBefore){
+    html += `<span class="lvup">🎊 まちがそだった！ レベル${lvAfter + 1}「${TOWN_LEVELS[lvAfter].name}」</span>`;
+  }
+  gainEl.innerHTML = html + nextLine;
   return lvAfter > lvBefore;
 }
 
