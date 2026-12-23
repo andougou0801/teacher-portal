@@ -841,6 +841,19 @@
   #spaceCard .type-input::placeholder{color:#6f7cb3;}
   #spaceCard .type-input.shake{border-color:#ff7a7a;background:#3a1630;}
   #spaceCard .arcade-hint{color:#9aa7d8;}
+  /* よみとり専用にしても、ふつうの入力欄と同じ見た目にする */
+  .type-input[readonly], #romajiInput[readonly], #arcadeInput[readonly]{cursor:text;caret-color:transparent;}
+  .ime-note{
+    position:fixed;left:50%;top:calc(var(--vv-top,0px) + 50px);z-index:80;
+    transform:translate(-50%,-14px);
+    max-width:min(92vw,560px);
+    background:#3a2b00;color:#fff6d6;
+    border:2px solid #f2c94c;border-radius:14px;
+    padding:10px 16px;font-size:14px;font-weight:800;line-height:1.6;text-align:center;
+    box-shadow:0 6px 18px rgba(0,0,0,0.25);
+    opacity:0;pointer-events:none;transition:opacity 0.25s, transform 0.25s;
+  }
+  .ime-note.show{opacity:1;transform:translate(-50%,0);}
 
   /* =========================================================
      プレイ中は、カードをウィンドウいっぱいにひろげる
@@ -3517,6 +3530,97 @@ function onFsChange(){
 }
 document.addEventListener('fullscreenchange', onFsChange);
 document.addEventListener('webkitfullscreenchange', onFsChange);
+
+/* =========================================================
+   キーボードの入力を、ゲームが直接うけとる
+   ---------------------------------------------------------
+   パソコンの「日本語入力（IME）」がオンのままだと、打った文字が
+   「すいえ」のようなひらがなになって入力欄に入り、ローマ字として
+   よみとれない。また、ボタンをおしたあとなどに入力欄からカーソルが
+   はずれると、打っても何もおきない。
+   そこで、キーボードのある端末では入力欄を「よみとり専用」にして
+   （こうすると IME がはたらかない）、キーをおした情報を
+   ゲームがじかにうけとる。画面キーボードを使うスマホ・タブレットは、
+   これまでどおり入力欄に打つ。
+   ========================================================= */
+const PLAY_INPUTS = {
+  practice: romajiInput, challenge: romajiInput,
+  arcade: arcadeInput, zoo: zooInput, tower: towerInput, space: spaceInput,
+};
+const ALL_PLAY_INPUTS = [romajiInput, arcadeInput, zooInput, towerInput, spaceInput];
+const imeNote = document.createElement('div');
+imeNote.className = 'ime-note';
+imeNote.textContent = '日本語入力になっているよ。キーボードを 英字（半角英数）に きりかえてね。';
+document.body.appendChild(imeNote);
+let imeNoteTimer = 0;
+function showImeNote(){
+  imeNote.classList.add('show');
+  clearTimeout(imeNoteTimer);
+  imeNoteTimer = setTimeout(() => imeNote.classList.remove('show'), 4000);
+}
+
+/* マウスやタッチパッドがある端末（パソコン）は、キーをじかにうけとる */
+let directKeys = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)').matches : true;
+function applyDirectKeys(){
+  ALL_PLAY_INPUTS.forEach(el => {
+    el.readOnly = directKeys;
+    el.setAttribute('inputmode', directKeys ? 'none' : 'latin');
+  });
+}
+applyDirectKeys();
+/* タッチで入力欄をさわったら、画面キーボードで打てるようにもどす */
+ALL_PLAY_INPUTS.forEach(el => {
+  el.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'touch' && directKeys){
+      directKeys = false;
+      applyDirectKeys();
+      el.blur();
+      setTimeout(() => el.focus(), 0);
+    }
+  });
+  // 入力欄に打つやりかたのとき、IME がうごいたらお知らせする
+  el.addEventListener('compositionstart', () => showImeNote());
+});
+
+/* いまプレイ中のゲームの入力欄（なければ null） */
+function activePlayInput(){
+  if(!document.body.classList.contains('playing')) return null;
+  const el = PLAY_INPUTS[mode];
+  if(!el || el.disabled) return null;
+  const card = el.closest('.card');
+  if(!card || card.style.display === 'none') return null;
+  return el;
+}
+
+/* おしたキーを アルファベット1文字にする（IME がオンでも キーの位置からよみとる） */
+function keyToLetter(e){
+  if(e.key && /^[a-zA-Z]$/.test(e.key)) return e.key.toLowerCase();
+  const m = /^Key([A-Z])$/.exec(e.code || '');
+  return m ? m[1].toLowerCase() : null;
+}
+
+document.addEventListener('keydown', e => {
+  if(!directKeys) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const el = activePlayInput();
+  if(!el) return;
+  const letter = keyToLetter(e);
+  if(letter){
+    e.preventDefault();
+    el.classList.remove('shake');
+    if(document.activeElement !== el) el.focus({ preventScroll:true });
+    el.value = el.value + letter;
+    el.dispatchEvent(new Event('input'));
+    return;
+  }
+  if(e.key === 'Backspace'){
+    e.preventDefault();
+    el.classList.remove('shake');
+    if(document.activeElement !== el) el.focus({ preventScroll:true });
+    el.value = el.value.slice(0, -1);
+    el.dispatchEvent(new Event('input'));
+  }
+}, true);
 
 /* さいしょに「ことばのまち」のようすを書いておく */
 renderTown();
