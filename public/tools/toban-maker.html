@@ -39,6 +39,25 @@
   }
   .tab.on{color:var(--accent-dark);border-bottom-color:var(--accent);}
   .tab .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--err);color:#fff;font-size:11px;line-height:18px;padding:0 5px;margin-left:4px;vertical-align:2px;}
+  .tab .dot.todo{background:#d9822b;}
+  .tab .dot.done{background:var(--ok);}
+  /* 設定のカードをたたむ */
+  .fold-h{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;margin:0 0 10px;cursor:pointer;text-align:left;font:inherit;color:inherit;}
+  .card.folded .fold-h{margin:0;}
+  .fold-t{font-size:16px;font-weight:800;color:#3a4152;white-space:nowrap;}
+  .fold-s{flex:1 1 auto;min-width:0;font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fold-b{margin-left:auto;flex:0 0 auto;font-size:12.5px;font-weight:800;color:var(--accent-dark);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;white-space:nowrap;background:#fff;}
+  .fold-h:hover .fold-b{border-color:var(--accent);background:var(--accent-soft);}
+  /* まだ決まっていない子の置き場：下へスクロールしても画面の上にのこる */
+  .poolbar{position:sticky;top:var(--topH,108px);z-index:15;background:#fff;margin:0 -8px;padding:6px 8px 8px;border-radius:0 0 12px 12px;box-shadow:0 8px 10px -10px rgba(30,50,90,.45);}
+  .poolbar .pool{max-height:27vh;overflow:auto;}
+  /* つぎにやること */
+  .nextbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:#f2f7ff;border:1.5px solid #c9dcf5;border-radius:14px;padding:10px 14px;margin:0 0 14px;}
+  .nextbar .nb-l{font-weight:800;color:var(--accent-dark);font-size:14px;margin-right:4px;}
+  /* タップで選んでいるときの案内 */
+  .selbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:#1f2a44;color:#fff;border-radius:999px;padding:8px 10px 8px 18px;font-size:13.5px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);max-width:calc(100vw - 20px);}
+  .selbar b{color:#ffe08a;}
+  .selbar .btn{min-height:30px;padding:3px 12px;border-radius:999px;}
 
   .wrap{max-width:1180px;margin:0 auto;padding:16px 14px 80px;}
   .panel{display:none;}
@@ -150,9 +169,12 @@
 
   /* ===== モーダル ===== */
   .modal-bg{position:fixed;inset:0;background:rgba(20,30,50,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;}
-  .modal{background:#fff;border-radius:18px;max-width:880px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25);}
+  .modal{background:#fff;border-radius:18px;max-width:880px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25);max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;box-sizing:border-box;}
+  /* ボタンの行はいつも見えるようにして、中身だけをスクロールさせる */
+  .modal > h2,.modal > .foot{flex:0 0 auto;}
+  .modal > :not(h2):not(.foot){flex:1 1 auto;min-height:0;overflow:auto;padding:2px;}
   .modal h2{margin:0 0 10px;font-size:18px;color:var(--accent-dark);}
-  .modal .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px;}
+  .modal .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);}
   .help ol,.help ul{margin:6px 0 10px;padding-left:1.4em;line-height:1.9;font-size:14px;}
   .help h3{font-size:15px;margin:14px 0 4px;}
 
@@ -196,13 +218,18 @@
     .brand{font-size:16px;}
     .top-tools{margin-left:0;}
     .board{grid-template-columns:1fr;}
+    /* せまい画面では、上のバーを固定しない（名前の置き場だけを上にのこして、枠を広く見せる） */
+    .top{position:static;}
+    .poolbar{top:0;}
+    .poolbar .pool{max-height:22vh;}
+    .selbar{left:8px;right:8px;transform:none;border-radius:16px;font-size:12.5px;}
     .card{padding:14px;}
   }
 
   /* ===== 印刷 ===== */
   @media print{
     body{background:#fff;}
-    .top,.wrap,.modal-bg,.lock,.no-print{display:none !important;}
+    .top,.wrap,.modal-bg,.lock,.no-print,.selbar{display:none !important;}
     #printArea{display:block !important;max-width:none;padding:0;margin:0;}
     .sheet-wrap{width:auto !important;height:auto !important;margin:0 !important;}
     .sheet{position:relative;transform:none !important;box-shadow:none;break-after:page;page-break-after:always;}
@@ -738,6 +765,7 @@ let undoStack = [], redoStack = [];
 let saveTimer = null, storageOK = true;
 let curTab = "roster";
 let SEL = null;                   // タップで選んでいる名前カード
+const FOLD = {};                  // たたんである設定カード（学期ごと・この回だけ）
 const banners = [];
 
 const C = () => findTerm(DB, DB.cur);
@@ -859,9 +887,55 @@ function render(){
   if(curTab !== "print") $("printArea").innerHTML = "";
   map[curTab]();
   updateUndoButtons();
+  setTopH();
+  markSel();
 }
+/* 上のバー（タイトルとタブ）の高さ。名前の置き場を、そのすぐ下に止めるのに使う */
+function topBarH(){ const h = document.querySelector(".top"); return h && getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0; }
+function setTopH(){ document.documentElement.style.setProperty("--topH", topBarH() + "px"); }
+window.addEventListener("resize", setTopH);
+
+/* ---------- 設定のカードをたたむ ----------
+   はじめて開いたときに、もう割り当てが入っていれば、たたんでおく（名前を動かす所がすぐ見える）。
+   そのあとは、押して開け閉めした形のまま（途中で勝手に閉じると画面が動いてしまうので） */
+function hasAssign(t, tab){
+  if(tab === "kyushoku") return t.kyushoku.groups.some((g) => g.spare.length || Object.values(g.assign).some((a) => a.length));
+  if(tab === "souji") return t.souji.places.some((pl) => Object.values(pl.assign).some((a) => a.length));
+  if(tab === "kakari") return Object.values(t.kakari.assign).some((a) => a.length);
+  return t.students.length > 0;
+}
+function isFolded(key, tab){
+  const fk = T().id + ":" + tab + ":" + key;
+  if(!(fk in FOLD)) FOLD[fk] = hasAssign(T(), tab);
+  return FOLD[fk];
+}
+function foldCard(key, tab, title, summary, ...kids){
+  const folded = isFolded(key, tab);
+  const head = el("button", { class: "fold-h", type: "button", "aria-expanded": String(!folded), title: folded ? "ひらいて中身を変える" : "たたむ",
+    onclick: () => { FOLD[T().id + ":" + tab + ":" + key] = !folded; render(); } },
+    el("span", { class: "fold-t", text: title }),
+    folded ? el("span", { class: "fold-s", text: summary || "" }) : null,
+    el("span", { class: "fold-b", text: folded ? "▼ ひらいて変える" : "▲ たたむ" }));
+  return el("div", { class: "card" + (folded ? " folded" : "") }, head, folded ? null : kids);
+}
+/* ---------- つぎにやること ---------- */
+function goTab(k){
+  for(let i = banners.length - 1; i >= 0; i--) if(banners[i].type === "ok") banners.splice(i, 1);
+  curTab = k; SEL = null; render(); window.scrollTo(0, 0);
+}
+function goPrint(type){
+  DB.printOpts.type = type;
+  if(type === "kyushoku") DB.printOpts.orient = "landscape";
+  scheduleSave(); goTab("print");
+}
+function nextBar(label, items){
+  return el("div", { class: "nextbar" }, el("span", { class: "nb-l", text: label }),
+    items.filter(Boolean).map((it) => el("button", { class: "btn " + (it.pri ? "pri" : ""), text: it.text, onclick: it.go })));
+}
+const printBtn = (type, text) => el("button", { class: "btn soft", style: "margin-left:auto;", text: text || "🖨 この表を印刷する", onclick: () => goPrint(type) });
 function renderBanner(){
   const box = $("banner"); box.innerHTML = "";
+  banners.forEach((b) => { if(b.type === "ok" && !b.timer) b.timer = setTimeout(() => { const i = banners.indexOf(b); if(i >= 0){ banners.splice(i, 1); renderBanner(); } }, 9000); });
   banners.forEach((b, i) => box.appendChild(el("div", { class: "msg " + b.type, style: "display:flex;gap:8px;align-items:flex-start;" },
     el("div", { style: "flex:1;", text: b.text }),
     el("button", { class: "x", text: "×", "aria-label": "閉じる", onclick: () => { banners.splice(i, 1); renderBanner(); } }))));
@@ -883,9 +957,12 @@ function renderTabs(){
     b.classList.toggle("on", k === curTab);
     const old = b.querySelector(".dot"); if(old) old.remove();
     if(k === "kyushoku" || k === "souji" || k === "kakari"){
-      const r = checkTab(t, k);
+      // まだ手をつけていないタブには何も出さない。途中＝のこりの人数（だいだい）、重なりあり＝赤、全員入った＝緑のチェック
+      const r = checkTab(t, k), act = activeOf(t).length;
       const n = r.unassigned.length + r.dups.size;
-      if(n > 0 && activeOf(t).length) b.appendChild(el("span", { class: "dot", text: String(n), title: "未割り当て・重複の数" }));
+      if(!act || !hasAssign(t, k)) return;
+      if(n > 0) b.appendChild(el("span", { class: "dot" + (r.dups.size ? "" : " todo"), text: String(n), title: r.dups.size ? "2か所に入っている子がいます" : "まだ決まっていない子が " + r.unassigned.length + "人います" }));
+      else b.appendChild(el("span", { class: "dot done", text: "✓", title: "全員が入っています" }));
     }
   });
 }
@@ -894,7 +971,7 @@ function switchTo(cur){ DB.cur = cur; SEL = null; scheduleSave(); render(); }
 function bindStatic(){
   $("tabs").addEventListener("click", (e) => {
     const b = e.target.closest(".tab"); if(!b) return;
-    curTab = b.dataset.tab; SEL = null; render(); window.scrollTo(0, 0);
+    goTab(b.dataset.tab);
   });
   $("selYear").addEventListener("change", (e) => {
     const y = DB.years.find((v) => v.id === e.target.value); const c = y.classes[0];
@@ -1028,9 +1105,16 @@ function cardInfo(c){ return { sid: c.dataset.sid, tab: c.dataset.tab, zone: c.d
 function markSel(){
   document.querySelectorAll(".nc.sel").forEach((e) => e.classList.remove("sel"));
   document.querySelectorAll(".zone.tap-target").forEach((e) => e.classList.remove("tap-target"));
-  if(!SEL) return;
-  const c = document.querySelector('.nc[data-sid="' + SEL.sid + '"][data-zone="' + SEL.zone + '"][data-idx="' + SEL.idx + '"]');
-  if(c) c.classList.add("sel");
+  let bar = $("selBar");
+  const c = SEL && SEL.tab === curTab ? document.querySelector('.nc[data-sid="' + SEL.sid + '"][data-zone="' + SEL.zone + '"][data-idx="' + SEL.idx + '"]') : null;
+  if(!c){ SEL = null; if(bar) bar.remove(); return; }
+  c.classList.add("sel");
+  // 何を選んでいるかと、次に何をすればいいかを、画面の下に出す
+  if(!bar){ bar = el("div", { id: "selBar", class: "selbar no-print", role: "status" }); document.body.appendChild(bar); }
+  bar.innerHTML = "";
+  const st = stuMap(T()).get(SEL.sid);
+  bar.appendChild(el("span", {}, el("b", { text: st ? nameOf(st) : "" }), " をえらんでいます → 入れたい場所か、入れかえたい名前をタップ"));
+  bar.appendChild(el("button", { class: "btn sm", text: "やめる", onclick: () => { SEL = null; markSel(); } }));
   document.querySelectorAll('.zone[data-tab="' + SEL.tab + '"]').forEach((z) => z.classList.add("tap-target"));
 }
 
@@ -1083,7 +1167,7 @@ function doMove(from, to){
   });
 }
 
-let drag = null;
+let drag = null, autoScroll = () => {};
 function bindDrag(){
   document.addEventListener("pointerdown", (e) => {
     const c = e.target.closest(".nc[data-sid]");
@@ -1101,15 +1185,29 @@ function bindDrag(){
       if(drag.touch){ if(dist > 8){ drag.moved = true; clearTimeout(drag.timer); } return; }
       if(dist > 6) startDrag(e.clientX, e.clientY); else return;
     }
+    drag.cx = e.clientX; drag.cy = e.clientY;
     drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px";
-    const z = dropTarget(e.clientX, e.clientY);
+    hotAt(e.clientX, e.clientY);
+  });
+  const hotAt = (x, y) => {
+    const z = dropTarget(x, y);
     const zone = z && z.zone;
     if(drag.hot !== zone){ if(drag.hot) drag.hot.classList.remove("hot"); drag.hot = zone; if(zone) zone.classList.add("hot"); }
-  });
+  };
+  // ドラッグしたまま画面の上下のはしへ持っていくと、自動でスクロールする（遠くの枠へも1回で運べる）
+  autoScroll = () => {
+    if(!drag || !drag.started) return;
+    const top = topBarH(), y = drag.cy, edge = 72;
+    let dy = 0;
+    if(y > innerHeight - edge) dy = Math.min(24, 5 + (y - (innerHeight - edge)) / 3);
+    else if(y < top + 30) dy = -Math.min(24, 5 + (top + 30 - y) / 3);
+    if(dy){ window.scrollBy(0, dy); hotAt(drag.cx, drag.cy); }
+  };
   const end = (e, cancel) => {
     if(!drag) return;
     clearTimeout(drag.timer);
     const d = drag; drag = null;
+    clearInterval(d.scroll);
     if(d.ghost) d.ghost.remove();
     if(d.hot) d.hot.classList.remove("hot");
     document.body.classList.remove("dragging");
@@ -1130,11 +1228,24 @@ function bindDrag(){
   document.addEventListener("click", (e) => {
     if(!SEL || e.target.closest(".nc")) return;
     const z = e.target.closest(".zone");
-    if(z && z.dataset.tab === SEL.tab){ const from = SEL; SEL = null; doMove(from, { tab: z.dataset.tab, zone: z.dataset.zone }); if(from.zone === z.dataset.zone) markSel(); }
+    if(z && z.dataset.tab === SEL.tab){
+      const from = SEL; SEL = null;
+      const poolSel = '.zone.pool[data-tab="' + from.tab + '"] .nc[data-sid]';
+      const pi = from.zone === "pool" ? [...document.querySelectorAll(poolSel)].findIndex((c) => c.dataset.sid === from.sid) : -1;
+      doMove(from, { tab: z.dataset.tab, zone: z.dataset.zone });
+      // 「まだ決まっていない子」から入れたときは、つづけて次の子を選んでおく（場所をタップするだけで次々に入れられる）
+      if(pi >= 0 && z.dataset.zone !== "pool"){
+        const list = [...document.querySelectorAll(poolSel)];
+        if(list.length && !list.some((c) => c.dataset.sid === from.sid)) SEL = cardInfo(list[Math.min(pi, list.length - 1)]);
+      }
+      markSel();
+    }
   });
 }
 function startDrag(x, y){
   drag.started = true;
+  drag.cx = x; drag.cy = y;
+  drag.scroll = setInterval(() => autoScroll(), 16);
   SEL = null; markSel();
   drag.ghost = drag.c.cloneNode(true);
   drag.ghost.classList.add("ghost");
@@ -1281,8 +1392,7 @@ function renderRoster(){
   const fileIn = el("input", { type: "file", accept: ".xlsx,.csv,.txt,.tsv", style: "display:none;" });
   fileIn.addEventListener("change", () => { const f = fileIn.files && fileIn.files[0]; fileIn.value = ""; if(f) importFromFile(f); });
 
-  p.appendChild(el("div", { class: "card" },
-    el("h2", { text: "名簿を読み込む" }),
+  p.appendChild(foldCard("imp", "roster", "名簿を読み込む", "Excel・CSV・貼り付けで、名簿を読み込み直せます",
     el("p", { class: "note", text: "名前を一から打たなくてすみます。読み込んだ名簿は、このブラウザの中だけに保存され、どこにも送られません。" }),
 
     el("div", { style: "background:#f2f7ff;border:1.5px solid #c9dcf5;border-radius:12px;padding:10px 12px;margin:0 0 10px;" },
@@ -1297,6 +1407,14 @@ function renderRoster(){
       el("button", { class: "btn big", text: "⤵ 前の学期の名簿を引き継ぐ", onclick: inheritRoster }),
       fileIn),
     el("p", { class: "note", style: "margin:10px 0 0;", text: "Excelは .xlsx の形に対応しています。古い .xls は、Excelで「名前を付けて保存」から .xlsx か CSV にしてください。" })));
+  // 名簿ができたら、次に行く所を見せる
+  // まだ手をつけていない最初のタブを、青いボタンにして目立たせる
+  const todo = ["kyushoku", "souji", "kakari"].find((k) => !hasAssign(t, k));
+  if(act.length) p.appendChild(nextBar("名簿ができました（" + act.length + "人）。つぎは", [
+    { text: "給食当番を決める →", pri: todo === "kyushoku", go: () => goTab("kyushoku") },
+    { text: "掃除分担を決める →", pri: todo === "souji", go: () => goTab("souji") },
+    { text: "学級組織を決める →", pri: todo === "kakari", go: () => goTab("kakari") },
+    todo ? null : { text: "🖨 印刷する", pri: true, go: () => goTab("print") }]));
 
   const body = el("tbody");
   const sorted = t.students.slice().sort((a, b) => (a.status === "out") - (b.status === "out") || (a.no ?? 9999) - (b.no ?? 9999));
@@ -1612,7 +1730,7 @@ function openMapper(sheets, srcName){
     if(dupNo.length) body.appendChild(el("div", { class: "msg warn", text: "同じ出席番号があります：" + [...new Set(dupNo)].join("、") + "番" }));
     const tb = el("tbody");
     list.slice(0, 60).forEach((s) => tb.appendChild(el("tr", {}, [s.no ?? "", s.sei, s.mei, s.seiK, s.meiK, s.han, s.memo].map((v) => el("td", { text: v })))));
-    body.appendChild(el("div", { class: "tbl-wrap", style: "max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;" },
+    body.appendChild(el("div", { class: "tbl-wrap", style: "overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px;" },
       el("table", { class: "ed" }, el("thead", {}, el("tr", {}, ["番号", "姓", "名", "せい", "めい", "班", "メモ"].map((h) => el("th", { text: h })))), tb)));
     if(T().students.length){
       body.appendChild(el("div", { class: "row", style: "margin-top:10px;" }, el("span", { class: "lbl", text: "今の名簿（" + T().students.length + "人）は" }),
@@ -1649,6 +1767,7 @@ function applyImport(list, mode){
       cleanupAssignments(t);
     }
   });
+  FOLD[T().id + ":roster:imp"] = true;   // 取り込んだら、読み込みの箱はたたんで名簿を上に出す
   banners.push({ type: "ok", text: list.length + "人を取り込みました。" + (kept ? "（同じ名前の " + kept + "人は、割り当てをそのまま残しています）" : "") });
   curTab = "roster"; render();
 }
@@ -1840,15 +1959,16 @@ function renderKyushoku(){
       if(k.jobs.length <= 1){ alert("仕事は1つ以上のこしてください。"); return; }
       mutate(() => { k.groups.forEach((g) => { g.spare.push(...(g.assign[j.id] || [])); delete g.assign[j.id]; }); k.jobs.splice(i, 1); });
     } })))));
-  p.appendChild(el("div", { class: "card" },
-    el("h2", { text: "① 当番の仕事と人数" }),
+  const kFold = isFolded("set", "kyushoku");
+  p.appendChild(foldCard("set", "kyushoku", kFold ? "①② 仕事とグループ" : "① 当番の仕事と人数",
+    k.jobs.map((j) => j.name + j.count).join("・") + "（1グループ " + slots + "人）× " + k.groups.length + "グループ",
     el("p", { class: "note", text: "学校での呼び方に合わせて、名前を変えたり、ふやしたり、へらしたりできます。1グループに必要な人数は合計 " + slots + "人です。" }),
     el("div", { class: "tbl-wrap" }, el("table", { class: "ed", style: "max-width:620px;" }, el("thead", {}, el("tr", {}, ["仕事", "人数", "絵記号", ""].map((h) => el("th", { text: h })))), jobRows)),
     el("div", { class: "row", style: "margin-top:8px;" }, el("button", { class: "btn", text: "＋ 仕事をふやす", onclick: () => mutate(() => { k.jobs.push({ id: uid("j"), name: "仕事" + (k.jobs.length + 1), count: 1, icon: "none" }); }) }))));
 
   // グループと交代
   const gCount = el("input", { type: "number", min: "1", max: "12", value: k.groups.length, "aria-label": "グループの数" });
-  p.appendChild(el("div", { class: "card" },
+  if(!kFold) p.appendChild(el("div", { class: "card" },
     el("h2", { text: "② グループの数" }),
     el("div", { class: "row" },
       el("span", { class: "lbl", text: "グループの数" }), gCount,
@@ -1901,9 +2021,14 @@ function renderKyushoku(){
         let ok = true;
         mutate(() => { ok = autoKyushoku(t, k.method); });
         if(!ok) undo();
-      } })),
-    el("div", { class: "slot-h", style: "font-size:13.5px;", text: "まだ決まっていない子（ここへドラッグすると外せます）" }), pool,
+      } }),
+      act.length ? printBtn("kyushoku", "🖨 給食当番表を印刷する") : null),
+    el("div", { class: "poolbar" }, el("div", { class: "slot-h", style: "font-size:13.5px;", text: "まだ決まっていない子 " + chk.unassigned.length + "人（名前をタップ → 入れたい場所をタップ。ドラッグでも動かせます）" }), pool),
     el("div", { style: "height:12px;" }), board, legend()));
+  if(act.length) p.appendChild(nextBar("つぎは", [
+    { text: "🖨 給食当番表を印刷する", pri: !chk.unassigned.length, go: () => goPrint("kyushoku") },
+    { text: "回転式の円盤を印刷する", go: () => goPrint("wheel") },
+    { text: "掃除分担を決める →", go: () => goTab("souji") }]));
 
 }
 
@@ -1993,8 +2118,7 @@ function renderSouji(){
         } })),
       el("div", { style: "margin-top:8px;" }, roles)));
   });
-  p.appendChild(el("div", { class: "card" },
-    el("h2", { text: "① 掃除の場所と役割" }),
+  p.appendChild(foldCard("set", "souji", "① 掃除の場所と役割", sj.places.map((pl) => pl.name + pl.roles.reduce((a, r) => a + r.count, 0)).join("・") + "（全部で " + total + "人分）",
     el("p", { class: "note", text: "場所ごとに、役割（ほうき・ぞうきん・机運びなど）と人数を決めます。全部で " + total + "人分" + (act.length ? "（在籍 " + act.length + "人）" : "") + "です。" }),
     list,
     el("div", { class: "row", style: "margin-top:10px;" }, el("button", { class: "btn", text: "＋ 場所をふやす", onclick: () => mutate(() => { sj.places.push({ id: uid("p"), name: "場所" + (sj.places.length + 1), icon: "none", roles: [{ id: uid("r"), name: "", count: 2 }], assign: {} }); }) }))));
@@ -2023,9 +2147,13 @@ function renderSouji(){
         const has = sj.places.some((pl) => Object.values(pl.assign).some((a) => a.length));
         if(has && !confirm("今の割り当てを消して、自動で割り当て直します。よろしいですか？（元に戻すボタンで取り消せます）")) return;
         let ok = true; mutate(() => { ok = autoSouji(t, sj.method); }); if(!ok) undo();
-      } })),
-    el("div", { class: "slot-h", style: "font-size:13.5px;", text: "まだ決まっていない子（ここへドラッグすると外せます）" }), pool,
+      } }),
+      act.length ? printBtn("soujiPlace", "🖨 掃除分担表を印刷する") : null),
+    el("div", { class: "poolbar" }, el("div", { class: "slot-h", style: "font-size:13.5px;", text: "まだ決まっていない子 " + chk.unassigned.length + "人（名前をタップ → 入れたい場所をタップ。ドラッグでも動かせます）" }), pool),
     el("div", { style: "height:12px;" }), board, legend()));
+  if(act.length) p.appendChild(nextBar("つぎは", [
+    { text: "🖨 掃除分担表を印刷する", pri: !chk.unassigned.length, go: () => goPrint("soujiPlace") },
+    { text: "学級組織を決める →", go: () => goTab("kakari") }]));
 
 }
 
@@ -2136,8 +2264,7 @@ function renderKakari(){
       mainCats.forEach((c) => { if(capOfCat(c.id) < act.length) capMsg.push("「" + c.name + "」の人数が " + (act.length - capOfCat(c.id)) + "人分たりません。"); });
     }else if(mains.length && capOfCat() < act.length) capMsg.push("係の人数の合計が在籍より " + (act.length - capOfCat()) + "人少ないので、どこにも入れない子が出ます。");
   }
-  p.appendChild(el("div", { class: "card" },
-    el("h2", { text: "① 学級組織（種類・人数・内訳）" }),
+  p.appendChild(foldCard("set", "kakari", "① 学級組織（種類・人数・内訳）", kk.cats.map((c) => c.name + sumOf(c)).join("・"),
     el("div", { class: "row" }, el("span", { class: "lbl", text: "学級目標" }),
       el("input", { type: "text", value: kk.motto, maxlength: "40", placeholder: "例：みんなで高め合う　笑顔あふれるクラス", style: "flex:1 1 320px;", "aria-label": "学級目標",
         onchange: (e) => mutate(() => { kk.motto = norm(e.target.value); }, { render: false }) }),
@@ -2188,10 +2315,14 @@ function renderKakari(){
   p.appendChild(el("div", { class: "card" },
     el("h2", { text: "② だれがどの役割か" }),
     kk.items.length ? null : el("div", { class: "msg warn", text: "①の「内訳」で役割を作ってください。" }),
-    checksBar(t, "kakari"),
-    el("p", { class: "note", style: "margin:4px 0 10px;", text: "名前をドラッグして入れます（タブレットは少し長押ししてから動かします）。係に入っている子を学級委員・班長・生活班長へ動かしても、係からは外れません。外すときは「まだ係が決まっていない子」の場所へドラッグします。" }),
-    el("div", { class: "slot-h", style: "font-size:13.5px;", text: "まだ係が決まっていない子（ここへドラッグすると外せます）" }), pool,
+    el("div", { class: "row", style: "align-items:flex-start;" }, checksBar(t, "kakari"), t.students.length ? printBtn("org", "🖨 組織図を印刷する") : null),
+    el("p", { class: "note", style: "margin:4px 0 10px;", text: "名前をタップしてから入れたい場所をタップするか、ドラッグして入れます（タブレットは少し長押ししてから動かします）。係に入っている子を学級委員・班長・生活班長へ動かしても、係からは外れません。外すときは「まだ係が決まっていない子」の場所へドラッグします。" }),
+    el("div", { class: "poolbar" }, el("div", { class: "slot-h", style: "font-size:13.5px;", text: "まだ係が決まっていない子 " + chk.unassigned.length + "人（ここへもどすと外せます）" }), pool),
     boards, legend()));
+  if(t.students.length) p.appendChild(nextBar("つぎは", [
+    { text: "🖨 学級組織図を印刷する", pri: !chk.unassigned.length, go: () => goPrint("org") },
+    { text: "🖨 係カードを印刷する", go: () => goPrint("kakari") },
+    { text: "先生用の一覧を印刷する", go: () => goPrint("teacher") }]));
 }
 
 /* =========================================================
@@ -2912,7 +3043,9 @@ function openHelp(){
     el("ol", {}, el("li", { text: "上の「年度・クラス・学期」を確かめます。クラス名などは「＋ 追加・名前を変える」で変えられます。" }),
       el("li", { text: "「名簿」タブで、Excel・CSVファイルを選ぶか、コピーした表を貼り付けます。どの列が名前かを選んで取り込みます。" }),
       el("li", { text: "「給食当番」「掃除分担」で仕事・場所を決め、「自動で割り当てる」を押します。「学級組織」は、種類ごとの人数と内訳を決めてから、名前をドラッグして入れます。" }),
-      el("li", { text: "名前をドラッグして直します。指で動かすときは、名前を少し長押ししてから動かします。名前をタップしてから、入れたい場所をタップしても動かせます。" }),
+      el("li", { text: "名前をタップしてから、入れたい場所をタップすると入ります。「まだ決まっていない子」から入れると、次の子が自動で選ばれるので、場所をタップしていくだけで次々に入れられます。" }),
+      el("li", { text: "ドラッグでも動かせます（指のときは少し長押ししてから）。ドラッグしたまま画面の上下のはしへ持っていくと、自動でスクロールします。" }),
+      el("li", { text: "仕事や場所を決める箱は、右上の「▲ たたむ」でたためます。名前を入れる所がすぐ見えるようになります。" }),
       el("li", { text: "「印刷」タブで掲示物を選び、印刷します。PDFにもできます。" })),
     el("h3", { text: "印（しるし）の意味" }),
     el("ul", {}, el("li", { text: "「まだ決まっていない子」… どこにも入っていない子です。" }),
