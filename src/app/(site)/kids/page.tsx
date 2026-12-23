@@ -1,9 +1,8 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { getVisibleTools } from "@/lib/content";
-import { isForKids, toolOpenPath } from "@/lib/tools";
-import { getCategoryBorderColor } from "@/lib/categoryColor";
-import FavoriteButton from "@/components/FavoriteButton";
+import { isForKids } from "@/lib/tools";
+import { groupTools } from "@/lib/toolGroups";
+import ToolGroupList from "@/components/ToolGroupList";
 
 export const metadata: Metadata = {
   title: "子どもの便利ツール | 全国教員支援ポータル",
@@ -32,55 +31,7 @@ export default async function KidsPage() {
         </p>
       </div>
 
-      <div className="grid gap-4.5 md:grid-cols-3">
-        {liveTools.map((tool) => (
-          <div
-            key={tool.slug}
-            className={`flex flex-col overflow-hidden rounded-2xl border border-line border-l-4 bg-white ${getCategoryBorderColor(tool.tags[0])}`}
-          >
-            <div className="relative flex h-24 items-center justify-center bg-gradient-to-br from-[#EAF2FA] to-[#DCE6F1] text-3xl text-navy">
-              {tool.icon}
-              <FavoriteButton
-                kind="tool"
-                slug={tool.slug}
-                className="absolute top-1 right-1 bg-white/70"
-              />
-            </div>
-            <div className="flex flex-1 flex-col gap-2 p-4">
-              <div className="flex flex-wrap gap-1.5">
-                {tool.tags.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={`/tags/${encodeURIComponent(tag)}`}
-                    className="rounded-full bg-[#EAF2FA] px-2.5 py-0.5 text-[13px] font-bold text-navy hover:bg-accent hover:text-white"
-                  >
-                    {tag}
-                  </Link>
-                ))}
-              </div>
-              <h3 className="text-sm font-bold">{tool.name}</h3>
-              <p className="flex-1 text-sm text-muted">{tool.description}</p>
-              <div className="flex items-center gap-1 text-[13px] font-bold text-good">
-                ✓ 開発者本人による自作ツール
-              </div>
-            </div>
-            <a
-              href={toolOpenPath(tool)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-cta py-3 text-center text-sm font-bold text-white hover:bg-cta-dark"
-            >
-              ツールを開く（新しいタブ）
-            </a>
-            <Link
-              href={`/tools/${tool.slug}`}
-              className="border-t border-line py-2 text-center text-[13px] font-bold text-accent hover:bg-background"
-            >
-              くわしく見る
-            </Link>
-          </div>
-        ))}
-      </div>
+      <ToolGroupList groups={groupTools(liveTools, "kids")} />
 
       {plannedTools.length > 0 && (
         <div className="mt-12">
