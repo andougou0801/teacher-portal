@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { groupTools, isSameGroup } from "@/lib/toolGroups";
 import { tools, type Tool } from "@/lib/tools";
+
+/** サイトの一覧と同じ「まとまり」の順に並べる */
+const inGroupOrder = (list: Tool[]) =>
+  groupTools(list).flatMap((group) => group.tools);
 
 type Setting = {
   slug: string;
@@ -16,7 +21,7 @@ type Setting = {
 const DESCRIPTION_GUIDE = 160;
 
 export default function AdminToolsPage() {
-  const [order, setOrder] = useState<Tool[]>(tools);
+  const [order, setOrder] = useState<Tool[]>(() => inGroupOrder(tools));
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   // 既定の説明（tools.ts）から書き換えたぶんだけを持つ。空文字は「既定に戻す」。
   const [descriptions, setDescriptions] = useState<Record<string, string>>({});
@@ -55,10 +60,12 @@ export default function AdminToolsPage() {
       ),
     );
     setOrder(
-      [...tools].sort(
-        (a, b) =>
-          (settings.get(a.slug)?.sort_order ?? Number.MAX_SAFE_INTEGER) -
-          (settings.get(b.slug)?.sort_order ?? Number.MAX_SAFE_INTEGER),
+      inGroupOrder(
+        [...tools].sort(
+          (a, b) =>
+            (settings.get(a.slug)?.sort_order ?? Number.MAX_SAFE_INTEGER) -
+            (settings.get(b.slug)?.sort_order ?? Number.MAX_SAFE_INTEGER),
+        ),
       ),
     );
     setLoading(false);
@@ -74,6 +81,7 @@ export default function AdminToolsPage() {
       const next = [...prev];
       const target = index + direction;
       if (target < 0 || target >= next.length) return prev;
+      if (!isSameGroup(next[index], next[target])) return prev;
       [next[index], next[target]] = [next[target], next[index]];
       return next;
     });
@@ -109,6 +117,7 @@ export default function AdminToolsPage() {
     <AdminShell title="ツールの表示設定">
       <p className="mb-4 text-sm text-muted">
         表示をオフにしたツールは、一覧からも個別ページからも見えなくなります（配布済みのURLも開けなくなります）。
+        ▲▼では、同じまとまりの中の順番を入れかえられます。
         説明文は「説明文を編集」から書き換えられ、ツール一覧・個別ページ・検索結果にそのまま出ます。
         ツール本体の追加や中身の修正は、開発者へご依頼ください。
       </p>
@@ -124,7 +133,11 @@ export default function AdminToolsPage() {
       ) : (
         <>
           <div className="flex flex-col gap-2">
-            {order.map((tool, index) => {
+            {groupTools(order).map((group) => (
+            <section key={group.id} className="mb-4 flex flex-col gap-2">
+            <h2 className="text-sm font-bold text-navy">{group.title}</h2>
+            {group.tools.map((tool, position) => {
+              const index = order.indexOf(tool);
               const edited = (descriptions[tool.slug] ?? "").trim();
               const shown = edited || tool.description;
               const open = openSlug === tool.slug;
@@ -139,7 +152,7 @@ export default function AdminToolsPage() {
                     <button
                       type="button"
                       onClick={() => move(index, -1)}
-                      disabled={index === 0}
+                      disabled={position === 0}
                       aria-label="ひとつ上へ"
                       className="px-2 text-sm font-bold text-accent disabled:opacity-30"
                     >
@@ -148,7 +161,7 @@ export default function AdminToolsPage() {
                     <button
                       type="button"
                       onClick={() => move(index, 1)}
-                      disabled={index === order.length - 1}
+                      disabled={position === group.tools.length - 1}
                       aria-label="ひとつ下へ"
                       className="px-2 text-sm font-bold text-accent disabled:opacity-30"
                     >
@@ -252,6 +265,8 @@ export default function AdminToolsPage() {
               </div>
               );
             })}
+            </section>
+            ))}
           </div>
 
           <button

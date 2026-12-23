@@ -6,6 +6,7 @@ import {
   getPublishedArticles,
   getVisibleTools,
 } from "@/lib/content";
+import { groupTools } from "@/lib/toolGroups";
 import { isForTeachers } from "@/lib/tools";
 
 export const metadata: Metadata = {
@@ -24,7 +25,10 @@ export default async function Home() {
   ]);
   const [featuredArticle] = articles;
   const liveTools = tools.filter((tool) => tool.status === "live");
-  const featuredTools = liveTools.filter(isForTeachers).slice(0, 3);
+  // 上から3つのまとまりの、先頭のツールを1つずつ出す
+  const featuredTools = groupTools(liveTools.filter(isForTeachers))
+    .slice(0, 3)
+    .map((group) => group.tools[0]);
 
   return (
     <>
