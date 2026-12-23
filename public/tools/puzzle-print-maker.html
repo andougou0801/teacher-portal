@@ -134,6 +134,12 @@ table.cw .given { font-weight: bold; }
 .clblock li { display: flex; gap: 0.6em; line-height: 1.35; margin-bottom: 0.25em; }
 .clblock li b { flex: none; min-width: 1.4em; text-align: right; }
 .answord { font-weight: bold; }
+.wbank { margin-top: 0.6em; border-top: 0.3mm dashed #000; padding-top: 0.5em; }
+.wbank .clh { margin-bottom: 0.2em; }
+.wbnote { font-size: 0.8em; margin-left: 0.6em; }
+.wbwords { display: flex; flex-wrap: wrap; gap: 0.25em 1.1em; line-height: 1.3; }
+.wbwords span { white-space: nowrap; }
+.wbank.compact { margin-top: 0.3em; padding-top: 0.25em; line-height: 1.25; }
 
 .empty-msg { padding: 40px; text-align: center; color: #555; font-size: 18px; background: #fff; border-radius: 10px; }
 
@@ -238,6 +244,10 @@ table.cw .given { font-weight: bold; }
           <select id="listSelect" style="flex:1;min-width:0"></select>
           <button class="btn small" id="btnLoadList">呼び出す</button>
         </div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn small" id="btnAppendList">＋ 今の言葉に足す（まぜる）</button>
+        </div>
+        <div class="note">「足す」を使うと、いくつかのリストをまぜた問題を作れます。</div>
       </div>
       <div class="note">答えは<b>カタカナかひらがな</b>で入れてください（漢字は使えません）。</div>
       <div class="wscroll"><table class="wtable" id="wordTable"></table></div>
@@ -316,6 +326,8 @@ table.cw .given { font-weight: bold; }
         <input type="text" id="keyword" data-bind="cross.keyword" placeholder="例：サクラ" style="width:100%">
         <div class="note">二重マスの字をならべると、この言葉になります。</div>
       </div>
+      <label class="check"><input type="checkbox" data-bind="cross.wordBank">問題に「ことばのヒント」（入る言葉の一覧）をのせる</label>
+      <div class="note" style="margin-left:28px">低学年や、はじめてのクロスワードにおすすめです。</div>
       <label class="check"><input type="checkbox" data-bind="cross.showAnswerList">こたえの用紙に、答えとヒントの一覧をのせる</label>
       <label class="check"><input type="checkbox" data-bind="cross.blackBlocks">使わないマスを黒くぬる</label>
       <div class="notice" id="crossNotice"></div>
@@ -424,6 +436,8 @@ table.cw .given { font-weight: bold; }
       <li>盤面に入らなかった言葉は、左がわに表示されます。盤面を大きくするか、言葉を入れかえてください。</li>
       <li>「🔄 作り直す」をおすと、同じ言葉で別の並べ方になります。</li>
       <li>サンプルの単語リストは37種類（どうぶつ・虫・おかし・おすし・パン・遊び・昔話・名作・恐竜・宇宙・都道府県・世界の国・世界の名所・オリンピックなど）あります。「1問に使う言葉の数」を決めておくと、問題ごとにちがう言葉がえらばれるので、何枚作っても同じ問題になりません。</li>
+      <li>「＋ 今の言葉に足す（まぜる）」をおすと、えらんだリストの言葉を今の表に足せます。「どうぶつ」と「鳥」のように、いくつかのリストをまぜた問題を作れます。</li>
+      <li>「ことばのヒント」にチェックを入れると、その問題に入る言葉の一覧が、あいうえお順で問題用紙にのります。低学年や、はじめての子におすすめです。</li>
       <li>よく使う言葉は「このリストを保存する」で、教科・単元名をつけて保存できます。</li>
     </ul>
     <h3>問題の番号（シード値）</h3>
@@ -2349,7 +2363,7 @@ const SAMPLE_LISTS = [
     paper: { size: 'A4', orient: 'portrait', perPage: 1 },
     header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
     sudoku: { size: 6, level: 1, symbols: false },
-    cross: { gridSize: 11, smallToLarge: true, kana: 'kata', pick: 12, hintLetters: 0, keyword: '', showAnswerList: true, blackBlocks: false, listId: 'sample-animals', words: [] },
+    cross: { gridSize: 11, smallToLarge: true, kana: 'kata', pick: 12, hintLetters: 0, keyword: '', showAnswerList: true, blackBlocks: false, wordBank: false, listId: 'sample-animals', words: [] },
     sheets: 1,
     seeds: { sudoku: 0, cross: 0 }
   };
@@ -2586,6 +2600,16 @@ const SAMPLE_LISTS = [
     return s + '</ol></div>';
   }
 
+  let bankCompact = false;
+  function bankHTML(p) {
+    const words = p.entries.map((e) => e.chars.map(disp).join(''));
+    words.sort((a, b) => a.localeCompare(b, 'ja'));
+    // 場所がせまいときは、見出しをやめて1つの文にまとめる
+    if (bankCompact) return '<div class="wbank compact"><b>ことばのヒント：</b>' + words.map(esc).join('・') + '</div>';
+    return '<div class="wbank"><div class="clh">ことばのヒント</div><span class="wbnote">この中の言葉が入ります（あいうえお順）</span><div class="wbwords">' +
+      words.map((w) => '<span>' + esc(w) + '</span>').join('') + '</div></div>';
+  }
+
   function crossBox(p, isAns, bw, bh, no, share, stack) {
     share = share || 0.56;
     const iw = bw - 4, ih = bh - 4;
@@ -2618,7 +2642,7 @@ const SAMPLE_LISTS = [
     if (showList) {
       const fs0 = state.paper.perPage === 1 ? 4.6 : 3.8;
       s += '<div class="clues fit" data-fs="' + fs0 + '" style="width:' + r1(clueW) + 'mm;height:' + r1(clueH) + 'mm"><div class="clflex ' + (twoCol ? '' : 'col') + '">' +
-        clueList(p, 'D', isAns) + clueList(p, 'A', isAns) + '</div></div>';
+        clueList(p, 'D', isAns) + clueList(p, 'A', isAns) + '</div>' + (!isAns && state.cross.wordBank ? bankHTML(p) : '') + '</div>';
     }
     s += '</div>';
     return s;
@@ -2718,14 +2742,20 @@ const SAMPLE_LISTS = [
       let res = null;
       // まず盤面を小さくしてためし、それでも入らないときは、ヒントを盤面の下に置く形でためす
       const tries = [0.5, 0.44, 0.38, 0.33, 0.28].map((sh) => [sh, false]).concat([0.5, 0.44, 0.38, 0.33].map((sh) => [sh, true]));
-      for (const [share, stack] of tries) {
-        box.innerHTML = crossBox(b.p, b.isAns, b.bw, b.bh, b.no, share, stack);
-        let r = null;
-        box.querySelectorAll('.fit').forEach((el) => { const x = fitEl(el); if (el.classList.contains('clues')) r = x; });
-        res = r;
-        if (!r || (!r.over && r.fs >= want)) break;
-        if (!r.over && share <= 0.28) break;
+      const hasBank = !b.isAns && state.cross.wordBank;
+      for (const compact of (hasBank ? [false, true] : [false])) {
+        bankCompact = compact;
+        for (const [share, stack] of tries) {
+          box.innerHTML = crossBox(b.p, b.isAns, b.bw, b.bh, b.no, share, stack);
+          let r = null;
+          box.querySelectorAll('.fit').forEach((el) => { const x = fitEl(el); if (el.classList.contains('clues')) r = x; });
+          res = r;
+          if (!r || (!r.over && r.fs >= want)) break;
+          if (!r.over && share <= 0.28) break;
+        }
+        if (!res || !res.over) break;
       }
+      bankCompact = false;
       if (res && (res.over || res.fs < 2.6)) tightClues = true;
     });
   }
@@ -2870,16 +2900,32 @@ const SAMPLE_LISTS = [
   /* ---------- 単語リストの保存・呼び出し ---------- */
   const listName = (l) => (l.subject ? l.subject : '') + (l.grade ? l.grade + '年' : '') + '「' + l.unit + '」';
   function allLists() { return SAMPLE_LISTS.concat(userLists); }
+  const SAMPLE_GROUPS = [
+    ['生き物', ['animals', 'sea', 'birds', 'insects', 'dinosaurs', 'flowers']],
+    ['食べ物', ['foods', 'fruits', 'vegetables', 'sweets', 'sushi', 'bread', 'world-food']],
+    ['くらし・学校', ['school', 'house', 'town', 'clothes', 'tools', 'vehicles', 'body', 'family', 'jobs', 'colors']],
+    ['遊び・スポーツ・音楽', ['play', 'sports', 'olympics', 'instruments']],
+    ['自然・季節', ['nature', 'seasons', 'space']],
+    ['日本と世界', ['prefectures', 'japan-sights', 'japan-culture', 'countries', 'world-sights']],
+    ['お話', ['stories', 'classics']]
+  ];
   function renderListSelect() {
     const sel = $('listSelect');
-    let s = '<option value="">（えらんでください）</option><optgroup label="サンプル">';
-    SAMPLE_LISTS.forEach((l) => { s += '<option value="' + l.id + '">' + esc(l.unit) + '（' + l.words.length + '語）</option>'; });
-    s += '</optgroup>';
+    const opt = (l, name) => '<option value="' + esc(l.id) + '">' + esc(name) + '（' + l.words.length + '語）</option>';
+    let s = '<option value="">（えらんでください）</option>';
     if (userLists.length) {
-      s += '<optgroup label="保存したリスト">';
-      userLists.forEach((l) => { s += '<option value="' + esc(l.id) + '">' + esc(listName(l)) + '（' + l.words.length + '語）</option>'; });
+      s += '<optgroup label="★ 保存したリスト">';
+      userLists.forEach((l) => { s += opt(l, listName(l)); });
       s += '</optgroup>';
     }
+    const used = {};
+    SAMPLE_GROUPS.forEach(([g, ids]) => {
+      s += '<optgroup label="' + g + '">';
+      ids.forEach((k) => { const l = SAMPLE_LISTS.find((x) => x.id === 'sample-' + k); if (l) { used[l.id] = 1; s += opt(l, l.unit); } });
+      s += '</optgroup>';
+    });
+    const rest = SAMPLE_LISTS.filter((l) => !used[l.id]);
+    if (rest.length) { s += '<optgroup label="そのほか">'; rest.forEach((l) => { s += opt(l, l.unit); }); s += '</optgroup>'; }
     sel.innerHTML = s;
     sel.value = state.cross.listId || '';
   }
@@ -2891,6 +2937,21 @@ const SAMPLE_LISTS = [
     state.cross.listId = l.id;
     if (!l.sample) { $('saveSubject').value = l.subject || ''; $('saveGrade').value = l.grade || ''; $('saveUnit').value = l.unit || ''; }
     renderWordTable(); wordsChanged();
+  };
+  $('btnAppendList').onclick = () => {
+    const l = allLists().find((x) => x.id === $('listSelect').value);
+    if (!l) { alert('足すリストをえらんでください。'); return; }
+    const have = {};
+    state.cross.words = state.cross.words.filter((w) => (w.answer && w.answer.trim()) || (w.clue && w.clue.trim()));
+    state.cross.words.forEach((w) => { have[(w.answer || '').trim()] = 1; });
+    let n = 0;
+    l.words.forEach((w) => {
+      const a = Array.isArray(w) ? w[0] : w.answer, c = Array.isArray(w) ? w[1] : w.clue;
+      if (have[a]) return;
+      have[a] = 1; n++; state.cross.words.push({ answer: a, clue: c });
+    });
+    renderWordTable(); wordsChanged();
+    alert((l.sample ? l.unit : listName(l)) + ' から ' + n + '語を足しました。（全部で' + state.cross.words.length + '語）');
   };
   $('btnSaveList').onclick = () => {
     const unit = $('saveUnit').value.trim();
