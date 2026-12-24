@@ -446,6 +446,121 @@
 </style>
 </head>
 <body>
+<!-- OPENING-SCREEN:START さいしょの画面（ひらいた ときの タイトル）。scripts/opening-screen/apply.mjs が 入れている。ここは 手で 直さず、scripts/opening-screen の もとを 直して 入れ直す -->
+<style id="opn-style">
+html.opn-lock, html.opn-lock body { overflow: hidden !important; }
+#opn { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2147483000; margin: 0; padding: 0; border: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; box-sizing: border-box; color: #fff; font-weight: bold; line-height: 1.4; text-align: center; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: opacity 0.36s ease, transform 0.36s ease; }
+#opn *, #opn *::before, #opn *::after { box-sizing: border-box; }
+#opn.opn-out { opacity: 0; transform: scale(1.14); cursor: default; }
+#opn svg { display: block; max-width: none; max-height: none; margin: 0; overflow: visible; }
+#opn svg text { font-family: inherit; }
+#opn .opn-rays { position: absolute; left: 50%; top: 40%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; background: repeating-conic-gradient(var(--opn-ray, rgba(255,255,255,0.17)) 0 7deg, rgba(255,255,255,0) 7deg 14deg); animation: opn-turn 80s linear infinite; pointer-events: none; }
+@keyframes opn-turn { to { transform: rotate(360deg); } }
+#opn .opn-sp { position: absolute; display: block; pointer-events: none; }
+#opn .opn-sp.star { width: calc(11px * var(--o, 1)); height: calc(11px * var(--o, 1)); background: var(--c, #fff8c0); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: opn-kira 2.4s ease-in-out infinite; }
+@keyframes opn-kira { 0%, 100% { opacity: 0.25; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.2) rotate(20deg); } }
+#opn .opn-sp.bubble { top: 100%; width: calc(16px * var(--o, 1)); height: calc(16px * var(--o, 1)); border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); background: rgba(255,255,255,0.2); animation: opn-rise 9s linear infinite; }
+@keyframes opn-rise { from { transform: translate(0, 0); } 50% { transform: translate(14px, -60vh); } to { transform: translate(-6px, -120vh); } }
+#opn .opn-sp.fall { top: -8%; width: calc(18px * var(--o, 1)); height: calc(18px * var(--o, 1)); background: var(--c, #ff7043); clip-path: polygon(50% 0, 62% 26%, 88% 14%, 78% 42%, 100% 52%, 76% 64%, 84% 90%, 56% 78%, 50% 100%, 44% 78%, 16% 90%, 24% 64%, 0 52%, 22% 42%, 12% 14%, 38% 26%); animation: opn-fall 11s linear infinite; }
+@keyframes opn-fall { from { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(5vw, 60vh) rotate(200deg); } to { transform: translate(-3vw, 120vh) rotate(420deg); } }
+#opn .opn-tile { position: absolute; width: clamp(44px, 9vmin, 92px); aspect-ratio: 1; border-radius: 26%; display: flex; align-items: center; justify-content: center; font-size: clamp(30px, 6.5vmin, 66px); font-weight: 900; line-height: 1; color: #fff; border: 4px solid #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); animation: opn-fuwa 3.2s ease-in-out infinite; pointer-events: none; white-space: nowrap; }
+#opn .opn-tile.s2 { font-size: clamp(22px, 4.6vmin, 46px); }
+#opn .opn-tile.s3 { font-size: clamp(16px, 3.4vmin, 34px); letter-spacing: -0.04em; }
+#opn .opn-tile.a { left: 2.5%; top: 9%; rotate: -12deg; }
+#opn .opn-tile.b { right: 2.5%; top: 6%; rotate: 10deg; animation-delay: -0.8s; }
+#opn .opn-tile.c { left: 1.5%; top: 49%; rotate: 8deg; animation-delay: -1.6s; }
+#opn .opn-tile.d { right: 1.5%; top: 46%; rotate: -9deg; animation-delay: -2.4s; }
+@keyframes opn-fuwa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+#opn .opn-ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 20vh; pointer-events: none; }
+#opn .opn-left { position: absolute; left: 1.5%; bottom: 3.5vh; height: 23vh; pointer-events: none; animation: opn-yura 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
+#opn .opn-left svg { height: 100%; width: auto; }
+#opn .opn-right { position: absolute; right: 1.5%; bottom: 2.5vh; display: flex; align-items: flex-end; flex-direction: row-reverse; pointer-events: none; }
+#opn .opn-right svg { width: clamp(60px, 15vmin, 170px); height: auto; animation: opn-pyon 1.6s ease-in-out infinite; }
+#opn .opn-right svg:nth-child(n+2) { width: clamp(46px, 11vmin, 124px); margin-right: 0.6vmin; }
+#opn .opn-right svg:nth-child(2) { animation-delay: -0.4s; }
+#opn .opn-right svg:nth-child(3) { animation-delay: -0.8s; }
+@keyframes opn-pyon { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7%); } }
+@keyframes opn-yura { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+#opn .opn-mid { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1.6vh, 16px); padding: 8px; margin: 0; max-width: 100%; }
+#opn .opn-logo { width: min(86vw, calc(var(--opn-k, 1.5) * 60vh)); height: auto; filter: drop-shadow(0 10px 0 rgba(20, 20, 70, 0.35)); animation: opn-deru 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both, opn-logo 3.6s ease-in-out 0.8s infinite; }
+@keyframes opn-deru { from { transform: scale(0.3) rotate(-8deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes opn-logo { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
+#opn .opn-emb { transform-box: fill-box; transform-origin: 50% 100%; animation: opn-emb 1.8s ease-in-out infinite; }
+@keyframes opn-emb { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg) translateY(-6px); } }
+#opn .opn-tag { display: block; margin: 0; padding: 0 8px; text-wrap: balance; word-break: keep-all; font-size: clamp(15px, 2.6vmin, 26px); font-weight: bold; color: #fff; text-align: center; background: none; border: 0; text-shadow: 0 2px 0 var(--opn-ink, #1b2a5c), 0 0 8px var(--opn-ink, #1b2a5c), 0 0 8px var(--opn-ink, #1b2a5c); }
+#opn .opn-btn { display: inline-block; width: auto; min-width: 0; min-height: 0; height: auto; margin: 0; font: inherit; font-weight: 900; font-size: clamp(28px, 5.4vmin, 52px); line-height: 1.4; letter-spacing: 0.12em; color: #fff; background: linear-gradient(var(--opn-b1, #ffa63a), var(--opn-b2, #ff4d6d)); border: 5px solid #fff; border-radius: 999px; padding: 0.3em 1.5em 0.36em; box-shadow: 0 8px 0 var(--opn-b3, #b3243a), 0 14px 24px rgba(0, 0, 0, 0.35); text-shadow: 0 3px 0 rgba(60, 20, 40, 0.5); cursor: pointer; animation: opn-don 1.1s ease-in-out infinite; }
+#opn .opn-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--opn-b3, #b3243a); animation: none; }
+#opn .opn-btn:focus-visible { outline: 4px solid #fff36b; outline-offset: 4px; }
+@keyframes opn-don { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@media (max-height: 430px) { #opn .opn-tag { display: none; } #opn .opn-logo { width: min(76vw, calc(var(--opn-k, 1.5) * 52vh)); } }
+@media (max-width: 1150px) { #opn .opn-right svg:nth-child(n+3) { display: none; } }
+@media (max-aspect-ratio: 1/1) { #opn .opn-left { height: 16vh; left: 1%; } #opn .opn-tile.c { top: 71%; } #opn .opn-tile.d { top: 69%; } }
+@media (max-width: 500px) { #opn .opn-right svg:nth-child(n+2) { display: none; } }
+@media (max-width: 365px) { #opn .opn-tile.c, #opn .opn-tile.d { display: none; } }
+@media (prefers-reduced-motion: reduce) { #opn, #opn * { animation: none !important; transition: none !important; } }
+body.calm #opn, body.calm #opn * { animation: none !important; }
+@media print { #opn { display: none !important; } html.opn-lock, html.opn-lock body { overflow: visible !important; } }
+</style>
+<opn-screen id="opn" role="dialog" aria-modal="true" aria-label="日本国土・産業 開拓トレジャーハント（都道府県マスターゲーム）" style="background:linear-gradient(#4cc3ff 0%, #38c9c0 55%, #2a9fd6 100%);--opn-k:1.5719999999999998"><div class="opn-rays" aria-hidden="true"></div><div aria-hidden="true"><span class="opn-sp star" style="left:73%;top:36%;animation-delay:-2.4s;--o:1.6;--c:#fff8c0;"></span><span class="opn-sp star" style="left:49%;top:21%;animation-delay:-0.7s;--o:1.6;--c:#fff8c0;"></span><span class="opn-sp star" style="left:20%;top:24%;animation-delay:-0.4s;--o:0.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:9%;top:47%;animation-delay:-0.9s;--o:1.4;--c:#fff8c0;"></span><span class="opn-sp star" style="left:48%;top:46%;animation-delay:-1.9s;--o:1.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:32%;top:35%;animation-delay:-1.6s;--o:1.6;--c:#fff8c0;"></span><span class="opn-sp star" style="left:36%;top:60%;animation-delay:-2.3s;--o:1.2;--c:#fff8c0;"></span><span class="opn-sp star" style="left:43%;top:58%;animation-delay:-1.2s;--o:0.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:47%;top:45%;animation-delay:-0.7s;--o:1.2;--c:#fff8c0;"></span><span class="opn-sp star" style="left:72%;top:40%;animation-delay:-0.5s;--o:1;--c:#fff8c0;"></span><span class="opn-sp star" style="left:2%;top:25%;animation-delay:-1.4s;--o:1.5;--c:#fff8c0;"></span><span class="opn-sp star" style="left:31%;top:10%;animation-delay:-2.2s;--o:1.1;--c:#fff8c0;"></span><span class="opn-sp star" style="left:77%;top:53%;animation-delay:-2.2s;--o:1.5;--c:#fff8c0;"></span><span class="opn-sp star" style="left:10%;top:29%;animation-delay:-0.1s;--o:1;--c:#fff8c0;"></span><span class="opn-sp star" style="left:16%;top:56%;animation-delay:-1.7s;--o:1.4;--c:#fff8c0;"></span><span class="opn-sp star" style="left:60%;top:46%;animation-delay:-0.4s;--o:1.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:44%;top:3%;animation-delay:-1.8s;--o:1;--c:#fff8c0;"></span><span class="opn-sp star" style="left:91%;top:59%;animation-delay:-2.4s;--o:0.9;--c:#fff8c0;"></span><span class="opn-sp star" style="left:48%;top:21%;animation-delay:-0.5s;--o:1.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:17%;top:33%;animation-delay:-1.6s;--o:1.5;--c:#fff8c0;"></span><span class="opn-sp star" style="left:2%;top:37%;animation-delay:-2.2s;--o:1.2;--c:#fff8c0;"></span><span class="opn-sp star" style="left:55%;top:15%;animation-delay:-1.3s;--o:1.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:25%;top:46%;animation-delay:-1.5s;--o:1.3;--c:#fff8c0;"></span><span class="opn-sp star" style="left:11%;top:13%;animation-delay:-0.2s;--o:1.8;--c:#fff8c0;"></span></div><div class="opn-tile a" aria-hidden="true" style="background:#e0508a">都</div><div class="opn-tile b" aria-hidden="true" style="background:#f08a1c">道</div><div class="opn-tile c" aria-hidden="true" style="background:#1fa863">府</div><div class="opn-tile d" aria-hidden="true" style="background:#8a55d8">県</div><svg class="opn-ground" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 Q250 10 500 70 Q750 130 1000 40 V200 H0 Z" fill="#e3c06a"/><path d="M0 140 Q300 70 560 130 Q800 180 1000 110 V200 H0 Z" fill="#f6dc8f"/></svg><div class="opn-left" aria-hidden="true"><svg viewBox="0 0 240 210" aria-hidden="true"><g transform="rotate(-6 120 105)"><rect x="30" y="24" width="180" height="160" fill="#f6e2b3" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="16" y="18" width="26" height="172" rx="13" fill="#e0c07a" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="198" y="18" width="26" height="172" rx="13" fill="#e0c07a" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M66 70Q82 46 104 60Q122 72 108 92Q92 106 74 96Q58 86 66 70Z" fill="#7ddc6f" stroke="#2e9a63" stroke-width="3"/><path d="M130 44Q150 36 162 50Q170 64 152 70Q134 72 128 60Q124 50 130 44Z" fill="#7ddc6f" stroke="#2e9a63" stroke-width="3"/><path d="M88 84Q132 118 118 138T168 150" fill="none" stroke="#b5651d" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/><path d="M158 140L180 162M180 140L158 162" fill="none" stroke="#e83a3a" stroke-width="7" stroke-linecap="round"/><path d="M60 150l6 -12l6 12M76 156l5 -10l5 10" fill="none" stroke="#8a6a3a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div><div class="opn-right" aria-hidden="true"><svg viewBox="0 0 150 126" aria-hidden="true"><path d="M20 62Q20 12 75 12Q130 12 130 62Z" fill="#a8641f" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M34 60Q36 28 75 26Q114 28 116 60Z" fill="#7a4513"/><ellipse cx="75" cy="60" rx="52" ry="17" fill="#ffd23b" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="52" cy="50" r="10" fill="#ffe27a" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="78" cy="44" r="11" fill="#ffe27a" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="100" cy="52" r="9" fill="#ffe27a" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="16" y="62" width="118" height="56" rx="8" fill="#c8793a" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 86H134" fill="none" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="64" y="76" width="22" height="24" rx="5" fill="#ffd23b" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M128 8l3 8l8 3l-8 3l-3 8l-3 -8l-8 -3l8 -3zM14 24l2 6l6 2l-6 2l-2 6l-2 -6l-6 -2l6 -2z" fill="#fff"/></svg><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="46" fill="#ffd23b" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="55" cy="55" r="35" fill="#fff" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><g transform="rotate(24 55 55)"><path d="M55 24L64 55H46Z" fill="#e83a3a" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M55 86L64 55H46Z" fill="#c9d3e6" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g><circle cx="55" cy="55" r="5" fill="#1b2a5c"/></svg><svg viewBox="0 0 90 130" aria-hidden="true"><path d="M45 124Q10 76 10 48A35 35 0 0 1 80 48Q80 76 45 124Z" fill="#ff5a7a" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="45" cy="48" r="22" fill="#fff" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38.7" cy="46" r="2.4" fill="#1b2a5c"/><circle cx="51.3" cy="46" r="2.4" fill="#1b2a5c"/><path d="M40.8 50.9Q45 55.1 49.2 50.9" fill="none" stroke="#1b2a5c" stroke-width="1.8" stroke-linecap="round"/><circle cx="33.8" cy="50.9" r="2.8" fill="#ff8fab" opacity="0.7"/><circle cx="56.2" cy="50.9" r="2.8" fill="#ff8fab" opacity="0.7"/></svg></div><div class="opn-mid"><svg class="opn-logo" viewBox="0 0 640 407" role="img" aria-label="日本国土・産業 開拓トレジャーハント（都道府県マスターゲーム）"><defs><linearGradient id="opn-kin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd0"/><stop offset="0.42" stop-color="#ffd83b"/><stop offset="0.58" stop-color="#ffb000"/><stop offset="1" stop-color="#ff7a00"/></linearGradient></defs><text x="320" font-size="56" font-weight="900" text-anchor="middle" transform="rotate(-3 320 75.3)" y="75.3" fill="#1b2a5c" stroke="#1b2a5c" stroke-width="13.4" stroke-linejoin="round">日本を たんけん！</text><text x="320" font-size="116" font-weight="900" text-anchor="middle" textLength="590" lengthAdjust="spacingAndGlyphs" y="201.8" fill="#1b2a5c" stroke="#1b2a5c" stroke-width="23.2" stroke-linejoin="round">トレジャー</text><text x="320" font-size="150" font-weight="900" text-anchor="middle" textLength="460" lengthAdjust="spacingAndGlyphs" y="369.4" fill="#1b2a5c" stroke="#1b2a5c" stroke-width="30" stroke-linejoin="round">ハント</text><text x="320" font-size="116" font-weight="900" text-anchor="middle" textLength="590" lengthAdjust="spacingAndGlyphs" y="197.2" fill="#fff" stroke="#fff" stroke-width="11.6" stroke-linejoin="round">トレジャー</text><text x="320" font-size="150" font-weight="900" text-anchor="middle" textLength="460" lengthAdjust="spacingAndGlyphs" y="363.4" fill="#fff" stroke="#fff" stroke-width="15" stroke-linejoin="round">ハント</text><text x="320" font-size="56" font-weight="900" text-anchor="middle" transform="rotate(-3 320 75.3)" y="75.3" fill="#fff">日本を たんけん！</text><text x="320" font-size="116" font-weight="900" text-anchor="middle" textLength="590" lengthAdjust="spacingAndGlyphs" y="197.2" fill="url(#opn-kin)" stroke="#a85a00" stroke-width="3" stroke-linejoin="round">トレジャー</text><text x="320" font-size="150" font-weight="900" text-anchor="middle" textLength="460" lengthAdjust="spacingAndGlyphs" y="363.4" fill="url(#opn-kin)" stroke="#a85a00" stroke-width="3" stroke-linejoin="round">ハント</text><g transform="translate(566 0) rotate(10)"><g class="opn-emb"><g transform="scale(0.727)"><circle cx="55" cy="55" r="46" fill="#ffd23b" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="55" cy="55" r="35" fill="#fff" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><g transform="rotate(24 55 55)"><path d="M55 24L64 55H46Z" fill="#e83a3a" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M55 86L64 55H46Z" fill="#c9d3e6" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g><circle cx="55" cy="55" r="5" fill="#1b2a5c"/></g></g></g></svg><p class="opn-tag">47の とどうふけんを めぐって、マップを かんせい させよう！</p><button type="button" class="opn-btn" id="opn-go"><span aria-hidden="true">▶ </span>はじめる</button></div></opn-screen>
+<script>
+(function () {
+  var d = document, r = d.documentElement, o = d.getElementById("opn");
+  if (!o) { return; }
+  var skip = false;
+  try { skip = /(^|&)notitle=1(&|$)/.test(String(location.search).slice(1)); } catch (e) { skip = false; }
+  if (skip) { if (o.parentNode) { o.parentNode.removeChild(o); } return; }
+  var b = d.getElementById("opn-go"), done = false, SND = "";
+  r.classList.add("opn-lock");
+  function snd() {
+    if (SND !== "sansu") { return; }
+    var on = false;
+    try { on = JSON.parse(localStorage.getItem("sansu_tools_v1") || "{}").sound === true; } catch (e) { on = false; }
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!on || !A) { return; }
+    var c = new A(), t = c.currentTime + 0.01;
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      var os = c.createOscillator(), g = c.createGain(), s = t + i * 0.07;
+      os.type = "triangle"; os.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.12, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.24);
+      os.connect(g); g.connect(c.destination); os.start(s); os.stop(s + 0.26);
+    });
+    setTimeout(function () { try { c.close(); } catch (e) { /* とじられなくても こまらない */ } }, 1200);
+  }
+  function eat(e) { e.stopPropagation(); }
+  function key(e) {
+    e.stopPropagation();
+    if (done || e.ctrlKey || e.metaKey || e.altKey) { return; }
+    var k = e.key;
+    if (k === "Enter" || k === " " || k === "Spacebar") { e.preventDefault(); go(); }
+    else if (k === "Tab") { e.preventDefault(); foc(); }
+  }
+  function off() {
+    if (o.parentNode) { o.parentNode.removeChild(o); }
+    window.removeEventListener("keydown", key, true);
+    window.removeEventListener("keyup", eat, true);
+    window.removeEventListener("keypress", eat, true);
+  }
+  function go() {
+    if (done) { return; }
+    done = true;
+    try { snd(); } catch (e) { /* 音が 出なくても すすむ */ }
+    o.classList.add("opn-out");
+    r.classList.remove("opn-lock");
+    setTimeout(off, 700);
+  }
+  function foc() { if (!done && b) { try { b.focus({ preventScroll: true }); } catch (e) { /* フォーカスできなくても こまらない */ } } }
+  o.addEventListener("click", go);
+  window.addEventListener("keydown", key, true);
+  window.addEventListener("keyup", eat, true);
+  window.addEventListener("keypress", eat, true);
+  foc();
+  window.addEventListener("load", function () {
+    if (!done && !d.getElementById("opn") && d.body) { d.body.appendChild(o); }
+    foc();
+  });
+})();
+</script>
+<!-- OPENING-SCREEN:END -->
 <div class="wrap">
 
   <div class="app-header">
