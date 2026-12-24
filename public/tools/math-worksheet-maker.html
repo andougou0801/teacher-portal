@@ -89,6 +89,24 @@
     .no-print .step-nagare-midashi { font-weight: bold; }
     .no-print .step-nagare-list { margin: 2px 0 2px; padding-left: 2em; }
     .no-print .step-nagare-tobashi { color: #999; }
+    .no-print .gk-botan { margin: -4px 0 8px; }
+    .no-print .gk-botan button {
+      background-color: #eef3fb; color: #1f54b8; border: 1px solid #b9cdf0;
+      padding: 5px 12px; font-size: 13px; margin-top: 0;
+    }
+    .no-print .gk-botan button:hover { background-color: #dde8fa; }
+    .no-print .gk-tangen {
+      border: 1px solid #c8d6e5; border-radius: 8px; margin: 0 0 8px; padding: 6px 10px 8px; background: #fbfcfe;
+    }
+    .no-print .gk-tangen.erabi { border-color: #2d6cdf; background: #f1f6ff; }
+    .no-print .gk-tangen label { margin: 0; cursor: pointer; }
+    .no-print .gk-tangen input { margin: 0 6px 0 0; padding: 0; width: 16px; height: 16px; vertical-align: -2px; }
+    .no-print .gk-oya { font-size: 15px; }
+    .no-print .gk-kazu { font-weight: normal; font-size: 12px; color: #595959; margin-left: 8px; }
+    .no-print .gk-shurui { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin: 6px 0 0 22px; }
+    .no-print .gk-shurui label { font-weight: normal; font-size: 13px; line-height: 1.5; padding: 2px 0; }
+    .no-print .gk-nashi { color: #c0392b; font-weight: bold; }
+    @media (max-width: 640px) { .no-print .gk-shurui { grid-template-columns: 1fr; } }
     .no-print .jidou-shirase {
       color: #1f54b8;
       font-weight: bold;
@@ -457,10 +475,37 @@
       <select id="settei-mode" onchange="setteiModeHenkou()">
         <option value="kantan" selected>簡単設定</option>
         <option value="kodawari">こだわり設定</option>
+        <option value="gakunen">学年設定（学年と単元からえらぶ）</option>
         <option value="step">ステップアップ設定（少しずつむずかしくなる）</option>
         <option value="tani">単位設定（単位のなおし方だけ）</option>
       </select>
     </label>
+    <div id="gakunen-settings" style="display:none;">
+      <div class="setsumei">※学年をえらぶと、その学年で習う計算の単元がならびます。出したい単元や「問題の種類」にチェックを入れてください（いくつでもえらべます）。問題は、えらんだ種類に同じくらいずつ割りあてます。</div>
+      <label>学年：
+        <select id="gk-gakunen" onchange="gkGakunenHenkou()">
+          <option value="1">1年</option>
+          <option value="2" selected>2年</option>
+          <option value="3">3年</option>
+          <option value="4">4年</option>
+          <option value="5">5年</option>
+          <option value="6">6年</option>
+        </select>
+      </label>
+      <div class="gk-botan">
+        <button type="button" onclick="gkMatomete(true)">この学年をぜんぶえらぶ</button>
+        <button type="button" onclick="gkMatomete(false)">ぜんぶはずす</button>
+      </div>
+      <div id="gk-tangen-list"></div>
+      <label><input type="checkbox" id="gk-nokosu" onchange="gkMatomeHyouji(null)"> 学年をかえても、えらんだ種類をのこす（前の学年の復習をまぜたプリント用）</label>
+      <label>ならべ方：
+        <select id="gk-narabi" onchange="gkMatomeHyouji(null)">
+          <option value="jun" selected>単元の順にならべる（同じ種類をまとめて）</option>
+          <option value="mazeru">ばらばらにまぜる（テストのように）</option>
+        </select>
+      </label>
+      <div class="step-nagare" id="gk-matome"></div>
+    </div>
     <div id="step-settings" style="display:none;">
       <div class="setsumei">※1まいのプリントの中で、問題が少しずつむずかしくなります。学年と内容をえらぶと、その内容を「ステップ」に分けて、やさしい順に出します。問題数は、ステップごとに同じくらいずつ割りあてます。</div>
       <label>学年：
@@ -749,7 +794,9 @@
       document.getElementById("kantan-setsumei").style.display = (mode === "kantan") ? "block" : "none";
       document.getElementById("tani-settings").style.display = (mode === "tani") ? "block" : "none";
       document.getElementById("step-settings").style.display = (mode === "step") ? "block" : "none";
+      document.getElementById("gakunen-settings").style.display = (mode === "gakunen") ? "block" : "none";
       stepHyoujiKousin();
+      gkTangenEgaku();
       // 筆算で自動的に大きくした文字が、筆算を使わないモードに持ち越されると
       // 理由が分からないまま紙からはみ出すので、既定にもどす
       let hissan = document.getElementById("hissan-hyouji");
@@ -875,7 +922,8 @@
       let taniMode = document.getElementById("settei-mode").value === "tani";
       // ステップアップ設定は、学年と内容で問題が決まる。計算の種類や数の個数は使わないが、
       // 空欄の場所と筆算は使える
-      let stepMode = document.getElementById("settei-mode").value === "step";
+      // 学年設定も同じ（単元と問題の種類で問題が決まる）
+      let stepMode = ["step", "gakunen"].includes(document.getElementById("settei-mode").value);
       miseru("keisan-shurui-label", !taniMode && !stepMode);
       miseru("keisan-shurui-row", !taniMode && !stepMode, "flex");
       if (stepMode) {
@@ -3703,6 +3751,29 @@
       }
     }
 
+    /**
+     * 1つのステップ（問題の種類）から、問題を1つ作る。
+     * まだ出していない問題が見つかるまで作りなおす。やさしいステップは
+     * 作れる問題の種類が少ない（たして5まで、は10通り）ので、
+     * 見つからなければ同じ問題でもそのまま使う。作れなければ null
+     */
+    function stepKaraIchimon(step, dasitaFuda) {
+      let yobi = null;
+      for (let t = 0; t < 60; t++) {
+        let kouho = step.tsukuru();
+        if (kouho === null || kouho === undefined) {
+          continue;
+        }
+        if (yobi === null) {
+          yobi = kouho;
+        }
+        if (!dasitaFuda.has(mondaiNoFuda(kouho, kouho.op))) {
+          return kouho;
+        }
+      }
+      return yobi;
+    }
+
     /** ステップアップ設定で問題を作る。作れなかったら false */
     function stepMondaiTsukuru(kaisu, anaBashoSentaku) {
       let sentaku = stepSentaku();
@@ -3715,27 +3786,7 @@
       let mondaiList = [];
       for (let i = 0; i < kaisu; i++) {
         let step = sentaku.course.step[wariate[i]];
-        // まだ出していない問題が見つかるまで作りなおす。やさしいステップは
-        // 作れる問題の種類が少ない（たして5まで、は10通り）ので、
-        // 見つからなければ同じ問題でもそのまま使う
-        let mondai = null;
-        let yobi = null;
-        for (let t = 0; t < 60; t++) {
-          let kouho = step.tsukuru();
-          if (kouho === null || kouho === undefined) {
-            continue;
-          }
-          if (yobi === null) {
-            yobi = kouho;
-          }
-          if (!dasitaFuda.has(mondaiNoFuda(kouho, kouho.op))) {
-            mondai = kouho;
-            break;
-          }
-        }
-        if (mondai === null) {
-          mondai = yobi;
-        }
+        let mondai = stepKaraIchimon(step, dasitaFuda);
         if (mondai === null) {
           alert("「" + step.mei + "」の問題が作れませんでした。もう一度「問題を作る」を押してください。");
           return false;
@@ -3750,6 +3801,283 @@
       }
       genzaiNoMondai = mondaiList;
       stepNagareHyouji(wariate);
+      return true;
+    }
+
+    /* ===== 学年設定：学年 → 単元 → 問題の種類 をえらんで作る ===== */
+    // 単元と問題の種類は、ステップアップ設定と同じもの（STEP_COURSE）を使う。
+    // えらんでいる問題の種類は「単元のid:番号」で持つ。はじめは 2年のたし算
+    let gkErabi = new Set();
+    (function () {
+      let saisho = stepCourseSagasu("g2-tasu");
+      if (saisho) {
+        saisho.step.forEach(function (st, ban) { gkErabi.add("g2-tasu:" + ban); });
+      }
+    })();
+
+    function gkGakunen() {
+      return Number(document.getElementById("gk-gakunen").value) || 1;
+    }
+
+    /** えらんでいる問題の種類を、学年 → 単元 → 種類の順にならべて返す */
+    function gkErabiList() {
+      let list = [];
+      STEP_COURSE.forEach(function (course) {
+        if (!(course.gakunen >= 1)) {
+          return;   // 「学年をまたぐ」はステップアップ設定だけのもの
+        }
+        course.step.forEach(function (step, ban) {
+          if (gkErabi.has(course.id + ":" + ban)) {
+            list.push({ course: course, ban: ban, step: step });
+          }
+        });
+      });
+      return list;
+    }
+
+    /** 学年をかえた。「のこす」にチェックがなければ、えらび直しにする */
+    function gkGakunenHenkou() {
+      if (!document.getElementById("gk-nokosu").checked) {
+        gkErabi.clear();
+      }
+      gkTangenEgaku();
+    }
+
+    /** いま出している学年を、ぜんぶえらぶ／ぜんぶはずす（はずすときは、ほかの学年のぶんも） */
+    function gkMatomete(erabu) {
+      if (!erabu) {
+        gkErabi.clear();
+      } else {
+        let gakunen = gkGakunen();
+        STEP_COURSE.forEach(function (course) {
+          if (course.gakunen === gakunen) {
+            course.step.forEach(function (st, ban) { gkErabi.add(course.id + ":" + ban); });
+          }
+        });
+      }
+      gkChekkuAwase();
+    }
+
+    /** その学年の単元と、問題の種類のチェックらんを作る */
+    function gkTangenEgaku() {
+      let waku = document.getElementById("gk-tangen-list");
+      if (!waku) {
+        return;
+      }
+      let gakunen = gkGakunen();
+      waku.innerHTML = "";
+      STEP_COURSE.forEach(function (course) {
+        if (course.gakunen !== gakunen) {
+          return;
+        }
+        let hako = document.createElement("div");
+        hako.className = "gk-tangen";
+        hako.dataset.course = course.id;
+        let oyaLabel = document.createElement("label");
+        oyaLabel.className = "gk-oya";
+        let oya = document.createElement("input");
+        oya.type = "checkbox";
+        oya.className = "gk-oya-check";
+        oya.addEventListener("change", function () {
+          course.step.forEach(function (st, ban) {
+            if (oya.checked) {
+              gkErabi.add(course.id + ":" + ban);
+            } else {
+              gkErabi.delete(course.id + ":" + ban);
+            }
+          });
+          gkChekkuAwase();
+        });
+        oyaLabel.appendChild(oya);
+        oyaLabel.appendChild(document.createTextNode(course.mei));
+        let kazu = document.createElement("span");
+        kazu.className = "gk-kazu";
+        oyaLabel.appendChild(kazu);
+        hako.appendChild(oyaLabel);
+        let shurui = document.createElement("div");
+        shurui.className = "gk-shurui";
+        course.step.forEach(function (step, ban) {
+          let label = document.createElement("label");
+          let check = document.createElement("input");
+          check.type = "checkbox";
+          check.dataset.key = course.id + ":" + ban;
+          check.addEventListener("change", function () {
+            if (check.checked) {
+              gkErabi.add(check.dataset.key);
+            } else {
+              gkErabi.delete(check.dataset.key);
+            }
+            gkChekkuAwase();
+          });
+          label.appendChild(check);
+          label.appendChild(document.createTextNode(step.mei));
+          shurui.appendChild(label);
+        });
+        hako.appendChild(shurui);
+        waku.appendChild(hako);
+      });
+      gkChekkuAwase();
+    }
+
+    /** チェックらんを、えらんでいる中身に合わせる（単元のチェックは、ぜんぶ・一部・なし） */
+    function gkChekkuAwase() {
+      let waku = document.getElementById("gk-tangen-list");
+      if (!waku) {
+        return;
+      }
+      waku.querySelectorAll(".gk-tangen").forEach(function (hako) {
+        let checks = hako.querySelectorAll(".gk-shurui input");
+        let kazu = 0;
+        checks.forEach(function (check) {
+          check.checked = gkErabi.has(check.dataset.key);
+          if (check.checked) {
+            kazu++;
+          }
+        });
+        let oya = hako.querySelector(".gk-oya-check");
+        oya.checked = kazu === checks.length;
+        oya.indeterminate = kazu > 0 && kazu < checks.length;
+        hako.classList.toggle("erabi", kazu > 0);
+        hako.querySelector(".gk-kazu").textContent = "（" + checks.length + "種類のうち " + kazu + " をえらんでいます）";
+      });
+      gkMatomeHyouji(null);
+    }
+
+    /** 番号のならびを「1〜3番」「2番・5番」のように書く */
+    function gkBanMoji(banList) {
+      let tsuzuki = banList.every(function (ban, i) { return i === 0 || ban === banList[i - 1] + 1; });
+      if (banList.length >= 3 && tsuzuki) {
+        return banList[0] + "〜" + banList[banList.length - 1] + "番";
+      }
+      return banList.map(function (ban) { return ban + "番"; }).join("・");
+    }
+
+    /**
+     * 「このプリントに入る問題」を設定らんに出す（紙には出ない）。
+     * kekka があれば、いま作ったプリントで、どの種類が何番に入ったかも書く
+     */
+    function gkMatomeHyouji(kekka) {
+      let el = document.getElementById("gk-matome");
+      if (!el) {
+        return;
+      }
+      let list = gkErabiList();
+      el.innerHTML = "";
+      let midashi = document.createElement("div");
+      midashi.className = "step-nagare-midashi";
+      el.appendChild(midashi);
+      if (list.length === 0) {
+        midashi.className = "gk-nashi";
+        midashi.textContent = "単元か、問題の種類を1つ以上えらんでください。";
+        return;
+      }
+      midashi.textContent = (kekka ? "いま作ったプリントに入っている問題" : "このプリントに入る問題")
+        + "（えらんでいる種類：" + list.length + "）";
+      let ul = document.createElement("ul");
+      ul.className = "step-nagare-list";
+      let hairanai = 0;
+      list.forEach(function (item, i) {
+        let li = document.createElement("li");
+        let moji = item.course.gakunen + "年 " + item.course.mei + " ／ " + item.step.mei;
+        if (kekka) {
+          let banList = [];
+          kekka.wariate.forEach(function (w, n) {
+            if (w === i) {
+              banList.push(n + 1);
+            }
+          });
+          if (banList.length === 0) {
+            moji += " … 今回は入っていません";
+            li.className = "step-nagare-tobashi";
+            hairanai++;
+          } else {
+            moji += " … " + banList.length + "問（" + gkBanMoji(banList) + "）";
+          }
+        }
+        li.textContent = moji;
+        ul.appendChild(li);
+      });
+      el.appendChild(ul);
+      let chuui = [];
+      let gakunenIma = gkGakunen();
+      let hoka = list.filter(function (item) { return item.course.gakunen !== gakunenIma; }).length;
+      if (hoka > 0) {
+        chuui.push("※いま出している学年のほかに、" + hoka + "種類をえらんでいます（上の一覧に入っています）。");
+      }
+      if (hairanai > 0) {
+        chuui.push("※問題数が、えらんだ種類の数より少ないので、入らなかった種類があります（作り直すたびに入れかわります）。ぜんぶ入れるには、問題数を " + list.length + " 問以上にしてください。");
+      }
+      chuui.forEach(function (moji) {
+        let div = document.createElement("div");
+        div.textContent = moji;
+        el.appendChild(div);
+      });
+    }
+
+    function gkMazeru(list) {
+      for (let i = list.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        let t = list[i];
+        list[i] = list[j];
+        list[j] = t;
+      }
+      return list;
+    }
+
+    /**
+     * 問題を、えらんだ種類に同じくらいずつ割りあてる。返り値は、問題ごとの「種類の番号」。
+     * 問題数のほうが少ないときは、入れる種類をくじで決める（毎回おなじ種類ばかりにしない）
+     */
+    function gkWariate(kaisu, shuruiKazu, mazeru) {
+      let tsukau = [];
+      for (let i = 0; i < shuruiKazu; i++) {
+        tsukau.push(i);
+      }
+      if (kaisu < shuruiKazu) {
+        tsukau = gkMazeru(tsukau).slice(0, kaisu).sort(function (a, b) { return a - b; });
+      }
+      // あまった問題（10問を3種類なら1問）は、どの種類に足すかをくじで決める
+      let kazu = tsukau.map(function () { return Math.floor(kaisu / tsukau.length); });
+      gkMazeru(tsukau.map(function (v, i) { return i; })).slice(0, kaisu % tsukau.length).forEach(function (i) {
+        kazu[i]++;
+      });
+      let wariate = [];
+      tsukau.forEach(function (shurui, i) {
+        for (let n = 0; n < kazu[i]; n++) {
+          wariate.push(shurui);
+        }
+      });
+      return mazeru ? gkMazeru(wariate) : wariate;
+    }
+
+    /** 学年設定で問題を作る。作れなかったら false */
+    function gkMondaiTsukuru(kaisu, anaBashoSentaku) {
+      let list = gkErabiList();
+      if (list.length === 0) {
+        alert("単元か、問題の種類を1つ以上えらんでください");
+        return false;
+      }
+      let mazeru = document.getElementById("gk-narabi").value === "mazeru";
+      let wariate = gkWariate(kaisu, list.length, mazeru);
+      let dasitaFuda = new Set();
+      let mondaiList = [];
+      for (let i = 0; i < kaisu; i++) {
+        let step = list[wariate[i]].step;
+        let mondai = stepKaraIchimon(step, dasitaFuda);
+        if (mondai === null) {
+          alert("「" + step.mei + "」の問題が作れませんでした。もう一度「問題を作る」を押してください。");
+          return false;
+        }
+        dasitaFuda.add(mondaiNoFuda(mondai, mondai.op));
+        let ana = anaBashoKimeru(anaBashoSentaku, mondai);
+        mondaiList.push({
+          a: mondai.a, b: mondai.b, op: mondai.op, kotae: mondai.kotae,
+          anaBasho: ana.anaBasho, anaBan: ana.anaBan, naosu: null,
+          kou: mondai.kou || null, ops: mondai.ops || null
+        });
+      }
+      genzaiNoMondai = mondaiList;
+      gkMatomeHyouji({ wariate: wariate });
       return true;
     }
 
@@ -3838,8 +4166,10 @@
         return;
       }
 
-      if (setteiMode === "step") {
-        if (!stepMondaiTsukuru(kaisu, anaBashoSentaku)) {
+      if (setteiMode === "step" || setteiMode === "gakunen") {
+        let dekita = (setteiMode === "step")
+          ? stepMondaiTsukuru(kaisu, anaBashoSentaku) : gkMondaiTsukuru(kaisu, anaBashoSentaku);
+        if (!dekita) {
           return;
         }
         document.getElementById("title-hyouji").textContent = title;
