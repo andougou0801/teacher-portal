@@ -346,6 +346,53 @@
   }
   .rules-foot li{break-inside:avoid;margin-bottom:0.4mm;}
 
+  /* ===== お手本プリント（原稿用紙に例文を入れ、守っているきまりを番号でしめす） ===== */
+  /* はばをmmで決めておく。画面のはばで下の「きまり」の折り返しが変わると、
+     画面で測った高さと、印刷したときの高さが食いちがってしまうため */
+  /* A4よこ。左に見出しと「きまり」、右に原稿用紙（たて書きは右から読むので、紙の右に置く） */
+  .tehon-page{
+    width:275mm;margin:0 auto;background:#fff;color:#111;
+    font-size:10.5pt;line-height:1.6;text-align:left;
+    display:flex;gap:6mm;align-items:flex-start;
+  }
+  .tehon-side{flex:1;min-width:0;}
+  .tehon-head{border-bottom:0.5mm solid #333;padding-bottom:1mm;margin-bottom:1.8mm;}
+  .tehon-title{font-size:17pt;font-weight:700;line-height:1.75;}
+  .tehon-name{font-size:10.5pt;white-space:nowrap;line-height:1.9;}
+  .tehon-name:empty{display:none;}
+  .tehon-lead{font-size:10pt;margin-bottom:2.5mm;line-height:1.8;}
+  .tehon-sheet{flex:none;line-height:0;}
+  .tehon-legend{border:0.4mm solid #333;border-radius:2mm;padding:1.8mm 3mm 1.2mm;}
+  .tehon-legend h3{margin:0 0 0.8mm;font-size:11pt;line-height:1.8;}
+  .tehon-legend ol{
+    list-style:none;margin:0;padding:0;
+    font-size:var(--kpt,10.5pt);line-height:1.8;
+  }
+  .tehon-legend li{display:flex;gap:1.5mm;margin-bottom:0.5mm;align-items:baseline;}
+  .tehon-foot{font-size:8pt;color:#333;margin-top:1.2mm;line-height:1.6;}
+  .tehon-page rt{font-size:0.5em;}
+  /* 番号。ルビ欄（行の右の細い余白）に入れる。文字の色なので、印刷設定に関係なく出る */
+  .kno{
+    display:inline-block;line-height:1;color:#c92a2a;font-weight:700;
+    font-family:"Yu Gothic","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+  }
+  table.genkou td.ruby{text-align:center;vertical-align:middle;direction:ltr;}
+  table.genkou td.ruby .kno{font-size:calc(var(--ruby) * 0.94);}
+  table.genkou td.ruby .kno.two{font-size:calc(var(--ruby) * 0.6);letter-spacing:-0.08em;}
+  /* 番号のついたマスのしるし。背景色は印刷で消えることがあるので、線（わく）で囲む */
+  td.masu.k-hl{position:relative;}
+  td.masu.k-hl::before{
+    content:"";position:absolute;left:0.35mm;top:0.35mm;right:0.35mm;bottom:0.35mm;
+    border:0.45mm solid #c92a2a;border-radius:0.9mm;pointer-events:none;
+  }
+  /* お手本は、子どもが手本にする字なので教科書体で出す（無いパソコンでは明朝体になる）。
+     Windows 11 と 10 で名前がちがうので、両方を並べておく */
+  .tehon-sheet .ch{
+    font-family:"UD デジタル 教科書体 N","UD Digi Kyokasho N",
+      "UD デジタル 教科書体 N-R","UD Digi Kyokasho N-R","YuKyokasho","HG教科書体",
+      "Hiragino Mincho ProN","Yu Mincho","MS Mincho",serif;
+  }
+
   @media print{
     body{background:#fff;}
     .topbar,.tabs,.no-print{display:none !important;}
@@ -379,6 +426,7 @@
   <div class="tab" data-panel="p-note">ノートのマス目を作る</div>
   <div class="tab" data-panel="p-text">文章を入れる</div>
   <div class="tab" data-panel="p-learn">書き方を学ぶ</div>
+  <div class="tab" data-panel="p-tehon">お手本プリント</div>
   <div class="tab" data-panel="p-quiz">たしかめクイズ</div>
 </div>
 
@@ -810,9 +858,63 @@
     このツールでは、分かれるところには「資料によって分かれます」と書き添えています。
     <b>学校で配られた資料や、先生の指示があるときは、そちらを優先してください。</b>
   </div>
+  <div class="row no-print">
+    <span class="note" style="margin:0;">
+      子どもに配るなら、原稿用紙に例文を書いて、守っているきまりを番号でしめした
+      1枚のプリントがあります。</span>
+    <button class="sub mini" id="btn-go-tehon">お手本プリントを開く</button>
+  </div>
   <div id="learn-list"></div>
   <h2 class="sec">様式（原稿用紙そのもののつくり）</h2>
   <div id="format-list"></div>
+</div>
+
+<!-- ===================== お手本プリント ===================== -->
+<div class="panel" id="p-tehon">
+  <h2 class="sec no-print">お手本プリント（配る用）</h2>
+  <p class="note no-print" style="margin-top:0;">
+    原稿用紙に例文を書き、<b>守っているきまりに番号をつけて</b>、横に説明をならべた1枚のプリントです。
+    A4よこ1枚に印刷できます。作文を書く前に配ったり、教室にはったりして使えます。
+  </p>
+  <div class="row no-print">
+    <label>例文</label>
+    <button class="sub mini" data-tehon="low">低学年（あさがお）</button>
+    <button class="sub mini" data-tehon="mid">中学年（運動会）</button>
+    <button class="sub mini" data-tehon="high">高学年（読書感想文）</button>
+    <button class="sub mini" data-tehon="own">「文章を入れる」タブの文章で作る</button>
+    <select id="h-text" style="display:none;">
+      <option value="low">低学年</option>
+      <option value="mid" selected>中学年</option>
+      <option value="high">高学年</option>
+      <option value="own">自分の文章</option>
+    </select>
+  </div>
+  <div class="row no-print">
+    <label>説明のことば</label>
+    <select id="h-kotoba">
+      <option value="yasashii">やさしい（ひらがな中心・1〜2年生）</option>
+      <option value="futsu" selected>ふつう（ふりがなつき・3〜6年生）</option>
+    </select>
+    <label class="toggle"><input type="checkbox" id="h-name" checked> 上に 年・組・名前のらんを入れる</label>
+  </div>
+  <div class="note no-print" id="h-note"></div>
+  <div class="sheet-wrap">
+    <div class="tehon-page" id="h-page">
+      <div class="tehon-side">
+        <div class="tehon-head">
+          <div class="tehon-title" id="h-title"></div>
+          <div class="tehon-name" id="h-nameline"></div>
+        </div>
+        <div class="tehon-lead" id="h-lead"></div>
+        <div class="tehon-legend">
+          <h3 id="h-legend-title"></h3>
+          <ol id="h-legend"></ol>
+        </div>
+        <div class="tehon-foot" id="h-foot"></div>
+      </div>
+      <div class="tehon-sheet"><div class="sheet" id="h-sheet"></div></div>
+    </div>
+  </div>
 </div>
 
 <!-- ===================== たしかめクイズ ===================== -->
@@ -874,6 +976,13 @@
         児童が自分でマスを数えて打ち、まちがいを見つける練習ができます。</li>
       <li>「きまりの細かい設定」で、学校の指導に合わせられます。</li>
       <li>「うすい字にする」で印刷すると、なぞり書きのプリントになります。</li>
+    </ul>
+    <h2 class="sec">お手本プリント（配る用）</h2>
+    <ul style="font-size:13.5px;line-height:2;">
+      <li>原稿用紙に例文を書き、<b>守っているきまりに番号をつけて</b>、横に説明をならべた1枚のプリントです
+        （A4よこ）。低学年・中学年・高学年の3つの例文が入っています。</li>
+      <li>「文章を入れる」タブに打った文章でも作れます。学級の題材に合わせたお手本になります。</li>
+      <li>題名を何マス空けるかなどは、「文章を入れる」タブの「きまりの細かい設定」に合わせて変わります。</li>
     </ul>
     <h2 class="sec">4. 個人情報について</h2>
     <ul style="font-size:13.5px;line-height:2;">
@@ -1172,7 +1281,8 @@ function checkJibun(layout, o) {
    ========================================================= */
 function cellTd(cell, o) {
   var td = document.createElement("td");
-  td.className = "masu" + (cell && cell.mark && o.mark ? " mark-" + cell.mark : "");
+  td.className = "masu" + (cell && cell.mark && o.mark ? " mark-" + cell.mark : "") +
+    (cell && cell.hl ? " k-hl" : "");   // お手本プリントで、番号のきまりに当たるマス
   if (!cell || !cell.ch) return td;
   var sp = document.createElement("span");
   if (cell.pair) {
@@ -1251,6 +1361,13 @@ function renderSheet(host, lines, o) {
         if (ruby > 0) {
           var rt = document.createElement("td");
           rt.className = "ruby";
+          // お手本プリントの番号は、そのマスの右のルビ欄に入れる
+          if (all[c][r] && all[c][r].no) {
+            var kn = document.createElement("span");
+            kn.className = "kno" + (chars(all[c][r].no).length > 1 ? " two" : "");
+            kn.textContent = all[c][r].no;
+            rt.appendChild(kn);
+          }
           tr.appendChild(rt);
         }
         tr.appendChild(cellTd(all[c][r], o));
@@ -1420,6 +1537,7 @@ function syncPrintPage() {
   if (id === "p-blank") renderBlank();
   else if (id === "p-note") renderNote();
   else if (id === "p-text") renderText();
+  else if (id === "p-tehon") renderTehon();
   else pageStyleEl().textContent = "@page{size:A4 portrait;margin:15mm;}";
 }
 /**
@@ -1798,6 +1916,430 @@ function renderLearn() {
     }
     fhost.appendChild(box);
   });
+}
+
+/* =========================================================
+   お手本プリント
+   原稿用紙に例文を入れ、守っているきまりのマスに番号をつけて、横に説明をならべる。
+   並べ方は「文章を入れる」と同じ layoutText を使う（お手本と本体が食いちがわないように）。
+   題名を何マス空けるかなど資料で分かれるところは、「文章を入れる」タブの
+   「きまりの細かい設定」に合わせる。
+   ========================================================= */
+var TEHON_TEXTS = {
+  // 1年生で習う漢字だけ。1行14マス・マス12mm
+  low: {
+    ji: 14, kotoba: "yasashii",
+    title: "あさがお", name: "一年一くみ　やまだ　はな",
+    body: "わたしは、あさがおのたねをまきました。まい日、水をやって、こえをかけました。\n" +
+      "「はやく、めを出してね。」\n" +
+      "きょう、小さいめが三つ出ました。うれしかったです。"
+  },
+  // 3年生までに習う漢字。1行20マス
+  mid: {
+    ji: 20, kotoba: "futsu",
+    title: "運動会のリレー", name: "三年二組　山田　太郎",
+    body: "ぼくは、運動会でリレーに出ました。走るのは三番目です。朝から、むねがどきどきしていました。\n" +
+      "「がんばれ。」\n" +
+      "友だちの声が聞こえました。バトンをもらうと、ぼくは力いっぱい走りました。……あと少し。さいごまで、あきらめませんでした。"
+  },
+  // 6年生までに習う漢字。1行20マス
+  high: {
+    ji: 20, kotoba: "futsu",
+    title: "もう一度読んだ本", name: "六年一組　山田　太郎",
+    body: "わたしは、四年生のときに読んだ『ごんぎつね』を、この夏休みにもう一度読みました。\n" +
+      "読み終わったとき、しばらく言葉が出ませんでした。……ごんは、最後に何を思ったのでしょうか。\n" +
+      "「前に読んだときと、感じ方がちがうね。」\n" +
+      "母にそう話すと、母はうなずきました。同じ本でも、読むたびに新しい発見がある――そのことに気づきました。"
+  }
+};
+var KIMARI_NO = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+var SMALL_KANA = "っゃゅょぁぃぅぇぉゎッャュョァィゥェォヮ";
+var KANSUJI = "一二三四五六七八九十百千";
+/** 漢数字のすぐあとに来たら「数を書いている」と見なす字（一生・一方などを拾わないため） */
+var KAZOE = "月日年人回つ本個時分番枚冊度才歳位秒点匹羽台円着周";
+
+/**
+ * 並べ終わった原稿用紙から、守っているきまりをさがす。
+ * 返すのは [{ key, v, spots: [{ li, cis }] }]。cis の先頭のマスに番号をつけ、cis ぜんぶを線で囲む。
+ */
+function kimariFind(lines, o) {
+  var per = Math.max(1, o.ji);
+  var out = [], byKey = {};
+  /** max＝同じきまりに番号をつける回数の上限（つけすぎると紙面がうるさくなる） */
+  function mark(key, li, cis, max, v) {
+    var r = byKey[key];
+    if (!r) { r = byKey[key] = { key: key, v: v || {}, spots: [] }; out.push(r); }
+    if (r.spots.length >= (max || 1)) return false;
+    r.spots.push({ li: li, cis: cis });
+    return true;
+  }
+  function chAt(li, ci) {
+    var c = lines[li] && lines[li].cells[ci];
+    return c ? c.ch : "";
+  }
+
+  var idx = 0, nameLi = -1;
+  /* --- 題名 --- */
+  if (o.title && lines[idx]) {
+    var tc = lines[idx].cells, n = 0;
+    while (n < tc.length && !tc[n].ch) n++;
+    if (n > 0 && n < tc.length) {
+      var tl = [];
+      for (var a = 0; a < n; a++) tl.push(a);
+      mark("daimei", idx, tl, 1, { n: n });
+    }
+    idx++;
+  }
+  /* --- 名前 --- */
+  if (o.name && lines[idx]) {
+    nameLi = idx;
+    var nc = lines[idx].cells, first = 0, last = nc.length - 1;
+    while (first < nc.length && !nc[first].ch) first++;
+    while (last >= 0 && !nc[last].ch) last--;
+    var gaps = [];
+    for (var g = first; g <= last; g++) if (!nc[g].ch) gaps.push(g);
+    if (gaps.length) mark("seimei", idx, gaps, 1);
+    var tail = [];
+    for (var b = last + 1; b < nc.length; b++) tail.push(b);
+    if (tail.length && last >= 0) mark("namae", idx, tail, 1, { n: tail.length, title: !!o.title });
+    idx++;
+  }
+  var blank = (o.title || o.name) && o.bodyStart === "blank" &&
+    lines[idx] && lines[idx].cells.length === 0;
+  if (blank) idx++;
+
+  /* --- 本文 --- */
+  var firstPara = true, seenTen = false, seenMaru = false;
+  var inKaiwa = false;
+  for (var li = idx; li < lines.length; li++) {
+    var ln = lines[li], cells = ln.cells;
+    if (!cells.length) continue;
+    if (ln.para) {
+      var fi = 0;
+      while (fi < cells.length && !cells[fi].ch) fi++;
+      inKaiwa = chAt(li, fi) === "「";
+      if (inKaiwa) {
+        var kc = [fi];
+        if (fi > 0) kc.push(0);
+        mark("kaiwa", li, kc, 2, { head: fi > 0 });
+      } else if (fi > 0) {
+        if (firstPara) {
+          mark("kakidashi", li, [0], 1, {
+            after: (o.title || o.name) ? (blank ? "blank" : (o.name ? "name" : "title")) : ""
+          });
+        } else {
+          mark("danraku", li, [0], 3);
+        }
+      }
+      firstPara = false;
+    } else if (inKaiwa && cells[0].mark === "jisage") {
+      mark("kaiwa2", li, [0], 1);
+    }
+    // 「 を行のいちばん下に置かず、次の行へ送ったところ
+    if (!ln.para && KINSOKU_END.indexOf(cells[0].ch) >= 0 && cells[0].ch &&
+      lines[li - 1] && lines[li - 1].cells.length === per - 1) {
+      mark("okuri", li, [0], 1);
+    }
+
+    for (var ci = 0; ci < cells.length; ci++) {
+      var c = cells[ci], ch = c.ch;
+      if (!ch) {
+        if (c.mark === "aki") mark("bang", li, [ci], 1);
+        continue;
+      }
+      if (c.sub) { mark("burasage", li, [ci], 2, { sub: chars(c.sub)[0] }); continue; }
+      if (c.close) { mark("kutenclose", li, [ci], 2); continue; }
+      if ((ch === "。" || ch === "．") && "」』".indexOf(chAt(li, ci + 1)) >= 0 &&
+        chAt(li, ci + 1)) {
+        mark("kutenbetsu", li, [ci, ci + 1], 1);
+        continue;
+      }
+      if (ch === "、" && !seenTen) { seenTen = true; mark("ten", li, [ci], 2); continue; }
+      if (ch === "。" && !seenMaru) { seenMaru = true; mark("ten", li, [ci], 2); continue; }
+      if (SMALL_KANA.indexOf(ch) >= 0) { mark("chiisai", li, [ci], 1); continue; }
+      if (ch === "『") { mark("nijukagi", li, [ci], 1); continue; }
+      if (TWO_MASU.indexOf(ch) >= 0) {
+        var run = [ci];
+        while (chAt(li, ci + run.length) === ch) run.push(ci + run.length);
+        mark("tensen", li, run, 2);   // …… と ―― の両方に番号がつくように2回まで
+        ci += run.length - 1;
+        continue;
+      }
+      if (KANSUJI.indexOf(ch) >= 0 && !byKey.kansuji) {
+        var kr = [ci];
+        while (chAt(li, ci + kr.length) && KANSUJI.indexOf(chAt(li, ci + kr.length)) >= 0) {
+          kr.push(ci + kr.length);
+        }
+        var nxt = ci + kr.length < cells.length ? chAt(li, ci + kr.length) : chAt(li + 1, 0);
+        if (nxt && KAZOE.indexOf(nxt) >= 0) {
+          mark("kansuji", li, kr, 1);
+          ci += kr.length - 1;
+        }
+      }
+    }
+  }
+  /* 本文に数が出てこないときは、名前の行の「五年一組」などを使う */
+  if (!byKey.kansuji && nameLi >= 0) {
+    var nm = lines[nameLi].cells;
+    for (var q = 0; q < nm.length; q++) {
+      if (nm[q].ch && KANSUJI.indexOf(nm[q].ch) >= 0 && nm[q + 1] && nm[q + 1].ch &&
+        KAZOE.indexOf(nm[q + 1].ch) >= 0) {
+        mark("kansuji", nameLi, [q], 1);
+        break;
+      }
+    }
+  }
+  // 紙面の読む順（右の行から、上から）に番号をふる
+  out.sort(function (x, y) {
+    var p = x.spots[0], r = y.spots[0];
+    return (p.li - r.li) || (p.cis[0] - r.cis[0]);
+  });
+  return out;
+}
+
+/**
+ * きまりの説明文。{漢字|よみ} はふりがなつきで出す。
+ * y＝やさしい（ひらがな中心・分かち書き）／f＝ふつう
+ */
+function kimariText(r, yasashii) {
+  var t = kimariTextRaw(r, yasashii);
+  // やさしいことばでは、1年生がまだ習っていない字をひらがなにする
+  // （「行」は2年生の字。「文しょう」のような交ぜ書きもさける）
+  if (yasashii) t = t.replace(/行/g, "ぎょう").replace(/文しょう/g, "ぶんしょう");
+  return t;
+}
+function kimariTextRaw(r, yasashii) {
+  var v = r.v || {};
+  switch (r.key) {
+    case "daimei":
+      return yasashii ? "だいめいは、上を " + v.n + "マス あけて かく。"
+        : "{題名|だいめい}は、上を" + v.n + "マス空けて書く。";
+    case "namae":
+      return yasashii
+        ? "なまえは、" + (v.title ? "だいめいの つぎの 行に かく。" : "") + "下を " + v.n + "マス あける。"
+        : "名前は、" + (v.title ? "{題名|だいめい}の次の行に書く。" : "") + "下を" + v.n + "マス空ける。";
+    case "seimei":
+      return yasashii ? "くみと なまえの あいだ、みょうじと なまえの あいだは、1マス あける。"
+        : "組と名前のあいだ、{名字|みょうじ}と名前のあいだは、1マス空ける。";
+    case "kakidashi":
+      if (yasashii) {
+        return (v.after === "blank" ? "なまえの あと 1行 あけてから、文しょうを かく。"
+          : v.after === "name" ? "文しょうは、なまえの つぎの 行から かく。"
+          : v.after === "title" ? "文しょうは、だいめいの つぎの 行から かく。" : "") +
+          "かきだしは、1マス あける。";
+      }
+      return (v.after === "blank" ? "名前のあと1行空けてから、本文を書く。"
+        : v.after === "name" ? "本文は、名前の次の行から書く。"
+        : v.after === "title" ? "本文は、{題名|だいめい}の次の行から書く。" : "") +
+        "書き出しは、1マス空ける。";
+    case "danraku":
+      return yasashii ? "行を かえて、つぎの まとまりを かく ときも、はじめを 1マス あける。"
+        : "{段落|だんらく}のはじめ（話のまとまりが変わって、行をかえたところ）も、1マス空ける。";
+    case "ten":
+      return yasashii ? "、（てん）や 。（まる）も、1マス つかう。マスの 右上に かく。"
+        : "、（点）や 。（丸）も、1マス使う。マスの右上に書く。";
+    case "chiisai":
+      return yasashii ? "小さく かく 字（っ・ゃ・ゅ・ょ）も、1マス つかう。マスの 右上に かく。"
+        : "小さく書く字（っ・ゃ・ゅ・ょ）も、1マス使う。マスの右上に書く。";
+    case "kaiwa":
+      if (v.head) {
+        return yasashii ? "はなした ことばは、行を かえて「 」を つけて かく。1マス あけてから 「 を かく。"
+          : "{会話文|かいわぶん}（「 」）は、行をかえて書く。1マス空けてから 「 を書く。";
+      }
+      return yasashii ? "はなした ことばは、行を かえて「 」を つけて かく。「 は、いちばん 上の マスに かく。"
+        : "{会話文|かいわぶん}（「 」）は、行をかえて書く。「 は、いちばん上のマスに書く。";
+    case "kaiwa2":
+      return yasashii ? "「 」の 中が 2行に なる ときは、2行目から 1マス 下げて かく。"
+        : "{会話文|かいわぶん}が2行以上になるときは、2行目から1マス下げて書く。";
+    case "kutenclose":
+      return yasashii ? "おわりの 。と 」は、おなじ マスに かく。"
+        : "{会話文|かいわぶん}の終わりの 。 と 」 は、同じマスに書く。";
+    case "kutenbetsu":
+      return yasashii ? "おわりの 。と 」は、1マスずつ つかう。"
+        : "{会話文|かいわぶん}の終わりの 。 と 」 は、1マスずつ使う。";
+    case "burasage":
+      return yasashii
+        ? "、や 。が 行の いちばん 上に くる ときは、まえの 行の いちばん 下の マスに、字と いっしょに かく。"
+        : "、や 。 や 」 が行のいちばん上に来るときは、前の行のいちばん下のマスに、字といっしょに書く。";
+    case "okuri":
+      return yasashii ? "「 が 行の いちばん 下に くる ときは、その マスを あけて、つぎの 行から かく。"
+        : "「 が行のいちばん下に来るときは、そのマスを空けて、次の行から書く。";
+    case "tensen":
+      return yasashii ? "…… や ―― は、2マス つかう。"
+        : "……（{点線|てんせん}）や ――（ダッシュ）は、2マス使う。";
+    case "kansuji":
+      return yasashii ? "たてがきでは、かずは かん字（一・二・三）で かく。"
+        : "たて書きでは、数は{漢数字|かんすうじ}（一・二・三）で書く。";
+    case "bang":
+      return yasashii ? "！ や ？ の あとは、1マス あける。" : "！ や ？ のあとは、1マス空ける。";
+    case "nijukagi":
+      return yasashii ? "本の なまえには、『 』（にじゅうかぎ）を つかう。「 」の 中で もう一ど かぎを つかう ときも おなじ。"
+        : "本の{題名|だいめい}や、「 」の中でさらにかぎを使うときは、『 』（{二重|にじゅう}かぎ）を使う。";
+  }
+  return "";
+}
+/** {漢字|よみ} をふりがなつきのHTMLにする */
+function rubyHtml(s) {
+  return esc(s).replace(/\{([^|{}]+)\|([^|{}]+)\}/g, "<ruby>$1<rt>$2</rt></ruby>");
+}
+
+/** 「文章を入れる」タブの「きまりの細かい設定」を読む（お手本プリントも同じきまりで作る） */
+function kimariSettei() {
+  return {
+    titleAki: Number($("t-title-aki").value),
+    nameAki: Number($("t-name-aki").value),
+    bodyStart: $("t-body-start").value,
+    kaiwaIndent: $("t-kaiwa-indent").checked,
+    bangAki: $("t-bang-aki").checked,
+    kutenClose: $("t-kuten-close").value === "1",
+    kaiwaHead: $("t-kaiwa-head").value === "1"
+  };
+}
+/** マスとルビ欄の組み合わせ（大きい順）。番号を入れるので、ルビ欄は3.5mm以上にする */
+var TEHON_SIZES = {
+  14: [[12, 4.5], [11, 4.5], [10, 4.5]],
+  20: [[8.5, 4.5], [8, 4], [7, 3.5]]
+};
+var TEHON_W = 275;        // プリントのはば（mm）。.tehon-page の width と同じ（A4よこ297mm－左右の余白11mmずつ）
+var TEHON_H = 188;        // A4よこの高さ210mmから上下の余白10mmずつを引き、2mmのゆとりを残した高さ
+var TEHON_GAP = 6;        // 「きまり」と原稿用紙のあいだ（mm）。.tehon-page の gap と同じ
+var TEHON_SIDE_MIN = 95;  // 「きまり」の列に残すはば（mm）。これより細いと説明が読みにくい
+var TEHON_MAX_GYOU = 16;  // いちばん小さいマス（7＋3.5mm）で、原稿用紙のはば174mmに入る行の数
+
+function renderTehon() {
+  var src = $("h-text").value;
+  var yasashii = $("h-kotoba").value === "yasashii";
+  var own = src === "own";
+  var T = own
+    ? { ji: 20, title: $("t-title").value.trim(), name: $("t-name").value.trim(), body: $("t-body").value }
+    : TEHON_TEXTS[src] || TEHON_TEXTS.mid;
+  var set = kimariSettei();
+  var lo = {
+    title: T.title, name: T.name, body: T.body, ji: T.ji, dir: "tate", mode: "tehon",
+    titleAki: set.titleAki, nameAki: set.nameAki, bodyStart: set.bodyStart,
+    kaiwaIndent: set.kaiwaIndent, bangAki: set.bangAki,
+    kutenClose: set.kutenClose, kaiwaHead: set.kaiwaHead
+  };
+  var lay = layoutText(lo);
+  var lines = lay.lines;
+  // 文章の終わりの空行は載せない
+  while (lines.length && lines[lines.length - 1].cells.length === 0) lines.pop();
+  var empty = own && String(T.body).replace(/[\s　]/g, "") === "";
+  var allGyou = lines.length;
+  var cut = allGyou > TEHON_MAX_GYOU;
+  if (cut) lines = lines.slice(0, TEHON_MAX_GYOU);
+  var gyou = Math.max(6, lines.length);
+
+  /* きまりをさがして、番号をふる */
+  var found = empty ? [] : kimariFind(lines, lo);
+  found.forEach(function (r, i) {
+    var no = KIMARI_NO.charAt(i) || String(i + 1);
+    r.no = no;
+    r.spots.forEach(function (sp) {
+      sp.cis.forEach(function (ci, k) {
+        var cell = lines[sp.li].cells[ci];
+        if (!cell) return;
+        cell.hl = true;
+        if (k === 0) cell.no = (cell.no || "") + no;
+      });
+    });
+  });
+
+  /* 見出し・説明 */
+  $("h-title").innerHTML = yasashii ? "げんこうようしの かきかた（おてほん）"
+    : rubyHtml("{原稿用紙|げんこうようし}の書き方（お手本）");
+  $("h-nameline").textContent = $("h-name").checked
+    ? (yasashii ? "　　ねん　　くみ　なまえ（　　　　　　　　　　　）"
+      : "　　年　　組　名前（　　　　　　　　　　　）") : "";
+  $("h-lead").textContent = yasashii
+    ? "①②③…の ばんごうが ついた マスを 見て、下の きまりを たしかめましょう。"
+    : "①②③…の番号がついたマスを見て、下のきまりをたしかめましょう。";
+  $("h-legend-title").textContent = yasashii
+    ? "この おてほんが まもって いる きまり" : "このお手本が守っているきまり";
+  $("h-legend").innerHTML = found.map(function (r) {
+    return '<li><span class="kno">' + r.no + "</span><span>" +
+      rubyHtml(kimariText(r, yasashii)) + "</span></li>";
+  }).join("");
+  $("h-foot").textContent = yasashii
+    ? "※ 先生から べつの かきかたを おそわった ときは、そちらに あわせましょう。"
+    : "※ 書き方は、教科書や学校によって少しちがうところがあります。先生から教わった書き方があるときは、そちらに合わせましょう。";
+
+  /* 用紙に入る、いちばん大きいマスと字の組み合わせをさがす（描いて測る） */
+  var sizes = (TEHON_SIZES[T.ji] || TEHON_SIZES[20]).filter(function (s) {
+    return gyou * (s[0] + s[1]) + 1 <= TEHON_W - TEHON_GAP - TEHON_SIDE_MIN;
+  });
+  if (!sizes.length) sizes = [[7, 3.5]];
+  var pts = [12, 11.5, 11, 10.5, 10, 9.5, 9];
+  var page = $("h-page"), visible = $("p-tehon").classList.contains("on");
+  var hMm = 0, fits = false, used = null;
+  function draw(sz, pt) {
+    renderSheet($("h-sheet"), lines, {
+      ji: T.ji, gyou: gyou, dir: "tate", size: sz[0], ruby: sz[1],
+      hashira: false, mark: false, thin: false
+    });
+    page.style.setProperty("--kpt", pt + "pt");
+    used = { size: sz[0], ruby: sz[1], pt: pt };
+    hMm = page.offsetHeight / MM;
+    return hMm <= TEHON_H;
+  }
+  if (!visible) {
+    // 開いていないタブは測れない。開いたときに測りなおす
+    draw(sizes[0], pts[0]);
+    fits = true;
+  } else {
+    // マスを大きくすると説明の列が細くなり、説明の字が小さくなる。
+    // 説明の字が10.5ptを切るなら、マスを1つ小さくして説明を読みやすくする
+    var best = null;
+    for (var si = 0; si < sizes.length; si++) {
+      var got = 0;
+      for (var pi = 0; pi < pts.length; pi++) {
+        if (draw(sizes[si], pts[pi])) { got = pts[pi]; break; }
+      }
+      if (got && (!best || got > best.pt)) best = { sz: sizes[si], pt: got };
+      if (got >= 10.5) break;
+    }
+    if (best) fits = draw(best.sz, best.pt);
+    else draw(sizes[sizes.length - 1], pts[pts.length - 1]);
+  }
+
+  /* 画面の説明と、収まりぐあい */
+  var s = [];
+  s.push("題名の上 " + set.titleAki + "マス");
+  s.push("名前の下 " + set.nameAki + "マス");
+  s.push(set.bodyStart === "blank" ? "本文は1行空けてから" : "本文は名前の次の行から");
+  s.push(set.kutenClose ? "。」は同じマス" : "。」はべつべつのマス");
+  if (set.kaiwaHead) s.push("会話文は1マス空けてから「");
+  if (set.kaiwaIndent) s.push("会話文の2行目は1マス下げる");
+  if (set.bangAki) s.push("！？のあと1マス空ける");
+  var note = "資料によって分かれるところは、「文章を入れる」タブの「きまりの細かい設定」に合わせています（" +
+    s.join("・") + "）。";
+  if (own) {
+    note = (empty ? "「文章を入れる」タブに、題名・名前・文章を打ってください。その文章でプリントを作ります。"
+      : "「文章を入れる」タブに打った文章で作っています。") + note;
+  }
+  if (cut) {
+    note += "文章が長いので、" + TEHON_MAX_GYOU + "行目までを載せています（ぜんぶで" + allGyou + "行）。";
+  }
+  $("h-note").textContent = note;
+  document.querySelectorAll("[data-tehon]").forEach(function (b) {
+    b.classList.toggle("chosen", b.dataset.tehon === src);
+  });
+
+  if (visible) {
+    pageStyleEl().textContent = "@page{size:A4 landscape;margin:10mm 11mm;}";
+    var host = fitHost("p-tehon");
+    if (empty) {
+      showFit(host, false, "まだ文章がありません。「文章を入れる」タブに文章を打つか、上の例文をえらんでください。");
+    } else if (fits) {
+      showFit(host, true, "A4よこ 1枚に収まります（きまり " + found.length + "こ・マス " + used.size +
+        "mm・プリントの高さ " + (Math.round(hMm * 10) / 10) + "mm）。" +
+        (cut ? "文章が長いので、" + TEHON_MAX_GYOU + "行目までを載せています。" : ""));
+    } else {
+      showFit(host, false, "A4よこ 1枚に収まりません（プリントの高さ " + (Math.round(hMm * 10) / 10) +
+        "mm／印刷できる高さ " + TEHON_H + "mm）。文章を短くしてください。");
+    }
+  }
+  return { found: found, fits: fits, hMm: hMm, used: used, gyou: gyou, lines: lines };
 }
 
 /* =========================================================
@@ -2887,6 +3429,7 @@ var AB = {
   "p-text": { print: function () { renderText(); printPanel("p-text"); },
     extra: "用紙にぴったり合わせる", run: function () { fitTextToPaper(); } },
   "p-learn": { print: function () { printPanel("p-learn"); }, extra: "", run: null },
+  "p-tehon": { print: function () { renderTehon(); printPanel("p-tehon"); }, extra: "", run: null },
   "p-quiz": { print: function () { printPanel("p-quiz"); }, extra: "", run: null }
 };
 function fitBlankToPaper() {
@@ -3081,6 +3624,25 @@ function wire() {
     renderText();
   };
 
+  // お手本プリント
+  document.querySelectorAll("[data-tehon]").forEach(function (b) {
+    b.onclick = function () {
+      $("h-text").value = b.dataset.tehon;
+      // 例文をえらんだら、説明のことばもその学年に合わせる（あとから変えられる）
+      var t = TEHON_TEXTS[b.dataset.tehon];
+      if (t) $("h-kotoba").value = t.kotoba;
+      renderTehon();
+      saveSettings();
+    };
+  });
+  ["h-kotoba", "h-name"].forEach(function (id) {
+    $(id).addEventListener("change", renderTehon);
+  });
+  $("btn-go-tehon").onclick = function () {
+    document.querySelector('.tab[data-panel="p-tehon"]').click();
+    window.scrollTo(0, 0);
+  };
+
   $("btn-quiz-reset").onclick = function () {
     quizState = { i: 0, ok: 0, done: 0, answered: false };
     renderQuiz();
@@ -3120,7 +3682,8 @@ var SAVE_IDS = [
   "t-ji", "t-gyou", "t-size", "t-ruby", "t-dir", "t-paper", "t-orient", "t-margin",
   "t-hashira", "t-gyobi", "t-mark", "t-thin",
   "t-title-aki", "t-name-aki", "t-body-start", "t-kaiwa-indent", "t-bang-aki",
-  "t-kuten-close", "t-kaiwa-head"
+  "t-kuten-close", "t-kaiwa-head",
+  "h-text", "h-kotoba", "h-name"
 ];
 var restoring = false;
 function saveSettings() {
