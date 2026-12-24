@@ -55,6 +55,7 @@ const GROUPS: GroupDef[] = [
       "calc-practice",
       "puzzle-print-maker",
       "clock-master",
+      "keisan-ou",
       "written-calc-master",
       "unit-master",
       "angle-master",
