@@ -227,6 +227,14 @@
   .lv-list { display: flex; gap: 8px; flex-wrap: wrap; }
   .dan-list { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0 8px; padding: 8px; background: #f6f8fc; border-radius: 12px; align-items: center; font-size: 15px; }
   .dan-list .chip { min-width: 48px; text-align: center; padding: 6px 8px; }
+  /* 九九の 出る じゅんばん */
+  .jun-list { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 0 8px; padding: 8px; background: #fff8e6; border-radius: 12px; align-items: center; font-size: 15px; }
+  .jun-list .chip.jun { flex: 1 1 150px; padding: 6px 10px; }
+  .jun-list .chip.jun b { display: block; font-size: 17px; }
+  .jun-list .chip.jun small { display: block; font-size: 13px; color: #56627a; font-weight: normal; }
+  .jun-list .chip.jun.on::before { content: ""; }
+  .jun-list .chip.jun.on b::before { content: "✔ "; color: var(--accent-koi); }
+  .jun-setsumei { flex-basis: 100%; margin: 2px 0 0; font-size: 13px; color: #56627a; }
   .settei-shita { position: sticky; bottom: 0; background: #fff; border-top: 2px solid var(--sen); margin: 12px -16px -16px; padding: 12px 16px; border-radius: 0 0 16px 16px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   .settei-shita .btn.main { margin-left: auto; min-width: 180px; }
   .erabi { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 16px; }
@@ -457,6 +465,19 @@ function pick(arr) { return arr[ri(0, arr.length - 1)]; }
 function mk(lv, t, a, r, h) { return { lv: lv, t: t, a: a, r: (r === undefined ? null : r), h: h || null }; }
 
 let erandaDan = [1, 2, 3, 4, 5, 6, 7, 8, 9];   // 「九九（だんを えらぶ）」で使う段
+/* 九九の 出る じゅんばん。九九は「じゅんばん（あがり九九）→ ぎゃくから（さがり九九）→ ばらばら」と 少しずつ すすめるのが 学校の ならい方。
+   nobori＝×1 から ×9 へ、kudari＝×9 から ×1 へ、bara＝ばらばら（これまでと 同じ） */
+const KUKU_JUN = ["nobori", "kudari", "bara"];
+let kukuJun = "bara";
+let kukuBan = { m1: 0, dk: 0 };            // じゅんばんに 出すときの、いま 何番めか
+function kukuJunHajime(jun) { kukuJun = KUKU_JUN.indexOf(jun) >= 0 ? jun : "bara"; kukuBan = { m1: 0, dk: 0 }; }
+/** つぎの「だん」と「かける数」。だんが いくつも あるときは、小さい だんから 1つずつ ひとまわりする */
+function kukuTsugi(id) {
+  let dan = (erandaDan.length ? erandaDan : [2]).slice().sort(function (a, b) { return a - b; });
+  if (kukuJun === "bara") { return { dan: pick(dan), kazu: ri(1, 9), jun: false }; }
+  let n = kukuBan[id]++, k = n % 9;
+  return { dan: dan[Math.floor(n / 9) % dan.length], kazu: kukuJun === "kudari" ? 9 - k : k + 1, jun: true };
+}
 
 function genA1() { let a = ri(1, 9), b = ri(1, 10 - a); return mk("a1", a + " ＋ " + b, a + b, null, { k: "dots_add", a: a, b: b }); }
 function genA2() { let a = ri(2, 9), b = ri(11 - a, 9); return mk("a2", a + " ＋ " + b, a + b, null, { k: "sakura_add", a: a, b: b }); }
@@ -488,14 +509,14 @@ function genS4() {   // 2けた−2けた、一の位がくり下がる
 }
 function genS5() { let a = ri(200, 999), b = ri(100, a - 1); return mk("s5", a + " − " + b, a - b, null, { k: "kurai_sub", a: a, b: b }); }
 
-function genM1() { let a = pick(erandaDan.length ? erandaDan : [2]), b = ri(1, 9); return mk("m1", a + " × " + b, a * b, null, { k: "kuku", dan: a }); }
+function genM1() { let x = kukuTsugi("m1"), a = x.dan, b = x.kazu, p = mk("m1", a + " × " + b, a * b, null, { k: "kuku", dan: a }); if (x.jun) { p.jun = true; } return p; }
 function genM2() { let a = ri(1, 9), b = ri(1, 9); return mk("m2", a + " × " + b, a * b, null, { k: "kuku", dan: a }); }
 function genM3() { let a = ri(11, 99), b = ri(2, 9); return mk("m3", a + " × " + b, a * b, null, { k: "wake_mul", a: a, b: b }); }
 function genM4() { let a = ri(11, 99), b = ri(11, 99); return mk("m4", a + " × " + b, a * b, null, { k: "wake_mul", a: a, b: b }); }
 
 function genD1() { let b = ri(2, 9), q = ri(1, 9); return mk("d1", (b * q) + " ÷ " + b, q, null, { k: "kuku", dan: b, wari: true }); }
 // 九九の ぎゃく（えらんだ だんで わる。「3の だん」なら ÷3）
-function genDK() { let b = pick(erandaDan.length ? erandaDan : [2]), q = ri(1, 9); return mk("dk", (b * q) + " ÷ " + b, q, null, { k: "kuku", dan: b, wari: true }); }
+function genDK() { let x = kukuTsugi("dk"), b = x.dan, q = x.kazu, p = mk("dk", (b * q) + " ÷ " + b, q, null, { k: "kuku", dan: b, wari: true }); if (x.jun) { p.jun = true; } return p; }
 function genD2() { let b = ri(2, 9), q = ri(1, 9), r = ri(1, b - 1); return mk("d2", (b * q + r) + " ÷ " + b, q, r, { k: "kuku", dan: b, wari: true, amari: true }); }
 function genD3() {   // 2けた÷1けた、商が2けた、わり切れる
   for (;;) {
@@ -572,11 +593,11 @@ const LEVELS = [
   { id: "s3", op: "sub", gr: 2, name: "2けた（くりさがり なし）", nameP: "ひき算 2けた（くり下がりなし）", gen: genS3 },
   { id: "s4", op: "sub", gr: 2, name: "2けた（くりさがり あり）", nameP: "ひき算 2けた（くり下がりあり）", gen: genS4 },
   { id: "s5", op: "sub", gr: 3, name: "3けた", nameP: "ひき算 3けた", gen: genS5 },
-  { id: "m1", op: "mul", gr: 2, name: KUKU_R + "（だんを えらぶ）", nameP: "かけ算 九九（段をえらぶ）", gen: genM1 },
+  { id: "m1", op: "mul", gr: 2, name: KUKU_R + "（だんと じゅんばんを えらぶ）", nameP: "かけ算 九九（段をえらぶ）", gen: genM1 },
   { id: "m2", op: "mul", gr: 2, name: KUKU_R + "（ばらばら）", nameP: "かけ算 九九（ばらばら）", gen: genM2 },
   { id: "m3", op: "mul", gr: 3, name: "2けた × 1けた", nameP: "かけ算 2けた×1けた", gen: genM3 },
   { id: "m4", op: "mul", gr: 3, name: "2けた × 2けた", nameP: "かけ算 2けた×2けた", gen: genM4 },
-  { id: "dk", op: "div", gr: 3, name: KUKU_R + "の ぎゃく（だんを えらぶ）", nameP: "わり算 九九の逆（段をえらぶ）", gen: genDK },
+  { id: "dk", op: "div", gr: 3, name: KUKU_R + "の ぎゃく（だんと じゅんばんを えらぶ）", nameP: "わり算 九九の逆（段をえらぶ）", gen: genDK },
   { id: "d1", op: "div", gr: 3, name: KUKU_R + "の ぎゃく（あまり なし）", nameP: "わり算 九九の逆（あまりなし）", gen: genD1 },
   { id: "d2", op: "div", gr: 3, name: "あまりの ある わりざん", nameP: "わり算 あまりあり（九九の範囲）", gen: genD2 },
   { id: "d3", op: "div", gr: 4, name: "2けた ÷ 1けた（あまり なし）", nameP: "わり算 2けた÷1けた（あまりなし）", gen: genD3 },
@@ -648,7 +669,7 @@ function tsugiMondai(ids, rireki) {
   for (let t = 0; t < 40; t++) {
     let lv = LEVEL_BY_ID[pick(ids)] || LEVELS[0];
     p = lv.gen();
-    if (!rireki || rireki.indexOf(p.t) < 0) { break; }
+    if (p.jun || !rireki || rireki.indexOf(p.t) < 0) { break; }
   }
   if (rireki) { rireki.push(p.t); while (rireki.length > 4) { rireki.shift(); } }
   return p;
@@ -733,7 +754,7 @@ function hintHTML(p) {
   return "<p>おちついて、もう いちど かんがえよう。</p>";
 }
 
-if (typeof module !== "undefined") { module.exports = { LEVELS: LEVELS, OMAKASE: OMAKASE, tsugiMondai: tsugiMondai, hantei: hantei, hintHTML: hintHTML, kotaeMoji: kotaeMoji, KIHON: KIHON, KIHON_JUN: KIHON_JUN, kihonTsukuru: kihonTsukuru, kihonTsugi: kihonTsugi, setDan: function (d) { erandaDan = d; } }; }
+if (typeof module !== "undefined") { module.exports = { LEVELS: LEVELS, OMAKASE: OMAKASE, tsugiMondai: tsugiMondai, hantei: hantei, hintHTML: hintHTML, kotaeMoji: kotaeMoji, KIHON: KIHON, KIHON_JUN: KIHON_JUN, kihonTsukuru: kihonTsukuru, kukuJunHajime: kukuJunHajime, setDan: function (d) { erandaDan = d.slice(); }, kihonTsugi: kihonTsugi, setDan: function (d) { erandaDan = d; } }; }
 
 /* =====================================================================
    きろくの保存（ブラウザの中だけ。外へは送らない）
@@ -783,6 +804,7 @@ function kihon(d) {
   if (!d.sel.lvOp && Array.isArray(d.sel.dan) && d.sel.dan.slice().sort().join("") === "23456789") { d.sel.dan = [1, 2, 3, 4, 5, 6, 7, 8, 9]; }
   d.sel.dan = Array.isArray(d.sel.dan) ? d.sel.dan.filter(function (n, i, a) { return n >= 1 && n <= 9 && Math.round(n) === n && a.indexOf(n) === i; }) : [];
   if (!d.sel.dan.length) { d.sel.dan = [1, 2, 3, 4, 5, 6, 7, 8, 9]; }
+  if (KUKU_JUN.indexOf(d.sel.jun) < 0) { d.sel.jun = "bara"; }   // 九九の 出る じゅんばん（はじめは これまでと 同じ ばらばら）
   // なに算ごとに えらんだ レベル（「こだわって スタート」用）
   if (!d.sel.lvOp || typeof d.sel.lvOp !== "object") { d.sel.lvOp = {}; }
   KIHON_JUN.forEach(function (op) {
@@ -1128,11 +1150,21 @@ function homeGamen() {
    ===================================================================== */
 const MODE_MEI = { ren: "れんしゅう", ta: "タイムアタック", ippun: "1ぷん チャレンジ", fuku: "ふくしゅう", minna: "みんなで とく", print: "けいさんプリント", hyaku: "100マス けいさん" };
 let S = { mode: "ren", kazu: 10, byou: 5 };
-function lvKey(lv, dan) {
-  return lv.slice().sort().map(function (id) { return id === "m1" || id === "dk" ? id + "[" + dan.slice().sort().join("") + "]" : id; }).join("+");
+function lvKey(lv, dan, jun) {
+  let ato = jun === "nobori" ? "n" : jun === "kudari" ? "k" : "";
+  return lv.slice().sort().map(function (id) { return id === "m1" || id === "dk" ? id + "[" + dan.slice().sort().join("") + "]" + ato : id; }).join("+");
 }
+// 「ひとまわり」＝えらんだ だんを ×1〜×9 まで ちょうど 1しゅう（じゅんばん・ぎゃくからで、九九の「だんを えらぶ」だけを えらんだとき）
+function hitoDekiru() {
+  let lvs = erabiLv(), sel = D().sel;
+  return sel.jun !== "bara" && lvs.length === 1 && (lvs[0] === "m1" || lvs[0] === "dk") && (S.mode === "ren" || S.mode === "ta");
+}
+function kazuIma() { return S.hito && hitoDekiru() ? 9 * D().sel.dan.length : S.kazu; }
+function junAru(lvs) { return lvs.indexOf("m1") >= 0 || lvs.indexOf("dk") >= 0; }
 function setteiGamen(mode) {
   S.mode = mode;
+  // 開き直した あとも、じゅんばん・ぎゃくからの ときは「ひとまわり」を えらんで おく
+  if (S.hito == null) { S.hito = D().sel.jun !== "bara"; }
   if (mode === "ren" && [10, 20, 50].indexOf(S.kazu) < 0) { S.kazu = 10; }
   if (mode === "ta" && [10, 20].indexOf(S.kazu) < 0) { S.kazu = 10; }
   if (mode === "print" && [10, 20, 30].indexOf(S.kazu) < 0) { S.kazu = 20; }
@@ -1154,23 +1186,25 @@ function setteiEgaku() {
       h += '<button type="button" class="chip' + (lvs.indexOf(l.id) >= 0 ? " on" : "") + '" data-act="lv" data-id="' + l.id + '">' + l.name + '<span class="gr">' + l.gr + "年</span></button>";
     });
     h += "</div>";
-    if ((o.op === "mul" && lvs.indexOf("m1") >= 0) || (o.op === "div" && lvs.indexOf("dk") >= 0)) { h += danChip(sel.dan); }
+    if ((o.op === "mul" && lvs.indexOf("m1") >= 0) || (o.op === "div" && lvs.indexOf("dk") >= 0)) { h += danChip(sel.dan) + junChip(sel.jun, sel.dan, o.op === "div"); }
     h += "</div>";
   });
   h += '<div class="settei-shita">';
   function kazuChip(list, tani) {
     let s = '<div class="erabi"><span>' + tani + "</span>";
-    list.forEach(function (k) { s += '<button type="button" class="chip' + (S.kazu === k ? " on" : "") + '" data-act="kazu" data-k="' + k + '">' + k + "もん</button>"; });
+    let hito = hitoDekiru();
+    if (hito) { s += '<button type="button" class="chip' + (S.hito ? " on" : "") + '" data-act="kazu" data-k="hito">ひとまわり（' + (9 * sel.dan.length) + "もん）</button>"; }
+    list.forEach(function (k) { s += '<button type="button" class="chip' + (S.kazu === k && !(hito && S.hito) ? " on" : "") + '" data-act="kazu" data-k="' + k + '">' + k + "もん</button>"; });
     return s + "</div>";
   }
   if (mode === "ren") { h += kazuChip([10, 20, 50], "もんだいの かず"); }
   if (mode === "ta") {
     h += kazuChip([10, 20], "もんだいの かず");
-    let b = D().best["ta|" + S.kazu + "|" + lvKey(lvs, sel.dan)];
+    let b = D().best["ta|" + kazuIma() + "|" + lvKey(lvs, sel.dan, sel.jun)];
     h += '<span class="setsumei">' + (b ? "じこベスト " + byou(b) : "まだ きろくが ないよ") + "</span>";
   }
   if (mode === "ippun") {
-    let b = D().best["ip|" + lvKey(lvs, sel.dan)];
+    let b = D().best["ip|" + lvKey(lvs, sel.dan, sel.jun)];
     h += '<span class="setsumei">' + (b ? "じこベスト " + b + "もん" : "まだ きろくが ないよ") + "</span>";
   }
   if (mode === "minna") {
@@ -1193,8 +1227,9 @@ const HOME_KOTOBA = ["せいかい！", "そのちょうし！", "いいね！",
 function playHajime(mode) {
   let d = D(), sel = d.sel;
   erandaDan = sel.dan.slice();
+  kukuJunHajime(sel.jun);
   P = {
-    mode: mode, lv: erabiLv().slice(), key: lvKey(erabiLv(), sel.dan), n: mode === "ippun" ? 0 : S.kazu,
+    mode: mode, lv: erabiLv().slice(), key: lvKey(erabiLv(), sel.dan, sel.jun), n: mode === "ippun" ? 0 : kazuIma(),
     i: 0, toita: 0, seikai: 0, seikai1: 0, naoseta: 0, ren: 0, renMax: 0, rireki: [], cur: null, misu: 0,
     t0: performance.now(), tQ: 0, owatta: false, timer: null, totalMae: d.total, list: null, kesareta: 0, hintMita: false
   };
@@ -2004,6 +2039,21 @@ function danChip(dan) {
   for (let i = 1; i <= 9; i++) { h += '<button type="button" class="chip' + (dan.length < 9 && dan.indexOf(i) >= 0 ? " on" : "") + '" data-act="dan" data-dan="' + i + '">' + i + "</button>"; }
   return h + "</div>";
 }
+// 九九の 出る じゅんばんを えらぶ（こだわって スタートで「九九（だんを えらぶ）」を えらんだとき）
+function junChip(jun, dan, wari) {
+  let d = dan.slice().sort(function (a, b) { return a - b; })[0];
+  function rei(b) { return wari ? (d * b) + "÷" + d : d + "×" + b; }
+  let list = [
+    ["nobori", "じゅんばん", "あがり九九", rei(1) + "、" + rei(2) + "、" + rei(3) + "…"],
+    ["kudari", "ぎゃくから", "さがり九九", rei(9) + "、" + rei(8) + "、" + rei(7) + "…"],
+    ["bara", "ばらばら", "ばらばら九九", "どれが 出るかな？"]
+  ];
+  let h = '<div class="jun-list"><span>出る じゅんばん：</span>';
+  list.forEach(function (x, i) {
+    h += '<button type="button" class="chip jun' + (jun === x[0] ? " on" : "") + '" data-act="jun" data-jun="' + x[0] + '" aria-pressed="' + (jun === x[0]) + '"><b>' + (i + 1) + ". " + x[1] + "</b><small>" + x[2] + "：" + x[3] + "</small></button>";
+  });
+  return h + '<p class="jun-setsumei">1 → 2 → 3 の じゅんに すすむと、' + KUKU_R + "が しっかり おぼえられるよ。</p></div>";
+}
 // 上のタイトル。なに算かを えらんでいるあいだは「めざせ、たし算王」のように その計算の名前にする
 function titleKoushin(op) {
   $("top-mei").innerHTML = "めざせ、" + (op && KIHON[op] ? KIHON[op].ou : '<ruby>計算王<rt>けいさんおう</rt></ruby>');
@@ -2142,6 +2192,7 @@ function taisenSetteiGamen() {
 function taisenHajime() {
   let s = TS.shurui;
   erandaDan = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  kukuJunHajime("bara");
   T = { s: s, pl: [], pos: 0, owatta: false, ugoiteru: false, t0: 0, timer: null, kyouKazu: 0, kimatta: false, onaji: TS.lv[0] === TS.lv[1], timers: [] };
   let h = '<div class="t-wrap ' + TS.narabi + '" id="t-wrap">';
   for (let i = 0; i < 2; i++) { h += '<div class="t-panel ' + (i ? "pb" : "pa") + '" id="t-p' + i + '"><div class="t-joutai" id="t-j' + i + '"></div><div class="t-pad" id="t-pad' + i + '"></div><div class="t-kabuse" id="t-k' + i + '"></div></div>'; }
@@ -2329,7 +2380,8 @@ function bestMei(key) {
   function lvMei(k) {
     if (k === "fuku") { return "ふくしゅう"; }
     let ids = k.split("+").map(function (x) { return x.slice(0, 2); }), l = LEVEL_BY_ID[ids[0]];
-    return (l ? l.nameP : k) + (ids.length > 1 ? " ほか" + (ids.length - 1) : "");
+    let jun = /\]n(\+|$)/.test(k) ? "・じゅんばん" : /\]k(\+|$)/.test(k) ? "・ぎゃくから" : "";
+    return (l ? l.nameP : k) + jun + (ids.length > 1 ? " ほか" + (ids.length - 1) : "");
   }
   if (a[0] === "ta") { return "タイムアタック " + a[1] + "もん（" + lvMei(a[2]) + "）"; }
   if (a[0] === "ip") { return "1ぷん チャレンジ（" + lvMei(a[1]) + "）"; }
@@ -2424,6 +2476,7 @@ let M = null;
 function minnaHajime() {
   let sel = D().sel;
   erandaDan = sel.dan.slice();
+  kukuJunHajime(sel.jun);
   M = { lv: sel.lv.slice(), rireki: [], n: 0, cur: null, dankai: "q", t: performance.now(), tomatteru: false, timer: null, tomeJikoku: 0 };
   $("z-minna").innerHTML = '<div class="p-top"><button type="button" class="modoru" data-act="minna-owaru">おわる</button><button type="button" class="modoru" id="m-tomeru" data-act="minna-tomeru">⏸ とめる</button>'
     + '<button type="button" class="modoru" data-act="minna-tsugi">つぎへ ▶</button><span class="erabi"><button type="button" class="modoru" data-act="minna-byou" data-d="-1">−</button><span id="m-byou"></span><button type="button" class="modoru" data-act="minna-byou" data-d="1">＋</button></span>'
@@ -2462,10 +2515,11 @@ function minnaOwaru() { if (M) { clearInterval(M.timer); M = null; } senseiGamen
 function insatsuTsukuru() {
   let sel = D().sel, n = S.kazu, list = [], rireki = [];
   erandaDan = sel.dan.slice();
+  kukuJunHajime(sel.jun);
   let miru = {};
   for (let i = 0; i < n; i++) {
     let p = null;
-    for (let t = 0; t < 30; t++) { p = tsugiMondai(sel.lv, rireki); if (!miru[p.t]) { break; } }   // 1まいの中で、同じ問題をなるべく出さない
+    for (let t = 0; t < 30; t++) { p = tsugiMondai(sel.lv, rireki); if (p.jun || !miru[p.t]) { break; } }   // 1まいの中で、同じ問題をなるべく出さない
     miru[p.t] = true; list.push(p);
   }
   let retsu = n >= 30 ? 3 : 2, gyou = Math.ceil(n / retsu);
@@ -2540,7 +2594,9 @@ const ACT = {
     hozon(); danAto();
   },
   "dan-zenbu": function () { D().sel.dan = [1, 2, 3, 4, 5, 6, 7, 8, 9]; hozon(); danAto(); },
-  "kazu": function (b) { S.kazu = +b.getAttribute("data-k"); setteiEgaku(); },
+  "kazu": function (b) { let k = b.getAttribute("data-k"); if (k === "hito") { S.hito = true; } else { S.hito = false; S.kazu = +k; } setteiEgaku(); },
+  // 九九の 出る じゅんばん。じゅんばん・ぎゃくからに したら、問題の数は「ひとまわり」に しておく
+  "jun": function (b) { let j = b.getAttribute("data-jun"); if (KUKU_JUN.indexOf(j) < 0) { return; } D().sel.jun = j; S.hito = j !== "bara"; hozon(); setteiEgaku(); },
   "byou": function (b) { S.byou = +b.getAttribute("data-k"); setteiEgaku(); },
   "hajimeru": function () {
     if (!erabiLv().length) { return; }
