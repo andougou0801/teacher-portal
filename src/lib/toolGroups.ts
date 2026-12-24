@@ -60,6 +60,7 @@ const GROUPS: GroupDef[] = [
       "unit-master",
       "angle-master",
       "lcm-gcd-master",
+      "bunsu-fantasy",
       "touch-math",
     ],
   },

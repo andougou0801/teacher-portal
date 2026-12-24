@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'">
+<title>分数ファンタジー</title>
+<meta name="claude:search" content="小学2〜6年生向けの分数の学習・練習ツール。図を動かす分数ラボ、通分や分数のわり算を1段階ずつ見せる計算のしくみ、単元別の練習、まちがえた問題のふくしゅう、タイムアタックや数直線のチャレンジ、1台を2人で使う対戦モード、電子黒板向けの提示モードとA4プリント作成、スタンプカレンダーとグラフの記録がある算数アプリ。">
+<style>
+:root{color-scheme:light;--ink:#1d2b4f;--sub:#4b5878;--sun:#ffd84a;--sun2:#fff3c2;--blue:#0b5cad;--blue2:#dcebfa;--org:#c9480b;--org2:#ffe3d2;--line:#c5cfe0;--bg:#fff;--ok:#0b5cad;
+ --f:"UD デジタル 教科書体 NP-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho NP-R","BIZ UDPゴシック","BIZ UDPGothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Meiryo",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font:18px/1.7 var(--f);color:var(--ink);background:var(--bg);min-height:100vh;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--org);outline-offset:2px}
+ruby rt{font-size:.5em;line-height:1.1;user-select:none}
+.nofuri rt{display:none}
+h1,h2,h3,p{margin:0}h2{font-size:28px;line-height:1.5}h3{font-size:21px}
+header{background:var(--sun);display:flex;align-items:center;gap:10px;padding:8px max(16px,calc((100vw - 1160px)/2))}
+header .ttl{flex:1;font-size:22px;font-weight:700;background:none;border:0;text-align:left;padding:4px 0;min-height:48px}
+main{max-width:1160px;margin:0 auto;padding:18px 16px 48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;min-width:56px;padding:6px 20px;border-radius:16px;border:2px solid var(--ink);background:#fff;font-weight:700;line-height:1.4}
+.btn:active{transform:translateY(2px)}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.big{min-height:72px;font-size:22px;padding:8px 28px}
+.btn[aria-pressed=true],.btn[aria-checked=true]{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.35}
+.danger{border-color:#a3201a;color:#a3201a}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.gap{margin-top:20px}.sub{color:var(--sub);font-size:16px}
+.fr{display:inline-flex;align-items:center;vertical-align:middle;gap:.12em;margin:0 .15em;line-height:1.12;font-weight:700}
+.fr .q{display:inline-flex;flex-direction:column;text-align:center}
+.fr .q>span{padding:.04em .22em;min-width:1.1em}
+.fr .q>span:first-child{border-bottom:max(2px,.08em) solid currentColor}
+.fr .wh{font-size:1.25em}
+/* ホーム */
+.grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px;margin:14px 0 20px}
+.grades .btn{font-size:22px;min-height:68px;padding:4px}
+.units{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.unit{display:flex;flex-direction:column;gap:12px;text-align:left;padding:18px;border:0;border-radius:22px;background:var(--sun2);font-weight:700;font-size:22px;line-height:1.55}
+.unit svg{width:100%;height:120px;background:#fff;border-radius:14px;padding:10px}
+.unit small{font-size:16px;font-weight:400;color:var(--sub);margin-top:auto}
+.unit.lab{background:var(--blue2)}
+.bar{height:14px;background:#e6ebf4;border-radius:9px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--blue)}
+/* 図 */
+svg{display:block;max-width:100%}
+svg text{font-family:var(--f);fill:var(--ink)}
+.fig{background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px}
+.fig svg{width:100%;height:auto;max-height:var(--fh,230px)}
+.fig+.fig{margin-top:10px}
+.tap .c{cursor:pointer}
+/* 練習 */
+.prac{display:grid;gap:16px;align-items:start}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.say{font-size:clamp(21px,3vw,27px);font-weight:700}
+.eq{font-size:clamp(32px,6vw,48px);display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;font-weight:700;line-height:1.4}
+.ans{display:inline-flex;align-items:center;gap:8px}
+.fld{width:84px;height:70px;border:3px solid var(--line);border-radius:14px;background:#fff;font-size:38px;font-weight:700;line-height:1;padding:0}
+.fld.whole{height:92px}.fld.wide{width:130px}
+.fld.on{border-color:var(--blue);background:var(--blue2);box-shadow:0 0 0 3px var(--blue2)}
+.stack{display:grid;gap:7px;justify-items:center}.stack hr{width:100px;border:0;height:4px;background:var(--ink);margin:0}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:400px;width:100%;margin:0 auto}
+.keys .btn{min-height:64px;font-size:28px;padding:0}.keys .btn.t{font-size:18px}
+.keys .go{grid-column:1/-1;font-size:24px}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.opts .btn{min-height:104px;font-size:30px;padding:10px}.opts .btn svg{width:100%;height:90px}
+.opts .btn[aria-pressed=true]{background:var(--blue2);color:var(--ink);border:5px solid var(--blue)}
+.opts.pic{grid-template-columns:1fr}.opts.pic .btn{min-height:130px}.opts.pic .btn svg{height:112px}
+.fb{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;border-radius:18px;padding:14px 18px;font-size:19px}
+.fb .mk{width:58px;height:58px}.fb.ok{background:var(--blue2)}.fb.ng{background:var(--org2)}.fb.fix,.fb.invalid{background:var(--sun2)}
+.fb>div{overflow-wrap:anywhere}.fb b{font-size:22px}
+.steps{list-style:none;margin:6px 0 0;padding:0;font-size:22px}.steps li{padding:5px 0}
+@media (min-width:820px){.prac{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}}
+/* ラボ */
+.lab{display:grid;gap:18px}
+.val{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.val .show{font-size:46px;min-width:110px;text-align:center;font-weight:700}
+.stp{display:grid;grid-template-columns:auto 60px 60px;gap:8px 10px;align-items:center}
+.stp .btn{min-height:56px;font-size:28px;padding:0}
+.a{--k:var(--blue)}.b{--k:var(--org)}
+.vs{font-size:34px;font-weight:700;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--sun2);border-radius:18px;padding:10px 16px}
+.vs small{font-size:18px}
+.tag{display:inline-block;border-radius:10px;padding:0 12px;color:#fff;background:var(--k);font-weight:700}
+.pairs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:center;--fh:125px}.pairs .fig{margin:0;padding:6px 12px}
+/* その他 */
+.icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px;max-width:760px}
+.icons .btn{padding:6px;min-height:92px}.icons .btn[aria-pressed=true]{background:var(--sun);color:var(--ink);border-width:4px}
+.icons svg{width:68px;height:68px}
+.who{width:46px;height:46px;flex:none}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.people .btn{flex-direction:column;min-height:150px;font-size:20px}.people svg{width:84px;height:84px}
+input[type=text]{font:inherit;font-size:22px;min-height:56px;border:3px solid var(--line);border-radius:14px;padding:4px 14px;width:min(100%,320px);color:var(--ink);background:#fff}
+select{font:inherit;min-height:52px;border:2px solid var(--ink);border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
+.set{padding:18px 0;border-bottom:2px solid #e6ebf4}
+.set h3{margin-bottom:8px}
+.ue{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:8px 0}
+.rec{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:2px solid #e6ebf4}
+.warn{background:var(--org2);border-radius:14px;padding:12px 16px;margin-bottom:14px}
+dialog{border:0;border-radius:24px;padding:26px;max-width:min(92vw,520px);color:var(--ink);font-size:20px}dialog::backdrop{background:rgba(29,43,79,.55)}
+@media (prefers-reduced-motion:no-preference){.move .fb .mk{animation:pop .3s}}
+@keyframes pop{from{transform:scale(.6)}to{transform:none}}
+@media (max-width:480px){.rec{grid-template-columns:1fr auto}.rec .bar{grid-column:1/-1;grid-row:2}.ue{grid-template-columns:1fr auto auto}.ue>:first-child{grid-column:1/-1}header .ttl{font-size:18px}.btn{padding:6px 14px}}
+.lv{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:17px}.lv .bar{min-width:120px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.tools .btn{min-height:64px;background:var(--blue2);border-color:var(--blue)}
+.fig.named{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;--fh:120px}.nm{font-size:22px;font-weight:700;min-width:56px;text-align:center}
+.stepc{background:var(--sun2);border-radius:20px;padding:16px 18px}.stepc .fig{margin-top:12px;--fh:280px}.stepc .fig.named{--fh:110px}
+.steps.old{color:var(--sub);font-size:19px}.steps li.sub{font-size:17px;padding-top:10px}
+.nav{justify-content:space-between}
+.tm{font-size:22px;font-weight:700;min-width:7.5em;text-align:center;flex:1}.bar+.tm{flex:none}
+.qks{display:grid;grid-template-columns:1fr 1fr;gap:18px}.qk{min-height:220px;font-size:64px}.qk.right{border:6px solid var(--blue);background:var(--blue2)}.qk.dim{opacity:.45}
+.ptb{touch-action:none;cursor:pointer;padding:12px 0}.ptb svg{max-height:none;user-select:none;-webkit-user-select:none}.big2{font-size:44px;font-weight:700}
+.tarow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:2px solid #e6ebf4}
+.news{background:var(--sun2);border-radius:20px;padding:14px 18px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;font-size:20px;font-weight:700}.news svg{width:80px;height:80px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:26px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.cal>*{text-align:center}.wd{font-size:15px;color:var(--sub)}.day{min-height:62px;font-size:15px;border-radius:12px;background:#f2f5fa;line-height:1.5}.day svg{width:34px;height:34px;margin:0 auto}.day.now{outline:3px solid var(--blue)}.cn{justify-content:space-between}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:8px}.bdg{text-align:center;line-height:1.4}.bdg svg{width:72px;height:72px;margin:0 auto 4px}.bdg b,.bdg small{display:block;font-size:16px}.bdg small{font-size:14px;color:var(--sub)}.bdg.off b{color:var(--sub)}
+.fig .c{cursor:pointer}details{margin:8px 0}summary{min-height:44px;cursor:pointer}table{border-collapse:collapse}td,th{padding:6px 16px;border-bottom:1px solid var(--line);text-align:left}
+@media (max-width:480px){.tarow{grid-template-columns:1fr}.fig.named{gap:8px;padding:8px}.nm{font-size:18px;min-width:40px}.qk{min-height:150px;font-size:46px}.day{min-height:52px}}
+.top{flex-wrap:wrap}.top .bar{min-width:60px}
+@media (min-width:820px){.stepc.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:center}.stepc.side .fig:first-child{margin-top:0}}
+/* 対戦 */
+.novs,.novs body{overflow:hidden;overscroll-behavior:none}
+#vs{--k:var(--blue);--k2:var(--blue2);position:fixed;inset:0;z-index:50;background:var(--ink);gap:5px;display:grid;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#vs.tb{grid-template-rows:1fr 1fr}#vs.lr{grid-template-columns:1fr 1fr}
+.side{position:relative;background:#fff;display:flex;flex-direction:column;gap:6px;padding:8px 14px;overflow:hidden;--k:var(--blue);--k2:var(--blue2)}
+.side.b{--k:var(--org);--k2:var(--org2)}.side.flip{transform:rotate(180deg)}
+
+.vh{display:flex;align-items:center;gap:10px;font-size:20px;min-height:36px}.vh .vt{margin-left:auto;font-weight:700}
+.pips{display:flex;gap:4px;flex-wrap:wrap}.pips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--k)}.pips i.on{background:var(--k)}
+.vbody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px}.vbody.locked{opacity:.4}
+.vm{font-size:20px;font-weight:700;text-align:center;line-height:1.4}
+.vb{font:inherit;font-weight:700;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:14px;min-height:48px;min-width:48px;padding:2px 10px;line-height:1.2}
+.vb.go{background:var(--k);border-color:var(--k);color:#fff}.vb.right{background:var(--k2);border:5px solid var(--k)}.vb.dim{opacity:.4}.vb.sel{background:var(--sun);border-width:5px}.vb.sk{font-size:15px;min-height:40px;border-color:var(--line)}
+.vqk{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;min-height:0}.vqk .vb{font-size:clamp(36px,9vh,72px)}
+.vcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;min-height:0}.vcs.n4{grid-template-columns:repeat(4,1fr)}#vs.lr .vcs{grid-template-columns:repeat(2,1fr)}.vcs .vb{font-size:clamp(22px,5vh,40px);padding:4px}.vcs svg{max-height:100%;width:100%}
+.vl{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}.vq{font-size:clamp(30px,7vh,52px);font-weight:700}.vl .go{min-width:120px;font-size:20px}
+.vln{flex:1;min-height:0;display:flex;align-items:center;cursor:pointer}.vln svg{width:100%;max-height:100%}
+.vca{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;flex:1;min-height:0}#vs.lr .vca{grid-template-columns:1fr;align-content:center}
+.vqa{min-width:0}.vqa .eq{font-size:clamp(24px,5.4vh,40px);justify-content:center;margin:4px 0}.vqa .mk{width:44px;height:44px}.vfig svg{width:100%;max-height:16vh}
+#vs .fld{width:60px;height:50px;font-size:28px;border-radius:10px}#vs .fld.whole{height:66px}#vs .fld.wide{width:100px}#vs .stack{gap:4px}#vs .stack hr{width:70px;height:3px}
+.vright{display:grid;gap:6px;justify-items:center}.vks{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;max-width:420px}.vks{max-width:520px}.vks .vb{font-size:26px;padding:0;min-height:clamp(48px,8.5vh,76px)}.vks .t{font-size:15px}.vks .go{grid-column:span 2;font-size:18px}
+.vop{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;width:100%}.vop .vb{min-height:84px;font-size:26px}
+.cnt{font-size:clamp(70px,18vh,150px);font-weight:700;text-align:center;line-height:1;color:var(--k)}
+.vres{text-align:center;display:grid;gap:8px;justify-items:center;font-size:19px;line-height:1.5}.vttl{font-size:clamp(26px,5vh,40px)}.vres .row{justify-content:center}.vres .vb{min-width:110px;font-size:18px}
+.vsx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;font:inherit;font-size:15px;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:12px;min-height:44px;padding:0 12px}#vs.lr .vsx{top:8px;transform:translateX(-50%)}#vs.lr .vh{padding-top:50px}
+.vsq{position:absolute;inset:0;z-index:4;background:rgba(29,43,79,.6);display:grid;place-items:center}.vsq>div{background:#fff;border-radius:22px;padding:22px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:20px;max-width:90vw}.vsq p{width:100%;text-align:center}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.kind{font:inherit;color:var(--ink);text-align:left;border:2px solid var(--line);background:#fff;border-radius:18px;padding:14px;display:grid;gap:4px;align-content:start;line-height:1.5}.kind b{font-size:20px}.kind span{font-size:15px;color:var(--sub)}.kind[aria-pressed=true]{border:4px solid var(--blue);background:var(--blue2)}
+.ply{border-radius:18px;padding:14px 16px;background:var(--blue2);display:grid;gap:10px}.ply.b{background:var(--org2)}.ply label{display:grid;grid-template-columns:8.5em minmax(0,1fr);align-items:center;gap:8px}
+.foot{margin-top:40px;border-top:2px solid #e6ebf4;padding-top:16px}.foot .btn{min-height:48px;font-size:16px;border-color:var(--line);font-weight:400}
+/* 先生用 */
+.tlist{display:grid;gap:10px;margin-top:10px}.tlist .btn{justify-content:flex-start;text-align:left}
+.pages{display:grid;gap:18px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.pg{border:1px solid var(--line);box-shadow:0 2px 10px rgba(29,43,79,.12)}.pg svg{width:100%;height:auto}
+#ink{position:fixed;inset:0;width:100vw;height:100vh;z-index:30;touch-action:none}
+#tool{position:fixed;right:10px;top:8px;z-index:31;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;background:#fff;border:2px solid var(--ink);border-radius:18px;padding:8px}#tool .btn{min-height:52px;font-size:17px;padding:4px 14px}#tool .dot i{width:26px;height:26px;border-radius:50%;display:block}#tool .dot[aria-pressed=true]{background:var(--sun)}
+[hidden]{display:none!important}
+.show header{display:none}.show main{max-width:none;zoom:1.3;padding:60px 20px 40px}.show .stepc .fig{--fh:340px}.show .fig{--fh:300px}
+@media (min-width:1500px){.show main{zoom:1.6}}
+@media print{@page{size:A4;margin:0}header,.noprint,#tool,#ink,dialog{display:none!important}main{padding:0;max-width:none}.pages{display:block;margin:0}.pg{border:0;box-shadow:none;break-after:page;width:210mm;height:296mm;overflow:hidden}.pg svg{width:210mm;height:297mm}}
+@media (max-width:600px){#vs .vca{grid-template-columns:1fr;gap:4px;align-content:center}.side{padding:4px 8px;gap:2px}.vks .vb{min-width:0;min-height:44px;font-size:22px}.vks{gap:5px}.vqa .eq{font-size:24px;margin:0}.vm{font-size:16px}#vs .fld{width:52px;height:40px;font-size:24px}#vs .fld.whole{height:52px}.vb.sk{min-height:34px}.vfig svg{max-height:6vh}.vop .vb{min-height:48px;font-size:22px}.vop{gap:6px}.vh{font-size:16px;min-height:30px}.vcs .vb{font-size:22px}}
+/* 開始画面とホームの絵・色 */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:12px 24px;align-items:center;background:var(--sun2);border-radius:28px;padding:18px 30px;margin-bottom:24px}
+.hero .h1{font-size:clamp(28px,4.6vw,46px);font-weight:700;line-height:1.5}.hero p+p{font-size:20px;margin-top:4px}
+.heropic{width:100%;height:auto;max-height:210px}
+.hello{display:flex;gap:16px;align-items:center;background:var(--sun2);border-radius:24px;padding:12px 20px}
+.hello>svg{width:68px;height:68px;flex:none}.hello>div{flex:1;min-width:0}.hello .nm{font-size:22px;line-height:1.5}
+.hello .bar{background:#fff}
+.tools{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+.tools .btn{flex-direction:column;gap:4px;min-height:112px;padding:10px 8px;border:0;border-radius:22px;background:var(--blue2);font-size:17px;text-align:center}
+.tools .btn svg{width:46px;height:46px;flex:none}
+.tools .btn:nth-child(1){background:var(--org2)}.tools .btn:nth-child(2),.tools .btn:nth-child(5){background:var(--sun2)}
+.tools .btn:hover,.unit:hover{outline:3px solid var(--ink);outline-offset:-3px}
+.sec{display:flex;align-items:center;gap:10px}.sec::before{content:"";width:10px;height:30px;border-radius:5px;background:var(--sun);flex:none}
+.unit small.done::before{content:"";display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--blue);margin-right:.4em}
+.people .btn{border-radius:22px}
+@media (max-width:600px){.hero{grid-template-columns:1fr;padding:14px 18px;text-align:center}.heropic{max-height:150px}.hello{padding:10px 14px}.hello>svg{width:52px;height:52px}.tools{grid-template-columns:repeat(2,1fr)}.tools .btn{min-height:96px}}
+.show .hero,.show .hello{display:none}
+/* 星・今日の目標・おすすめ・計算メモ */
+.unit .stars{display:flex;gap:3px;margin-top:auto}.unit .stars+small{margin-top:0}
+.unit .stars svg{width:26px;height:26px;background:none;padding:0;border-radius:0}
+.goal{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;flex:none}.goal svg{width:52px;height:52px;flex:none}
+.sug{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;border:3px solid var(--blue);border-radius:22px;padding:12px 18px}
+.sug>div{flex:1;min-width:200px;display:grid}.sug small{font-size:15px;color:var(--sub)}.sug b{font-size:22px;line-height:1.5}.sug span{font-size:16px}
+.memo .row{align-items:center}.memo .btn{min-height:44px;font-size:16px;margin-left:auto}
+#memo{display:block;width:100%;height:240px;margin-top:8px;border:2px dashed var(--line);border-radius:14px;background:#fff;touch-action:none;cursor:crosshair}
+@media (max-width:600px){.hello{flex-wrap:wrap}.goal{width:100%}.goal svg{width:40px;height:40px}}
+/* 開始画面：夜空のぼうけん */
+.hero{background:linear-gradient(0deg,#34446f 0 var(--gr,34px),transparent 0),radial-gradient(circle at 12% 18%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 34% 78%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 52% 30%,#ffd84a 0 2px,transparent 2.5px),radial-gradient(circle at 8% 66%,#ffd84a 0 1.5px,transparent 2px),radial-gradient(circle at 44% 10%,#fff 0 1px,transparent 1.5px),linear-gradient(180deg,#16213f,#28407a);color:#fff;grid-template-columns:minmax(0,1fr) minmax(0,440px);padding:22px 32px 0;overflow:hidden;align-items:end}
+.hero>div{align-self:center;padding-bottom:22px}
+.hero .h1{font-size:clamp(34px,5.6vw,60px);line-height:1.35;letter-spacing:.02em}.hero .h1 span{color:var(--sun);display:block}
+.hero p+p{font-size:clamp(19px,2.4vw,24px);font-weight:700;margin-top:8px}.hero .h3{font-size:17px!important;font-weight:400!important;opacity:.9}
+.heropic{max-height:290px;display:block}
+@keyframes tw{50%{opacity:.25;transform:scale(.7)}}@keyframes fl{50%{transform:translateY(-9px)}}
+@media (prefers-reduced-motion:no-preference){.move .tw{animation:tw 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.move .fl{animation:fl 4s ease-in-out infinite}}
+@media (max-width:600px){.hero{grid-template-columns:1fr;--gr:24px;padding:18px 16px 0}.hero>div{padding-bottom:6px}.heropic{max-height:210px;margin:0 auto}}
+/* タイトル画面：名前と「はじめる」だけ */
+.ttl0 header{display:none}.ttl0 main{padding-top:16px}
+.hero.big{min-height:min(calc(100vh - 64px),660px);margin-bottom:0;padding-top:28px}
+.hero.big>div{display:grid;justify-items:start;gap:28px}
+.hero.big .h1{font-size:clamp(40px,7vw,76px);font-weight:700}
+.hero.big .heropic{max-height:min(46vh,380px)}
+.start{font-size:clamp(26px,3.6vw,34px);min-height:88px;padding:10px 64px;border-radius:48px;background:var(--sun);border-color:var(--sun);color:var(--ink);box-shadow:0 6px 0 #c9a21f}
+.start:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a21f}
+@keyframes beat{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:no-preference){.move .start{animation:beat 1.8s ease-in-out infinite}.move .start:active{animation:none}}
+@media (max-width:600px){.hero.big>div{justify-items:center;gap:20px}.hero.big{align-content:space-between}.start{padding:10px 48px}}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<pattern id="pa" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#7db8ee"/><rect width="4" height="12" fill="#0b5cad"/></pattern>
+<pattern id="pb" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#ffc9a3"/><circle cx="7" cy="7" r="4" fill="#c9480b"/></pattern>
+<pattern id="pc" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3" fill="#e89a68"/></pattern>
+<pattern id="pab" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#0b4a8f"/><circle cx="7" cy="7" r="3" fill="#ffd84a"/></pattern>
+</defs></svg>
+<header></header>
+<main></main>
+<div id="vs" hidden></div>
+<canvas id="ink" hidden></canvas>
+<div id="tool" hidden></div>
+<div id="paper"></div>
+<dialog aria-label="かくにん"></dialog>
+<script>
+/* ===== 計算・出題・判定（画面に依存しない部分）。分数はすべて整数の分子・分母であつかう ===== */
+const Core = (() => {
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (n, d) => ({ n, d });
+  const val = x => fr((x.w || 0) * x.d + x.n, x.d);            // 帯分数 → 仮分数
+  const cmp = (a, b) => a.n * b.d - b.n * a.d;                 // 正なら a が大きい
+  const eq = (a, b) => cmp(a, b) === 0;
+  const add = (a, b) => fr(a.n * b.d + b.n * a.d, a.d * b.d);
+  const sub = (a, b) => fr(a.n * b.d - b.n * a.d, a.d * b.d);
+  const divi = (a, b) => (a - a % b) / b;                      // 整数のわり算
+  const mixed = v => ({ w: divi(v.n, v.d), n: v.n % v.d, d: v.d });
+  const f = (n, d) => `[${n}/${d}]`;                           // 文中の分数の書き方
+  const tok = x => !x.n && x.w ? String(x.w) : x.w ? `[${x.w}_${x.n}/${x.d}]` : f(x.n, x.d);
+  const mtok = v => tok(mixed(v));
+  const dec = t => divi(t, 10) + '.' + t % 10;                 // 10分のいくつ → 小数の文字
+
+  const mul = (a, b) => fr(a.n * b.n, a.d * b.d), inv = v => fr(v.d, v.n), quo = (a, b) => mul(a, inv(b));
+  const low = v => { const g = gcd(v.n, v.d); return fr(divi(v.n, g), divi(v.d, g)); };
+  const lcm = (a, b) => divi(a * b, gcd(a, b));
+  const calcOp = (a, op, b) => op === '+' ? add(a, b) : op === '-' ? sub(a, b) : op === '*' ? mul(a, b) : quo(a, b);
+  const OPS = { '+': '＋', '-': '－', '*': '×', '/': '÷' };
+  const isMix = x => !!(x.w && x.n), isInt = x => x.n % x.d === 0 && !x.dec;
+  const vtok = v => v.n % v.d ? f(v.n, v.d) : String(divi(v.n, v.d));   // 整数になるときは整数で書く
+  const tx = x => x.dec || tok(x);
+  /* 分母が 10, 100, 1000 に直せる分数 → 小数の文字（整数だけで計算） */
+  function decStr(v) { let k = 0, t = 1; while (t % v.d) { t *= 10; if (++k > 3) return ''; } const q = String(v.n * divi(t, v.d)).padStart(k + 1, '0'); return k ? q.slice(0, -k) + '.' + q.slice(-k) : q; }
+
+  /* 図の「1つ分」を d 等分したときの i 番目の形（1つ分の大きさを1とする） */
+  const rows = d => { let r = 1; for (let i = 2; i * i <= d; i++) if (d % i === 0) r = i; return r; };
+  function cell(k, d, i) {
+    if (k === 'circle') return { from: i / d, to: (i + 1) / d };
+    if (k === 'masu') return { x: 0, y: 1 - (i + 1) / d, w: 1, h: 1 / d };
+    if (k === 'rect') { const r = rows(d), c = d / r; return { x: (i % c) / c, y: divi(i, c) / r, w: 1 / c, h: 1 / r }; }
+    return { x: i / d, y: 0, w: 1 / d, h: 1 };
+  }
+
+  const UNITS = [
+    { id: 'g2-part', grade: 2, name: 'もとの大きさの 何分の一', lab: { mode: 'one', k: 'rect', a: [1, 2] } },
+    { id: 'g3-mean', grade: 3, name: '分数の 表し方', lab: { mode: 'one', k: 'tape', a: [2, 3] } },
+    { id: 'g3-dec', grade: 3, name: '分数と 小数', lab: { mode: 'one', k: 'line', a: [3, 10], dec: true } },
+    { id: 'g3-add', grade: 3, name: '分数の たし算・ひき算', lab: { mode: 'two', k: 'tape', a: [1, 5], b: [3, 5] } },
+    { id: 'g4-mixed', grade: 4, name: '真分数・仮分数・帯分数', lab: { mode: 'one', k: 'circle', a: [7, 3] } },
+    { id: 'g4-equal', grade: 4, name: '大きさの 等しい 分数', lab: { mode: 'two', k: 'tape', a: [1, 2], b: [2, 4] } },
+    { id: 'g4-add', grade: 4, name: '分数の たし算・ひき算（帯分数）', lab: { mode: 'one', k: 'tape', a: [8, 5] } },
+    { id: 'g5-red', grade: 5, name: '約分・通分', lab: { mode: 'one', k: 'rect', a: [6, 8] } },
+    { id: 'g5-cmp', grade: 5, name: '分母が ちがう 分数の 大きさ比べ', lab: { mode: 'two', k: 'tape', a: [2, 3], b: [3, 4] } },
+    { id: 'g5-add', grade: 5, name: '分母が ちがう たし算・ひき算', lab: { mode: 'two', k: 'tape', a: [1, 2], b: [1, 3] } },
+    { id: 'g5-div', grade: 5, name: 'わり算の 商と 分数', lab: { mode: 'one', k: 'tape', a: [2, 3] } },
+    { id: 'g5-dec', grade: 5, name: '分数・小数・整数', lab: { mode: 'one', k: 'line', a: [3, 4], dec: true } },
+    { id: 'g6-int', grade: 6, name: '分数×整数、分数÷整数', pic: { k: 'area', a: fr(4, 5), b: fr(1, 3) } },
+    { id: 'g6-mul', grade: 6, name: '分数×分数', pic: { k: 'area', a: fr(3, 4), b: fr(2, 3) } },
+    { id: 'g6-div', grade: 6, name: '逆数、分数÷分数', pic: { k: 'prop', d: 4, n: 3, v: fr(2, 5), hl: 0 } },
+    { id: 'g6-mix', grade: 6, name: '分数・小数・整数の まじった 計算', pic: { k: 'line', d: 10, n: 7, dec: true } },
+  ];
+
+  /* ---------- 出題 ---------- */
+  function gen(id, rnd = Math.random) {
+    const R = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    const pick = a => a[R(0, a.length - 1)];
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const until = (make, ok) => { for (;;) { const x = make(); if (ok(x)) return x; } };
+    const choice = (o, right, others) => { const c = shuffle([right, ...others]); return { input: 'choice', options: c, ans: c.indexOf(right), ...o }; };
+    const calc = (a, op, b) => {
+      const v = op === '+' ? add(val(a), val(b)) : sub(val(a), val(b));
+      return { input: 'frac', calc: true, op, a, b, ans: fr(divi(v.n, a.d), a.d), q: `${tok(a)}${op === '+' ? '＋' : '－'}${tok(b)}＝`, say: '計算しよう。' };
+    };
+    const neat = p => p.ans.n > 0 && (gcd(p.ans.n, p.ans.d) === 1 || p.ans.n % p.ans.d === 0);
+
+    const calcX = (xs, ops) => {
+      let v = val(xs[0]); ops.forEach((o, i) => v = calcOp(v, o, val(xs[i + 1])));
+      return { input: 'frac', calc: true, reduced: true, op: ops[0], a: xs[0], b: xs[1], xs, ops, ans: v.n > 0 ? low(v) : v, q: xs.map((x, i) => tx(x) + (ops[i] ? OPS[ops[i]] : '＝')).join(''), say: '計算しよう。' };
+    };
+    const cop = (lo, hi) => { const d = R(lo, hi); return { n: until(() => R(1, d - 1), n => gcd(n, d) === 1), d }; };   // 約分できない真分数
+    const int = k => ({ w: k, n: 0, d: 1 });
+    const imp = () => { const x = cop(2, 7); return { n: x.d + x.n, d: x.d }; };
+    const small = (n, d) => p => p.ans.n > 0 && p.ans.n <= n && p.ans.d <= d;
+
+    const make = {
+      'g2-part': () => {
+        const d = pick([2, 3, 4]), k = pick(['tape', 'rect', 'circle']), t = R(0, 2);
+        if (t === 0) {
+          const at = R(0, d - 1);
+          return choice({ type: 'read', say: '色の ついた ところは もとの大きさの 何分の一ですか。', fig: { k, d, on: [at] }, key: k + d + at },
+            { t: f(1, d) }, [2, 3, 4].filter(x => x !== d).map(x => ({ t: f(1, x) })));
+        }
+        if (t === 1) {
+          const e = pick([3, 4].filter(x => x !== d).concat(2).filter(x => x !== d));
+          return choice({ type: 'which', say: `もとの大きさの ${f(1, d)} に 色を ぬって いるのは どれですか。`, key: 'w' + k + d + e },
+            { fig: { k, d, on: [0] } }, [{ fig: { k: 'uneq', d, sq: k !== 'tape' } }, { fig: { k, d: e, on: [0] } }]);
+        }
+        return { type: 'paint', input: 'paint', say: `もとの大きさの ${f(1, d)} だけ 色を ぬろう。`, fig: { k, d }, ans: fr(1, d), key: k + d };
+      },
+      'g3-mean': () => {
+        const d = R(2, 10), n = R(1, d - 1), t = R(0, 4);
+        if (t <= 1) {
+          const [k, u, s] = pick([['tape', 'm', '長さは 何mですか。'], ['masu', 'L', 'かさは 何Lですか。'], ['line', 'm', '？の めもりが 表す 長さは 何mですか。']]);
+          return { type: 'read', input: 'frac', say: s, unitName: u, den: d, ans: fr(n, d), fig: { k, d, n, u, ask: true }, key: k + n + '/' + d };
+        }
+        if (n > 1 && t === 2) return { type: 'times', input: 'frac', say: `${f(1, d)} の ${n}こ分は いくつですか。`, den: d, ans: fr(n, d), hintFig: { k: 'tape', d, n } };
+        if (n > 1 && t === 3) return { type: 'count', input: 'int', say: `${f(n, d)} は ${f(1, d)} の 何こ分ですか。`, tail: 'こ分', ans: n, of: fr(n, d), hintFig: { k: 'tape', d, n } };
+        return { type: 'paint', input: 'paint', say: `${f(n, d)} だけ 色を ぬろう。`, fig: { k: pick(['tape', 'rect', 'circle']), d }, ans: fr(n, d) };
+      },
+      'g3-dec': () => {
+        const n = R(1, 9), t = R(0, 2), hintFig = { k: 'line', d: 10, n, dec: true };
+        if (t === 0) return { type: 'toDec', input: 'dec', say: '分数を 小数で 表そう。', q: `${f(n, 10)}＝`, ans: fr(n, 10), hintFig };
+        if (t === 1) return { type: 'toFrac', input: 'frac', say: '小数を 分母が 10の 分数で 表そう。', q: `${dec(n)}＝`, den: 10, ans: fr(n, 10), hintFig };
+        const m = Math.min(9, Math.max(1, n + pick([-2, -1, 0, 1, 2])));
+        const o = [{ t: f(n, 10) }, { t: dec(m) }, { t: '同じ 大きさ' }];
+        return { type: 'cmpDec', input: 'choice', say: '大きいのは どちらですか。', options: o, ans: n > m ? 0 : n < m ? 1 : 2, sides: [fr(n, 10), fr(m, 10)], hintFigs: [{ k: 'line', d: 10, n, dec: true }, { k: 'line', d: 10, n: m, dec: true, s: 'b' }] };
+      },
+      'g3-add': () => until(() => {
+        const d = R(3, 10), t = R(0, 4);
+        if (t <= 1) { const c = R(2, d), a = R(1, c - 1); return calc({ n: a, d }, '+', { n: c - a, d }); }
+        if (t <= 3) { const a = R(2, d - 1), b = R(1, a - 1); return calc({ n: a, d }, '-', { n: b, d }); }
+        return calc({ w: 1, n: 0, d }, '-', { n: R(1, d - 1), d });
+      }, neat),
+      'g4-mixed': () => {
+        const d = R(2, 9), w = R(1, 3), t = R(0, 5);
+        const n = until(() => R(1, d - 1), x => gcd(x, d) === 1), v = fr(w * d + n, d);
+        if (t <= 1) {
+          const whole = R(0, 5) === 0, u = whole ? fr((w + 1) * d, d) : v;
+          return { type: 'toMixed', input: 'frac', form: 'mixed', w: true, say: '仮分数を 帯分数か 整数に なおそう。', q: `${f(u.n, d)}＝`, ans: u, hintFig: { k: 'tape', d, n: u.n } };
+        }
+        if (t <= 3) return { type: 'toImp', input: 'frac', form: 'improper', say: '帯分数を 仮分数に なおそう。', q: `${tok({ w, n, d })}＝`, ans: v, hintFig: { k: 'tape', d, n: v.n } };
+        if (t === 4) {
+          const c = R(0, 2), x = c === 0 ? f(n, d) : c === 1 ? pick([f(v.n, d), f(d, d)]) : tok({ w, n, d });
+          return { type: 'kind', input: 'choice', say: 'どの なかまの 分数ですか。', q: x, options: [{ t: '真分数' }, { t: '仮分数' }, { t: '帯分数' }], ans: c };
+        }
+        return { type: 'read', input: 'frac', form: 'mixed', den: d, w: true, say: 'ぜんぶで いくつ分ですか。帯分数で 表そう。', ans: v, fig: { k: pick(['circle', 'tape', 'masu']), d, n: v.n, ask: true } };
+      },
+      'g4-equal': () => {
+        const base = pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5]]), [n, d] = base;
+        const m = R(2, divi(10, d)), t = R(0, 3), figs = [{ k: 'tape', d, n }, { k: 'tape', d: d * m, n: n * m, s: 'b' }];
+        if (t === 0) return { type: 'fill', input: 'num', say: '□に あてはまる 数を 答えよう。', q: `${f(n, d)}＝`, show: d * m, ans: n * m, hintFigs: figs, from: [n, d] };
+        if (t === 1) return { type: 'fill', input: 'num', say: '□に あてはまる 数を 答えよう。', q: `${f(n * m, d * m)}＝`, show: d, ans: n, hintFigs: figs, from: [n * m, d * m] };
+        if (t === 2) {
+          const bad = [], v = fr(n, d);
+          while (bad.length < 2) { const y = R(3, 10), x = R(1, y - 1); if (!eq(fr(x, y), v) && !bad.some(b => b.t === f(x, y))) bad.push({ t: f(x, y) }); }
+          return choice({ type: 'same', say: `${f(n, d)} と 大きさの 等しい 分数は どれですか。`, hintFigs: figs }, { t: f(n * m, d * m) }, bad);
+        }
+        const x = R(1, 5), p = R(x + 1, 9), q = until(() => R(x + 1, 10), y => y !== p);
+        return { type: 'cmp', input: 'choice', say: '分子が 同じ 分数です。大きいのは どちらですか。', options: [{ t: f(x, p) }, { t: f(x, q) }], ans: p < q ? 0 : 1, sides: [fr(x, p), fr(x, q)], hintFigs: [{ k: 'tape', d: p, n: x }, { k: 'tape', d: q, n: x, s: 'b' }] };
+      },
+      'g4-add': () => until(() => {
+        const d = R(3, 9), t = R(0, 6), m = () => ({ w: R(1, 3), n: R(1, d - 1), d });
+        if (t === 0) return calc({ n: R(2, d - 1), d }, '+', { n: R(2, d - 1), d });
+        if (t === 1) { const b = R(1, d - 1); return calc({ n: R(d + 1, 2 * d - 1), d }, '-', { n: b, d }); }
+        if (t === 2) return calc(m(), '+', { n: R(1, d - 1), d });
+        if (t === 3) return calc(m(), '+', m());
+        if (t === 4) return calc(m(), '-', m());
+        if (t === 5) { const a = { w: R(1, 4), n: R(1, d - 2), d }; return calc(a, '-', { w: R(0, a.w - 1), n: R(a.n + 1, d - 1), d }); } // くり下がり
+        return calc({ w: R(2, 4), n: 0, d }, '-', { w: R(0, 1), n: R(1, d - 1), d });
+      }, p => neat(p) && (p.a.w || p.b.w || p.a.n > p.a.d || p.ans.n >= p.ans.d)),
+      'g5-red': () => {
+        if (R(0, 1)) {
+          const x = cop(2, 9), k = until(() => R(2, 9), k => x.d * k <= 48);
+          return { type: 'reduce', input: 'frac', reduced: true, strict: true, say: '約分しよう。', q: `${f(x.n * k, x.d * k)}＝`, from: fr(x.n * k, x.d * k), ans: fr(x.n, x.d) };
+        }
+        const a = cop(2, 12), b = until(() => cop(2, 12), y => y.d !== a.d && lcm(a.d, y.d) <= 36);
+        return { type: 'common', input: 'frac2', say: 'いちばん 小さい 分母で 通分しよう。', q: `${f(a.n, a.d)} と ${f(b.n, b.d)} → `, a, b, ans: lcm(a.d, b.d) };
+      },
+      'g5-cmp': () => {
+        const a = cop(2, 10), same = R(0, 7) === 0;
+        const b = same ? (k => ({ n: a.n * k, d: a.d * k }))(R(2, 3)) : until(() => cop(2, 10), y => y.d !== a.d && lcm(a.d, y.d) <= 40);
+        const c = cmp(a, b);
+        return { type: 'cmpUn', input: 'choice', say: '大きいのは どちらですか。', options: [{ t: f(a.n, a.d) }, { t: f(b.n, b.d) }, { t: '同じ 大きさ' }], ans: c > 0 ? 0 : c < 0 ? 1 : 2, a, b, sides: [a, b] };
+      },
+      'g5-add': () => until(() => {
+        const a = cop(2, 10), b = until(() => cop(2, 10), y => y.d !== a.d && lcm(a.d, y.d) <= 36), t = R(0, 5);
+        if (t <= 1) return calcX([a, b], ['+']);
+        if (t === 2) return calcX([a, b], ['-']);
+        if (t === 3) return calcX([{ w: R(1, 3), ...a }, R(0, 1) ? { w: R(1, 2), ...b } : b], ['+']);
+        const w = R(1, 4); return calcX([{ w, ...a }, { w: R(0, w), ...b }], ['-']);
+      }, small(400, 36)),
+      'g5-div': () => {
+        const b = R(2, 9), a = until(() => R(1, 13), x => x % b !== 0), t = R(0, 4), ans = low(fr(a, b));
+        if (t <= 1) return { type: 'quot', input: 'frac', reduced: true, say: 'わり算の 商を 分数で 表そう。', q: `${a}÷${b}＝`, A: a, B: b, ans };
+        if (t <= 3) { const [u, s] = pick([['m', `${a}mの テープを ${b}人で 等しく 分けます。1人分は 何mですか。`], ['L', `${a}Lの 水を ${b}人で 等しく 分けます。1人分は 何Lですか。`]]); return { type: 'quot', input: 'frac', reduced: true, say: s, unitName: u, A: a, B: b, ans }; }
+        return { type: 'quotFill', input: 'int', say: '□に あてはまる 数を 答えよう。', q: `${f(a, b)}＝${a}÷`, tail: '', A: a, B: b, ans: b };
+      },
+      'g5-dec': () => {
+        const t = R(0, 5);
+        if (t <= 1) { const d = pick([2, 4, 5, 8, 10, 20, 25]), n = until(() => R(1, d <= 5 ? 2 * d : d), x => gcd(x, d) === 1); return { type: 'toDec2', input: 'dec', say: '分数を 小数で 表そう。', q: `${f(n, d)}＝`, ans: fr(n, d) }; }
+        if (t <= 3) { const c = R(0, 1) ? 10 : 100, n = until(() => R(1, c === 10 ? 29 : 99), x => x % 10 !== 0); return { type: 'toFrac2', input: 'frac', reduced: true, say: '小数を 分数で 表そう。', q: `${decStr(fr(n, c))}＝`, raw: fr(n, c), ans: low(fr(n, c)) }; }
+        if (t === 4) { const k = R(2, 9), d = R(1, 6); return { type: 'intFill', input: 'num', say: '□に あてはまる 数を 答えよう。', q: `${k}＝`, show: d, from: [k, 1], ans: k * d }; }
+        const d = pick([2, 4, 5, 8]), n = until(() => R(1, d - 1), x => gcd(x, d) === 1), a = fr(n, d), h = divi(n * 100, d);
+        const b = R(0, 3) === 0 && d !== 8 ? fr(h, 100) : fr(until(() => h + pick([-13, -9, -6, 6, 9, 13]), x => x > 0 && x < 100), 100), c = cmp(a, b);
+        return { type: 'cmpDec2', input: 'choice', say: '大きいのは どちらですか。', options: [{ t: f(n, d) }, { t: decStr(b) .replace(/0$/, '') }, { t: '同じ 大きさ' }], ans: c > 0 ? 0 : c < 0 ? 1 : 2, sides: [a, b] };
+      },
+      'g6-int': () => until(() => { const x = R(0, 3) ? cop(2, 9) : imp(), k = R(2, 9); return calcX([x, int(k)], [R(0, 1) ? '*' : '/']); }, small(60, 72)),
+      'g6-mul': () => until(() => {
+        const t = R(0, 6), a = cop(2, 9), b = cop(2, 9);
+        if (t <= 3) return calcX([a, b], ['*']);
+        if (t === 4) return calcX([a, imp()], ['*']);
+        if (t === 5) return calcX([int(R(2, 9)), a], ['*']);
+        return calcX([{ w: R(1, 2), ...a }, b], ['*']);
+      }, small(60, 72)),
+      'g6-div': () => {
+        const t = R(0, 9);
+        if (t < 3) { const x = t === 0 ? cop(2, 9) : t === 1 ? int(R(2, 9)) : (n => ({ n: low(fr(n, 10)).n, d: low(fr(n, 10)).d, dec: decStr(fr(n, 10)) }))(until(() => R(1, 19), n => n % 10)); return { type: 'inv', input: 'frac', reduced: true, say: `${tx(x)} の 逆数を 答えよう。`, a: x, ans: inv(val(x)) }; }
+        return until(() => { const a = cop(2, 9), b = cop(2, 9); return calcX(t === 9 ? [int(R(2, 6)), b] : t === 8 ? [{ w: 1, ...a }, b] : t === 7 ? [a, imp()] : [a, b], ['/']); }, p => small(60, 72)(p) && p.ans.n !== p.ans.d);
+      },
+      'g6-mix': () => until(() => {
+        const dc = () => { const n = until(() => R(1, 19), x => x % 10), v = low(fr(n, 10)); return { n: v.n, d: v.d, dec: decStr(fr(n, 10)) }; };
+        const t = R(0, 6), a = cop(2, 9), o = pick(['*', '/']);
+        if (t <= 1) return calcX(R(0, 1) ? [dc(), a] : [a, dc()], [o]);
+        if (t === 2) return calcX(R(0, 1) ? [dc(), a] : [a, dc()], [pick(['+', '-'])]);
+        const xs = shuffle([dc(), a, t <= 4 ? int(R(2, 9)) : cop(2, 9)]); return calcX(xs, [pick(['*', '/']), pick(['*', '/'])]);
+      }, p => small(30, 40)(p) && (p.ops.length > 1 || !'+-'.includes(p.op) || lcm(p.a.d, p.b.d) <= 45)),
+    };
+    const p = make[id]();
+    p.unit = id; p.type = p.type || 'calc';
+    p.key = p.type + '|' + (p.key || (p.q || '') + p.say + (p.show || '') + (p.options ? p.options.map(o => o.t).sort() : ''));
+    return p;
+  }
+  /* 同じ問題がなるべく重ならない問題集 */
+  function genSet(id, count, rnd) {
+    const out = []; let seen = new Set(), miss = 0;
+    while (out.length < count) {
+      const p = gen(id, rnd), last = out[out.length - 1];
+      if (seen.has(p.key) && miss < 60) { miss++; continue; }
+      if (miss >= 60) seen = new Set();
+      if (last && last.key === p.key) { miss++; continue; }
+      seen.add(p.key); miss = 0; out.push(p);
+    }
+    return out;
+  }
+
+  /* ---------- 判定 ----------
+     status: ok=正解 / fix=大きさは合うが形を直す / ng=まちがい / invalid=入力がたりない（記録しない） */
+  const num = s => s === '' || s == null ? null : parseInt(s, 10);
+  function judge(p, inp, set = {}) {
+    const res = (status, code, msg = '') => ({ status, code, msg });
+    if (p.input === 'choice') return inp.pick == null ? res('invalid', 'empty', '答えを えらんでね。') : inp.pick === p.ans ? res('ok', 'ok') : res('ng', 'choice');
+    if (p.input === 'paint') return !inp.on || !inp.on.length ? res('invalid', 'empty', '図を タップして 色を ぬってね。') : inp.on.length === p.ans.n ? res('ok', 'ok') : res('ng', 'paint');
+    if (p.input === 'int' || p.input === 'num') { const v = num(inp.n); return v === null ? res('invalid', 'empty', '数を 入れてね。') : v === p.ans ? res('ok', 'ok') : res('ng', p.type === 'quotFill' || p.type === 'intFill' ? p.type : p.input === 'num' && v === p.from[0] ? 'sameNum' : 'count'); }
+    if (p.input === 'dec') {
+      const s = inp.n || '';
+      if (!s) return res('invalid', 'empty', '数を 入れてね。');
+      const m = /^(\d+)(?:\.(\d+))?$/.exec(s);
+      if (!m) return res('invalid', 'decForm', '小数は「0.1」のように 書こう。');
+      const k = (m[2] || '').length;
+      return eq(fr(parseInt(m[1] + (m[2] || ''), 10), 10 ** k), p.ans) ? res('ok', 'ok') : res('ng', 'dec');
+    }
+    if (p.input === 'frac2') {
+      const [n, d, n2, d2] = [inp.n, inp.d, inp.n2, inp.d2].map(num);
+      if ([n, d, n2, d2].every(v => v === null)) return res('invalid', 'empty', '答えを 入れてね。');
+      if ([n, d, n2, d2].some(v => v === null)) return res('invalid', 'noNum', '2つの 分数の 分母と 分子を ぜんぶ 入れてね。');
+      if (!d || !d2) return res('invalid', 'zero', '分母に 0は 使えないよ。');
+      const g1 = eq(fr(n, d), p.a), g2 = eq(fr(n2, d2), p.b);
+      if (g1 && g2) return d !== d2 ? res('fix', 'notSame', '大きさは 合っているよ。でも 分母が まだ そろって いないね。') : d !== p.ans ? res('fix', 'bigCommon', `通分は できて いるよ。もっと 小さい 分母でも そろえられるよ。${p.a.d}と ${p.b.d}の 最小公倍数を さがそう。`) : res('ok', 'ok');
+      return res('ng', (!g1 && n === p.a.n && d !== p.a.d) || (!g2 && n2 === p.b.n && d2 !== p.b.d) ? 'numSame' : 'common');
+    }
+    const w = num(inp.w), n = num(inp.n), d = num(inp.d);
+    if (w === null && n === null && d === null) return res('invalid', 'empty', '答えを 入れてね。');
+    const isInt = n === null && d === null;
+    if (!isInt && d === null) return res('invalid', 'noDen', '分母（線の 下の 数）も 入れてね。');
+    if (!isInt && n === null) return res('invalid', 'noNum', '分子（線の 上の 数）も 入れてね。');
+    if (d === 0) return p.op === '-' && p.a.d === p.b.d ? res('ng', 'addDen') : res('invalid', 'zero', '分母に 0は 使えないよ。');
+    const D = isInt ? 1 : d, N = isInt ? 0 : n, v = fr((w || 0) * D + N, D);
+    if (!eq(v, p.ans)) { const x = { w: w || 0, n: N, d: D }; return { ...res('ng', diagnose(p, x, v)), x }; }
+
+    const kind = isInt ? 'int' : w ? 'mixed' : 'frac';
+    if (w === 0 && !isInt) return res('fix', 'zeroWhole', '大きさは 合っているよ。整数の 0は 書かなくて いいよ。');
+    if (kind === 'mixed' && n === 0) return res('fix', 'zeroNum', '大きさは 合っているよ。分数の ところが 0だから、整数だけで 表せるよ。');
+    if (kind === 'mixed' && n >= d) return res('fix', 'badMixed', `大きさは 合っているよ。でも 帯分数の 分数の ところは 真分数に するよ。${f(n, d)} は 1より 小さく なって いないね。`);
+    const isWhole = v.n % v.d === 0;
+    const want = p.form || (p.calc && cmp(v, fr(1, 1)) > 0 ? set.form : null);
+    if (want === 'mixed' && kind === 'frac' && n >= d) return res('fix', 'wantMixed', isWhole ? '大きさは 合っているよ。整数に なおせるよ。' : '大きさは 合っているよ。仮分数に なって いるから、帯分数に なおそう。');
+    if (want === 'improper' && kind !== 'frac' && !(p.calc && isInt)) return res('fix', 'wantImproper', '大きさは 合っているよ。帯分数に なって いるから、仮分数に なおそう。');
+    if (p.den && !isInt && d !== p.den) return res('fix', 'den', p.unit === 'g3-dec' ? '大きさは 同じだよ。分母を 10に して 表そう。' : `大きさは 同じだよ。でも ここでは ${p.den}こに 分けた いくつ分かで 表そう。分母は ${p.den}だよ。`);
+    if ((p.calc || p.reduced) && !isInt && gcd(n, d) > 1) {
+      const rule = p.strict ? 'fix' : !set.reduce || set.reduce === 'auto' ? (p.reduced ? 'fix' : 'ok') : set.reduce;
+      if (rule !== 'ok') return res(rule, 'reduce', `大きさは 合っているよ。でも ${f(n, d)} は ${p.strict && n !== p.from.n ? 'まだ ' : ''}約分できるよ。分母と 分子を 同じ 数で わって みよう。`);
+    }
+    return res('ok', 'ok', isWhole && kind === 'frac' ? `${f(n, d)} は ${divi(n, d)} と 同じ 大きさだね。` : '');
+  }
+
+  /* まちがいの種類 */
+  function diagnose(p, x, v) {
+    if (p.calc && p.xs && p.xs.length > 2) return p.ops.includes('/') && eq(v, p.xs.map(val).reduce(mul)) ? 'noInv' : 'calc3';
+    if (p.calc && (p.op === '*' || p.op === '/')) {
+      const a = val(p.a), b = val(p.b);
+      if (p.op === '/') return eq(v, quo(b, a)) ? 'invFirst' : eq(v, mul(a, b)) ? 'noInv' : 'div';
+      const [q, k] = b.d === 1 ? [a, b.n] : [b, a.n];
+      if ((a.d === 1 || b.d === 1) && eq(v, q) && x.n === q.n * k) return 'mulBoth';
+      if (eq(v, quo(a, b))) return 'noMul';
+      if (a.d === b.d && eq(v, fr(a.n * b.n, a.d))) return 'mulDen';
+      if (isMix(p.a) && eq(v, add(fr(p.a.w, 1), mul(fr(p.a.n, p.a.d), b)))) return 'mixMul';
+      return 'mul';
+    }
+    if (p.calc) {
+      const a = val(p.a), b = val(p.b), other = p.op === '+' ? sub(a, b) : add(a, b);
+      const sg = p.op === '+' ? 1 : -1, W = (p.a.w || 0) + sg * (p.b.w || 0), top = p.a.n + sg * p.b.n;
+      const like = (n, d) => d > 0 && n >= 0 && eq(v, fr(W * d + n, d));
+      if (p.op === '+' && (x.d === a.d + b.d || eq(v, fr(a.n + b.n, a.d + b.d)) || like(top, a.d + b.d))) return 'addDen';
+      if (p.op === '-' && x.d === a.d + b.d) return 'addDen';
+      const k = lcm(a.d, b.d), an = p.a.n * divi(k, a.d), bn = p.b.n * divi(k, b.d);
+      if (a.d !== b.d) {
+        if (p.op === '-' && (like(top, a.d - b.d) || like(-top, b.d - a.d))) return 'subDen';
+        if (x.d % k === 0 && (like(top, x.d) || eq(v, fr(a.n + sg * b.n, x.d)))) return 'numSame';
+      }
+      if (p.op === '-' && an < bn && p.a.w && (like(bn - an, k) || like(an + k - bn, k))) return 'borrow';
+      if (other.n > 0 && eq(v, other)) return 'opSwap';
+      const m = mixed(p.ans), y = mixed(v);
+      if ((p.a.w || p.b.w) && y.n * m.d === m.n * y.d) return 'whole';
+      if (a.d !== b.d) return x.d % k ? 'unlike' : 'calcUn';
+      if (x.d !== a.d && x.d !== 1) return 'den';
+      return 'calc';
+    }
+    if (p.type === 'reduce') return 'reduceBoth';
+    if (p.type === 'quot') return eq(v, fr(p.B, p.A)) ? 'quotSwap' : 'quot';
+    if (p.type === 'inv') return eq(v, val(p.a)) ? 'invSame' : 'inv';
+    if (p.type === 'toFrac2') return 'toFrac2';
+    if (p.type === 'toImp' || p.type === 'toMixed') return x.d !== p.ans.d && x.d !== 1 ? 'convDen' : p.type;
+    if (p.den && x.d !== p.den) return x.n === p.ans.n ? 'readDen' : x.d === p.den - p.ans.n ? 'partPart' : 'readDen';
+    return 'readNum';
+  }
+
+  const bigger = p => cmp(val(p.a), val(p.b)) >= 0 ? p.a : p.b;
+  const HINT = {
+    addDen: (p, x) => {
+      if (p.op === '+' && x && x.d === p.a.d + p.b.d && cmp(val(x), val(bigger(p))) <= 0) {
+        const c = cmp(val(x), val(bigger(p)));
+        return `図で くらべよう。${tok(x)} は、たす 前の ${tok(bigger(p))} ${c ? 'より 小さいね' : 'と 同じ 大きさだね'}。たしたのに ${c ? '小さく なる' : '大きく ならない'}のは おかしいね。分母どうしは たさないよ。`;
+      }
+      return p.a.d === p.b.d ? `分母は「1を いくつに 分けたか」だよ。${p.op === '+' ? 'たしても' : 'ひいても'} 1つ分の 大きさは 変わらないから、分母は ${p.a.d}の まま。分子だけを 計算しよう。`
+        : `分母どうしは ${p.op === '+' ? 'たさない' : 'ひかない'}よ。通分して 分母を そろえてから、分子だけを 計算しよう。`;
+    },
+    subDen: () => '分母どうしは ひかないよ。通分して 分母を そろえてから、分子だけを 計算しよう。',
+    numSame: p => { const L = p.type === 'common' ? p.ans : lcm(p.a.d, p.b.d), z = L !== p.a.d ? p.a : p.b; return `分母だけを 変えて いないかな。${f(z.n, z.d)} の 分母を ${divi(L, z.d)}ばい したら、分子も ${divi(L, z.d)}ばい しよう。そうしないと 大きさが 変わって しまうよ。`; },
+    common: p => `分母と 分子に 同じ 数を かけよう。${p.a.d}と ${p.b.d}の 最小公倍数が 分母に なるよ。`,
+    unlike: p => `1つ分の 大きさが ちがうから、まず 通分しよう。${p.a.d}と ${p.b.d}の 最小公倍数は いくつかな。`,
+    calcUn: () => '分母は そろって いるね。通分した あとの 分子と、分子どうしの 計算を たしかめよう。',
+    borrow: p => { const L = lcm(p.a.d, p.b.d), a = p.a.n * divi(L, p.a.d), b = p.b.n * divi(L, p.b.d); return `${p.a.d === p.b.d ? '' : '通分すると、'}分子の ${a}から ${b}は ひけないね。整数の 1を ${f(L, L)} に なおして、分数の ほうへ うつそう。`; },
+    opSwap: p => p.op === '+' ? 'ひき算に なって いないかな。これは たし算だよ。' : 'たし算に なって いないかな。これは ひき算だよ。',
+    den: p => `分母を たしかめよう。どちらも 1を ${p.a.d}こに 分けて いるよ。`,
+    whole: () => '分数の ところは 合っているよ。整数の ところを もう一度 たしかめよう。',
+    calc: p => p.a ? `${f(1, p.a.d)} が 何こに なるか、図で 数えて みよう。` : '図で たしかめよう。',
+    invFirst: p => `逆数に するのは、わる数の ほうだよ。わられる数の ${tx(p.a)} は そのままで、${tx(p.b)} を 逆数に して かけよう。`,
+    noInv: p => p.b.d === 1 && p.xs.length < 3 ? `÷${p.b.w} だから、分母に ${p.b.w}を かけるよ。分子に かけると 大きく なって しまうね。` : 'わる数を そのまま かけて いないかな。÷の あとの 数は 逆数に して かけよう。',
+    div: () => 'わる数の 分母と 分子を 入れかえて、かけ算に なおそう。',
+    mulBoth: () => '分母にも かけて いないかな。分母と 分子の 両方に かけると、もとの 大きさと 同じに なるよ。かけるのは 分子だけ。',
+    noMul: () => '逆数に して いないかな。かけ算は そのまま 分母どうし、分子どうしを かけよう。',
+    mulDen: () => 'かけ算では、分母が 同じでも 分母どうしを かけるよ。',
+    mixMul: p => `帯分数の 整数の ところにも かけよう。先に ${tok(p.a)} を 仮分数に なおすと まちがえにくいよ。`,
+    mul: () => '分母どうし、分子どうしを かけよう。図の 色が 重なった ところが 答えだよ。',
+    calc3: () => '小数と 整数を 分数に なおして、÷の あとの 数は 逆数に して、1つの かけ算に まとめよう。',
+    reduceBoth: () => '分母と 分子を 同じ 数で わろう。大きさは 変わらないよ。',
+    quotSwap: p => `わられる数と わる数が 反対だよ。わられる数の ${p.A}が 分子、わる数の ${p.B}が 分母だよ。`,
+    quot: () => '商を 分数で 表すとき、わられる数が 分子、わる数が 分母に なるよ。',
+    quotFill: () => '分数は「分子÷分母」と 同じだよ。',
+    intFill: p => `1は ${f(p.show, p.show)} だよ。${p.from[0]}だと 分子は 何こ分に なるかな。`,
+    toFrac2: () => `0.1は ${f(1, 10)}、0.01は ${f(1, 100)} だよ。何こ分かを 考えよう。`,
+    invSame: () => '逆数は、分母と 分子を 入れかえた 数だよ。',
+    inv: p => p.a.dec ? `まず ${p.a.dec} を 分数に なおそう。それから 分母と 分子を 入れかえよう。` : p.a.d === 1 ? `${p.a.w}は ${f(p.a.w, 1)} と 考えて、分母と 分子を 入れかえよう。` : '分母と 分子を 入れかえよう。かけると 1に なる 数だよ。',
+    convDen: () => '分母は 変わらないよ。1つ分の 分け方は 同じだからね。',
+    toImp: p => `1は ${f(p.ans.d, p.ans.d)} と 同じだよ。${f(1, p.ans.d)} が ぜんぶで 何こ あるか 数えよう。`,
+    toMixed: p => `${f(p.ans.d, p.ans.d)} で 1に なるよ。1が いくつ できて、いくつ のこるかな。`,
+    partPart: () => '色の ついて いない ところも 入れて、ぜんぶで いくつに 分けたかを 数えよう。それが 分母だよ。',
+    readDen: () => '1つ分を いくつに 分けて いるかな。その 数が 分母だよ。',
+    readNum: () => '分けた 1つ分が いくつ あるかを 数えよう。その 数が 分子だよ。',
+    dec: p => p.type === 'toDec2' ? `分数は わり算と 同じだよ。${p.ans.n}÷${p.ans.d}を 計算しよう。` : `${f(1, 10)} は 0.1だよ。0.1が 何こ分かな。`,
+    sameNum: () => '分母が 変わると、分子も 変わるよ。図の 長さを くらべよう。',
+    paint: p => `図は ${p.fig.d}こに 分かれて いるよ。${f(p.ans.n, p.ans.d)} は その 何こ分かな。`,
+    count: p => p.type === 'fill' ? '2つの 図の 長さが ぴったり そろう ところを さがそう。' : '1つ分が いくつ あるかを 図で 数えよう。',
+    choice: p => ({
+      read: '同じ 大きさに いくつに 分けたかを 数えよう。', which: '同じ 大きさに 分けて いるかな。いくつに 分けたかも 見よう。',
+      kind: '真分数は 1より 小さい。仮分数は 1と 同じか 1より 大きい。帯分数は 整数と 真分数を あわせた 分数だよ。',
+      cmpDec: `${f(1, 10)} と 0.1は 同じ 大きさだよ。数直線で くらべよう。`, same: '図の 長さが 同じに なる 分数を さがそう。',
+      cmp: '分母が 大きいほど、細かく 分けるから 1つ分は 小さく なるよ。', cmpUn: '分母が ちがうと くらべにくいね。通分して、分子の 大きさで くらべよう。',
+      cmpDec2: '分数を 小数に なおすと くらべやすいよ。分子÷分母を 計算しよう。' })[p.type],
+  };
+  const hint = (p, code, x) => (HINT[code] || HINT.calc)(p, x);
+
+  /* ---------- 図 ---------- */
+  const ceil = v => divi(v.n + v.d - 1, v.d);
+  const tape = (v, m, s, lab) => ({ k: 'tape', d: v.d, n: v.n, m, s, lab });
+  function mulFig(a, b) {   // a×b の図。整数をかけるときはテープ、分数をかけるときは面積図
+    if (b.d === 1 && a.d !== 1) { const m = Math.max(1, ceil(mul(a, b))); return m <= 5 ? [{ k: 'tape', d: a.d, m, segs: Array.from({ length: b.n }, (_, i) => [a.n, i % 2 ? 'b' : 'a']) }] : []; }
+    return ceil(a) <= 5 && ceil(b) <= 4 ? [{ k: 'area', a, b }] : [];
+  }
+  function hintFigs(p, code, x) {
+    if (p.calc && p.op === '+' && code === 'addDen' && x && x.d === p.a.d + p.b.d) {
+      const vs = [val(p.a), val(p.b), val(x)], m = Math.max(1, ...vs.map(ceil));
+      if (m <= 4) return [tape(vs[0], m, 'a', tok(p.a)), tape(vs[1], m, 'a', tok(p.b)), tape(vs[2], m, 'b', `こたえ ${tok(x)}`)];
+    }
+    if (p.hintFigs) return p.hintFigs;
+    if (p.hintFig) return [p.hintFig];
+    if (p.calc) {
+      if (p.xs && p.xs.length > 2) return [];
+      const a = val(p.a), b = val(p.b);
+      if (p.op === '*') return mulFig(a, b);
+      if (p.op === '/') return b.d === 1 ? mulFig(a, fr(1, b.n)) : ceil(b) <= 3 ? [{ k: 'prop', d: b.d, n: b.n, v: a, hl: 0 }] : [];
+      if (a.d === b.d) return [sumFig(a.n, b.n, a.d, p.op)];
+      const m = Math.max(1, ceil(a), ceil(b)); return [tape(a, m, 'a', tx(p.a)), tape(b, m, 'b', tx(p.b))];
+    }
+    if (p.type === 'reduce') return [tape(p.from, 1, 'a', f(p.from.n, p.from.d))];
+    if (p.type === 'common') return [tape(p.a, 1, 'a', f(p.a.n, p.a.d)), tape(p.b, 1, 'b', f(p.b.n, p.b.d))];
+    if (p.type === 'cmpUn' || p.type === 'cmpDec2') return p.sides.map((v, i) => p.type === 'cmpUn' ? tape(v, 1, i ? 'b' : 'a', p.options[i].t) : { k: 'line', d: v.d === 100 ? low(v).d : v.d, n: v.d === 100 ? low(v).n : v.n, dec: true, m: 1, s: i ? 'b' : 'a', lab: p.options[i].t, plain: v.d === 100 });
+    if (p.type === 'quot' || p.type === 'quotFill') return p.A <= 5 ? [{ k: 'share', A: p.A, B: p.B }] : [];
+    if (p.type === 'toDec2' || p.type === 'toFrac2') { const v = p.raw && p.raw.d === 10 ? p.raw : p.ans; return p.type === 'toDec2' || p.raw.d === 10 ? [{ k: 'line', d: v.d, n: v.n, dec: true }] : []; }
+    if (p.type === 'intFill') return p.from[0] <= 5 ? [{ k: 'tape', d: p.show, n: p.ans }] : [];
+    return [];
+  }
+  const sumFig = (a, b, d, op) => ({ k: 'tape', d, m: Math.max(1, ceil(fr(op === '+' ? a + b : a, d))), segs: op === '+' ? [[a, 'a'], [b, 'b']] : [[a - b, 'a'], [b, 'x']] });
+
+  /* ---------- 計算のしくみ：1段階ずつの説明 ----------
+     { t: 説明, q: [式], figs: [図], why: true=「なぜそうなるか」（練習中の「とちゅうの式」では省く） } */
+  function explain(p) {
+    const out = [], S = (t, q = [], figs = [], why) => out.push({ t, q: [].concat(q), figs, why });
+    if (p.type === 'toMixed') { const m = mixed(p.ans); S(`${f(m.d, m.d)} で 1に なる。${p.ans.n}÷${m.d}＝${m.w}${m.n ? ` あまり ${m.n}` : ''} だから、1が ${m.w}こ${m.n ? `と、のこり ${m.n}こ分` : ''}。`, `${f(p.ans.n, p.ans.d)}＝${tok(m)}`, hintFigs(p)); return out; }
+    if (p.type === 'toImp') { const m = mixed(p.ans); S(`1は ${f(1, m.d)} が ${m.d}こ分。${m.w}は ${m.d}×${m.w}こ分で、あと ${m.n}こ分 ある。`, `${m.d}×${m.w}＋${m.n}＝${p.ans.n}`, hintFigs(p)); S('それを 分子に する。', `${tok(m)}＝${f(p.ans.n, p.ans.d)}`); return out; }
+    if (p.type === 'reduce') {
+      const a = p.from, g = gcd(a.n, a.d), b = p.ans;
+      S(`分母と 分子の 両方を わりきれる 数を さがす。${a.d}と ${a.n}の 最大公約数は ${g}。`, [], [tape(a, 1, 'a', f(a.n, a.d))]);
+      S(`分母と 分子を ${g}で わる。区切りを ${g}こずつ まとめただけだから、大きさは 変わらない。`, `${f(a.n, a.d)}＝[${a.n}÷${g}/${a.d}÷${g}]＝${f(b.n, b.d)}`, [tape(a, 1, 'a', f(a.n, a.d)), tape(b, 1, 'b', f(b.n, b.d))]); return out;
+    }
+    if (p.type === 'common' || p.type === 'cmpUn') {
+      if (p.type === 'cmpUn') S('分母が ちがうと、1つ分の 大きさが ちがうので、分子だけでは くらべられない。', [], hintFigs(p), true);
+      const L = commonSteps(S, p.a, p.b);
+      if (p.type === 'cmpUn') { const x = p.a.n * divi(L, p.a.d), y = p.b.n * divi(L, p.b.d); S(`分母が 同じに なったので、分子の ${x}と ${y}を くらべる。${x === y ? '同じ 大きさ。' : `大きいのは ${x > y ? f(p.a.n, p.a.d) : f(p.b.n, p.b.d)}。`}`); }
+      return out;
+    }
+    if (p.type === 'quot' || p.type === 'quotFill') {
+      const g = gcd(p.A, p.B);
+      if (p.A <= 5) S(`${p.A}を ${p.B}等分する。1つずつ ${p.B}等分すると、${f(1, p.B)} が ${p.A}こ分 もらえる。`, [], [{ k: 'share', A: p.A, B: p.B }], true);
+      S('わられる数が 分子、わる数が 分母に なる。', `${p.A}÷${p.B}＝${f(p.A, p.B)}`); if (g > 1) S('約分する。', `${f(p.A, p.B)}＝${f(p.ans.n || divi(p.A, g), p.ans.d || divi(p.B, g))}`); return out;
+    }
+    if (p.type === 'toDec2') { S('分数は「分子÷分母」と 同じ。わり算を すると 小数に なる。', `${f(p.ans.n, p.ans.d)}＝${p.ans.n}÷${p.ans.d}＝${decStr(p.ans)}`, hintFigs(p)); return out; }
+    if (p.type === 'toFrac2') { const w = p.raw; S(`${w.d === 10 ? '0.1' : '0.01'} が ${w.n}こ分だから、${f(1, w.d)} が ${w.n}こ分。`, `${decStr(w)}＝${f(w.n, w.d)}`, hintFigs(p)); if (gcd(w.n, w.d) > 1) S('約分する。', `${f(w.n, w.d)}＝${f(p.ans.n, p.ans.d)}`); return out; }
+    if (p.type === 'cmpDec2') { S('分数を 小数に なおして くらべる。', `${p.options[0].t}＝${p.sides[0].n}÷${p.sides[0].d}＝${decStr(p.sides[0])}`, hintFigs(p)); return out; }
+    if (p.type === 'intFill') { S(`1は ${f(p.show, p.show)}。${p.from[0]}は その ${p.from[0]}ばい。`, `${p.from[0]}＝${f(p.ans, p.show)}`, hintFigs(p)); return out; }
+    if (p.type === 'fill') { const [n, d] = p.from; S('分母が 変わっても、図の 長さが 同じなら 大きさは 等しい。', `${f(n, d)}＝${f(p.ans, p.show)}`, p.hintFigs); return out; }
+    if (p.type === 'inv') { const v = val(p.a); if (p.a.dec) S('小数を 分数に なおす。', `${p.a.dec}＝${f(v.n, v.d)}`); if (p.a.d === 1) S('整数は 分母が 1の 分数と 考える。', `${v.n}＝${f(v.n, 1)}`); S('分母と 分子を 入れかえる。もとの 数と かけると 1に なる。', `${tx(p.a)}×${vtok(p.ans)}＝1`); return out; }
+    if (!p.calc) return out;
+
+    const xs = p.xs || [p.a, p.b], ops = p.ops || [p.op];
+    if (xs.some(x => x.dec)) S('小数を 分数に なおす。', xs.filter(x => x.dec).map(x => { const t = x.dec.split('.')[1].length === 1 ? 10 : 100, n = divi(x.n * t, x.d); return `${x.dec}＝${f(n, t)}${t !== x.d ? `＝${f(x.n, x.d)}` : ''}`; }));
+    if (ops[0] === '+' || ops[0] === '-') { addSteps(S, p, xs[0], xs[1], ops[0]); return out; }
+
+    if (xs.some(isMix)) S('帯分数を 仮分数に なおす。', xs.filter(isMix).map(x => `${tok(x)}＝${f(val(x).n, x.d)}`));
+    const vs = xs.map(val), two = vs.length === 2, [a, b] = vs;
+    if (two && ops[0] === '*') {
+      if (b.d === 1) S(`${vtok(a)} は ${f(1, a.d)} が ${a.n}こ分。${b.n}ばい すると ${a.n}×${b.n}こ分に なる。1つ分の 大きさは 変わらないから、分母は そのまま。`, [], mulFig(a, b), true);
+      else { const g = mulFig(a, b); if (g.length) S(`1つの 四角を、たてに ${b.d}等分、横に ${a.d}等分すると、小さい 四角は 1を ${a.d}×${b.d}＝${a.d * b.d}こに 分けた 1つ分。色が 重なった ところが 答えで、${a.n}×${b.n}＝${a.n * b.n}こ分。`, [], g, true); }
+    }
+    if (two && ops[0] === '/') {
+      if (b.d === 1) S(`1つ分を さらに ${b.n}つに 分けるので、1つ分は 1を ${a.d}×${b.n}＝${a.d * b.n}こに 分けた 大きさに なる。だから 分母に ${b.n}を かける。`, [], mulFig(a, fr(1, b.n)), true);
+      else {
+        const F = hl => ceil(b) <= 3 ? [{ k: 'prop', d: b.d, n: b.n, v: a, hl }] : [], one = low(quo(a, fr(b.n, 1)));
+        S(`「1」に あたる 大きさを もとめる。${vtok(b)} に あたるのが ${vtok(a)}。`, [], F(0), true);
+        S(`${vtok(b)} は ${f(1, b.d)} が ${b.n}こ分。だから ${f(1, b.d)} に あたる 大きさは、${b.n}で わって もとめる。`, b.n > 1 ? `${vtok(a)}÷${b.n}＝${vtok(one)}` : [], F(1), true);
+        S(`「1」は ${f(1, b.d)} が ${b.d}こ分だから、${b.d}ばい する。${b.n}で わって ${b.d}を かけるので、${f(b.d, b.n)} を かけるのと 同じ。`, `${vtok(a)}÷${vtok(b)}＝${vtok(a)}×${f(b.d, b.n)}`, F(2), true);
+        S(`式でも たしかめよう。わられる数と わる数に 同じ 数を かけても、商は 変わらない。${f(b.d, b.n)} を かけると、わる数が 1に なる。`, [`${vtok(a)}÷${vtok(b)}＝（${vtok(a)}×${f(b.d, b.n)}）÷（${vtok(b)}×${f(b.d, b.n)}）`, `${vtok(a)}÷${vtok(b)}＝${vtok(a)}×${f(b.d, b.n)}÷1`], [], true);
+      }
+    }
+    const us = vs.map((v, i) => i && ops[i - 1] === '/' ? inv(v) : v), line = vs.map((v, i) => (i ? OPS[ops[i - 1]] : '') + vtok(v)).join(''), line2 = us.map((v, i) => i && ops[i - 1] === '/' && vs[i].d === 1 ? f(1, vs[i].n) : vtok(v)).join('×');
+    const prod = k => { const l = us.map(u => u[k]).filter(z => z !== 1); return l.join('×') || '1'; }, raw = us.reduce(mul), whole = raw.d === 1;
+    if (ops.includes('/')) S('わる数を 逆数に して、かけ算に なおす。', `${line}＝${line2}`);
+    S(two && b.d === 1 ? (ops[0] === '*' ? '分母は そのままで、分子に 整数を かける。' : '分子は そのままで、分母に 整数を かける。') : '分母どうし、分子どうしを かける。', `${ops.includes('/') ? line2 : line}＝${whole ? raw.n : `[${prod('n')}/${prod('d')}]＝${f(raw.n, raw.d)}`}`);
+    if (!whole && gcd(raw.n, raw.d) > 1) S(`約分する。（かける 前に 約分すると、数が 小さく なって 計算しやすい）`, `${f(raw.n, raw.d)}＝${vtok(p.ans)}`);
+    if (p.ans.n > p.ans.d && p.ans.d > 1) S('帯分数に すると、大きさが わかりやすい。', `${f(p.ans.n, p.ans.d)}＝${mtok(p.ans)}`);
+    return out;
+  }
+  function commonSteps(S, a, b) {
+    const L = lcm(a.d, b.d), one = x => { const k = divi(L, x.d); return k === 1 ? null : `${f(x.n, x.d)}＝[${x.n}×${k}/${x.d}×${k}]＝${f(x.n * k, L)}`; };
+    const A = fr(a.n * divi(L, a.d), L), B = fr(b.n * divi(L, b.d), L);
+    S(`通分する。${a.d}と ${b.d}の 最小公倍数は ${L}。`, [], [tape(fr(a.n, a.d), 1, 'a', f(a.n, a.d)), tape(fr(b.n, b.d), 1, 'b', f(b.n, b.d))]);
+    S(`分母を ${L}に そろえる。分母に かけた 数と 同じ 数を、分子にも かける。区切りが ふえるだけで、大きさは 変わらない。`, [one(a), one(b)].filter(Boolean), [tape(A, 1, 'a', f(A.n, L)), tape(B, 1, 'b', f(B.n, L))]);
+    return L;
+  }
+  function addSteps(S, p, a0, b0, op) {
+    const o = OPS[op], verb = op === '+' ? 'たす' : 'ひく', L = lcm(a0.d, b0.d), sc = x => ({ w: x.w || 0, n: x.n * divi(L, x.d), d: L });
+    if (a0.d !== b0.d) {
+      if (a0.n && b0.n) { S(`分母が ちがうと、1つ分の 大きさが ちがう。そのままでは 分子どうしを ${op === '+' ? 'たせない' : 'ひけない'}。`, [], hintFigs(p), true); commonSteps(S, a0, b0); }
+    } else S(`どちらも 1つ分は ${f(1, L)}。1つ分の 大きさが 同じだから、分母は そのままで、${f(1, L)} が 何こ分かを ${verb}。`, [], hintFigs(p), true);
+    const a = sc(a0), b = sc(b0), v = calcOp(val(a), op, val(b)), c = divi(v.n, L), q = `${tok(a)}${o}${tok(b)}`, fg = L <= 40 && ceil(fr(op === '+' ? c : val(a).n, L)) <= 6 ? [sumFig(val(a).n, val(b).n, L, op)] : [];
+    let res = { w: 0, n: c, d: L };
+    if (!isMix(a) && !b.w) {
+      const an = val(a).n; if (a.w) S(`${a.w}を ${f(an, L)} と 考える。`, `${a.w}＝${f(an, L)}`);
+      S(`分母は ${L}の まま、分子どうしを ${verb}。`, `${a.w ? f(an, L) + o + tok(b) : q}＝[${an}${o}${b.n}/${L}]＝${f(c, L)}`, fg);
+    } else if (op === '+') {
+      const w = a.w + b.w, n = a.n + b.n; res = { w, n, d: L };
+      S('整数どうし、分数どうしを たす。', [...(a.w && b.w ? [`${a.w}＋${b.w}＝${w}`] : []), `${f(a.n, L)}＋${f(b.n, L)}＝${f(n, L)}`, `${q}＝[${w}_${n}/${L}]`], fg);
+    } else {
+      let A = a; if (a.n < b.n) { A = { w: a.w - 1, n: a.n + L, d: L }; S(`${a.n}から ${b.n}は ひけないので、整数の 1を ${f(L, L)} に なおす。`, `${tok(a)}＝${tok(A)}`); }
+      res = { w: A.w - b.w, n: A.n - b.n, d: L };
+      S('整数どうし、分数どうしを ひく。', [...(b.w ? [`${A.w}－${b.w}＝${A.w - b.w}`] : []), `${f(A.n, L)}－${f(b.n, L)}＝${f(A.n - b.n, L)}`, `${q}＝${tok(res)}`], fg);
+    }
+    if (p.reduced && res.n && res.n % L && gcd(res.n, L) > 1) { const g = gcd(res.n, L), z = { w: res.w, n: divi(res.n, g), d: divi(L, g) }; S('約分する。', `${tok(res)}＝${tok(z)}`, res.w ? [] : [tape(fr(res.n, L), Math.max(1, ceil(res)), 'a', tok(res)), tape(fr(z.n, z.d), Math.max(1, ceil(z)), 'b', tok(z))]); res = z; }
+    if (res.n >= res.d) S(res.n % res.d ? '帯分数に なおす。' : '整数に なおす。', `${tok(res)}＝${mtok(val(res))}`);
+  }
+  const steps = p => explain(p).flatMap(s => s.q);
+
+  function answerText(p) {
+    if (p.input === 'choice') return p.options[p.ans].t || '';
+    if (p.input === 'dec') return decStr(p.ans);
+    if (p.input === 'int') return `${p.ans}${p.tail}`;
+    if (p.input === 'num') return `□は ${p.ans}`;
+    if (p.input === 'paint') return `${p.fig.d}こに 分けた ${p.ans.n}こ分`;
+    if (p.input === 'frac2') return `${f(p.a.n * divi(p.ans, p.a.d), p.ans)} と ${f(p.b.n * divi(p.ans, p.b.d), p.ans)}`;
+    const v = p.ans, part = v.n % v.d !== 0;
+    return (v.n < v.d || p.form === 'improper' || (p.type === 'inv' && part) ? f(v.n, v.d) : part && p.form !== 'mixed' ? `${f(v.n, v.d)}（${mtok(v)}）` : mtok(v)) + (p.unitName ? ` ${p.unitName}` : '');
+  }
+
+  /* ---------- チャレンジ用 ---------- */
+  function genPair(grade, rnd = Math.random) {
+    const R = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    for (;;) {
+      let a, b;
+      if (grade <= 2) { a = fr(1, R(2, 4)); b = fr(1, R(2, 4)); }
+      else if (grade === 3) { const d = R(3, 10); a = fr(R(1, d), d); b = fr(R(1, d), d); }
+      else if (grade === 4) { if (R(0, 1)) { const d = R(3, 9); a = fr(R(1, 2 * d), d); b = fr(R(1, 2 * d), d); } else { const n = R(1, 5); a = fr(n, R(n + 1, 10)); b = fr(n, R(n + 1, 10)); } }
+      else { a = fr(R(1, 9), R(2, 10)); b = fr(R(1, 9), R(2, 10)); if (a.d === b.d || a.n >= a.d || b.n >= b.d || gcd(a.n, a.d) > 1 || gcd(b.n, b.d) > 1) continue; }
+      const c = cmp(a, b); if (c) return { a, b, ans: c > 0 ? 0 : 1 };
+    }
+  }
+  function genPoint(grade, rnd = Math.random) {   // 数直線ぴったり：v=位置、m=数直線のはし、t=見せ方
+    const R = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    if (grade <= 2) { const v = fr(1, R(2, 4)); return { v, m: 1, t: vtok(v) }; }
+    const top = grade === 3 ? 8 : grade === 4 ? 6 : 12;
+    for (;;) { const d = R(2, top), m = grade === 4 ? R(1, 3) : grade > 4 ? R(1, 2) : 1, n = R(1, m * d - 1); if (gcd(n, d) === 1) { const v = fr(n, d); return { v, m, t: n > d && R(0, 1) ? mtok(v) : f(n, d) }; } }
+  }
+  /* 同じ大きささがし：同じ大きさの組がちょうど1つだけあるカード */
+  function genCards(grade, rnd = Math.random) {
+    const R = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = a => a[R(0, a.length - 1)];
+    const F = v => ({ v, t: f(v.n, v.d) }), G = v => ({ v, fig: { k: v.d <= 8 ? 'circle' : 'tape', d: v.d, n: v.n, m: 1 } }), D = v => ({ v, t: decStr(v) });
+    const rand = () => { for (;;) { const d = grade === 2 ? R(2, 4) : grade === 3 ? pick([3, 4, 5, 6, 7, 8, 10, 10]) : R(2, grade === 4 ? 5 : 9), n = grade === 2 ? 1 : R(1, grade === 4 ? 2 * d - 1 : d - 1); if (grade === 3 || gcd(n, d) === 1) return fr(n, d); } };
+    const forms = v => {   // 同じ大きさの、見た目がちがう2つ
+      if (grade <= 2) return [F(v), G(v)];
+      if (grade === 3) return [F(v), v.d === 10 ? D(v) : G(v)];
+      if (grade === 4) return v.n > v.d ? [F(v), { v, t: mtok(v) }] : (k => [F(v), F(fr(v.n * k, v.d * k))])(R(2, divi(12, v.d)));
+      const k = R(2, 4), x = decStr(v); return x && x.length < 6 && R(0, 1) ? [F(v), D(v)] : [F(v), F(fr(v.n * k, v.d * k))];
+    };
+    const total = grade <= 2 ? 4 : 6;
+    for (;;) {
+      const v = rand(), cards = forms(v).map(x => ({ ...x, hit: 1 })); let miss = 0;
+      while (cards.length < total && miss++ < 200) { const w = rand(); if (!cards.some(x => eq(x.v, w))) cards.push(pick(forms(w))); }
+      if (cards.length < total) continue;
+      for (let i = total - 1; i > 0; i--) { const j = R(0, i); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+      return cards;
+    }
+  }
+  /* 対戦で使う問題：図をぬる問題や長い文章題は使わない */
+  function genDuel(ids, rnd = Math.random, last) {
+    for (;;) { const p = gen(ids[Math.floor(rnd() * ids.length)], rnd); if (p.input !== 'paint' && !(p.options && p.options[0].fig) && p.say.length < 35 && p.key !== last) return p; }
+  }
+  return { genCards, genDuel, gcd, lcm, fr, val, low, cmp, eq, add, sub, mul, quo, inv, divi, mixed, f, tok, tx, vtok, mtok, dec, decStr, cell, rows, UNITS, gen, genSet, genPair, genPoint, judge, hint, hintFigs, explain, steps, answerText };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+</script>
+<script>
+{
+const C = Core, $ = s => document.querySelector(s), main = $('main');
+/* ===== 文字：自動でふりがなをつけ、[1/2] や [2_1/3] を分数の形にする ===== */
+const YOMI = '分数ぶんすう 分母ぶんぼ 分子ぶんし 真分数しんぶんすう 仮分数かぶんすう 帯分数たいぶんすう 小数しょうすう 整数せいすう 数直線すうちょくせん 約分やくぶん 通分つうぶん 計算けいさん 問題もんだい 練習れんしゅう 学年がくねん 単元たんげん 記録きろく 設定せってい 先生せんせい 正解せいかい 図ず 式しき 答こた 大きおお 小さちい 同じおな 等しひと 等分とうぶん 長方形ちょうほうけい 長さなが 円えん 色いろ 数え方かぞえかた 数えかぞ 数かず 全部ぜんぶ 何分の一なんぶんのいち 何こなん 何Lなん 何mなん 何年なんねん 分け方わけかた 分けわ 分かわ 表し方あらわしかた 表しあらわ 表すあらわ 表せあらわ 方ほう 線せん 上うえ 下した 使つか 書か 入い 出だ 見み 考かんが 直なお 合あ 変か 細かこま 消け 一度いちど 人ひと 名前なまえ 氏名しめい 新しあたら 選えら 回かい 問もん 年ねん 今いま 前まえ 次つぎ 音おと 動うご 絵え 重かさ 残のこ 端末たんまつ 保存ほぞん 順番じゅんばん 教科書きょうかしょ 指定してい 形かたち 不正解ふせいかい 知し 場合ばあい 習なら 初はじ 目め 決き 左ひだり 右みぎ 区切くぎ 位置いち 本当ほんとう 元もと 戻もど 終お 続つづ 始はじ 画面がめん 他ほか 間まちが 共有きょうゆう 個人こじん 情報じょうほう 気き 分ぶん 帯おび 生い 学校がっこう 自分じぶん 言葉ことば 低学年ていがくねん 番ばん 力ちから 位くらい 切き 別べつ 指ゆび 時間じかん 日にち 算ざん 何問なんもん 中ちゅう 作つく 最小公倍数さいしょうこうばいすう 最大公約数さいだいこうやくすう 逆数ぎゃくすう 商しょう 横よこ 四角しかく 比くら 両方りょうほう 反対はんたい 水みず 秒びょう 点てん 月がつ 名人めいじん 理由りゆう 百ひゃく 一いち 進すす 五百ごひゃく 強つよ 以上いじょう 向む 外はず 家か 近ちか 思おも 星ほし 対戦たいせん 印刷いんさつ 勝か 負ま 早はや 先さき 相手あいて 協力きょうりょく 目標もくひょう 制限せいげん 置お 種類しゅるい 用よう 板ばん 解と 取と 組く 時間内じかんない 得意とくい 多おお 休やす 黒板こくばん 電子でんし 提示ていじ 解答かいとう 引ひ 表示ひょうじ 学まな 指ゆび';
+const DIC = {}; for (const w of YOMI.split(' ')) { const m = /^([^\u3040-\u309f]*[\u4e00-\u9fff][^\u3040-\u309f]*(?:[\u3040-\u309f]*[\u4e00-\u9fff])?)(.+)$/.exec(w); DIC[m[1]] = m[2]; }
+// 送りがな・数え方がつくものは、漢字だけにふりがなをふる
+Object.assign(DIC, { '大き': ['大', 'おお'], '小さ': ['小', 'ちい'], '同じ': ['同', 'おな'], '等し': ['等', 'ひと'], '長さ': ['長', 'なが'], '何こ': ['何', 'なん'], '何L': ['何', 'なん'], '何m': ['何', 'なん'], '数え': ['数', 'かぞ'], '分け': ['分', 'わ'], '分か': ['分', 'わ'], '表し': ['表', 'あらわ'], '表す': ['表', 'あらわ'], '表せ': ['表', 'あらわ'], '表そ': ['表', 'あらわ'], '新し': ['新', 'あたら'], '細か': ['細', 'こま'], '何分の一': ['何分の一', 'なんぶんのいち'], '下ろ': ['下', 'お'], '1人': ['1人', 'ひとり'], '2人': ['2人', 'ふたり'], '人': '', '何ポ': ['何', 'なん'] });
+DIC['人'] = 'にん';
+for (const k of ['大', '小', '同', '等', '長', '何', '表', '新', '細']) delete DIC[k];
+const RE = new RegExp(Object.keys(DIC).sort((a, b) => b.length - a.length).join('|'), 'g');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const furi = s => esc(s).replace(RE, k => { const v = DIC[k]; return Array.isArray(v) ? `<ruby>${v[0]}<rt>${v[1]}</rt></ruby>${k.slice(v[0].length)}` : `<ruby>${k}<rt>${v}</rt></ruby>`; });
+const frac = (w, n, d) => `<span class="fr" role="img" aria-label="${w ? w + 'と' : ''}${esc(d)}分の${esc(n)}">${w ? `<span class="wh">${w}</span>` : ''}<span class="q"><span>${esc(n)}</span><span>${esc(d)}</span></span></span>`;
+const T = s => String(s).split(/(\[[^\]]+\/[^\]]+\])/).map(x => { const m = /^\[(?:(\d+)_)?([^\/]+)\/([^\]]+)\]$/.exec(x); return m ? frac(m[1], m[2], m[3]) : furi(x); }).join('');
+
+/* ===== 保存（この端末の中だけ） ===== */
+const KEY = 'bunsu-manabi-v1';
+let canSave = true, DB = { v: 1, people: [], cur: null, set: {} };
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1 && Array.isArray(d.people)) DB = d; localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { canSave = false; }
+// 前の版の記録に、新しい項目を足す（前の記録はそのまま残す）
+for (const p of DB.people) { p.total ??= Object.values(p.rec).reduce((a, r) => a + r.first, 0); p.best ??= {}; p.badges ??= {}; p.hist ??= []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { canSave = false; } };
+const DEF = { furi: 'auto', sound: true, move: true, reduce: 'auto', form: 'any', units: null, goal: '10' };
+const set = k => k in DB.set ? DB.set[k] : DEF[k];
+const me = () => DB.people.find(p => p.id === DB.cur);
+function units() {   // 学年と順番は設定で変えられる
+  const own = Array.isArray(set('units')) ? set('units') : [], out = [];
+  for (const o of own) { const u = C.UNITS.find(x => x.id === o.id); if (u) out.push({ ...u, grade: o.grade }); }
+  for (const u of C.UNITS) if (!out.some(x => x.id === u.id)) out.push({ ...u });
+  return out;
+}
+const unit = id => units().find(u => u.id === id);
+const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+
+/* ===== 音 ===== */
+let ac;
+function beep(notes) {
+  if (!set('sound')) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    notes.forEach((hz, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .11; o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .22); });
+  } catch (e) { /* 音が出ない端末でも続ける */ }
+}
+
+/* ===== アイコン（オリジナル） ===== */
+const ANI = [['ねこ', '#f6b04a', 'tri'], ['くま', '#a8734a', 'round'], ['うさぎ', '#f5d5dc', 'long'], ['かえる', '#7dbb5c', 'eye'], ['パンダ', '#fff', 'dark'], ['ペンギン', '#4a6fa8', 'none'], ['ひよこ', '#ffe066', 'none'], ['きつね', '#e8833a', 'tri']];
+function animal(i) {
+  const [nm, c, e] = ANI[i] || ANI[0], S = 'stroke="#1d2b4f" stroke-width="3"', dk = e === 'dark' ? '#1d2b4f' : c;
+  const ear = { tri: `<path d="M20 42 22 12 46 26ZM80 42 78 12 54 26Z" fill="${c}" ${S} stroke-linejoin="round"/>`, round: `<circle cx="25" cy="28" r="13" fill="${c}" ${S}/><circle cx="75" cy="28" r="13" fill="${c}" ${S}/>`, dark: `<circle cx="25" cy="28" r="13" fill="${dk}"/><circle cx="75" cy="28" r="13" fill="${dk}"/>`, long: `<ellipse cx="36" cy="20" rx="9" ry="18" fill="${c}" ${S}/><ellipse cx="64" cy="20" rx="9" ry="18" fill="${c}" ${S}/>`, eye: `<circle cx="30" cy="27" r="14" fill="#fff" ${S}/><circle cx="70" cy="27" r="14" fill="#fff" ${S}/>`, none: '' }[e];
+  const eyes = e === 'eye' ? '<circle cx="30" cy="27" r="5"/><circle cx="70" cy="27" r="5"/>' : (e === 'dark' ? '<ellipse cx="36" cy="54" rx="10" ry="12"/><ellipse cx="64" cy="54" rx="10" ry="12"/><circle cx="37" cy="54" r="4" fill="#fff"/><circle cx="63" cy="54" r="4" fill="#fff"/>' : '<circle cx="36" cy="54" r="5"/><circle cx="64" cy="54" r="5"/>');
+  const beak = i === 5 || i === 6 ? '<path d="M42 62H58L50 73Z" fill="#e8833a"/>' : '<path d="M40 68q5 7 10 0q5 7 10 0" fill="none" stroke="#1d2b4f" stroke-width="3" stroke-linecap="round"/>';
+  return `<svg class="who" viewBox="0 0 100 100" role="img" aria-label="${nm}">${ear}<circle cx="50" cy="57" r="36" fill="${c}" ${S}/>${i === 5 ? '<ellipse cx="50" cy="66" rx="25" ry="25" fill="#fff"/>' : ''}${eyes}${beak}</svg>`;
+}
+
+/* ===== 図 ===== 1つ分を d 等分し、style[i] で色をきめる。a=青ななめ線 b=だいだい点 x=ひいた分 */
+const FILL = { a: 'url(#pa)', b: 'url(#pb)', x: '#fff', '': '#fff' };
+function spec(g) {
+  if (g.k === 'area' || g.k === 'prop' || g.k === 'share') return { m: 1, st: [] };
+  const m = g.m || Math.max(1, Math.ceil((g.n || 0) / g.d)), st = Array(m * g.d).fill('');
+  if (g.segs) { let i = 0; for (const [n, s] of g.segs) for (let j = 0; j < n; j++) st[i++] = s; }
+  else if (g.on) g.on.forEach(i => st[i] = g.s || 'a');
+  else for (let i = 0; i < (g.n || 0); i++) st[i] = g.s || 'a';
+  return { m, st };
+}
+const sText = (x, y, t, z = 20, a = 'middle') => `<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}">${t}</text>`;
+const sFrac = (x, y, n, d, z = 20) => sText(x, y, n, z) + `<line x1="${x - z * .7}" x2="${x + z * .7}" y1="${y + z * .28}" y2="${y + z * .28}" stroke="#1d2b4f" stroke-width="2"/>` + sText(x, y + z * 1.2, d, z);
+function fig(g, tap) {
+  if (g.k === 'uneq') { const cut = { 2: [.27], 3: [.18, .6], 4: [.12, .4, .82] }[g.d], xs = [0, ...cut, 1]; const w = g.sq ? 190 : 640, h = g.sq ? 190 : 74; return `<svg viewBox="0 0 ${w + 10} ${h + 10}" role="img" aria-label="ず">${xs.slice(1).map((x, i) => `<rect x="${5 + xs[i] * w}" y="5" width="${(x - xs[i]) * w}" height="${h}" fill="${i ? '#fff' : FILL.a}" stroke="#1d2b4f" stroke-width="3"/>`).join('')}</svg>`; }
+  const { m, st } = spec(g), d = g.d, u = g.u || '', ink = 'stroke="#1d2b4f"', at = i => tap ? ` class="c" data-act="cell" data-i="${i}"` : '';
+  let s = '', W, H;
+  if (g.k === 'area') {   // a×b：横に a、たてに b。重なったところが答え
+    const { a, b } = g, cx = Math.max(1, Math.ceil(a.n / a.d)), cy = Math.max(1, Math.ceil(b.n / b.d)), U = cx * cy > 2 ? 130 : 200, X = 62, Y = 8, w = U * a.n / a.d, h = U * b.n / b.d, bot = Y + cy * U;
+    W = X + cx * U + 12; H = bot + 60;
+    s += `<rect x="${X}" y="${Y}" width="${w}" height="${cy * U}" fill="#cfe4f8"/><rect x="${X}" y="${bot - h}" width="${cx * U}" height="${h}" fill="url(#pc)"/><rect x="${X}" y="${bot - h}" width="${w}" height="${h}" fill="url(#pab)"/>`;
+    for (let i = 0; i <= cx * a.d; i++) s += `<line x1="${X + U * i / a.d}" x2="${X + U * i / a.d}" y1="${Y}" y2="${bot}" ${ink} stroke-width="${i % a.d ? 1.5 : 4}"/>`;
+    for (let i = 0; i <= cy * b.d; i++) s += `<line x1="${X}" x2="${X + cx * U}" y1="${bot - U * i / b.d}" y2="${bot - U * i / b.d}" ${ink} stroke-width="${i % b.d ? 1.5 : 4}"/>`;
+    s += `<path d="M${X} ${bot + 8}v6H${X + w}v-6M${X - 8} ${bot}h-6V${bot - h}h6" fill="none" stroke="#1d2b4f" stroke-width="2"/>` + (a.d > 1 ? sFrac(X + w / 2, bot + 32, a.n, a.d, 18) : sText(X + w / 2, bot + 36, a.n, 20)) + (b.d > 1 ? sFrac(28, bot - h / 2 - 4, b.n, b.d, 18) : sText(28, bot - h / 2 + 6, b.n, 20));
+  } else if (g.k === 'prop') {   // わり算：b にあたる大きさ → 1こ分 → 1にあたる大きさ
+    const c = Math.max(1, Math.ceil(g.n / d)) * d, u = 600 / c, on = [g.n, 1, d][g.hl], v = C.low([g.v, C.fr(g.v.n, g.v.d * g.n), C.fr(g.v.n * d, g.v.d * g.n)][g.hl]);
+    W = 680; H = 196;
+    for (let i = 0; i < c; i++) s += `<rect x="${40 + i * u}" y="76" width="${u}" height="52" fill="${i < on ? FILL.a : '#fff'}" ${ink} stroke-width="2"/>`;
+    s += `<rect x="40" y="76" width="${d * u}" height="52" fill="none" ${ink} stroke-width="5"/><path d="M42 70v-8H${38 + on * u}v8" fill="none" stroke="#1d2b4f" stroke-width="2"/>` + (v.d > 1 ? sFrac(40 + on * u / 2, 24, v.n, v.d, 21) : sText(40 + on * u / 2, 46, v.n, 24)) + sText(40, 156, 0, 22) + sText(40 + d * u, 156, 1, 26) + (g.n !== d ? sFrac(40 + g.n * u, 152, g.n, d, 18) : '') + (d > 1 && g.n > 1 ? sFrac(40 + u, 152, 1, d, 18) : '');
+  } else if (g.k === 'share') {   // A÷B：1つずつを B等分して 1こずつもらう
+    W = 680; H = g.A * 46 + 8;
+    for (let j = 0; j < g.A; j++) { for (let i = 0; i < g.B; i++) s += `<rect x="${50 + 610 * i / g.B}" y="${6 + j * 46}" width="${610 / g.B}" height="34" fill="${i ? '#fff' : FILL.a}" ${ink} stroke-width="2"/>`; s += `<rect x="50" y="${6 + j * 46}" width="610" height="34" fill="none" ${ink} stroke-width="4"/>` + sText(24, 31 + j * 46, 1, 22); }
+  } else if (g.k === 'line') {
+    W = 680; H = 130; const X = v => 40 + 600 * v / (m * d), n = g.on ? g.on.length : g.n || 0, z = m * d <= 12 ? 20 : 15;
+    s += `<rect x="40" y="44" width="${600 * n / (m * d)}" height="12" fill="${FILL[g.s || 'a']}"/><line x1="40" x2="${m * 600 / m + 40}" y1="56" y2="56" ${ink} stroke-width="4"/>`;
+    for (let i = 0; i <= m * d; i++) {
+      const big = i % d === 0, x = X(i), show = !g.ask && !g.plain && (m * d <= 12 || i === n);
+      s += `<line x1="${x}" x2="${x}" y1="${big ? 36 : 46}" y2="${big ? 76 : 66}" ${ink} stroke-width="${big ? 4 : 2}"/>`;
+      if (big) s += sText(x, 100, i / d + u, 24); else if (show && !(g.dec && d === 10)) s += sFrac(x, 86, i, d, z); else if (show) s += sText(x, 92, C.dec(i), z);
+      if (tap) s += `<rect x="${x - 300 / (m * d)}" y="0" width="${600 / (m * d)}" height="130" fill="transparent" class="c" data-act="cell" data-i="${i - 1}"/>`;
+    }
+    if (g.dec && d !== 10 && !g.ask) for (let i = 0; i <= m * 10; i++) { const x = 40 + 600 * i / (m * 10); s += `<line x1="${x}" x2="${x}" y1="${i % 10 ? 30 : 24}" y2="40" stroke="#c9480b" stroke-width="2"/>`; if (i % 10 && (m < 3 || i % 5 === 0)) s += sText(x, 24, C.dec(i), 15); }
+    if (n) { const x = X(n); s += g.ask ? sText(x, 30, '？', 28) : `<path d="M${x} 44l-11 -17h22z" fill="${g.s === 'b' ? '#c9480b' : '#0b5cad'}"/>`; }
+  } else if (g.k === 'circle') {
+    W = m * 210; H = 210;
+    const pt = (o, a) => [o + 95 * Math.sin(2 * Math.PI * a), 105 - 95 * Math.cos(2 * Math.PI * a)].map(v => v.toFixed(3)).join(' ');
+    st.forEach((c, i) => { const o = 105 + 210 * C.divi(i, d), q = C.cell('circle', d, i % d);
+      s += d === 1 ? `<circle cx="${o}" cy="105" r="95" fill="${FILL[c]}" ${ink} stroke-width="3"${at(i)}/>` : `<path d="M${o} 105L${pt(o, q.from)}A95 95 0 0 1 ${pt(o, q.to)}Z" fill="${FILL[c]}" ${ink} stroke-width="3" stroke-linejoin="round"${at(i)}/>`; });
+  } else {
+    const inline = g.k === 'tape', w = inline ? 640 / m : g.k === 'masu' ? 120 : 190, h = inline ? 74 : g.k === 'masu' ? 180 : 190, gap = inline ? 0 : 40, top = inline || g.k === 'masu' ? 34 : 6;
+    W = 2 * 10 + m * w + (m - 1) * gap; H = top + h + 8;
+    if (g.k === 'masu') W += 30;
+    st.forEach((c, i) => { const j = C.divi(i, d), q = C.cell(g.k, d, i % d), x = 10 + j * (w + gap) + q.x * w, y = top + q.y * h;
+      s += `<rect x="${x}" y="${y}" width="${q.w * w}" height="${q.h * h}" fill="${FILL[c]}" ${ink} stroke-width="2"${at(i)}/>`;
+      if (c === 'x') s += `<path d="M${x + 4} ${y + 4}L${x + q.w * w - 4} ${y + q.h * h - 4}M${x + q.w * w - 4} ${y + 4}L${x + 4} ${y + q.h * h - 4}" stroke="#c9480b" stroke-width="3"/>`; });
+    for (let j = 0; j < m; j++) {
+      const x = 10 + j * (w + gap);
+      s += `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="none" ${ink} stroke-width="5" pointer-events="none"/>`;
+      if (inline) s += `<path d="M${x + 3} 28V20H${x + w - 3}V28" fill="none" stroke="#4b5878" stroke-width="2"/><rect x="${x + w / 2 - 34}" y="6" width="68" height="24" fill="#fff"/>` + sText(x + w / 2, 26, u ? '1' + u : '1', 20);
+      else if (g.k === 'masu') s += sText(x + w / 2, 26, '1L', 20);
+    }
+  }
+  return `<svg viewBox="0 0 ${W} ${H}"${tap ? ' class="tap"' : ''} aria-label="ず" role="${tap ? 'group' : 'img'}">${s}</svg>`;
+}
+const figBox = (g, tap) => `<div class="fig${g.lab ? ' named' : ''}">${g.lab ? `<span class="nm">${T(g.lab)}</span>` : ''}${fig(g, tap)}</div>`;
+
+/* ===== 画面 ===== */
+let view = 'start', grade = 3, S = null, L = null, form = null, K = null, X = null, tick = null, cal = null, gu = null, SH = false;
+const B = (act, label, o = {}) => `<button class="btn ${o.c || ''}" data-act="${act}"${o.v != null ? ` data-v="${esc(o.v)}"` : ''}${o.on != null ? ` aria-pressed="${!!o.on}"` : ''}${o.dis ? ' disabled' : ''}${o.al ? ` aria-label="${o.al}"` : ''}>${o.raw ? label : `<span>${T(label)}</span>`}</button>`;
+const NAVY = '#1d2b4f', HERO = (() => {   // 開始画面の絵：夜空と、分数のブロックでできたお城
+  const SUN = '#ffd84a', DIM = '#34446f', spark = (x, y, r, d) => `<path class="tw" style="animation-delay:${d}s" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${SUN}"/>`;
+  const q = (a, f) => { const p = t => [338 + 40 * Math.sin(t * Math.PI / 2), 62 - 40 * Math.cos(t * Math.PI / 2)], [x1, y1] = p(a), [x2, y2] = p(a + 1); return `<path d="M338 62L${x1} ${y1}A40 40 0 0 1 ${x2} ${y2}Z" fill="${f}" stroke="${NAVY}" stroke-width="2.5" stroke-linejoin="round"/>`; };
+  const tower = (x, top, n, on, w = 56) => { const h = (232 - top) / n; return Array.from({ length: n }, (_, k) => `<rect x="${x}" y="${top + k * h}" width="${w}" height="${h}" fill="${k >= n - on ? 'url(#pa)' : '#fff'}" stroke="${NAVY}" stroke-width="2.5"/>`).join('') + `<path d="M${x - 8} ${top}L${x + w / 2} ${top - 38}L${x + w + 8} ${top}Z" fill="#c9480b" stroke="${NAVY}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x + w / 2} ${top - 38}v-22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M${x + w / 2 + 1} ${top - 60}l20 7l-20 7z" fill="${SUN}"/>`; };
+  const keep = Array.from({ length: 8 }, (_, k) => `<rect x="${140 + (k % 4) * 30}" y="${172 + (k >> 2) * 30}" width="30" height="30" fill="${k === 1 || k === 2 || k > 3 ? '#fff' : 'url(#pb)'}" stroke="${NAVY}" stroke-width="2.5"/>`).join('') + [0, 1, 2, 3].map(k => `<rect x="${143 + k * 30}" y="160" width="14" height="12" fill="#fff" stroke="${NAVY}" stroke-width="2.5"/>`).join('') + `<path d="M184 232v-22a16 16 0 0 1 32 0v22z" fill="${NAVY}"/>`;
+  const bub = (x, y, n, d, dl) => `<g class="fl" style="animation-delay:${dl}s"><circle cx="${x}" cy="${y}" r="25" fill="#fff" stroke="${SUN}" stroke-width="4"/><g font-weight="700" fill="${NAVY}" text-anchor="middle" font-size="19"><text x="${x}" y="${y - 5}">${n}</text><rect x="${x - 11}" y="${y - 1.5}" width="22" height="3" rx="1.5"/><text x="${x}" y="${y + 19}">${d}</text></g></g>`;
+  return `<svg class="heropic" viewBox="0 0 420 262" role="img" aria-label="夜空と、分数の ブロックで できた おしろの 絵">${[[22, 30, 9, 0], [118, 22, 6, .7], [236, 26, 8, 1.3], [398, 20, 6, .4], [272, 96, 5, 1.8], [30, 150, 6, 1.1], [402, 118, 8, .2], [176, 92, 5, 2.2]].map(a => spark(...a)).join('')}
+    ${q(0, SUN)}${q(1, SUN)}${q(2, SUN)}${q(3, DIM)}<rect x="-2" y="232" width="424" height="32" fill="${DIM}"/>${keep}${tower(84, 132, 4, 3)}${tower(260, 108, 5, 2)}${bub(46, 84, 3, 4, 0)}${bub(200, 60, 1, 2, 1.2)}${bub(382, 176, 2, 5, .6)}</svg>`;
+})();
+const IC = (b) => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
+const ICON = {
+  review: IC('<path d="M38 17a15 15 0 1 0 2 11"/><path d="M39 6v11H28"/>'),
+  chal: IC('<circle cx="24" cy="28" r="15" fill="#ffd84a"/><path d="M19 5h10M24 5v8M24 28l7-7"/>'),
+  vs: IC('<circle cx="15" cy="24" r="11" fill="url(#pa)"/><circle cx="33" cy="24" r="11" fill="url(#pb)"/>'),
+  lab: IC('<circle cx="24" cy="24" r="18" fill="#fff"/><path d="M24 24V6a18 18 0 0 1 18 18z" fill="url(#pa)"/><path d="M24 24v18M6 24h18"/>'),
+  rec: IC('<path d="M5 42h38"/><rect x="9" y="27" width="8" height="15" fill="#fff"/><rect x="20" y="18" width="8" height="24" fill="url(#pa)"/><rect x="31" y="8" width="8" height="34" fill="#ffd84a"/>'),
+};
+const goalN = () => [5, 10, 20].includes(+set('goal')) ? +set('goal') : 10;   // 1日の目標（問）。設定で変えられる
+const starN = r => !r ? 0 : r.seen >= 20 && r.first * 10 >= r.seen * 9 ? 3 : r.seen >= 10 && r.first * 10 >= r.seen * 7 ? 2 : r.seen >= 5 ? 1 : 0;   // 正解率は整数で比べる
+const stars = n => `<span class="stars" role="img" aria-label="星 ${n}つ">${[0, 1, 2].map(i => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" fill="${i < n ? '#ffd84a' : '#fff'}" stroke="${NAVY}" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('')}</span>`;
+const goalRing = n => { const GOAL = goalN(), c = 2 * Math.PI * 19, k = Math.min(n, GOAL) / GOAL; return `<span class="goal" role="img" aria-label="きょうは ${n}問。目標は ${GOAL}問"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#fff" stroke="#e6ebf4" stroke-width="7"/><circle cx="24" cy="24" r="19" fill="none" stroke="#0b5cad" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c * k} ${c}" transform="rotate(-90 24 24)"/>${n >= GOAL ? `<path d="M15 24l6 6 12-13" fill="none" stroke="${NAVY}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg><span>${T(n >= GOAL ? `きょうの 目標 たっせい！（${n}問）` : `きょう ${n}／${GOAL}問`)}</span></span>`; };
+function suggest(p, us) {   // つぎに やると よいもの。記録から 決める
+  if (p.wrong.length >= 5) return { act: 'review', name: 'ふくしゅう', why: `にがてが ${p.wrong.length}問 たまって いるよ。3回 続けて 正解すると へるよ。` };
+  const st = us.map(u => starN(p.rec[u.id])), i0 = us.findIndex(u => !p.rec[u.id]), lo = Math.min(...st), i1 = st.indexOf(lo);
+  if (!us.length) return null;
+  if (i0 >= 0) return { act: 'unit', v: us[i0].id, name: us[i0].name, why: 'まだ やって いない 単元だよ。' };
+  if (lo < 3) return { act: 'unit', v: us[i1].id, name: us[i1].name, why: lo < 2 ? 'もう すこし 練習すると、星が ふえるよ。' : 'あと すこしで 星3つ！' };
+  return { act: 'chal', name: 'チャレンジ', why: 'この 学年の 単元は ぜんぶ 星3つ！ チャレンジで ためして みよう。' };
+}
+const tool = (act, label) => B(act, ICON[act] + `<span>${T(label)}</span>`, { raw: 1 });
+let opened = false;   // 開いたときはタイトルだけ。「はじめる」でキャラ選びへ
+const hero = () => `<div class="hero big"><div><h1 class="h1">${T('分数')}<span>ファンタジー</span></h1><button class="btn start" data-act="open">はじめる</button></div>${HERO}</div>`;
+function draw(top) {
+  const f = set('furi'), g = view === 'prac' ? unit(S.list[S.i].unit).grade : grade;
+  document.body.className = (f === 'on' || (f === 'auto' && g <= 3) ? '' : 'nofuri ') + (set('move') ? 'move' : '') + (SH ? ' show' : '') + (view === 'start' && !opened ? ' ttl0' : '');
+  const p = me();
+  $('header').innerHTML = `<button class="ttl" data-act="home">${T('分数ファンタジー')}</button>` + (p && view !== 'start' ? `<button class="btn" data-act="people" aria-label="つかう人をかえる">${animal(p.icon)}</button>` : '') + (view === 'set' || !p ? '' : B('set', '設定'));
+  main.innerHTML = (canSave ? '' : `<p class="warn">${T('この 端末では 記録を 保存できません。ページを とじると 記録は 消えます。')}</p>`) + VIEW[view]();
+  if (top) scrollTo(0, 0);
+  showTime(); inkSync(top); memoPaint();
+}
+const go = v => { view = v; if (!['prac', 'quick'].includes(v)) stopTick(); draw(true); };
+const stopTick = () => { clearInterval(tick); tick = null; };
+const rate = (p, id) => { const r = p && p.rec[id]; return r && r.seen ? Math.round(100 * r.first / r.seen) : null; };
+const back = B('home', 'もどる');
+
+const VIEW = {
+  start() {
+    if (!opened) return hero();
+    if (form) return `<h2 class="sec"><span>${T('ぼうけんする キャラを 決めよう')}</span></h2><div class="icons gap">${ANI.map((a, i) => B('icon', animal(i), { raw: 1, v: i, on: form.icon === i, al: a[0] })).join('')}</div>
+      <h3 class="gap">${T('ニックネーム（なくても いいよ）')}</h3><p class="sub">${T('本当の 名前は 書かないでね。')}</p><input type="text" id="nick" maxlength="8" autocomplete="off" aria-label="ニックネーム" value="${esc(form.name)}">
+      <div class="row gap">${B('make', 'はじめる', { c: 'pri big' })}${DB.people.length ? B('cancelMake', 'もどる') : ''}</div>${DB.people.length ? '' : `<div class="foot">${B('teacher', '先生用（てんじ・印刷）')}</div>`}`;
+    return `<h2 class="sec"><span>${T('ぼうけんする キャラを 決めよう')}</span></h2><div class="people gap">${DB.people.map(p => B('who', animal(p.icon) + `<span>${esc(p.name) || T(ANI[p.icon][0])}</span>`, { raw: 1, v: p.id })).join('')}${B('newP', '＋ 新しく 作る')}</div><div class="foot">${B('teacher', '先生用（てんじ・印刷）')}</div>`;
+  },
+  home() {
+    const p = me(), us = units().filter(u => u.grade === grade), s = p.sess && (p.sess.mode === 'review' || unit(p.sess.unit)) ? p.sess : null, lv = level(p.total);
+    const sg = s ? null : suggest(p, us);
+    const card = u => { const r = p.rec[u.id], l = u.lab; return `<button class="unit" data-act="unit" data-v="${u.id}">${fig(u.pic || { k: l.k, d: l.a[1], n: l.a[0], dec: l.dec })}<span>${T(u.name)}</span>${stars(starN(r))}<small${r ? ' class="done"' : ''}>${T(r ? `これまでに ${r.seen}問` : 'まだ やって いないよ')}</small></button>`; };
+    const gs = [...new Set(units().map(u => u.grade))].sort();
+    return `<div class="hello">${animal(p.icon)}<div><b class="nm">${p.name ? esc(p.name) : T(ANI[p.icon][0])}</b><div class="lv"><b>${T(`レベル${lv.n}　${lv.name}`)}</b><span class="bar"><i style="width:${lv.pct}%"></i></span><span>${T(`あと ${lv.rest}問 正解で レベルアップ`)}</span></div></div>${goalRing(p.days[today()] || 0)}</div>
+      ${s ? `<div class="vs gap"><small>${T(`${s.mode === 'review' ? 'ふくしゅう' : unit(s.unit).name} の とちゅうだよ（${s.i + 1}問目）`)}</small>${B('resume', '続きから', { c: 'pri' })}</div>` : ''}${sg ? `<div class="sug gap"><div><small>${T('つぎの おすすめ')}</small><b>${T(sg.name)}</b><span>${T(sg.why)}</span></div><button class="btn pri" data-act="${sg.act}"${sg.v ? ` data-v="${sg.v}"` : ''}>${T('やって みる')}</button></div>` : ''}
+      <div class="tools gap">${tool('review', p.wrong.length ? `ふくしゅう（にがて ${p.wrong.length}問）` : 'ふくしゅう')}${tool('chal', 'チャレンジ')}${tool('vs', 'ふたりで 対戦')}${tool('lab', '分数ラボ')}${tool('rec', '記録')}</div>
+      <h2 class="gap sec"><span>${T('学年を 選ぼう')}</span></h2><div class="grades">${gs.map(g => B('grade', g + '年', { v: g, on: g === grade })).join('')}</div>
+      <div class="units">${us.map(card).join('')}</div><p class="sub gap">${T('星は、たくさん 練習して 1回で 正解できると ふえるよ。')}</p><div class="foot">${B('teacher', '先生用（てんじ・印刷）')}</div>`;
+  },
+  unit() {
+    const u = unit(S.unit);
+    return `<div class="top">${back}<h2>${T(u.name)}</h2></div>
+      <div class="units">${u.lab ? `<button class="unit lab" data-act="ulab">${fig({ k: u.lab.k, d: u.lab.a[1], n: u.lab.a[0], dec: u.lab.dec })}<span>${T('図で つかむ')}</span><small>${T('分数ラボで たしかめよう')}</small></button>` : ''}
+      ${WHY[u.id] ? `<button class="unit lab" data-act="why" data-v="${u.id}">${fig(u.pic || { k: 'tape', d: 6, m: 1, segs: [[3, 'a'], [2, 'b']] })}<span>${T(u.id === 'g5-cmp' ? 'くらべ方の しくみ' : '計算の しくみ')}</span><small>${T('1つずつ 進めながら たしかめよう')}</small></button>` : ''}
+      <div class="unit"><span>${T('練習する')}</span><small style="margin:0">${T('時間は 気に しなくて いいよ。何問 やる？')}</small><div class="row">${[10, 20, 50].map(n => B('go', n + '問', { v: n, c: 'pri big' })).join('')}</div></div></div>`;
+  },
+  why() {
+    const p = K.p, ex = C.explain(p), e = ex[K.k], kinds = WHY[K.u], old = ex.slice(0, K.k).flatMap(x => x.q);
+    return `<div class="top">${B('unit', 'もどる', { v: K.u })}<h2>${T('しくみ')}</h2><div class="row">${kinds.length > 1 ? kinds.map(([v, t]) => B('whyk', t, { v, on: v === K.kind })).join('') : ''}${B('whyn', 'ほかの 数で')}</div></div>
+      <div class="eq">${T(p.q || (p.type === 'cmpUn' ? `${p.options[0].t} と ${p.options[1].t}` : p.say))}</div>
+      ${old.length ? `<ul class="steps old">${old.map(q => `<li>${T(q)}</li>`).join('')}</ul>` : ''}
+      <div class="stepc gap${e.figs.length ? ' side' : ''}"><div><p class="say">${T(e.t)}</p>${e.q.length ? `<ul class="steps">${e.q.map(q => `<li>${T(q)}</li>`).join('')}</ul>` : ''}</div><div>${e.figs.map(g => figBox(g)).join('')}</div></div>
+      <div class="row gap nav">${B('whyp', 'まえへ', { dis: !K.k, c: 'big' })}<span>${K.k + 1}／${ex.length}</span>${K.k + 1 < ex.length ? B('whyx', '次へ', { c: 'pri big' }) : SH ? '<span></span>' : B('unit', '練習へ', { v: K.u, c: 'pri big' })}</div>`;
+  },
+  chal() {
+    const b = me().best, us = units().filter(u => u.grade === grade), gs = [...new Set(units().map(u => u.grade))].sort();
+    return `<div class="top">${back}<h2>${T('チャレンジ')}</h2></div><p class="sub">${T('くらべるのは 前の 自分だけだよ。')}</p><div class="grades">${gs.map(g => B('grade', g + '年', { v: g, on: g === grade })).join('')}</div>
+      <div class="units"><div class="unit"><span>${T('大きさ比べ チャレンジ')}</span><small style="margin:0">${T('大きい ほうの 分数を 60秒で いくつ 選べるかな。')}</small><small>${T(b['quick:' + grade] ? `ベスト ${b['quick:' + grade]}問` : 'まだ 記録が ないよ')}</small>${B('quick', 'スタート', { c: 'pri big' })}</div>
+      <div class="unit"><span>${T('数直線 ぴったり チャレンジ')}</span><small style="margin:0">${T('分数の 位置を 数直線で タップしよう。10問 あるよ。')}</small><small>${T(b['point:' + grade] ? `ベスト ${b['point:' + grade]}点` : 'まだ 記録が ないよ')}</small>${B('point', 'スタート', { c: 'pri big' })}</div></div>
+      <h3 class="gap">タイムアタック</h3><p class="sub">${T('ボタンを おすと、すぐに 時間を はかりはじめるよ。')}</p>
+      ${us.map(u => `<div class="tarow"><span>${T(u.name)}</span><div class="row">${[5, 10, 20].map(n => B('time', `${n}問${b[`time:${u.id}:${n}`] ? `（${sec(b[`time:${u.id}:${n}`])}秒）` : ''}`, { v: u.id + ':' + n })).join('')}</div></div>`).join('')}`;
+  },
+  quick() {
+    const q = X.cur, bt = (v, i) => `<button class="btn qk${X.lock ? (i === q.ans ? ' right' : ' dim') : ''}" data-act="qpick" data-v="${i}">${frac(0, v.n, v.d)}</button>`, m = Math.max(1, Math.ceil(q.a.n / q.a.d), Math.ceil(q.b.n / q.b.d));
+    return `<div class="top">${B('xquit', 'やめる')}<span class="tm" id="tm"></span><span>${T(`${X.ok}問 正解`)}</span></div><p class="say">${T('大きいのは どちら？')}</p><div class="qks gap">${bt(q.a, 0)}${bt(q.b, 1)}</div>${X.lock ? `<div class="gap">${figBox({ k: 'tape', d: q.a.d, n: q.a.n, m, lab: C.f(q.a.n, q.a.d) })}${figBox({ k: 'tape', d: q.b.d, n: q.b.n, m, s: 'b', lab: C.f(q.b.n, q.b.d) })}</div>` : ''}`;
+  },
+  point() {
+    const q = X.list[X.i], done = X.done, at = v => 40 + 600 * v;
+    const mk = (x, c, t, up) => `<g><path d="M${x} ${up ? 52 : 60}l-11 ${up ? -18 : 18}h22z" fill="${c}"/>${t ? sText(x, up ? 26 : 102, t, 18) : ''}</g>`;
+    return `<div class="top">${B('xquit', 'やめる')}<div class="bar"><i style="width:${X.i * 10}%"></i></div><span>${T(`${X.i + 1}／10問`)}</span></div><p class="say">${T('この 分数は どこかな？ 数直線を タップしよう。')}</p><div class="eq">${T(q.t)}</div>
+      <div class="fig ptb"><svg viewBox="0 0 680 130" id="pt" role="img" aria-label="数直線"><line x1="40" x2="640" y1="56" y2="56" stroke="#1d2b4f" stroke-width="4"/>${done ? Array.from({ length: q.m * q.v.d + 1 }, (_, i) => `<line x1="${at(i / (q.m * q.v.d))}" x2="${at(i / (q.m * q.v.d))}" y1="48" y2="64" stroke="#1d2b4f" stroke-width="2"/>`).join('') : ''}${Array.from({ length: q.m + 1 }, (_, i) => `<line x1="${at(i / q.m)}" x2="${at(i / q.m)}" y1="40" y2="72" stroke="#1d2b4f" stroke-width="4"/>${sText(at(i / q.m), 124, i, 24)}`).join('')}<g id="mk">${X.pos != null ? mk(at(X.pos), '#c9480b', 'きみ', 1) : ''}</g>${done ? mk(at(q.v.n / (q.v.d * q.m)), '#0b5cad', 'せいかい', 0) : ''}</svg></div>
+      ${done ? `<div class="fb ok gap"><span class="big2">${X.pts[X.i]}</span><b>${T(X.pts[X.i] >= 97 ? '点！ ぴったり！' : X.pts[X.i] >= 80 ? '点！ とても 近いよ。' : `点。1を ${q.v.d}等分して 考えて みよう。`)}</b></div>` : ''}
+      <div class="row gap">${done ? B('pnext', X.i < 9 ? '次の 問題へ' : 'けっかを 見る', { c: 'pri big' }) : B('pset', 'ここに 決める', { c: 'pri big', dis: X.pos == null })}</div>`;
+  },
+  xres() {
+    return `<h2>${T('おつかれさま！')}</h2><div class="vs gap"><small>${T(X.name)}</small> ${X.score}<small>${T(X.unitName)}</small></div><p class="say gap">${T(X.msg)}</p>${news(X.news)}
+      ${X.miss && X.miss.length ? `<h3 class="gap">${T('図で たしかめよう')}</h3>${X.miss.slice(0, 3).map(q => { const m = Math.max(1, Math.ceil(q.a.n / q.a.d), Math.ceil(q.b.n / q.b.d)); return `<div class="gap">${figBox({ k: 'tape', d: q.a.d, n: q.a.n, m, lab: C.f(q.a.n, q.a.d) })}${figBox({ k: 'tape', d: q.b.d, n: q.b.n, m, s: 'b', lab: C.f(q.b.n, q.b.d) })}</div>`; }).join('')}` : ''}
+      <div class="row gap">${B(X.kind, 'もう一度', { c: 'pri big', v: X.v })}${B('chal', 'チャレンジへ')}${B('home', 'ホームへ')}</div>`;
+  },
+  prac() {
+    const p = S.list[S.i], fb = S.fb, done = fb && (fb.status === 'ok' || S.shown), timed = S.mode === 'time';
+    const ex = C.explain(p).filter(e => !e.why), paint = p.input === 'paint', F = (k, c = '') => `<button class="fld ${c} ${!done && S.foc === k ? 'on' : ''}" data-act="foc" data-v="${k}" aria-label="${{ w: '整数', n: p.input.startsWith('frac') ? '分子' : '答え', d: '分母', n2: '2つ目の分子', d2: '2つ目の分母' }[k]}">${esc(S.inp[k] || '')}</button>`;
+    let a = '';
+    if (p.input === 'frac') a = `<span class="ans">${S.whole ? F('w', 'whole') : ''}<span class="stack">${F('n')}<hr>${F('d')}</span>${p.unitName ? `<span>${p.unitName}</span>` : ''}</span>`;
+    if (p.input === 'frac2') a = `<span class="ans"><span class="stack">${F('n')}<hr>${F('d')}</span><span>と</span><span class="stack">${F('n2')}<hr>${F('d2')}</span></span>`;
+    if (p.input === 'num') a = `<span class="ans"><span class="stack">${F('n')}<hr><span>${p.show}</span></span></span>`;
+    if (p.input === 'dec') a = F('n', 'wide'); if (p.input === 'int') a = `<span class="ans">${F('n', 'wide')}<span>${T(p.tail)}</span></span>`;
+    const g = p.fig && (paint ? { ...p.fig, on: S.inp.on || [] } : p.fig);
+    const left = `<p class="say">${T(p.say)}</p>${g ? `<div class="gap">${figBox(g, paint && !done)}</div>` : ''}${p.q || a ? `<div class="eq">${p.q ? T(p.q) : ''}${a}</div>` : ''}${S.help && !fb ? C.hintFigs(p).map(x => figBox(x)).join('') : ''}${!done && S.st ? `<div class="stepc gap">${stepList(ex.slice(0, S.st).map((e, i) => i === ex.length - 1 ? { t: e.t, q: [] } : e), true)}</div>` : ''}${fb ? feedback(p, fb, done) : ''}${MEMO.open && !done ? `<div class="memo gap"><div class="row"><b>${T('計算メモ')}</b><span class="sub">${T('指や ペンで 書けるよ')}</span>${B('memoclr', 'メモを 消す')}</div><canvas id="memo"></canvas></div>` : ''}`;
+    let right = '';
+    if (done && timed) right = '';
+    else if (done) right = B('next', S.i + 1 < S.list.length ? '次の 問題へ' : 'けっかを 見る', { c: 'pri big' });
+    else if (p.input === 'choice') right = `<div class="opts${p.options[0].fig ? ' pic' : ''}">${p.options.map((o, i) => `<button class="btn" data-act="pick" data-v="${i}" aria-pressed="${S.inp.pick === i}">${o.fig ? fig(o.fig) : T(o.t)}</button>`).join('')}</div><div class="gap row">${B('ans', 'これに 決める', { c: 'pri big' })}</div>`;
+    else if (paint) right = `<div class="row">${B('ans', '答える', { c: 'pri big' })}${B('clr', '全部 消す')}</div>`;
+    else right = `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => B('key', String(k), { v: k })).join('')}${p.input === 'dec' ? B('key', '.', { v: '.', al: '小数点' }) : p.input.startsWith('frac') ? B('nextf', '次の らん', { c: 't' }) : '<span></span>'}${B('key', '0', { v: 0 })}${B('del', '消す', { c: 't' })}${B('ans', '答える', { c: 'pri go' })}</div>${p.input === 'frac' && !p.w && !p.den ? `<div class="gap row" style="justify-content:center">${B('whole', S.whole ? '整数の らんを しまう' : '整数の らんを 出す')}</div>` : ''}`;
+    const hb = timed || done ? [] : [!fb && !S.help && C.hintFigs(p).length ? B('help', '図で 考える') : '', S.st < ex.length ? B('step1', S.st ? 'とちゅうの 式（次へ）' : 'とちゅうの 式') : ''].filter(Boolean);
+    if (!done && !paint) hb.push(B('memo', MEMO.open ? 'メモを しまう' : '計算メモ'));
+    if (hb.length) right += `<div class="gap row" style="justify-content:center">${hb.join('')}</div>`;
+    if (fb && fb.status === 'ng' && !done && S.tries >= 2) right += `<div class="gap row" style="justify-content:center">${timed ? B('skip', 'とばす（＋10秒）') : B('tell', '答えと 考え方を 見る')}</div>`;
+    return `<div class="top">${B('quit', 'やめる')}<div class="bar" role="img" aria-label="${S.list.length}問中 ${S.i + 1}問目"><i style="width:${100 * S.i / S.list.length}%"></i></div>${timed ? '<span class="tm" id="tm"></span>' : ''}<span>${T(`${S.i + 1}／${S.list.length}問`)}</span></div><div class="prac"><div>${left}</div><div>${right}</div></div>`;
+  },
+  result() {
+    const n = S.list.length, ok = S.res.filter(r => r === 1).length, again = S.res.filter(r => r === 2).length, miss = n - ok, r = Math.round(100 * ok / n), rv = S.mode === 'review', left = me().wrong.length;
+    const praise = rv ? (S.cleared ? `にがてを ${S.cleared}問 こくふくしたよ！` : `にがてに もう一度 向き合えたね。3回 続けて 正解すると、にがてから 外れるよ。`) : ok === n ? '全部 1回で 正解！ しっかり 分かって いるね。' : S.before != null && r > S.before ? `前の 自分より 1回で 正解が ふえたよ（${S.before}％ → ${r}％）。` : again ? `まちがえても あきらめずに、${again}問 自分で 直せたね。` : `${n}問 さいごまで やりきったね。`;
+    return `<h2>${T('おつかれさま！')}</h2><div class="vs gap"><small>${T(`${n}問中`)}</small> ${ok}<small>${T('問 1回で 正解')}</small></div><p class="say gap">${T(praise)}</p>${news(S.news)}
+      <div class="row gap">${rv ? (left ? B('review', `ふくしゅうを 続ける（のこり ${left}問）`, { c: 'pri big' }) : '') : miss ? B('retry', `まちがえた ${miss}問を もう一度`, { c: 'pri big' }) : B('go', 'もう一度 やる', { v: n, c: 'pri big' })}${rv ? '' : B('unit', '単元に もどる', { v: S.unit })}${B('home', 'ホームへ')}</div>`;
+  },
+  lab() {
+    const ks = [['tape', 'テープ'], ['line', '数直線'], ['circle', '円'], ['rect', '長方形'], ['masu', '1Lます']], two = L.mode === 'two', m = Math.max(1, Math.ceil(L.a[0] / L.a[1]), two ? Math.ceil(L.b[0] / L.b[1]) : 1);
+    const ctl = (s, nm) => { const [n, d] = L[s]; const st = (lab, k) => `<span>${T(lab)}</span>${B('step', '－', { v: s + k + '-', al: lab + 'をへらす' })}${B('step', '＋', { v: s + k + '+', al: lab + 'をふやす' })}`;
+      return `<div class="val ${s}">${two ? `<span class="tag">${nm}</span>` : ''}<span class="show">${frac(0, n, d)}</span><span class="stp">${st('分子', 'n')}${st('分母', 'd')}</span></div>`; };
+    const words = s => { const [n, d] = L[s], x = C.mixed({ n, d }); return !n ? '色が ぬられて いないので 0だよ。' : n < d ? `1を ${d}こに 等分した ${n}こ分 ＝ [${n}/${d}]` : x.n ? `[${n}/${d}] は、1が ${x.w}こと、のこり [${x.n}/${d}]。帯分数で [${x.w}_${x.n}/${d}]` : `[${n}/${d}] は、1が ちょうど ${x.w}こ。整数の ${x.w}と 同じ 大きさ。`; };
+    const f = s => figBox({ k: L.k, d: L[s][1], n: L[s][0], m, s, dec: L.dec, on: s === 'a' && L.mode === 'paint' ? L.on : null }, L.mode === 'paint' ? 'cell' : L.mode === 'one');
+    const cut = s => { const [n, d] = L[s], o = (k, up) => B('cut', '区切りを ' + (up ? `${k}ばいに` : `${k}こずつ まとめる`), { v: s + (up ? '*' : '/') + k, dis: up ? d * k > 24 || n * k > 72 : d % k || n % k }); return `<div class="row">${o(2, 1)}${o(3, 1)}${o(2)}${o(3)}</div><p class="sub">${T('区切り線の 数を 変えても、色の ところの 大きさは 変わらないよ。')}</p>`; };
+    const c = two && C.cmp(C.fr(...L.a), C.fr(...L.b));
+    return `<div class="top">${B('labback', 'もどる')}<h2>${T('分数ラボ')}</h2></div><div class="lab">
+      <div class="row">${[['one', '1つを 見る'], ['two', '2つを くらべる'], ['paint', '色を ぬる']].map(([v, t]) => B('mode', t, { v, on: L.mode === v })).join('')}</div>
+      <div class="row">${ks.map(([v, t]) => B('kind', t, { v, on: L.k === v })).join('')}${L.k === 'line' ? B('dec', '小数の めもり', { on: L.dec }) : ''}</div>
+      ${two ? `<div class="row" style="gap:20px 48px">${ctl('a', 'ア')}${ctl('b', 'イ')}</div><div class="pairs"><span class="tag a">ア</span>${f('a')}<span class="tag b">イ</span>${f('b')}</div><div class="vs">${frac(0, ...L.a)}${c > 0 ? '＞' : c < 0 ? '＜' : '＝'}${frac(0, ...L.b)}<small>${T(c > 0 ? 'アの ほうが 大きい' : c < 0 ? 'イの ほうが 大きい' : '同じ 大きさ')}</small></div>
+      <div class="row">${[[1, 2, 2, 4], [1, 3, 2, 6], [2, 3, 3, 4], [1, 2, 1, 3], [7, 5, 1, 1]].map(q => `<button class="btn" data-act="pair" data-v="${q}">${frac(0, q[0], q[1])}と${frac(0, q[2], q[3])}</button>`).join('')}</div>`
+      : `${ctl('a')}<div>${f('a')}</div><p class="say">${T(words('a'))}</p><p class="sub">${T(L.mode === 'paint' ? '図を タップすると、色を ぬったり 消したり できるよ。' : '図を タップしても 変えられるよ。')}</p>${L.mode === 'one' && L.a[0] ? cut('a') : ''}`}</div>`;
+  },
+  rec() {
+    const p = me(), lv = level(p.total), hs = units().filter(u => p.hist.some(h => h.u === u.id)); if (!hs.some(u => u.id === gu)) gu = hs.length ? hs[0].id : null;
+    return `<div class="top">${back}${animal(p.icon)}<h2>${esc(p.name)} ${T('記録')}</h2></div>
+      <div class="lv"><b>${T(`レベル${lv.n}　${lv.name}`)}</b><span class="bar"><i style="width:${lv.pct}%"></i></span><span>${T(`これまでに ${p.total}問 正解`)}</span></div>
+      <div class="two gap"><section><h3>${T('練習した 日')}</h3>${calendar(p)}</section><section><h3>バッジ</h3><div class="badges">${BADGE.map(b => `<div class="bdg${p.badges[b[0]] ? '' : ' off'}">${medal(b[3], !!p.badges[b[0]])}<b>${T(b[1])}</b><small>${T(b[2])}</small></div>`).join('')}</div></section></div>
+      <h3 class="gap">${T('できるように なった グラフ')}</h3>${hs.length ? `<p class="sub">${T('1回で 正解した わりあい（％）だよ。点を タップすると くわしく 見られるよ。')}</p><div class="row" style="margin:10px 0">${hs.map(u => B('gu', u.grade + '年 ' + u.name, { v: u.id, on: u.id === gu })).join('')}</div>${graph(p, gu)}` : `<p class="sub">${T('練習を さいごまで やると、ここに グラフが 出るよ。')}</p>`}
+      <h3 class="gap">${T('単元ごとの 正解')}</h3>${units().map(u => { const r = p.rec[u.id], x = rate(p, u.id); return `<div class="rec"><span>${T(u.grade + '年　' + u.name)}</span><span class="bar"><i style="width:${x || 0}%"></i></span><span>${r ? T(`${r.seen}問中 ${r.first}問`) : T('まだ')}</span></div>`; }).join('')}<p class="sub gap">${T('1回で 正解した 問題の 数だよ。')}</p>`;
+  },
+  set() {
+    const R = (k, os) => `<div class="row">${os.map(([v, t]) => B('opt', t, { v: k + ':' + v, on: String(set(k)) === v })).join('')}</div>`, us = units();
+    return `<div class="top">${back}<h2>${T('設定')}</h2></div>
+      <div class="set"><h3>ふりがな</h3>${R('furi', [['auto', '学年に 合わせる（2・3年は つける）'], ['on', 'つける'], ['off', 'つけない']])}</div>
+      <div class="set"><h3>${T('1にちの 目標')}</h3>${R('goal', [['5', '5問'], ['10', '10問'], ['20', '20問']])}</div>
+      <div class="set"><h3>${T('音')}</h3>${R('sound', [['true', '出す'], ['false', '出さない']])}</div>
+      <div class="set"><h3>${T('動き')}</h3>${R('move', [['true', 'つける'], ['false', 'つけない']])}</div>
+      <div class="set"><h3>${T('計算の 答えが 約分できる とき')}</h3>${R('reduce', [['auto', '学年に 合わせる（4年までは 正解、5・6年は 知らせる）'], ['fix', '「約分できるよ」と 知らせる'], ['ng', '不正解に する']])}</div>
+      <div class="set"><h3>${T('1より 大きい 計算の 答え')}</h3>${R('form', [['any', '仮分数・帯分数 どちらでも'], ['mixed', '帯分数だけ'], ['improper', '仮分数だけ']])}</div>
+      <div class="set"><h3>${T('単元の 学年と 順番')}</h3>${us.map((u, i) => `<div class="ue"><span>${T(u.name)}</span><select data-ug="${u.id}" aria-label="学年">${[2, 3, 4, 5, 6].map(g => `<option value="${g}"${g === u.grade ? ' selected' : ''}>${g}年</option>`).join('')}</select>${B('mv', '↑', { v: i + ':-1', dis: !i, al: 'まえへ' })}${B('mv', '↓', { v: i + ':1', dis: i === us.length - 1, al: 'あとへ' })}</div>`).join('')}${B('ureset', '元に 戻す')}</div>
+      <div class="set"><h3>${T('記録を 消す')}</h3><p class="sub">${T('この 端末に ある 全部の ひとの 記録と 設定を 消します。')}</p><div class="gap">${B('wipe', '全部の 記録を 消す', { c: 'danger' })}</div></div>`;
+  },
+};
+/* ===== 計算のしくみ：単元ごとに見られるもの ===== */
+const PM = [['+', 'たし算'], ['-', 'ひき算']], MD = [['*', 'かけ算'], ['/', 'わり算']];
+const WHY = { 'g3-add': PM, 'g4-add': PM, 'g4-mixed': [['toMixed', '仮分数 → 帯分数'], ['toImp', '帯分数 → 仮分数']], 'g5-red': [['reduce', '約分'], ['common', '通分']], 'g5-cmp': [['cmpUn', '']], 'g5-add': PM, 'g5-div': [['quot', '']], 'g5-dec': [['toDec2', '分数 → 小数'], ['toFrac2', '小数 → 分数']], 'g6-int': MD, 'g6-mul': [['*', '']], 'g6-div': [['/', 'わり算'], ['inv', '逆数']], 'g6-mix': [['mix', '']] };
+function whyPick(u, kind, easy) {   // easy：はじめは数の小さい例を出す
+  const c = []; for (let i = 0; i < 4000 && c.length < (easy ? 60 : 1); i++) { const p = C.gen(u, Math.random); if (kind === 'mix' ? p.calc : (p.calc ? p.op : p.type) === kind) c.push(p); }
+  const w = p => (p.a ? p.a.d + p.b?.d + (p.a.d === 1 || p.b?.d === 1 ? 6 : 0) + ((p.a.w && p.a.d > 1) || (p.b && p.b.w && p.b.d > 1) || C.val(p.a).n > p.a.d || (p.b && p.b.d > 1 && p.b.n > p.b.d) ? 60 : 0) : 0) + (p.a && p.a.n === 1 && p.b && p.b.n === 1 && '*/'.includes(p.op) ? 30 : 0) + (p.xs && p.xs.length > 2 ? 40 : 0) || p.say.length;
+  return easy ? c.sort((a, b) => w(a) - w(b))[0] : c[0];
+}
+const stepList = (es, txt) => `<ul class="steps">${es.map(e => (txt ? `<li class="sub">${T(e.t)}</li>` : '') + e.q.map(q => `<li>${T(q)}</li>`).join('')).join('')}</ul>`;
+
+/* ===== レベル・バッジ・カレンダー・グラフ ===== */
+const NAMES = ['たびだちの たまご', 'みならい ぼうけんしゃ', 'テープ図の たんけん家', '数直線の みちあんない', 'めもりの たからさがし', 'ケーキ分けの まほうつかい', '1Lますの れんきんじゅつし', '分数の けんじゃ', '分数の ゆうしゃ', '分数の でんせつ'];
+function level(t) { let n = 1; while (5 * n * (n + 1) <= t) n++; const a = 5 * n * (n - 1), b = 5 * n * (n + 1); return { n, name: NAMES[Math.min(n, NAMES.length) - 1], rest: b - t, pct: Math.round(100 * (t - a) / (b - a)) }; }
+const BADGE = [   // [id, 名前, 条件の説明, 絵の番号, 条件]
+  ['first', 'ぼうけんの はじまり', '1問 正解する', 1, p => p.total >= 1], ['d3', 'みっかの たび', '3日 練習する', 3, p => Object.keys(p.days).length >= 3], ['d10', 'とおかの ながたび', '10日 練習する', 5, p => Object.keys(p.days).length >= 10],
+  ['c100', '100問の とうげ', '100問 正解する', 4, p => p.total >= 100], ['c500', '500問の いただき', '500問 正解する', 8, p => p.total >= 500], ['all', 'かんぺきの かんむり', '10問 以上を 全部 1回で 正解', 6, p => p.hist.some(h => h.n >= 10 && h.ok === h.n)],
+  ['fix', 'あきらめない こころ', 'まちがいを 20問 自分で 直す', 2, p => (p.fixed || 0) >= 20], ['clear', 'にがて たいじ', 'にがてを 5問 こくふくする', 7, p => (p.cleared || 0) >= 5], ['up', 'のびる つばさ', '前より 20％ 以上 のびる', 3, p => !!p.grew],
+  ['time', 'はやての くつ', 'タイムアタックの ベストを ぬりかえる', 4, p => !!p.faster], ['quick', 'みぬく ひとみ', '大きさ比べで 30問 正解', 2, p => Object.entries(p.best).some(([k, v]) => k.startsWith('quick') && v >= 30)], ['point', 'ねらいうちの 名人', '数直線で 900点 以上', 8, p => Object.entries(p.best).some(([k, v]) => k.startsWith('point') && v >= 900)],
+];
+const medal = (n, on) => { const d = Math.max(2, n), P = a => `${(50 + 30 * Math.sin(2 * Math.PI * a)).toFixed(2)} ${(44 - 30 * Math.cos(2 * Math.PI * a)).toFixed(2)}`; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 66 24 98l16-8 10 8 10-8 16 8-8-32z" fill="${on ? '#c9480b' : '#d5dbe7'}"/><circle cx="50" cy="44" r="38" fill="${on ? '#ffd84a' : '#eef1f6'}" stroke="${on ? '#1d2b4f' : '#a9b4c8'}" stroke-width="4"/>${Array.from({ length: d }, (_, i) => `<path d="M50 44L${P(i / d)}A30 30 0 0 1 ${P((i + 1) / d)}Z" fill="${on && i < Math.max(1, d - 1) ? '#0b5cad' : '#fff'}" stroke="${on ? '#1d2b4f' : '#a9b4c8'}" stroke-width="2.5"/>`).join('')}</svg>`; };
+function award(lv0) {   // 新しいバッジとレベルアップを返す
+  const p = me(), out = [], lv = level(p.total); if (lv0 && lv.n > lv0) out.push(`レベル${lv.n} 「${lv.name}」に なったよ！`);
+  for (const b of BADGE) if (!p.badges[b[0]] && b[4](p)) { p.badges[b[0]] = today(); out.push(`バッジ「${b[1]}」を もらったよ！`); }
+  return out;
+}
+const news = a => a && a.length ? `<div class="news gap">${medal(4, true)}<div>${a.map(x => `<p>${T(x)}</p>`).join('')}</div></div>` : '';
+function calendar(p) {
+  const n = new Date(), [y, m] = cal || [n.getFullYear(), n.getMonth()], first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), z = v => String(v).padStart(2, '0'), cnt = Object.keys(p.days).filter(k => k.startsWith(`${y}-${z(m + 1)}`)).length;
+  let c = '日月火水木金土'.split('').map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(first);
+  for (let d = 1; d <= days; d++) { const k = `${y}-${z(m + 1)}-${z(d)}`, on = p.days[k]; c += `<span class="day${k === today() ? ' now' : ''}"${on ? ` aria-label="${d}日 練習した"` : ''}>${d}${on ? '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#ffd84a" stroke="#c9480b" stroke-width="3"/><path d="M20 20V8A12 12 0 1 1 8 20Z" fill="#c9480b"/></svg>' : ''}</span>`; }
+  return `<div class="row cn">${B('calm', '◀', { v: -1, al: 'まえの月' })}<b>${y}年 ${m + 1}月</b>${B('calm', '▶', { v: 1, al: 'つぎの月', dis: y === n.getFullYear() && m === n.getMonth() })}</div><div class="cal">${c}</div><p>${T(`この 月は ${cnt}日 練習したよ。`).replace('がつ', 'つき')}</p>`;
+}
+function graph(p, id) {   // 1つの単元の、1回ごとの正解率（折れ線）
+  const h = p.hist.filter(x => x.u === id).slice(-12), W = 720, H = 250, R = x => Math.round(100 * x.ok / x.n), px = i => h.length === 1 ? 380 : 70 + 610 * i / (h.length - 1), py = v => 205 - 1.7 * v, a = R(h[0]), b = R(h[h.length - 1]);
+  const md = x => { const q = x.t.split('-'); return `${+q[1]}/${+q[2]}`; };
+  return `<div class="fig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="1回で正解した割合の変化">${[0, 50, 100].map(v => `<line x1="60" x2="700" y1="${py(v)}" y2="${py(v)}" stroke="#dde3ee" stroke-width="1.5"/>` + `<text x="50" y="${py(v) + 6}" font-size="16" text-anchor="end" style="fill:#4b5878">${v}</text>`).join('')}
+    <polyline points="${h.map((x, i) => px(i) + ',' + py(R(x))).join(' ')}" fill="none" stroke="#0b5cad" stroke-width="3" stroke-linejoin="round"/>${h.map((x, i) => `<g class="c" data-act="gp" data-v="${esc(`${md(x)}　${x.n}問中 ${x.ok}問（${R(x)}％）`)}"><rect x="${px(i) - 26}" y="20" width="52" height="200" fill="transparent"/><circle cx="${px(i)}" cy="${py(R(x))}" r="8" fill="#0b5cad" stroke="#fff" stroke-width="2"/><title>${md(x)} ${R(x)}%</title></g>`).join('')}
+    ${sText(px(0), 238, md(h[0]), 16)}${h.length > 1 ? sText(px(h.length - 1), 238, md(h[h.length - 1]), 16) + sText(px(h.length - 1), py(b) - 16, b + '%', 20) : ''}${sText(px(0), py(a) - 16, a + '%', 20)}</svg><p id="gt" class="sub" style="text-align:center">&nbsp;</p></div>
+    <p class="say">${T(h.length < 2 ? 'もう一度 やると、前の 自分と くらべられるよ。' : b > a ? `はじめは ${a}％、今は ${b}％。できる ことが ふえたね！` : b === 100 ? 'いつも しっかり できて いるね！' : `これまでに ${h.reduce((s, x) => s + x.n, 0)}問 取り組んだね。まちがえた 問題は ふくしゅうで 強く なろう。`)}</p>
+    <details><summary>${T('数で 見る')}</summary><table><tr><th>${T('日')}</th><th>${T('問題')}</th><th>${T('1回で 正解')}</th></tr>${h.map(x => `<tr><td>${md(x)}</td><td>${x.n}</td><td>${x.ok}（${R(x)}％）</td></tr>`).join('')}</table></details>`;
+}
+const sec = ms => { const t = Math.round(ms / 100); return C.divi(t, 10) + '.' + t % 10; };
+
+const MARK = { ok: '<circle cx="50" cy="50" r="38" fill="none" stroke="#0b5cad" stroke-width="12"/>', ng: '<path d="M18 18 82 82M82 18 18 82" stroke="#c9480b" stroke-width="13" stroke-linecap="round"/>', fix: '<path d="M50 14 90 84H10Z" fill="none" stroke="#1d2b4f" stroke-width="10" stroke-linejoin="round"/>' };
+function feedback(p, r, done) {
+  const st = r.status, told = S.shown, st2 = done && S.mode !== 'time' ? C.explain(p).filter(e => !e.why) : [];
+  const ttl = told ? `答えは ${C.answerText(p) || '下の 図'} だよ` : st === 'ok' ? (S.tries ? '正解！ 自分で 直せたね。' : '正解！') : st === 'ng' ? 'おしい！ もう一度 考えて みよう。' : st === 'fix' ? 'もう すこし！' : 'たしかめよう';
+  const msg = told ? '考え方を 見て、次に いかそう。' : st === 'ng' ? (r.code === 'reduce' ? r.msg : C.hint(p, r.code, r.x)) : r.msg;
+  const figs = (st === 'ng' && r.code !== 'reduce') || (done && p.calc && S.mode !== 'time') || told ? C.hintFigs(p, told || done ? null : r.code, r.x) : [];
+  return `<div class="fb ${told ? 'fix' : st} gap" role="status">${st === 'invalid' || told ? '<span></span>' : `<svg class="mk" viewBox="0 0 100 100" role="img" aria-label="${{ ok: 'まる', ng: 'ばつ', fix: 'さんかく' }[st]}">${MARK[st]}</svg>`}<div><b>${T(ttl)}</b>${msg ? `<div>${T(msg)}</div>` : ''}</div></div>
+    ${told && p.input === 'choice' && p.options[p.ans].fig ? figBox(p.options[p.ans].fig) : ''}${figs.length ? `<div class="gap">${figs.map(x => figBox(x)).join('')}</div>` : ''}${st2.length ? stepList(st2, told) : ''}`;
+}
+
+/* ===== 練習の進行 ===== */
+const MEMO = { open: false, strokes: [], cur: null };
+function memoPaint() {
+  const c = $('#memo'); if (!c) return; const r = devicePixelRatio || 1, x = c.getContext('2d'); c.width = c.clientWidth * r; c.height = c.clientHeight * r;
+  x.setTransform(r, 0, 0, r, 0, 0); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#1d2b4f'; x.lineWidth = 3;
+  for (const s of MEMO.strokes) { x.beginPath(); s.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (s.length === 1) x.lineTo(s[0][0] + .1, s[0][1]); x.stroke(); }
+}
+{
+  const at = e => { const b = $('#memo').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  document.addEventListener('pointerdown', e => { if (e.target.id !== 'memo') return; e.preventDefault(); MEMO.cur = { id: e.pointerId, s: [at(e)] }; MEMO.strokes.push(MEMO.cur.s); memoPaint(); });
+  document.addEventListener('pointermove', e => { if (MEMO.cur && MEMO.cur.id === e.pointerId && $('#memo')) { MEMO.cur.s.push(at(e)); memoPaint(); } });
+  for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => { if (MEMO.cur && MEMO.cur.id === e.pointerId) MEMO.cur = null; });
+  addEventListener('resize', memoPaint);
+}
+const freshQ = () => { MEMO.strokes = []; MEMO.cur = null; const p = S.list[S.i]; S.whole = !!p.w; S.inp = {}; S.foc = p.input.startsWith('frac') ? (p.w ? 'w' : 'd') : 'n'; S.tries = 0; S.st = 0; S.fb = null; S.help = false; S.shown = false; S.stale = false; S.repl = false; };
+function begin(id, list, mode = 'unit') {
+  const p = me(); S = { mode, unit: id, list, i: 0, res: [], cleared: 0, before: p.last[id] ?? null, lv0: level(p.total).n }; freshQ();
+  if (mode === 'time') { S.t0 = Date.now(); S.pen = 0; stopTick(); tick = setInterval(showTime, 100); } else keep(S.i);
+  go('prac'); showTime();
+}
+const keep = i => { me().sess = i < S.list.length ? { mode: S.mode, unit: S.unit, list: S.list, i, res: S.res, before: S.before, cleared: S.cleared, lv0: S.lv0 } : null; save(); };
+function showTime() {
+  const e = $('#tm'); if (!e) return;
+  if (view === 'prac') e.textContent = sec(Date.now() - S.t0 + S.pen) + ' びょう';
+  if (view === 'quick') { const l = X.end - Date.now(); e.textContent = 'あと ' + Math.max(0, Math.ceil(l / 1000)) + ' びょう'; if (l <= 0) quickEnd(); }
+}
+/* にがてリスト：3回続けて1回で正解したら外れる */
+function track(p, good) {
+  const m = me(), w = m.wrong.find(x => x.key === p.key);
+  if (good && w) { w.c = (w.c || 0) + 1; if (w.c >= 3) { m.wrong = m.wrong.filter(x => x !== w); m.cleared = (m.cleared || 0) + 1; S.cleared++; } }
+  if (!good) { if (w) w.c = 0; else { m.wrong.push({ ...p, c: 0 }); if (m.wrong.length > 200) m.wrong.shift(); } }
+}
+function finish() {
+  const p = me(), n = S.list.length, ok = S.res.filter(r => r === 1).length, r = Math.round(100 * ok / n); stopTick();
+  if (S.mode === 'time') {
+    const ms = Date.now() - S.t0 + S.pen, k = `time:${S.unit}:${n}`, b = p.best[k]; if (!b || ms < b) p.best[k] = ms; if (b && ms < b) p.faster = 1;
+    X = { kind: 'time', v: S.unit + ':' + n, name: `${unit(S.unit).name}　${n}問`, score: sec(ms), unitName: '秒', msg: !b ? 'はじめての 記録だよ。次は この 記録に ちょうせんしよう。' : ms < b ? `ベスト こうしん！ 前より ${sec(b - ms)}秒 はやく なったよ。` : `さいごまで とけたね。ベストは ${sec(b)}秒だよ。`, news: award(S.lv0) };
+    save(); return go('xres');
+  }
+  if (S.mode === 'unit' && n >= 5) { p.hist.push({ t: today(), u: S.unit, ok, n }); if (p.hist.length > 400) p.hist.shift(); if (S.before != null && r - S.before >= 20) p.grew = 1; if (n >= 10) p.last[S.unit] = r; }
+  S.news = award(S.lv0); p.sess = null; save(); go('result');
+}
+function submit() {
+  const p = S.list[S.i]; if (S.fb && (S.fb.status === 'ok' || S.shown)) return;
+  const r = C.judge(p, S.inp, { reduce: set('reduce'), form: set('form') }); S.fb = r;
+  if (r.status === 'ng') { S.tries++; S.stale = true; if (S.tries === 1) { track(p, false); save(); } beep([330, 294]); }
+  if (r.status === 'ok') { score(S.tries ? 2 : 1); beep([660, 880]); }
+  draw(); if (r.status === 'ok' && S.mode === 'time') { showTime(); const s0 = S, i0 = S.i; if (S.i + 1 >= S.list.length) return finish(); setTimeout(() => { if (S === s0 && S.i === i0 && view === 'prac') ACT.next(); }, 500); return; }
+  showTime(); const f = $('.fb'); if (f && f.scrollIntoView && f.getBoundingClientRect().bottom > innerHeight) f.scrollIntoView({ block: 'nearest' });
+}
+function score(v) {   // 1=1回で正解 2=直して正解 0=答えを見た。ヒントを使っても記録は下がらない
+  const m = me(), t = today(); S.res[S.i] = v; m.days[t] = (m.days[t] || 0) + 1;
+  if (S.mode === 'unit') { const r = m.rec[S.unit] = m.rec[S.unit] || { seen: 0, first: 0 }; r.seen++; if (v === 1) r.first++; }
+  if (v) m.total++; if (v === 2) m.fixed = (m.fixed || 0) + 1; if (v === 1) track(S.list[S.i], true);
+  if (S.mode === 'time') save(); else keep(S.i + 1);
+}
+/* 大きさ比べ・数直線ぴったり */
+function quickEnd() {
+  stopTick(); const p = me(), k = 'quick:' + X.g, b = p.best[k] || 0, t = today(); if (X.ok > b) p.best[k] = X.ok; if (X.ok) p.days[t] = (p.days[t] || 0) + X.ok;
+  X = { kind: 'quick', name: '60秒で', score: X.ok, unitName: '問 正解', miss: X.miss, msg: !X.ok ? 'あわてなくて だいじょうぶ。図を 思いうかべて 選んで みよう。' : !b ? 'はじめての 記録だよ。次は この 記録に ちょうせんしよう。' : X.ok > b ? `ベスト こうしん！ 前より ${X.ok - b}問 ふえたよ。` : `よく 見て 選べたね。ベストは ${b}問だよ。`, news: award() }; save(); go('xres');
+}
+function pointEnd() {
+  const p = me(), k = 'point:' + X.g, b = p.best[k] || 0, sum = X.pts.reduce((a, v) => a + v, 0), t = today(); if (sum > b) p.best[k] = sum; p.days[t] = (p.days[t] || 0) + 10;
+  X = { kind: 'point', name: '10問で', score: sum, unitName: '点', msg: !b ? 'はじめての 記録だよ。次は この 記録に ちょうせんしよう。' : sum > b ? `ベスト こうしん！ 前より ${sum - b}点 ふえたよ。` : `めもりを そうぞうして 考えられたね。ベストは ${b}点だよ。`, news: award() }; save(); go('xres');
+}
+let dragging = false;
+function movePt(e) { const svg = $('#pt'); if (!svg || view !== 'point' || X.done) return; const b = svg.getBoundingClientRect(), x = Math.min(1, Math.max(0, ((e.clientX - b.left) / b.width * 680 - 40) / 600)), first = X.pos == null; X.pos = x; if (first) draw(); else $('#mk').innerHTML = `<path d="M${40 + 600 * x} 52l-11 -18h22z" fill="#c9480b"/>` + sText(40 + 600 * x, 26, 'きみ', 18); }
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.ptb')) { dragging = true; movePt(e); } });
+document.addEventListener('pointermove', e => { if (dragging) movePt(e); });
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { dragging = false; });
+function type(k) {
+  const p = S.list[S.i]; if (!['frac', 'frac2', 'int', 'num', 'dec'].includes(p.input) || (S.fb && (S.fb.status === 'ok' || S.shown))) return;
+  if (S.stale) { S.inp = {}; S.stale = false; S.foc = p.input.startsWith('frac') ? (S.whole ? 'w' : 'd') : 'n'; }
+  let v = S.repl ? '' : S.inp[S.foc] || ''; S.repl = false;
+  if (k === '.' && (p.input !== 'dec' || !v || v.includes('.'))) return;
+  if (v.length >= (p.input === 'dec' ? 5 : 3)) return;
+  S.inp[S.foc] = v === '0' && k !== '.' ? k : v + k; if (S.fb && S.fb.status !== 'ng') S.fb = null; draw();
+}
+const order = () => S.list[S.i].input === 'frac2' ? ['d', 'n', 'd2', 'n2'] : S.whole ? ['w', 'd', 'n'] : ['d', 'n'];
+function confirmBox(text, yes, act, no = 'やめる') { const d = $('dialog'); d.innerHTML = `<p>${T(text)}</p><div class="row gap">${B('dlgno', no)}${B(act, yes, { c: 'danger' })}</div>`; if (!d.open) d.showModal(); }
+const say = t => { const d = $('dialog'); d.innerHTML = `<p>${T(t)}</p><div class="row gap">${B('dlgno', 'わかった', { c: 'pri' })}</div>`; if (!d.open) d.showModal(); };
+const labFor = (l, from) => { L = { mode: l.mode, k: l.k, a: l.a.slice(), b: (l.b || [2, 4]).slice(), dec: !!l.dec, on: [], from }; go('lab'); };
+
+const ACT = {
+  home() { if (!me()) return go('start'); if (view === 'prac') return ACT.quit(); if (X) X = null; go('home'); },
+  people() { if (view === 'prac') return ACT.quit(); form = null; go('start'); },
+  set() { if (view === 'prac') return ACT.quit(); if (!me()) return; go('set'); },
+  open() { opened = true; if (!DB.people.length) form = { icon: 0, name: '' }; draw(true); },
+  newP() { form = { icon: 0, name: '' }; draw(true); }, cancelMake() { form = null; draw(true); },
+  icon(v) { form.name = $('#nick').value; form.icon = +v; draw(); },
+  make() { const p = { id: 'p' + Date.now().toString(36), name: $('#nick').value.trim().slice(0, 8), icon: form.icon, rec: {}, days: {}, wrong: [], last: {}, sess: null, total: 0, best: {}, badges: {}, hist: [], grade }; DB.people.push(p); DB.cur = p.id; form = null; save(); go('home'); },
+  who(v) { DB.cur = v; grade = me().grade || 3; S = null; save(); go('home'); },
+  grade(v) { grade = +v; me().grade = grade; save(); draw(); },
+  unit(v) { S = { unit: v }; go('unit'); }, ulab() { labFor(unit(S.unit).lab, 'unit'); }, lab() { labFor({ mode: 'one', k: 'tape', a: [2, 3] }, 'home'); }, labback() { go(L.from); },
+  rec() { go('rec'); },
+  go(v) { begin(S.unit, C.genSet(S.unit, +v)); },
+  retry() { begin(S.unit, S.list.filter((p, i) => S.res[i] !== 1)); },
+  review() {
+    const w = me().wrong; if (!w.length) return say('にがての 問題は ないよ。まちがえた 問題が あると、ここに たまるよ。');
+    const a = w.map(p => [p.c || 0, Math.random(), p]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 10).map(x => { const { c, ...p } = x[2]; return p; }); begin(null, a, 'review');
+  },
+  why(v) { K = { u: v, kind: WHY[v][0][0], k: 0 }; K.p = whyPick(v, K.kind, true); go('why'); }, whyk(v) { K.kind = v; K.k = 0; K.p = whyPick(K.u, v, true); draw(true); }, whyn() { K.p = whyPick(K.u, K.kind); K.k = 0; draw(true); },
+  whyx() { K.k++; draw(true); }, whyp() { K.k--; draw(true); }, step1() { S.st++; draw(); },
+  chal() { go('chal'); }, time(v) { const [u, n] = v.split(':'); begin(u, C.genSet(u, +n), 'time'); }, skip() { S.pen += 10000; S.res[S.i] = 0; if (S.i + 1 >= S.list.length) return finish(); ACT.next(); },
+  quick() { X = { kind: 'quick', g: grade, ok: 0, miss: [], cur: C.genPair(grade), end: Date.now() + 60000 }; stopTick(); tick = setInterval(showTime, 200); go('quick'); showTime(); },
+  qpick(v) {
+    if (X.lock) return; const q = X.cur, next = () => { const k = JSON.stringify(X.cur); do X.cur = C.genPair(X.g); while (JSON.stringify(X.cur) === k); X.lock = false; draw(); showTime(); };
+    if (+v === q.ans) { X.ok++; beep([660, 880]); next(); } else { X.lock = true; X.miss.push(q); beep([330, 294]); const x0 = X; draw(); showTime(); setTimeout(() => { if (X === x0 && view === 'quick') next(); }, 2000); }
+  },
+  point() { const l = []; while (l.length < 10) { const q = C.genPoint(grade); if (!l.length || l[l.length - 1].t !== q.t) l.push(q); } X = { kind: 'point', g: grade, i: 0, list: l, pos: null, done: false, pts: [] }; go('point'); },
+  pset() { const q = X.list[X.i]; X.pts[X.i] = Math.max(0, 100 - Math.round(250 * Math.abs(X.pos - q.v.n / (q.v.d * q.m)))); X.done = true; beep(X.pts[X.i] >= 80 ? [660, 880] : [520]); draw(); },
+  pnext() { if (X.i >= 9) return pointEnd(); X.i++; X.pos = null; X.done = false; draw(true); },
+  xquit() { stopTick(); go('chal'); },
+  calm(v) { const n = new Date(), [y, m] = cal || [n.getFullYear(), n.getMonth()], d = new Date(y, m + +v, 1); cal = [d.getFullYear(), d.getMonth()]; draw(); }, gu(v) { gu = v; draw(); }, gp(v) { $('#gt').innerHTML = T(v); },
+  resume() { const s = me().sess; S = { mode: 'unit', cleared: 0, lv0: level(me().total).n, ...s, res: s.res.slice() }; freshQ(); go('prac'); },
+  quit() { confirmBox(S.mode === 'time' ? 'タイムアタックを やめますか？' : '練習を やめますか？ 続きは 次に できるよ。', 'やめる', 'quit2', '続ける'); }, quit2() { $('dialog').close(); go('home'); }, dlgno() { $('dialog').close(); },
+  foc(v) { if (S.fb && (S.fb.status === 'ok' || S.shown)) return; S.foc = v; S.stale = false; S.repl = true; draw(); },   // らんをタップしたら、次の数字で書きかえる
+  memo() { MEMO.open = !MEMO.open; draw(); }, memoclr() { MEMO.strokes = []; draw(); },
+  key(v) { type(v); }, del() { if (S.fb && (S.fb.status === 'ok' || S.shown)) return; S.stale = S.repl = false; const v = S.inp[S.foc] || ''; S.inp[S.foc] = v.slice(0, -1); draw(); },
+  nextf() { const o = order(); S.foc = o[(o.indexOf(S.foc) + 1) % o.length]; S.stale = false; S.repl = true; draw(); },
+  whole() { S.whole = !S.whole; if (!S.whole) delete S.inp.w; S.foc = S.whole ? 'w' : 'd'; draw(); },
+  pick(v) { S.inp.pick = +v; S.fb = null; draw(); }, clr() { S.inp.on = []; S.fb = null; draw(); },
+  ans: submit, help() { S.help = true; draw(); }, tell() { S.shown = true; score(0); draw(); },
+  next() { if (S.i + 1 < S.list.length) { S.i++; freshQ(); draw(true); showTime(); } else finish(); },
+  cell(v) {
+    const i = +v;
+    if (view === 'prac') { const o = S.inp.on || []; S.inp.on = o.includes(i) ? o.filter(x => x !== i) : [...o, i]; S.fb = null; return draw(); }
+    if (L.mode === 'paint' && L.k !== 'line' && L.k !== 'masu') { L.on = L.on.includes(i) ? L.on.filter(x => x !== i) : [...L.on, i]; L.a[0] = L.on.length; }
+    else { L.a[0] = L.a[0] === i + 1 ? i : i + 1; if (L.a[0] < 0) L.a[0] = 0; L.on = [...Array(L.a[0]).keys()]; }
+    draw();
+  },
+  step(v) { const [s, k, o] = v, a = L[s], j = k === 'n' ? 0 : 1; a[j] += o === '+' ? 1 : -1; a[1] = Math.min(24, Math.max(1, a[1])); a[0] = Math.min(3 * a[1], Math.max(0, a[0])); L.on = [...Array(L.a[0]).keys()]; draw(); },
+  cut(v) { const a = L[v[0]], k = +v[2]; L[v[0]] = v[1] === '*' ? [a[0] * k, a[1] * k] : [C.divi(a[0], k), C.divi(a[1], k)]; draw(); },
+  mode(v) { L.mode = v; L.on = [...Array(L.a[0]).keys()]; draw(); }, kind(v) { L.k = v; L.on = [...Array(L.a[0]).keys()]; draw(); }, dec() { L.dec = !L.dec; draw(); },
+  pair(v) { const q = v.split(',').map(Number); L.a = q.slice(0, 2); L.b = q.slice(2); draw(); },
+  opt(v) { const [k, x] = v.split(':'); DB.set[k] = x === 'true' ? true : x === 'false' ? false : x; save(); draw(); if (k === 'sound') beep([660]); },
+  mv(v) { const [i, d] = v.split(':').map(Number), us = units().map(u => ({ id: u.id, grade: u.grade })); [us[i], us[i + d]] = [us[i + d], us[i]]; DB.set.units = us; save(); draw(); },
+  ureset() { delete DB.set.units; save(); draw(); },
+  wipe() { confirmBox('この 端末の 記録を 全部 消しますか？', '消す', 'wipe2'); },
+  wipe2() { confirmBox('本当に 消しますか？ 消した 記録は 元に 戻せません。', '本当に 消す', 'wipe3'); },
+  wipe3() { try { localStorage.removeItem(KEY); } catch (e) { /* 保存できない端末 */ } DB = { v: 1, people: [], cur: null, set: {} }; S = null; form = { icon: 0, name: '' }; $('dialog').close(); go('start'); },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset.v ?? b.dataset.i); });
+document.addEventListener('change', e => { const id = e.target.dataset.ug; if (id) { DB.set.units = units().map(u => ({ id: u.id, grade: u.id === id ? +e.target.value : u.grade })); save(); draw(); } });
+document.addEventListener('keydown', e => {   // PCのキーボードでも入力できる
+  if (view !== 'prac' || $('dialog').open || e.ctrlKey || e.metaKey) return;
+  if (/^[0-9.]$/.test(e.key)) type(e.key); else if (e.key === 'Backspace') ACT.del(); else if (e.key === 'Tab' && S.list[S.i].input.startsWith('frac')) { e.preventDefault(); ACT.nextf(); }
+  else if (e.key === 'Enter' && !(document.activeElement && document.activeElement.dataset.act)) { S.fb && (S.fb.status === 'ok' || S.shown) ? S.mode !== 'time' && ACT.next() : submit(); }
+});
+/* ===== 対戦モード（1台を2人で使う） =====
+   2人の入力は pointerdown で受け、どちらの画面のボタンかを data-side で分ける。
+   指ごとに pointerId で管理するので、同時にタップしてもまざらない。対戦の結果は個人の記録には入れない。 */
+const VSK = [['quick', '大きさ比べ 早おし', '大きい ほうの 分数を 先に タップした ほうに 1ポイント'], ['race', '計算レース', '決めた 数の 問題を 先に 正解した ほうの 勝ち'], ['line', '数直線 ぴったり対戦', '分数の 位置に より 近い ほうに 1ポイント'], ['cards', '同じ 大きささがし', '大きさが 同じ 2まいの カードを 先に 見つけた ほうに 1ポイント'], ['coop', '協力モード', '2人で 力を 合わせて、時間内に 目標の 数の 問題を 解こう']];
+const VSD = { kind: 'quick', lay: 'tb', lock: 2, time: 0, goal: 10, ctime: 180, p: [{ g: 3, u: '', t: 5 }, { g: 3, u: '', t: 5 }] };
+const SIDE = [['あお', 'a'], ['オレンジ', 'b']];
+let V = null; const drags = new Map();
+const vcfg = () => { const c = DB.vs || (DB.vs = JSON.parse(JSON.stringify(VSD))); return c; };
+const vunits = p => { const all = units().filter(u => u.grade === p.g), one = all.filter(u => u.id === p.u); return (one.length ? one : all).map(u => u.id); };
+
+VIEW.vs = () => {
+  const c = vcfg(), O = (k, os) => `<div class="row">${os.map(([v, t]) => B('vset', t, { v: k + ':' + v, on: String(c[k]) === String(v) })).join('')}</div>`, calcK = c.kind === 'race' || c.kind === 'coop', gs = [...new Set(units().map(u => u.grade))].sort();
+  const ply = i => { const p = c.p[i], sel = (k, os) => `<select data-vp="${i}:${k}" aria-label="${SIDE[i][0]}">${os.map(([v, t]) => `<option value="${v}"${String(p[k]) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    return `<div class="ply ${SIDE[i][1]}"><h3><span class="tag">${SIDE[i][0]}</span></h3><label><span>${T('学年')}</span>${sel('g', gs.map(g => [g, g + '年']))}</label>${calcK ? `<label><span>${T('単元')}</span>${sel('u', [['', 'おまかせ'], ...units().filter(u => u.grade === p.g).map(u => [u.id, u.name])])}</label>` : ''}${c.kind === 'coop' ? '' : `<label><span>${T(c.kind === 'race' ? '何問で 勝ち' : '何ポイントで 勝ち')}</span>${sel('t', [3, 5, 7, 10, 15].map(n => [n, n]))}</label>`}</div>`; };
+  return `<div class="top">${back}<h2>${T('ふたりで 対戦')}</h2></div><div class="kinds">${VSK.map(([v, t, d]) => `<button class="kind" data-act="vset" data-v="kind:${v}" aria-pressed="${c.kind === v}"><b>${T(t)}</b><span>${T(d)}</span></button>`).join('')}</div>
+    <div class="two gap">${ply(0)}${ply(1)}</div><p class="sub gap">${T(c.kind === 'coop' ? '2人の 学年は べつべつに 選べるよ。' : '2人の 学年や 勝ちに なる 数は べつべつに 選べるよ。得意な ほうは 数を 多く しよう。')}</p>
+    <div class="set"><h3>${T('画面の 分け方')}</h3>${O('lay', [['tb', '上と 下（向かい合って）'], ['lr', '左と 右（ならんで）']])}</div>
+    ${c.kind === 'coop' ? `<div class="set"><h3>${T('2人 合わせて 何問')}</h3>${O('goal', [[6, '6問'], [10, '10問'], [20, '20問'], [30, '30問']])}</div>` : ''}
+    <div class="set"><h3>${T('制限時間')}</h3>${c.kind === 'coop' ? O('ctime', [[60, '1分'], [120, '2分'], [180, '3分'], [300, '5分']]) : O('time', [[0, 'なし'], [60, '1分'], [120, '2分'], [180, '3分']])}</div>
+    ${c.kind === 'line' ? '' : `<div class="set"><h3>${T('まちがえた とき')}</h3>${O('lock', [[0, 'すぐに やり直せる'], [2, '2秒 休み'], [3, '3秒 休み'], [5, '5秒 休み']])}</div>`}
+    <div class="row gap">${B('vsgo', '対戦を はじめる', { c: 'pri big' })}</div>`;
+};
+Object.assign(ACT, {
+  vs() { go('vs'); },
+  vset(v) { const [k, x] = v.split(':'); vcfg()[k] = isNaN(x) ? x : +x; save(); draw(); },
+  vsgo() { vsStart(); },
+});
+document.addEventListener('change', e => { const d = e.target.dataset.vp; if (!d) return; const [i, k] = d.split(':'), p = vcfg().p[i]; p[k] = k === 'u' ? e.target.value : +e.target.value; if (k === 'g') p.u = ''; save(); draw(); });
+
+const now = () => Date.now();
+function vsStart() {
+  const cfg = JSON.parse(JSON.stringify(vcfg())); if (innerWidth < 600) cfg.lay = 'tb';   // せまい画面では左右に分けない
+  const lim = cfg.kind === 'coop' ? cfg.ctime : cfg.time;
+  V = { cfg, st: 'count', n: 3, lim, p: cfg.p.map((p, i) => ({ i, g: p.g, t: p.t, units: vunits(p), score: 0, miss: 0, run: 0, best: 0, until: 0, msg: '', inp: {} })) };
+  document.documentElement.classList.add('novs'); const el = $('#vs'); el.hidden = false; el.className = cfg.lay;
+  el.innerHTML = (cfg.lay === 'tb' ? [1, 0] : [0, 1]).map(i => `<section class="side ${SIDE[i][1]}${cfg.lay === 'tb' && i === 1 ? ' flip' : ''}" data-side="${i}"></section>`).join('') + `<button class="vsx" data-v2="quit">やめる</button><div class="vsq" hidden></div>`;
+  vsAll(); clearInterval(V.tick); V.tick = setInterval(vsTick, 100); V.next = now() + 800;
+}
+function vsClose() { if (V) clearInterval(V.tick); V = null; drags.clear(); $('#vs').hidden = true; $('#vs').innerHTML = ''; document.documentElement.classList.remove('novs'); go('vs'); }
+function vsTick() {
+  const n = now(); if (!V || V.pause) return;
+  if (V.st === 'count') { if (n >= V.next) { V.n--; V.next = n + 800; if (!V.n) { V.st = 'play'; if (V.lim) V.end = n + V.lim * 1000; vsRound(); } vsAll(); } return; }
+  if (V.st !== 'play') return;
+  if (V.after && n >= V.after) { V.after = 0; const w = V.win; if (w != null) return vsEnd(w); vsRound(); return vsAll(); }
+  for (const p of V.p) { if (p.until && n >= p.until) { p.until = 0; p.msg = ''; p.sel = null; vsDraw(p.i); } if (p.nextq && n >= p.nextq) { p.nextq = 0; vsNewQ(p); vsDraw(p.i); } }
+  if (V.dead && n >= V.dead) { V.p.forEach(p => { p.set = true; }); return vsReveal(); }
+  if (V.lim && n >= V.end) { if (V.cfg.kind === 'coop') return vsEnd(-2); const [a, b] = V.p, d = a.score * b.t - b.score * a.t; return vsEnd(d > 0 ? 0 : d < 0 ? 1 : -1); }
+  for (const e of document.querySelectorAll('#vs .vt')) e.textContent = V.dead ? `あと ${Math.ceil((V.dead - n) / 1000)}` : V.lim ? `のこり ${Math.ceil((V.end - n) / 1000)}` : '';
+}
+/* 新しい問題。学年が同じなら2人に同じ問題、ちがえばそれぞれの学年の問題を出す */
+function vsNewQ(p) { p.q = C.genDuel(p.units, Math.random, p.q && p.q.key); p.inp = {}; p.whole = !!p.q.w; p.foc = p.q.input.startsWith('frac') ? (p.whole ? 'w' : 'd') : 'n'; p.msg = ''; p.good = false; p.stale = false; p.repl = false; }
+function vsRound() {
+  const k = V.cfg.kind, [a, b] = V.p, make = { quick: C.genPair, line: C.genPoint, cards: C.genCards }[k];
+  for (const p of V.p) { p.msg = ''; p.sel = null; p.pos = null; p.set = false; p.pt = null; p.until = 0; }
+  V.show = false; V.dead = 0;
+  if (!make) return V.p.forEach(vsNewQ);
+  const mk = (g, old) => { for (let i = 0; ; i++) { const q = make(g); if (i > 20 || JSON.stringify(q) !== JSON.stringify(old)) return q; } };
+  a.q = mk(a.g, a.q); b.q = a.g === b.g ? a.q : mk(b.g, b.q);
+}
+const vsAll = () => V.p.forEach(p => vsDraw(p.i));
+const Q = (act, html, c = '', v = '') => `<button class="vb ${c}" data-v2="${act}" data-x="${v}">${html}</button>`;
+function vsDraw(i) {
+  const s = $(`#vs [data-side="${i}"]`), p = V.p[i], k = V.cfg.kind; if (!s) return;
+  const head = `<div class="vh"><b class="tag">${SIDE[i][0]}</b>${k === 'coop' ? `<span class="pips">${T(`2人で ${V.p[0].score + V.p[1].score}／${V.cfg.goal}問`)}</span>` : p.t > 7 ? `<b>${p.score}／${p.t}</b>` : `<span class="pips" role="img" aria-label="${p.score}ポイント">${Array.from({ length: p.t }, (_, j) => `<i${j < p.score ? ' class="on"' : ''}></i>`).join('')}</span><b>${p.score}</b>`}<span class="vt"></span></div>`;
+  let body = '';
+  if (V.st === 'count') body = `<div class="cnt">${V.n}</div><p class="vm">${T(VSK.find(x => x[0] === k)[2])}</p>`;
+  else if (V.st === 'end') body = vsResult(p);
+  else if (k === 'quick') body = `<p class="vm">${T(p.msg || '大きいのは どちら？')}</p><div class="vqk">${[p.q.a, p.q.b].map((v, j) => Q('pick', frac(0, v.n, v.d), V.after ? (j === p.q.ans ? 'right' : 'dim') : '', j)).join('')}</div>`;
+  else if (k === 'cards') body = `<p class="vm">${T(p.msg || '同じ 大きさの 2まいは どれ？')}</p><div class="vcs n${p.q.length}">${p.q.map((c, j) => Q('card', c.fig ? fig(c.fig) : T(c.t), V.after ? (c.hit ? 'right' : 'dim') : p.sel === j ? 'sel' : '', j)).join('')}</div>`;
+  else if (k === 'line') body = vsLine(p);
+  else body = vsCalc(p);
+  s.innerHTML = head + `<div class="vbody${p.until ? ' locked' : ''}">${body}</div>`;
+}
+function vsLine(p) {
+  const q = p.q, at = v => 40 + 600 * v, mk = (x, c, t, up) => `<path d="M${x} ${up ? 52 : 60}l-11 ${up ? -18 : 18}h22z" fill="${c}"/>${sText(x, up ? 26 : 100, t, 18)}`;
+  return `<div class="vl"><span class="vq">${T(q.t)}</span><p class="vm">${T(p.msg || (p.set ? '相手を まって いるよ' : 'ここだと 思う ところを タップ！'))}</p>${p.set || V.show ? '' : Q('set', T('決める'), 'go')}</div>
+    <div class="vln" data-v2="line"><svg viewBox="0 0 680 130"><line x1="40" x2="640" y1="56" y2="56" stroke="#1d2b4f" stroke-width="4"/>${V.show ? Array.from({ length: q.m * q.v.d + 1 }, (_, j) => `<line x1="${at(j / (q.m * q.v.d))}" x2="${at(j / (q.m * q.v.d))}" y1="48" y2="64" stroke="#1d2b4f" stroke-width="2"/>`).join('') : ''}${Array.from({ length: q.m + 1 }, (_, j) => `<line x1="${at(j / q.m)}" x2="${at(j / q.m)}" y1="40" y2="72" stroke="#1d2b4f" stroke-width="4"/>${sText(at(j / q.m), 124, j, 24)}`).join('')}<g class="mk">${p.pos != null ? mk(at(p.pos), p.i ? '#c9480b' : '#0b5cad', SIDE[p.i][0], 1) : ''}</g>${V.show ? mk(at(q.v.n / (q.v.d * q.m)), '#1d2b4f', 'せいかい', 0) : ''}</svg></div>`;
+}
+function vsCalc(p) {
+  const q = p.q, F = (k, c = '') => `<button class="fld ${c} ${p.foc === k ? 'on' : ''}" data-v2="foc" data-x="${k}">${esc(p.inp[k] || '')}</button>`, st = (n, d) => `<span class="stack">${n}<hr>${d}</span>`;
+  const a = { frac: () => `<span class="ans">${p.whole ? F('w', 'whole') : ''}${st(F('n'), F('d'))}${q.unitName || ''}</span>`, frac2: () => `<span class="ans">${st(F('n'), F('d'))}と${st(F('n2'), F('d2'))}</span>`, num: () => `<span class="ans">${st(F('n'), `<span>${q.show}</span>`)}</span>`, dec: () => F('n', 'wide'), int: () => `<span class="ans">${F('n', 'wide')}<span>${T(q.tail)}</span></span>`, choice: () => '' }[q.input]();
+  const left = `<div class="vqa"><p class="vm">${T(p.msg || q.say)}</p>${q.fig ? `<div class="vfig">${fig(q.fig)}</div>` : ''}<div class="eq">${p.good ? '<svg class="mk" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#0b5cad" stroke-width="12"/></svg>' : ''}${q.q ? T(q.q) : ''}${a}</div></div>`;
+  const keys = q.input === 'choice' ? `<div class="vop">${q.options.map((o, j) => Q('opt', T(o.t), '', j)).join('')}</div>` : `<div class="vks">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => Q('key', n, '', n)).join('')}${q.input === 'dec' ? Q('key', '.', '', '.') : q.input.startsWith('frac') ? Q('nf', T('次へ'), 't') : ''}${q.input === 'frac' && !q.w && !q.den ? Q('wh', T('整数'), 't') : ''}${Q('del', T('消す'), 't')}${Q('ans', T('答える'), 'go')}</div>`;
+  return `<div class="vca">${left}<div class="vright">${keys}${Q('skip', 'とばす', 'sk')}</div></div>`;
+}
+function vsMiss(p, msg) { p.miss++; p.run = 0; p.msg = msg; beep([300]); if (V.cfg.lock) p.until = now() + V.cfg.lock * 1000; else p.sel = null; vsDraw(p.i); }
+function vsPoint(p, msg, other) {   // 1ポイント。次の問題へ
+  p.score++; p.run++; p.best = Math.max(p.best, p.run); p.msg = msg; const o = V.p[1 - p.i]; o.msg = other; o.until = 0; p.until = 0; beep([660, 880]);
+  V.win = p.score >= p.t ? p.i : null; V.after = now() + 1500; vsAll();
+}
+function vsReveal() {
+  V.dead = 0; V.show = true; const d = V.p.map(p => p.pos == null ? 9 : Math.abs(p.pos - p.q.v.n / (p.q.v.d * p.q.m))), diff = d[0] - d[1], tie = Math.abs(diff) < .004;
+  V.p.forEach((p, i) => { const win = p.pos != null && (tie || (i ? diff > 0 : diff < 0)); if (win) { p.score++; p.run++; p.best = Math.max(p.best, p.run); } else p.run = 0; p.set = true; if (p.pos != null) p.near = Math.min(p.near ?? 9, d[i]); p.msg = p.pos == null ? '時間に なったよ' : win ? (tie ? 'ほぼ 同じ！ 2人とも 1ポイント' : 'より 近い！ 1ポイント') : d[i] < .05 ? 'おしい！ とても 近いよ' : 'めもりを 思いうかべて みよう'; });
+  const w = V.p.filter(p => p.score >= p.t).map(p => p.i); V.win = w.length === 2 ? -1 : w.length ? w[0] : null; V.after = now() + 3000; beep([660, 880]); vsAll();
+}
+function vsAct(p, act, x) {
+  if (V.st === 'end') return;
+  if (V.st !== 'play' || V.pause || V.after || p.until || p.nextq) return;
+  if (act === 'pick') return +x === p.q.ans ? vsPoint(p, '正解！ 1ポイント', '次の 問題で がんばろう') : vsMiss(p, 'もう一度 見て みよう');
+  if (act === 'card') { const j = +x; if (p.sel === j) p.sel = null; else if (p.sel == null) p.sel = j; else return p.q[j].hit && p.q[p.sel].hit ? vsPoint(p, '見つけた！ 1ポイント', '次の カードで がんばろう') : vsMiss(p, '大きさが ちがうよ'); return vsDraw(p.i); }
+  if (act === 'set') { if (p.pos == null || p.set) return; p.set = true; if (V.p.every(z => z.set)) return vsReveal(); V.dead = now() + 10000; return vsDraw(p.i); }
+  const q = p.q; if (!q || !q.input) return;
+  const ord = q.input === 'frac2' ? ['d', 'n', 'd2', 'n2'] : p.whole ? ['w', 'd', 'n'] : ['d', 'n'];
+  if (act === 'foc') { p.foc = x; p.repl = true; p.stale = false; }
+  if (act === 'nf') { p.foc = ord[(ord.indexOf(p.foc) + 1) % ord.length]; p.repl = true; p.stale = false; }
+  if (act === 'wh') { p.whole = !p.whole; if (!p.whole) delete p.inp.w; p.foc = p.whole ? 'w' : 'd'; }
+  if (act === 'del') { p.inp[p.foc] = (p.inp[p.foc] || '').slice(0, -1); p.stale = p.repl = false; }
+  if (act === 'key') {
+    if (p.stale) { p.inp = {}; p.stale = false; p.foc = q.input.startsWith('frac') ? ord[0] : 'n'; }
+    const v = p.repl ? '' : p.inp[p.foc] || ''; p.repl = false; p.msg = '';
+    if (x === '.' ? v && !v.includes('.') : v.length < (q.input === 'dec' ? 5 : 3)) p.inp[p.foc] = v === '0' && x !== '.' ? x : v + x;
+  }
+  if (act === 'skip') { p.run = 0; vsNewQ(p); }
+  if (act === 'ans' || act === 'opt') {
+    const r = C.judge(q, act === 'opt' ? { pick: +x } : p.inp, { reduce: set('reduce'), form: set('form') });
+    if (r.status === 'ng') { p.stale = true; return vsMiss(p, r.code === 'addDen' ? '分母どうしは たさないよ' : 'おしい！ もう一度 考えよう'); }
+    if (r.status !== 'ok') p.msg = r.msg; else {
+      p.score++; p.run++; p.best = Math.max(p.best, p.run); p.good = true; beep([660, 880]);
+      if (V.cfg.kind === 'coop') { if (V.p[0].score + V.p[1].score >= V.cfg.goal) return vsEnd(2); vsDraw(1 - p.i); } else if (p.score >= p.t) return vsEnd(p.i);
+      p.msg = '正解！'; p.nextq = now() + 500;
+    }
+  }
+  vsDraw(p.i);
+}
+function vsEnd(w) { V.st = 'end'; V.win = w; V.after = V.dead = 0; V.p.forEach(p => { p.until = p.nextq = 0; }); V.left = V.lim ? Math.max(0, Math.ceil((V.end - now()) / 1000)) : 0; beep([523, 659, 784]); vsAll(); }   // w: 0,1=勝った人 -1=引き分け 2=協力成功 -2=協力おしい
+function vsResult(p) {
+  const w = V.win, coop = Math.abs(w) === 2, n = V.p[0].score + V.p[1].score, good = [];
+  if (p.score) good.push(V.cfg.kind === 'line' ? `${p.score}回 相手と 同じか、より 近かったね。` : `${p.score}問 正解したね。`);
+  if (p.near != null && p.near < .03) good.push('ぴったりに 近い ところを タップできたね。');
+  if (p.best >= 3) good.push(`${p.best}回 続けて 決めたよ！`);
+  if (!p.miss && p.score && V.cfg.kind !== 'line') good.push('1回も まちがえなかったね。'); else if (p.miss && p.score) good.push('まちがえても、また ちょうせんできたね。');
+  if (!good.length) good.push('さいごまで あきらめずに 考えたね。');
+  const ttl = w === 2 ? '目標 たっせい！' : w === -2 ? `あと ${V.cfg.goal - n}問！ よく がんばったね` : w === -1 ? 'ひきわけ！ いい しょうぶ！' : w === p.i ? '勝ち！ おめでとう！' : 'ナイス ファイト！';
+  return `<div class="vres"><b class="vttl">${T(ttl)}</b>${coop ? `<p>${T(`2人で ${n}問 正解${w === 2 && V.left ? `。のこり ${V.left}秒` : ''}`)}</p>` : ''}<p>${good.slice(0, 2).map(T).join('<br>')}</p><div class="row">${Q('again', T('もう一度'), 'go')}${Q('close', 'おわる')}</div></div>`;
+}
+function vsMove(e, i) {
+  const p = V && V.p[i], b = $(`#vs [data-side="${i}"] .vln svg`); if (!p || !b || V.st !== 'play' || p.set || V.show || V.pause) return;
+  const r = b.getBoundingClientRect(), raw = (e.clientX - r.left) / r.width, flip = V.cfg.lay === 'tb' && i === 1;   // 逆向きの画面では左右も逆になる
+  p.pos = Math.min(1, Math.max(0, ((flip ? 1 - raw : raw) * 680 - 40) / 600)); const x = 40 + 600 * p.pos;
+  b.querySelector('.mk').innerHTML = `<path d="M${x} 52l-11 -18h22z" fill="${i ? '#c9480b' : '#0b5cad'}"/>` + sText(x, 26, SIDE[i][0], 18);
+}
+{
+  const el = $('#vs');
+  const press = e => {
+    const b = e.target.closest('[data-v2]'); if (!b || !V) return; const act = b.dataset.v2, s = b.closest('[data-side]');
+    if (act === 'quit') { V.pause = now(); const q = $('.vsq'); q.hidden = false; q.innerHTML = `<div><p>${T('対戦を やめますか？')}</p>${Q('close', 'やめる')}${Q('go', T('続ける'), 'go')}</div>`; return; }
+    if (act === 'go') { const d = now() - V.pause; V.pause = 0; for (const k of ['end', 'next', 'after', 'dead']) if (V[k]) V[k] += d; V.p.forEach(p => { if (p.until) p.until += d; if (p.nextq) p.nextq += d; }); $('.vsq').hidden = true; return; }
+    if (act === 'close') return vsClose(); if (act === 'again') { clearInterval(V.tick); return vsStart(); }
+    const i = +s.dataset.side; if (act === 'line') { if (e.pointerId != null) drags.set(e.pointerId, i); return vsMove(e, i); }
+    vsAct(V.p[i], act, b.dataset.x);
+  };
+  el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); press(e); });
+  el.addEventListener('click', e => { if (e.detail === 0) press(e); });   // キーボード操作
+  document.addEventListener('pointermove', e => { if (drags.has(e.pointerId)) vsMove(e, drags.get(e.pointerId)); });
+  for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => drags.delete(e.pointerId));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+/* ===== 先生用：提示モード（大きく表示・ペン）と印刷 ===== */
+let TG = 3, PR = { kind: 'sheet', unit: '', n: 10 }, PG = null, dl = null, busy = false;
+if (self.claude && self.claude.use) self.claude.use('downloads').then(d => { dl = d; if (view === 'paper') draw(); }, () => {});
+const tunits = () => units().filter(u => u.grade === TG);
+
+VIEW.teacher = () => {
+  const gs = [...new Set(units().map(u => u.grade))].sort(), us = tunits(), O = (k, os) => `<div class="row">${os.map(([v, t]) => B('pset2', t, { v: k + ':' + v, on: String(PR[k]) === String(v) })).join('')}</div>`;
+  if (!us.some(u => u.id === PR.unit)) PR.unit = us.length ? us[0].id : '';
+  return `<div class="top">${back}<h2>${T('先生用')}</h2></div><div class="grades">${gs.map(g => B('tg', g + '年', { v: g, on: g === TG })).join('')}</div>
+    <div class="two"><section><h3>${T('電子黒板に うつす（提示モード）')}</h3><p class="sub">${T('図と 式を 大きく 表示します。ペンで 書きこめます。')}</p><div class="tlist">${B('showlab', '分数ラボ', { c: 'pri' })}${us.filter(u => WHY[u.id]).map(u => B('showwhy', `しくみ：${u.name}`, { v: u.id })).join('')}</div></section>
+    <section><h3>${T('印刷する')}</h3><p class="sub">${T('A4の プリントを 作ります。')}</p>${O('kind', [['sheet', '練習プリントと 解答'], ['cards', '分数カード'], ['work', 'テープ図・数直線の ワークシート']])}
+    ${PR.kind === 'sheet' ? `<div class="gap"><select data-pu aria-label="単元">${us.map(u => `<option value="${u.id}"${u.id === PR.unit ? ' selected' : ''}>${esc(u.name.replace(/ /g, ''))}</option>`).join('')}</select></div><div class="gap">${O('n', [[10, '10問'], [20, '20問']])}</div>` : `<p class="sub gap">${PR.kind === 'cards' ? '切り取って、大きさ比べや神経衰弱に使えます。同じ大きさのカードが2まいずつあります。' : '色をぬる問題と、数直線のめもりを読む問題です。'}</p>`}
+    <div class="row gap">${B('pmake', 'プリントを 作る', { c: 'pri big' })}</div></section></div>`;
+};
+VIEW.paper = () => `<div class="top noprint">${B('teacher', 'もどる')}<h2>${T('印刷')}</h2></div><div class="row noprint">${dl ? B('pdf', busy ? '作っています…' : 'PDFで 保存する', { c: 'pri big', dis: busy }) : ''}${self.claude ? '' : B('print', '印刷する', { c: 'pri big' })}${B('pmake', 'べつの 問題で 作り直す')}</div>
+  <p class="sub noprint" id="pmsg">${dl ? 'PDFを保存してから、A4・倍率100%で印刷してください。' : self.claude ? 'この画面では保存の準備ができていません。少し待つか、HTMLファイルをPCで開いて印刷してください。' : 'A4・倍率100%・余白なしで印刷してください。'}</p><div class="pages">${PG.map(p => `<div class="pg">${p}</div>`).join('')}</div>`;
+
+/* ---- A4のページをSVGで組む（単位はmm）。PDFにするときは画像に変える ---- */
+const FONT = '"UD デジタル 教科書体 NP-R","UD デジタル 教科書体 NK-R","BIZ UDPゴシック","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Meiryo",sans-serif';
+const DEFS = () => $('body > svg defs').innerHTML;
+const page = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family='${FONT}'><defs>${DEFS()}</defs><rect width="210" height="297" fill="#fff"/>${body}</svg>`;
+const cw = (s, z) => [...String(s)].reduce((a, ch) => a + (ch === ' ' ? .35 : /[ -~]/.test(ch) ? .58 : 1), 0) * z;
+const toks = s => String(s).split(/(\[[^\]]+\/[^\]]+\])/).filter(Boolean).flatMap(x => { const m = /^\[(?:(\d+)_)?([^\/]+)\/([^\]]+)\]$/.exec(x); return m ? [{ w: m[1], n: m[2], d: m[3] }] : [...x].map(ch => ({ ch })); });
+const tw = (t, z) => t.ch ? cw(t.ch, z) : (t.w ? cw(t.w, z * 1.15) + z * .1 : 0) + Math.max(cw(t.n, z), cw(t.d, z)) + z * .7;
+function wrap(s, z, max) {   // 空白のところで折り返す（ことばの途中では切らない）
+  const words = [[]]; for (const t of toks(s)) { if (t.ch === ' ' || t.ch === '　') words.push([]); else words[words.length - 1].push(t); }
+  const out = [[]]; let w = 0, sp = cw(' ', z);
+  for (const wd of words) { if (!wd.length) continue; const x = wd.reduce((a, t) => a + tw(t, z), 0), cur = out[out.length - 1];
+    if (cur.length && w + sp + x > max) { out.push([...wd]); w = x; } else { if (cur.length) { cur.push({ ch: ' ' }); w += sp; } cur.push(...wd); w += x; } }
+  return out;
+}
+const st = (x, y, s, z, a = 'start', b) => `<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}"${b ? ' font-weight="700"' : ''}>${esc(s)}</text>`;
+function lineS(ts, x, y, z) {   // 1行をかく。分数は横線の上下に数字を置く
+  let s = '', run = '', rx = x; const flush = () => { if (run) s += st(rx, y, run, z); run = ''; };
+  for (const t of ts) {
+    if (t.ch) { if (!run) rx = x; run += t.ch; x += cw(t.ch, z); continue; }
+    flush(); if (t.w) { s += st(x, y + z * .1, t.w, z * 1.15); x += cw(t.w, z * 1.15) + z * .1; }
+    const w = Math.max(cw(t.n, z), cw(t.d, z)) + z * .3; s += st(x + w / 2 + z * .2, y - z * .62, t.n, z, 'middle') + `<line x1="${x + z * .2}" x2="${x + z * .2 + w}" y1="${y - z * .32}" y2="${y - z * .32}" stroke="#000" stroke-width="${z * .07}"/>` + st(x + w / 2 + z * .2, y + z * .62, t.d, z, 'middle'); x += w + z * .4;
+  }
+  flush(); return s;
+}
+const hasF = ts => ts.some(t => !t.ch), lh = (ts, z) => z * (hasF(ts) ? 2.9 : 1.6);
+const para = (s, x, y, z, max) => { let out = ''; for (const l of wrap(s, z, max)) { const h = lh(l, z); out += lineS(l, x, y + h / 2 + z * .35, z); y += h; } return [out, y]; };
+const figIn = (g, x, y, w, h, tap) => fig(g, tap).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMinYMid meet" `);
+const head = (title, sub) => st(14, 20, title, 6.4, 'start', 1) + (sub ? st(14, 28, sub, 4) : '') + st(120, 20, '年', 4) + st(134, 20, '組', 4) + st(142, 20, '名前', 4) + `<line x1="152" x2="196" y1="21.5" y2="21.5" stroke="#000" stroke-width=".3"/>` + `<line x1="14" x2="196" y1="32" y2="32" stroke="#000" stroke-width=".5"/>`;
+const foot = (i, n) => n > 1 ? st(105, 290, `${i}／${n}`, 3.4, 'middle') : '';
+const ABC = 'アイウ', blank = (xr, y, w = 22, unit = '') => st(xr - w - cw(unit, 4.4) - 1.5, y, '答え', 4.4, 'end') + `<line x1="${xr - w - cw(unit, 4.4)}" x2="${xr - cw(unit, 4.4)}" y1="${y + 1.2}" y2="${y + 1.2}" stroke="#000" stroke-width=".3"/>` + (unit ? st(xr, y, unit, 4.4, 'end') : '');
+
+function sheetPages(u, n) {
+  const list = C.genSet(u.id, n), name = u.name.replace(/ /g, ''), W = 86, blocks = list.map((p, i) => {
+    let s = '', y = 0; const plain = p.say === '計算しよう。', z = 4.4, add = (r) => { s += r[0]; y = r[1]; };
+    if (!plain) add(para(p.say, 11, y, z, W - 11));
+    if (p.fig) { s += figIn({ ...p.fig, on: p.input === 'paint' ? [] : p.fig.on }, 11, y + 1, W - 12, p.fig.k === 'circle' || p.fig.k === 'rect' || p.fig.k === 'masu' ? 24 : 14); y += p.fig.k === 'tape' || p.fig.k === 'line' ? 17 : 27; }
+    if (p.options && p.options[0].fig && p.options.some(o => o.fig.k === 'tape')) { p.options.forEach((o, j) => { s += st(11, y + 7.5, ABC[j], z) + figIn(o.fig, 18, y + 1, 56, 10); y += 11; }); y += 1; }
+    else if (p.options && p.options[0].fig) { p.options.forEach((o, j) => { s += st(11 + j * 26, y + 6, ABC[j], z) + figIn(o.fig, 16 + j * 26, y + 1, 19, 16); }); y += 19; }
+    else if (p.options) add(para(p.options.map((o, j) => `${ABC[j]} ${o.t}`).join('　'), 11, y + 1, z, W - 11));
+    const q = p.input === 'num' ? `${p.q}[□/${p.show}]` : p.input === 'int' ? `${p.q || ''}□ ${p.tail}` : p.input === 'frac2' ? `${p.q}□ と □` : p.q || '';
+    if (q) add(para(q, 11, y + (plain ? 0 : 1), 6.2, W - 11));
+    if (p.input === 'choice') { s += blank(W - 2, y + 7, 12); y += 9; } else if (p.input !== 'paint' && (p.unitName || !q)) { s += blank(W - 2, y + 11, 22, p.unitName || ''); y += 13; }
+    return { s: st(0, (plain ? 9.2 : 5.9), `(${i + 1})`, z) + s, h: plain ? (n <= 10 ? 44 : 24) : y + 7 };
+  });
+  const pages = [[]]; let col = 0, y = 38;
+  for (const b of blocks) { if (y + b.h > 284) { if (col === 0) col = 1; else { pages.push([]); col = 0; } y = 38; } pages[pages.length - 1].push(`<g transform="translate(${14 + col * 96} ${y})">${b.s}</g>`); y += b.h; }
+  const ans = list.map((p, i) => `(${i + 1}) ` + (p.input === 'choice' ? ABC[p.ans] + (p.options[p.ans].t ? `　${p.options[p.ans].t}` : '') : C.answerText(p)));
+  const total = pages.length + 1;
+  return [...pages.map((b, i) => page(head(name, `${u.grade}年　練習プリント`) + `<line x1="105" x2="105" y1="36" y2="284" stroke="#999" stroke-width=".3" stroke-dasharray="1.5 1.5"/>` + b.join('') + foot(i + 1, total))),
+    page(st(14, 20, `${name}　解答`, 6.4, 'start', 1) + `<line x1="14" x2="196" y1="32" y2="32" stroke="#000" stroke-width=".5"/>` + ans.map((a, i) => { const half = Math.ceil(ans.length / 2), c = i < half ? 0 : 1, r = c ? i - half : i; return lineS(toks(a), 14 + c * 96, 46 + r * (ans.length > 10 ? 24 : 24), 4.6); }).join('') + foot(total, total))];
+}
+function cardPages(g) {
+  let cards = [];
+  if (g <= 2) for (const d of [2, 3, 4]) cards.push({ t: C.f(1, d) }, ...['tape', 'circle', 'rect'].map(k => ({ fig: { k, d, n: 1 } })));
+  else { const seen = []; for (let i = 0; cards.length < 24 && i < 4000; i++) { const pr = C.genCards(g).filter(c => c.hit); if (seen.some(v => C.eq(v, pr[0].v))) continue; seen.push(pr[0].v); cards.push(...pr); } for (let i = 0; i < cards.length; i += 12) { const part = cards.slice(i, i + 12); for (let j = part.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [part[j], part[k]] = [part[k], part[j]]; } cards.splice(i, part.length, ...part); } }
+  const out = []; for (let i = 0; i < cards.length; i += 12) out.push(page(st(105, 11, `分数カード（${g}年）　点線で切り取りましょう`, 3.6, 'middle') + cards.slice(i, i + 12).map((c, j) => { const x = 12 + (j % 3) * 62, y = 16.5 + Math.floor(j / 3) * 66; let s = `<rect x="${x}" y="${y}" width="62" height="66" fill="none" stroke="#000" stroke-width=".3" stroke-dasharray="2 1.5"/>`;
+    if (c.fig) s += figIn({ ...c.fig, m: 1 }, x + 6, y + 13, 50, 40).replace('xMinYMid', 'xMidYMid'); else { const ts = toks(c.t), z = hasF(ts) ? 15 : 17, w = ts.reduce((a, t) => a + tw(t, z), 0); s += lineS(ts, x + 31 - w / 2, y + 33 + z * .35, z); }
+    return s; }).join('')));
+  return out;
+}
+function workPages(g) {
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), cop = (lo, hi, m = 1) => { for (;;) { const d = R(lo, hi), n = R(1, m * d - 1); if (C.gcd(n, d) === 1 || g === 3) return [n, d]; } };
+  let b = head('テープ図と 数直線の ワークシート'.replace(g <= 2 ? 'テープ図と 数直線' : '~', '色ぬり'), `${g}年`), a = '', y = 38; const ans = [];
+  b += st(14, y + 5, '1　分数の 大きさだけ 色を ぬりましょう。', 4.6, 'start', 1); y += 10;
+  const paint = g <= 2 ? [['tape', 2], ['rect', 4], ['circle', 3], ['tape', 4], ['rect', 2], ['circle', 4]].map(([k, d]) => ({ k, n: 1, d, m: 1 })) : Array.from({ length: 4 }, (_, i) => { const m = g >= 4 && i > 1 ? 2 : 1, [n, d] = cop(m > 1 ? 2 : 3, g === 3 ? 8 : m > 1 ? 5 : 10, m); return { k: 'tape', n, d, m }; });
+  paint.forEach((p, i) => { const tall = p.k !== 'tape', col = g <= 2 ? i % 2 : 0, x = 14 + col * 96, t = `(${i + 1}) ${p.m > 1 && p.n > p.d && i % 2 ? C.mtok(C.fr(p.n, p.d)) : C.f(p.n, p.d)}`; b += lineS(toks(t), x, y + 9, 4.6) + figIn({ k: p.k, d: p.d, m: p.m, on: [] }, x + 24, y + 1, g <= 2 ? 62 : 150, tall ? 30 : g <= 2 ? 16 : 22); if (g > 2 || col) y += tall || g <= 2 ? 36 : 27; ans.push(`(${i + 1}) ${p.d}こに 分けた ${p.n}こ分を ぬる`); });
+  if (g > 2) {
+    y += 4; b += st(14, y + 5, '2　ア、イの めもりが 表す 分数を 書きましょう。', 4.6, 'start', 1); y += 12;
+    for (let i = 0; i < 3; i++) {
+      const m = g >= 4 && i ? 2 : 1, d = R(m > 1 ? 2 : 3, g === 3 ? 8 : m > 1 ? 5 : 10), t = m * d, cand = Array.from({ length: t - 1 }, (_, j) => j + 1).filter(v => v % d), i1 = R(0, cand.length - 2), p1 = cand[i1], p2 = cand[R(i1 + 1, cand.length - 1)], X = v => 24 + 160 * v / t, yy = y + 14;
+      b += st(14, yy + 1, `(${i + 1})`, 4.6) + `<line x1="24" x2="184" y1="${yy}" y2="${yy}" stroke="#000" stroke-width=".6"/>` + Array.from({ length: t + 1 }, (_, j) => `<line x1="${X(j)}" x2="${X(j)}" y1="${yy - (j % d ? 2 : 3.5)}" y2="${yy + (j % d ? 2 : 3.5)}" stroke="#000" stroke-width="${j % d ? .35 : .6}"/>` + (j % d ? '' : st(X(j), yy + 9, j / d, 4.4, 'middle'))).join('') + [p1, p2].map((v, j) => `<path d="M${X(v)} ${yy - 4}l-1.6 -3.4h3.2z"/>` + st(X(v), yy - 9, ABC[j], 4.4, 'middle')).join('') + [0, 1].map(j => st(24 + j * 50, yy + 21, ABC[j], 4.6) + `<line x1="${31 + j * 50}" x2="${59 + j * 50}" y1="${yy + 22.2}" y2="${yy + 22.2}" stroke="#000" stroke-width=".3"/>`).join('');
+      const pv = v => v > d ? `${C.f(v, d)}（${C.mtok(C.fr(v, d))}）` : C.f(v, d); ans.push(`(${i + 1}) ア ${pv(p1)}　イ ${pv(p2)}`); y += 37;
+    }
+  }
+  const sp = g <= 2 ? 6 : 4; a = st(14, 20, 'ワークシート　解答', 6.4, 'start', 1) + `<line x1="14" x2="196" y1="32" y2="32" stroke="#000" stroke-width=".5"/>` + ans.map((t, i) => (i === 0 ? st(14, 44, '1', 4.6, 'start', 1) : i === sp ? st(14, 50 + sp * 16 + 6, '2', 4.6, 'start', 1) : '') + lineS(toks(t), 22, 54 + i * 16 + (i >= sp ? 16 : 0), 4.6)).join('');
+  return [page(b + foot(1, 2)), page(a + foot(2, 2))];
+}
+/* ---- PDF：各ページを画像にして1つのPDFにまとめる（ライブラリは使わない） ---- */
+async function makePdf(pages) {
+  const enc = s => Uint8Array.from(s, ch => ch.charCodeAt(0)), parts = [], offs = []; let len = 0; const put = x => { const b = typeof x === 'string' ? enc(x) : x; parts.push(b); len += b.length; }, obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+  put('%PDF-1.4\n'); const N = pages.length, Wp = 1654, Hp = 2339;
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>')); obj(2, () => put(`<< /Type /Pages /Count ${N} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`));
+  for (let i = 0; i < N; i++) {
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pages[i].replace('<svg ', `<svg width="${Wp}" height="${Hp}" `)); await img.decode();
+    const cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp; const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, Wp, Hp); cx.drawImage(img, 0, 0, Wp, Hp);
+    const jpg = Uint8Array.from(atob(cv.toDataURL('image/jpeg', .92).split(',')[1]), ch => ch.charCodeAt(0)), a = 3 + i * 3, con = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(a, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${a + 2} 0 R >> >> /Contents ${a + 1} 0 R >>`));
+    obj(a + 1, () => put(`<< /Length ${con.length} >>\nstream\n${con}\nendstream`));
+    obj(a + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${Wp} /Height ${Hp} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); put(jpg); put('\nendstream'); });
+  }
+  const x0 = len, cnt = 3 + N * 3; put(`xref\n0 ${cnt}\n0000000000 65535 f \n` + Array.from({ length: cnt - 1 }, (_, i) => String(offs[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${cnt} /Root 1 0 R >>\nstartxref\n${x0}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+/* ---- ペン ---- */
+const INK = { on: false, color: '#c9480b', strokes: [], cur: null };
+const cvs = $('#ink'), ctx = cvs.getContext('2d');
+function inkPaint() {
+  const r = devicePixelRatio || 1; if (cvs.width !== Math.round(innerWidth * r) || cvs.height !== Math.round(innerHeight * r)) { cvs.width = Math.round(innerWidth * r); cvs.height = Math.round(innerHeight * r); }
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight); ctx.lineCap = ctx.lineJoin = 'round';
+  for (const s of INK.strokes) { ctx.strokeStyle = s.c; ctx.lineWidth = s.w; ctx.beginPath(); s.p.forEach(([x, y], i) => i ? ctx.lineTo(x, y - scrollY) : ctx.moveTo(x, y - scrollY)); if (s.p.length === 1) ctx.lineTo(s.p[0][0] + .1, s.p[0][1] - scrollY); ctx.stroke(); }
+}
+function inkSync(top) {
+  const t = $('#tool'); t.hidden = cvs.hidden = !SH; if (!SH) return; if (top) INK.strokes = [];
+  cvs.style.pointerEvents = INK.on ? 'auto' : 'none';
+  t.innerHTML = `<button class="btn" data-act="ink" data-v="pen" aria-pressed="${INK.on}">ペン</button>${INK.on ? [['#c9480b', 'だいだい'], ['#0b5cad', 'あお'], ['#1d2b4f', 'くろ']].map(([c, n]) => `<button class="btn dot" data-act="ink" data-v="${c}" aria-pressed="${INK.color === c}" aria-label="${n}"><i style="background:${c}"></i></button>`).join('') + `<button class="btn" data-act="ink" data-v="undo">1つ もどす</button><button class="btn" data-act="ink" data-v="clear">ぜんぶ けす</button>` : ''}<button class="btn pri" data-act="showend">おわる</button>`;
+  inkPaint();
+}
+cvs.addEventListener('pointerdown', e => { if (!INK.on) return; e.preventDefault(); try { cvs.setPointerCapture(e.pointerId); } catch (x) {} INK.cur = { id: e.pointerId, c: INK.color, w: 5, p: [[e.clientX, e.clientY + scrollY]] }; INK.strokes.push(INK.cur); inkPaint(); });
+cvs.addEventListener('pointermove', e => { if (INK.cur && INK.cur.id === e.pointerId) { INK.cur.p.push([e.clientX, e.clientY + scrollY]); inkPaint(); } });
+for (const k of ['pointerup', 'pointercancel']) cvs.addEventListener(k, e => { if (INK.cur && INK.cur.id === e.pointerId) INK.cur = null; });
+addEventListener('scroll', () => { if (SH) inkPaint(); }, { passive: true }); addEventListener('resize', () => { if (SH) inkPaint(); });
+
+{
+  const back0 = { unit: ACT.unit, labback: ACT.labback, home: ACT.home };
+  const leave = () => { SH = false; INK.on = false; INK.strokes = []; go('teacher'); };
+  Object.assign(ACT, {
+    teacher() { if (view === 'prac') return ACT.quit(); SH = false; PG = null; go('teacher'); }, tg(v) { TG = +v; draw(); },
+    pset2(v) { const [k, x] = v.split(':'); PR[k] = isNaN(x) ? x : +x; draw(); },
+    showlab() { SH = true; labFor({ mode: 'one', k: 'tape', a: [2, 3] }, 'teacher'); }, showwhy(v) { SH = true; grade = TG; ACT.why(v); }, showend: leave,
+    unit(v) { SH ? leave() : back0.unit(v); }, labback() { SH ? leave() : back0.labback(); }, home() { SH ? leave() : back0.home(); },
+    ink(v) { if (v === 'pen') INK.on = !INK.on; else if (v === 'undo') INK.strokes.pop(); else if (v === 'clear') INK.strokes = []; else INK.color = v; inkSync(); },
+    pmake() { const u = unit(PR.unit); PG = PR.kind === 'sheet' ? sheetPages(u, PR.n) : PR.kind === 'cards' ? cardPages(TG) : workPages(TG); PG.name = PR.kind === 'sheet' ? `bunsu-${u.id}` : `bunsu-${PR.kind}-${TG}nen`; go('paper'); },
+    print() { try { window.print(); } catch (e) { $('#pmsg').textContent = 'この画面からは印刷できません。'; } },
+    async pdf() {
+      if (busy) return; busy = true; draw(); let m = 'PDFを保存しました。A4・倍率100%で印刷してください。';
+      try { await dl.save({ filename: PG.name + '.pdf', data: await makePdf(PG) }); } catch (e) { m = e && e.code === 'declined' ? '保存をとりやめました。' : 'PDFを保存できませんでした。HTMLファイルをPCで開くと、そのまま印刷できます。'; }
+      busy = false; if (view === 'paper') { draw(); $('#pmsg').textContent = m; }
+    },
+  });
+}
+document.addEventListener('change', e => { if ('pu' in e.target.dataset) { PR.unit = e.target.value; } });
+
+if (!DB.people.length) form = { icon: 0, name: '' }; else if (me()) grade = me().grade || 3;
+draw();
+}
+
+</script>
+</body>
+</html>
