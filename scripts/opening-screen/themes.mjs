@@ -293,7 +293,9 @@ const biru = art(
 );
 const ki = art(100, 130, `<rect x="42" y="84" width="16" height="42" rx="4" fill="#c8793a" ${S()}/><circle cx="50" cy="52" r="40" fill="#7ddc6f" ${S()}/>` + face(50, 54));
 
-/* ---------- 角度マスター：分度器・星・ロケット・わくせい ---------- */
+/* ---------- 分度器・星・ロケット・わくせい ----------
+   角度マスターは 2026-12-24 に「星空の図形マスター」に なり、ツール自身が タイトル画面を 持つので、ここの テーマは 外した。
+   星は ほかの テーマで 使っている。分度器・ロケット・わくせいは 部品として 残してある */
 const bundoki = (() => {
   let b = `<path d="M12 172A108 108 0 0 1 228 172Z" fill="#ffe27a" ${S()}/><path d="M58 172A62 62 0 0 1 182 172Z" fill="#fff7c9"/>`;
   b += `<path d="M120 172H196A76 76 0 0 0 158 106.2Z" fill="#ff7fa8"/>`;
@@ -511,16 +513,6 @@ export const THEMES = [
     lines: [{ t: "タイピング", k: "g", s: 120, w: 590 }, { t: "れんしゅう", k: "g", s: 96, w: 500 }],
     emb: { a: hoshi, x: 516, y: -60, h: 80 },
     tag: "キーを うって、ことばの まちを そだてよう！",
-  },
-  {
-    id: "kakudo", file: "angle-master.html", label: "角度マスター（かくどマスター）", snd: "sansu",
-    bg: "linear-gradient(#0c1648 0%, #24308c 55%, #5a3fb0 100%)", ray: "rgba(255,255,255,0.08)",
-    tiles: [["90°", "#e0508a", 2], ["45°", "#3d7bd9", 2], ["30°", "#1fa863", 2], ["180°", "#f08a1c", 3]],
-    sp: [["star", 40, ["#fff8c0", "#bfe3ff", "#ffd6f0"]]], ground: ["#16215e", "#27398c"],
-    left: bundoki, right: [hoshi, rocket, wakusei],
-    lines: [{ t: "角度", k: "g", s: 196, w: 400, r: "かくど" }, { t: "マスター", k: "g", s: 112 }],
-    emb: { a: rocket, x: 508, y: -10, h: 112 },
-    tag: "角を はかって、星を つないで、せいざを つくろう！",
   },
   {
     id: "baisuu", file: "lcm-gcd-master.html", label: "公倍数・公約数マスター（こうばいすう・こうやくすうマスター）", snd: "sansu",

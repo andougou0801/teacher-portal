@@ -9,7 +9,7 @@
 | たんいマスター | `public/tools/unit-master.html` | **改良ずみ（2026-12-17）**。運営者が確認ずみ（「このままでOK」） |
 | とけいマスター | `public/tools/clock-master.html` | **改良ずみ（2026-12-17）** |
 | 公倍数・公約数マスター | `public/tools/lcm-gcd-master.html` | **改良ずみ（2026-12-17）** |
-| 角度マスター | `public/tools/angle-master.html` | **改良ずみ（2026-12-18）** |
+| 角度マスター → **星空の図形マスター** | `public/tools/angle-master.html` | **改良ずみ（2026-12-18）**／1〜6年の図形ツールと統合して名前を変えた（2026-12-24）。保存の id は `angle` のまま、図形の記録は `zk` に足している |
 | 筆算マスター | `public/tools/written-calc-master.html` | **改良ずみ（2026-12-18）** |
 | さわってわかる算数 | `public/tools/touch-math.html` | **改良ずみ（2026-12-18）／内容を充実（2026-12-23）** |
 

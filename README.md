@@ -120,7 +120,7 @@ npm run dev
 | `原稿用紙メーカー.html` | `teacher-portal/public/tools/genkou-maker.html` | 先生 |
 | `文章問題メーカー.html` | `teacher-portal/public/tools/word-problem-maker.html` | 先生 |
 | `通知表所見文例集.html` | `teacher-portal/public/tools/report-comment-maker.html` | 先生 |
-| `角度マスター.html` | `teacher-portal/public/tools/angle-master.html` | 子ども |
+| `星空の図形マスター.html`（もとの 角度マスター） | `teacher-portal/public/tools/angle-master.html` | 子ども |
 | `さわってわかる算数.html` | `teacher-portal/public/tools/touch-math.html` | 子ども |
 | `ことわざ・四字熟語ランド.html` | `teacher-portal/public/tools/kotoba-land.html` | 子ども・先生 |
 | `百人一首学習ツール.html` | `teacher-portal/public/tools/hyakunin-isshu.html` | 子ども・先生 |
