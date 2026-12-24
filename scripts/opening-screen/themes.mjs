@@ -413,6 +413,60 @@ const mikazuki = art(
   `<path d="M70 12A46 46 0 1 0 92 86A38 38 0 1 1 70 12Z" fill="#ffe27a" ${S()}/>` + face(40, 58, 0.62)
 );
 
+/* ---------- 地図記号マスター：まちの 地図・とうだい・虫めがね・かんばん ---------- */
+// 地図記号の 形は、ツール本体（地図記号マスター.html）の 記号と 同じ もの（国土地理院の 記号に 合わせて ある）
+const KG = {
+  gakko: `<path d="M50 8V30M14 33H86M27 38L76 90M73 38L24 90" stroke-width="12"/>`,
+  jinja: `<path d="M10 22H90" stroke-width="8"/><path d="M22 42H78"/><path d="M31 22V90M69 22V90" stroke-width="7"/>`,
+  jiin: `<path d="M50 16V84M16 50H84M50 16H18M84 50V18M50 84H82M16 50V82" stroke-width="7"/>`,
+  yubin: `<circle cx="50" cy="50" r="36" stroke-width="9"/><path d="M17 37H83M30 52H70M50 52V84" stroke-width="8"/>`,
+  shobo: `<path d="M21 14A29 30 0 0 0 79 14" stroke-width="8"/><path d="M50 44V90" stroke-width="8"/>`,
+  onsen: `<path d="M27 46C10 56 16 80 50 80C84 80 90 56 73 46"/><path d="M38 48C32 40 44 34 38 24M50 48C44 38 56 28 50 12M62 48C56 40 68 34 62 24" stroke-width="4"/>`,
+};
+const kg = (b, x, y, size, c = "#231815") =>
+  `<g transform="translate(${x} ${y}) scale(${n1(size) / 100})" fill="none" stroke="${c}" stroke-width="7" style="color:${c}">${b}</g>`;
+const machiChizu = art(
+  240,
+  210,
+  `<g transform="rotate(-5 120 105)"><path d="M18 32L86 18L154 32L222 18V178L154 192L86 178L18 192Z" fill="#fffdf2" ${S()}/>` +
+    `<path d="M154 32L222 18V178L154 192Z" fill="#f3ecd2"/><path d="M18 32L86 18V178L18 192Z" fill="#f3ecd2"/>` +
+    `<path d="M150 48H206V86H150Z" fill="#bfe8a6"/><path d="M28 44H74V78H28Z" fill="#bfe8a6"/>` +
+    `<path d="M196 24Q176 70 198 110T188 184" fill="none" stroke="#6ec3f5" stroke-width="11" stroke-linecap="round"/>` +
+    `<path d="M20 108L86 96L154 110L220 98" fill="none" stroke="#ffd23b" stroke-width="10"/><path d="M120 26V184" fill="none" stroke="#ffd23b" stroke-width="8"/>` +
+    `<path d="M86 18V178M154 32V192" fill="none" stroke="#d8cfae" stroke-width="3"/>` +
+    `<path d="M18 32L86 18L154 32L222 18V178L154 192L86 178L18 192Z" fill="none" ${S()}/>` +
+    kg(KG.gakko, 34, 42, 34) + kg(KG.jiin, 76, 50, 32) + kg(KG.yubin, 136, 52, 32) +
+    kg(KG.jinja, 36, 126, 34) + kg(KG.shobo, 80, 124, 32) + kg(KG.onsen, 134, 126, 36) +
+    `</g>`
+);
+const toudaiKun = art(
+  130,
+  170,
+  `<path d="M65 34L16 14M65 34L114 14M65 40L8 44M65 40L122 44" fill="none" stroke="#fff36b" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M44 68L34 156H96L86 68Z" fill="#fff"/><path d="M41.7 88H88.3L90.6 108H39.4Z" fill="#ff5a7a"/><path d="M37.2 128H92.8L95 148H35Z" fill="#ff5a7a"/>` +
+    `<path d="M44 68L34 156H96L86 68Z" fill="none" ${S()}/>` +
+    `<rect x="36" y="56" width="58" height="14" rx="5" fill="#3d7bd9" ${S()}/>` +
+    `<rect x="48" y="26" width="34" height="32" rx="6" fill="#ffe27a" ${S()}/><path d="M42 28L65 8L88 28Z" fill="#e83a3a" ${S()}/>` +
+    `<rect x="22" y="154" width="86" height="12" rx="6" fill="#a8825a" ${S(3)}/>` +
+    face(65, 114, 0.9, { cheek: "#ffb3c4" })
+);
+const mushimegane = art(
+  140,
+  140,
+  `<path d="M88 88L124 124" fill="none" stroke="${INK}" stroke-width="24" stroke-linecap="round"/><path d="M88 88L124 124" fill="none" stroke="#c8793a" stroke-width="15" stroke-linecap="round"/>` +
+    `<circle cx="58" cy="58" r="50" fill="${INK}"/><circle cx="58" cy="58" r="45" fill="#ffd23b"/><circle cx="58" cy="58" r="35" fill="#effaff" ${S(3)}/>` +
+    kg(KG.gakko, 35, 35, 46) +
+    `<path d="M32 44Q38 30 52 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`
+);
+const kanban = art(
+  120,
+  160,
+  `<rect x="53" y="66" width="14" height="88" rx="5" fill="#c8793a" ${S()}/>` +
+    `<path d="M26 156Q40 140 52 156M68 156Q82 142 96 156" fill="none" stroke="#2e9a63" stroke-width="5" stroke-linecap="round"/>` +
+    `<rect x="10" y="8" width="100" height="74" rx="14" fill="#fff" ${S()}/><rect x="18" y="16" width="84" height="58" rx="8" fill="none" stroke="#ffb000" stroke-width="4"/>` +
+    kg(KG.jinja, 36, 20, 48)
+);
+
 /* =====================================================================
    ツールごとの 設定
    file  : public/tools から 見た 場所
@@ -543,5 +597,15 @@ export const THEMES = [
     lines: [{ t: "とけい", k: "g", s: 186, w: 540 }, { t: "マスター", k: "g", s: 112 }],
     emb: { a: mezamashi, x: 526, y: -50, h: 84 },
     tag: "とけいを よんで、1日の えにっきを かんせい させよう！",
+  },
+  {
+    id: "chizukigou", file: "map-symbol-master.html", label: "地図記号マスター（ちずきごうマスター）",
+    bg: "linear-gradient(#63c8ff 0%, #56cdb0 52%, #2fa56e 100%)",
+    tiles: [["地", "#e0508a"], ["図", "#f08a1c"], ["記", "#3d7bd9"], ["号", "#8a55d8"]],
+    sp: [["star", 24, ["#fff8c0"]]], ground: ["#8ed06a", "#c9ee96"],
+    left: machiChizu, right: [toudaiKun, kanban, pin],
+    lines: [{ t: "まちを たんけん！", k: "w", s: 56, rot: -3 }, { t: "地図記号", k: "g", s: 150, w: 560, r: "ちずきごう" }, { t: "マスター", k: "g", s: 128, w: 500 }],
+    emb: { a: mushimegane, x: 548, y: -8, h: 96 },
+    tag: "きごうを おぼえて、わたしの ちずを かんせい させよう！",
   },
 ];

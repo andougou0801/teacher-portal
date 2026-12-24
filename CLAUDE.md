@@ -350,7 +350,7 @@ A4で中身に使える高さは、余白12mmのとき **たて273mm・よこ186
 **児童向けツールすべて**に付ける（一番最初の画面を「やりたいな」と思える見た目にする）。
 
 - めざせ計算王（`keisan-ou.html`）・分数ファンタジー（`bunsu-fantasy.html`）・星空の図形マスター（`angle-master.html`。もとの角度マスター）は、ツール自身がタイトル画面を持っている。
-- それ以外の児童向けツール12本には、`scripts/opening-screen/` の部品で入れている。
+- それ以外の児童向けツール13本には、`scripts/opening-screen/` の部品で入れている。
   HTMLの `<body>` のすぐ後ろ、`OPENING-SCREEN:START` 〜 `END` の目じるしの間がそれ。
   **この間は手で直さない。** 色・題字・絵は `themes.mjs`、共通の見た目と動きは `kit.mjs` を直して、
   `node scripts/opening-screen/apply.mjs` で入れ直す（何度走らせても同じ結果になる）。

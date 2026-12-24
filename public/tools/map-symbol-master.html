@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>地図記号マスター</title>
+<style>
+:root{
+  --paper:#f5f0e1; --paper2:#fbf8ee; --ink:#2c3a34; --sub:#6b7a72; --line:#d9d0b8;
+  --green:#3d8f6a; --green-d:#2b6e50; --green-l:#e3f1e8;
+  --blue:#3f7fc0; --blue-l:#e2eefa; --orange:#e0852f; --orange-l:#fdf0df;
+  --red:#d9534f; --red-l:#fdecea; --gold:#c9992b; --yellow:#f6e58a;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;
+  color:var(--ink); background:var(--paper);
+  background-image:linear-gradient(rgba(120,110,80,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,110,80,.06) 1px,transparent 1px);
+  background-size:44px 44px; line-height:1.7; -webkit-text-size-adjust:100%;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px;}
+ruby{ruby-position:over;}
+rt{font-size:.5em;color:var(--sub);font-weight:500;letter-spacing:0;}
+body.noruby rt{display:none;}
+.hidden{display:none !important;}
+.wrap{max-width:1600px;margin:0 auto;padding:10px 14px 24px;}
+
+/* ---- ヘッダー ---- */
+.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 2px 10px;}
+.hdr h1{font-size:19px;margin:0;line-height:2;display:flex;align-items:center;gap:8px;color:var(--green-d);}
+.hdr h1 .logo{width:34px;height:34px;flex:none;}
+.hdr .sp{flex:1;}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px;line-height:2;}
+.tgl{background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:13px;line-height:2;min-height:40px;}
+.tgl[aria-pressed="true"]{background:var(--green-l);border-color:var(--green);color:var(--green-d);}
+
+/* ---- 共通 ---- */
+.card{background:var(--paper2);border:2px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 3px 0 rgba(120,100,60,.12);}
+h2{font-size:18px;margin:0 0 8px;line-height:2;}
+.lead{font-size:14px;color:var(--sub);margin:0 0 8px;line-height:2.1;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 20px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:16px;line-height:1.9;}
+.btn.primary{background:var(--green);border-color:var(--green-d);color:#fff;box-shadow:0 4px 0 var(--green-d);}
+.btn.primary rt{color:#e6f5ec;}
+.btn.primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green-d);}
+.btn.small{min-height:42px;font-size:14px;padding:4px 14px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.sym{display:block;width:100%;height:100%;}
+.back{background:#fff;border:2px solid var(--line);border-radius:12px;min-height:44px;padding:4px 14px;font-weight:700;font-size:14px;line-height:1.9;}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.topbar h2{margin:0;flex:1;}
+
+/* ---- ホーム ---- */
+.home-grid{display:grid;gap:14px;}
+.mapcard{display:flex;flex-direction:column;}
+.rankrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;}
+.rankname{font-size:20px;font-weight:800;color:var(--green-d);line-height:2;}
+.rankcount{font-weight:700;font-size:14px;line-height:2;}
+.rankcount b{font-size:22px;color:var(--orange);}
+.nextbar{flex:1;min-width:180px;font-size:12.5px;font-weight:700;color:var(--sub);line-height:2;}
+.track{height:12px;background:#e9e2cd;border-radius:999px;overflow:hidden;}
+.track i{display:block;height:100%;background:linear-gradient(90deg,#8fcf9f,var(--green));border-radius:999px;transition:width .5s;}
+.mymap-box{display:flex;align-items:flex-start;justify-content:center;min-height:0;}
+.mymap{width:100%;height:auto;display:block;border-radius:12px;border:2px solid #c9bf9f;background:#fbf9f1;}
+.mapnote{font-size:12.5px;color:var(--sub);text-align:center;margin-top:6px;line-height:2;}
+.tiles{display:grid;gap:12px;grid-template-columns:1fr;}
+.tile{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:3px solid var(--line);border-radius:18px;padding:12px 16px;min-height:84px;box-shadow:0 4px 0 rgba(120,100,60,.14);position:relative;}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(120,100,60,.14);}
+.tile .ico{width:56px;height:56px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;padding:8px;}
+.tile b{display:block;font-size:19px;line-height:1.9;}
+.tile span.d{display:block;font-size:13px;color:var(--sub);line-height:1.9;}
+.tile.t1{border-color:#9fcfb4;} .tile.t1 .ico{background:var(--green-l);}
+.tile.t2{border-color:#f0c391;} .tile.t2 .ico{background:var(--orange-l);}
+.tile.t3{border-color:#a9c8ea;} .tile.t3 .ico{background:var(--blue-l);}
+.tile.t4{border-color:#d9c38a;} .tile.t4 .ico{background:#f7efd6;}
+.tile:disabled{opacity:.5;box-shadow:none;cursor:not-allowed;}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+.badge{width:58px;text-align:center;font-size:10.5px;font-weight:700;line-height:1.5;color:var(--sub);background:none;border:none;padding:0;}
+#home-badges .badge{width:44px;font-size:0;}
+#home-badges .badge svg{width:42px;height:42px;margin:0;}
+#home-badges .badge rt{display:none;}
+.badge svg{width:52px;height:52px;display:block;margin:0 auto 2px;}
+.badge.off svg{filter:grayscale(1);opacity:.35;}
+.homefoot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center;}
+
+/* ---- わたしの地図 ---- */
+.mymap .paper{fill:#fbf9f1;}
+.mymap .sea{fill:#f1f1ea;stroke:#c9c4b0;stroke-width:1.5;transition:fill .8s;}
+.mymap .river{fill:none;stroke:#cfcabb;stroke-width:9;stroke-linecap:round;transition:stroke .8s;}
+.mymap .fieldp{fill:#f4f1e4;stroke:#d8d2bd;stroke-width:1.2;transition:fill .8s;}
+.mymap .forestp{fill:#f2f0e4;stroke:#d8d2bd;stroke-width:1.2;transition:fill .8s;}
+.mymap .townp{fill:#f6f3e8;stroke:#d8d2bd;stroke-width:1.2;transition:fill .8s;}
+.mymap .hill{fill:none;stroke:#d6cfb8;stroke-width:1.6;transition:stroke .8s;}
+.mymap .hillfill{fill:#f4f1e5;transition:fill .8s;}
+.mymap .road{stroke:#e6e0cc;stroke-width:20;fill:none;stroke-linecap:round;transition:stroke .8s;}
+.mymap .roadedge{stroke:#cfc8b0;stroke-width:23;fill:none;stroke-linecap:round;}
+.mymap.s1 .fieldp{fill:#eef3c9;} .mymap.s1 .road{stroke:#fbf3b8;}
+.mymap.s2 .sea{fill:#cfe3f6;stroke:#8fb7de;} .mymap.s2 .river{stroke:#9cc5ea;}
+.mymap.s3 .forestp{fill:#cfe6c8;} .mymap.s3 .hill{stroke:#b89a5a;} .mymap.s3 .hillfill{fill:#ece3c6;} .mymap.s3 .townp{fill:#fbe9d7;}
+.mymap.s4 .frame{stroke:var(--gold);stroke-width:8;}
+.mymap .frame{fill:none;stroke:#c9bf9f;stroke-width:3;}
+.slot .ph{fill:none;stroke:#cfc8b2;stroke-width:1.4;stroke-dasharray:3 3;}
+.slot .bg{fill:#fff;stroke:#b9b29c;stroke-width:1.4;}
+.slot.gold .bg{stroke:var(--gold);stroke-width:3;fill:#fffbe9;}
+.slot.next .ghost{opacity:.2;}
+.slot.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1);}
+@keyframes pop{0%{transform:scale(.2);opacity:0;}100%{transform:scale(1);opacity:1;}}
+.slot{transform-box:fill-box;transform-origin:center;}
+
+/* ---- ずかん ---- */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.fchip{background:#fff;border:2px solid var(--line);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;line-height:2;min-height:40px;}
+.fchip[aria-pressed="true"]{background:var(--green);border-color:var(--green-d);color:#fff;}
+.fchip[aria-pressed="true"] rt{color:#e6f5ec;}
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;}
+.zcard{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 4px 4px;text-align:center;position:relative;min-height:112px;display:flex;flex-direction:column;align-items:center;}
+.zcard .s{width:54px;height:54px;}
+.zcard .nm{font-size:12px;font-weight:700;line-height:1.9;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere;}
+.zcard.sel{border-color:var(--orange);box-shadow:0 0 0 3px rgba(224,133,47,.25);}
+.zcard .ck{position:absolute;top:3px;right:5px;font-size:13px;color:var(--green);font-weight:900;}
+.zcard.old{background:#f3efe4;border-style:dashed;}
+.zcard .q{font-size:22px;font-weight:900;color:var(--sub);line-height:1.9;}
+.zprog{font-size:13px;font-weight:700;color:var(--sub);line-height:2;}
+.detail{text-align:center;}
+.detail .big{width:min(46vw,190px);height:min(46vw,190px);margin:0 auto 4px;background:#fff;border:3px solid var(--line);border-radius:22px;padding:18px;}
+.detail .dname{font-size:26px;font-weight:800;line-height:2.1;}
+.tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:2px 0 8px;}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px;line-height:2;background:var(--blue-l);color:#2a5f96;}
+.tag.g{background:var(--green-l);color:var(--green-d);} .tag.o{background:var(--orange-l);color:#a85f16;} .tag.old{background:#e9e2cd;color:#6d6248;}
+.tag.warn{background:#fff3c4;color:#8a6a00;} .tag.ok{background:var(--green-l);color:var(--green-d);}
+.bubble{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px;text-align:left;font-size:15.5px;line-height:2.2;margin:6px 0;}
+.bubble .h{display:block;font-size:12.5px;font-weight:800;color:var(--green-d);line-height:1.9;}
+.basis{font-size:11.5px;color:var(--sub);line-height:1.9;text-align:left;margin:0 4px;}
+.simrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0;}
+.simrow button{width:64px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 2px 2px;font-size:10.5px;font-weight:700;line-height:1.6;}
+.simrow button .s{width:36px;height:36px;margin:0 auto;}
+.drow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;}
+.think{font-size:17px;font-weight:800;line-height:2.2;margin:10px 0;}
+
+/* ---- クイズ ---- */
+.setgrid{display:grid;gap:14px;}
+.opt-group{margin-bottom:12px;}
+.opt-group h3{font-size:14.5px;margin:0 0 6px;line-height:2;color:var(--green-d);}
+.opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+.opt{background:#fff;border:3px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center;font-weight:800;font-size:15px;line-height:1.9;min-height:60px;}
+.opt small{display:block;font-size:11.5px;color:var(--sub);font-weight:600;line-height:1.8;}
+.opt[aria-pressed="true"]{border-color:var(--orange);background:var(--orange-l);}
+.qhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.qhead .prog{font-weight:800;font-size:15px;}
+.qhead .sp{flex:1;}
+.timer{font-weight:900;font-size:18px;color:var(--red);min-width:72px;text-align:center;background:#fff;border:2px solid var(--line);border-radius:999px;padding:0 12px;line-height:2;}
+.qtrack{height:8px;background:#e9e2cd;border-radius:999px;overflow:hidden;margin-bottom:10px;}
+.qtrack i{display:block;height:100%;background:var(--orange);transition:width .3s;}
+.qgrid{display:grid;gap:12px;}
+.qbox{background:#fff;border:3px solid var(--line);border-radius:20px;padding:14px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.qbox .ask{font-size:17px;font-weight:800;line-height:2.2;}
+.qbox .qsym{width:min(44vw,36vh,230px);height:min(44vw,36vh,230px);}
+.qbox .qname{font-size:clamp(26px,5vw,44px);font-weight:900;line-height:2.2;}
+.qbox .qtext{font-size:clamp(17px,2.6vw,24px);font-weight:700;line-height:2.3;text-align:left;}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.choice{background:#fff;border:3px solid var(--line);border-radius:16px;min-height:76px;padding:8px;font-weight:800;font-size:clamp(15px,2.2vw,21px);line-height:2;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;box-shadow:0 4px 0 rgba(120,100,60,.14);}
+.choice.long{font-size:clamp(12px,1.7vw,16px);}
+.choice .s{width:min(22vw,17vh,104px);height:min(22vw,17vh,104px);}
+.choice:disabled{cursor:default;box-shadow:none;}
+.choice .mk{position:absolute;top:2px;left:8px;font-size:26px;font-weight:900;line-height:1.2;}
+.choice.ok{border-color:var(--green);background:var(--green-l);} .choice.ok .mk{color:var(--green-d);}
+.choice.ng{border-color:var(--red);background:var(--red-l);} .choice.ng .mk{color:var(--red);}
+.fb{border-radius:18px;border:3px solid var(--line);padding:10px 14px;background:#fff;margin-top:10px;display:flex;gap:12px;align-items:center;}
+.fb.ok{border-color:var(--green);background:var(--green-l);} .fb.ng{border-color:var(--red);background:#fff7f6;}
+.fb .s{width:70px;height:70px;flex:none;background:#fff;border-radius:14px;border:2px solid var(--line);padding:8px;}
+.fb .t{flex:1;text-align:left;font-size:14.5px;line-height:2.1;}
+.fb .t b{font-size:17px;}
+.fb .t .mark{font-size:22px;font-weight:900;}
+.fbnext{margin-top:10px;width:100%;}
+
+/* ---- じっさいの地図 ---- */
+.mgrid{display:grid;gap:12px;}
+.mv{position:relative;overflow:hidden;width:100%;max-width:1100px;height:46vh;min-height:280px;max-height:680px;border:3px solid var(--line);border-radius:16px;background:#dfe6f5;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;}
+.mv-tiles,.mv-marks{position:absolute;inset:0;}
+.mv-marks{pointer-events:none;}
+.mv-tiles img{position:absolute;width:384px;height:384px;max-width:none;pointer-events:none;-webkit-user-drag:none;}
+.mk-ring{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:5px solid #e0403a;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.9),inset 0 0 0 2px rgba(255,255,255,.9);}
+.mk-ring.ask{animation:mkpulse 1.3s ease-in-out infinite;}
+@keyframes mkpulse{50%{transform:scale(1.14);}}
+.mk-ring.ok{border-color:#2b8f5f;}
+.mk-ring b{position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:#e0403a;color:#fff;border-radius:999px;padding:0 10px;font-size:16px;line-height:1.5;white-space:nowrap;border:2px solid #fff;}
+.mk-ring em{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-style:normal;font-weight:900;font-size:26px;line-height:1;color:#2b8f5f;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;}
+.mk-x{position:absolute;margin:-15px 0 0 -15px;width:30px;height:30px;color:#e0403a;font-weight:900;font-size:28px;line-height:30px;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;}
+.mv-credit{position:absolute;right:0;bottom:0;background:rgba(255,255,255,.9);font-size:11.5px;padding:1px 8px;color:#333;border-top-left-radius:8px;line-height:1.7;z-index:3;}
+.mv-scale{position:absolute;left:8px;bottom:6px;background:rgba(255,255,255,.9);font-size:12px;font-weight:700;padding:2px 7px 4px;border-radius:6px;z-index:3;line-height:1.3;}
+.mv-scale i{display:block;height:6px;border:2px solid #333;border-top:none;margin-top:2px;}
+.mv-ctl{position:absolute;right:8px;top:8px;z-index:3;}
+.mv-ctl button{background:rgba(255,255,255,.95);border:2px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-weight:700;font-size:13px;line-height:2;}
+.mv-north{position:absolute;left:8px;top:8px;z-index:3;background:rgba(255,255,255,.9);border-radius:10px;padding:2px 3px 0;line-height:0;pointer-events:none;}
+.mv-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(245,240,225,.94);z-index:4;text-align:center;padding:16px;font-weight:700;line-height:2.1;}
+.mq{background:#fff;border:3px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:10px;}
+.mq .ask{font-size:16.5px;font-weight:800;line-height:2.2;}
+.mq .target{font-size:26px;color:var(--green-d);}
+.hintsym{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;line-height:2;}
+.hintsym .s{width:64px;height:64px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px;flex:none;}
+.mq.done #m-hint,.mq.done .lead{display:none;}
+.mq.done .ask{font-size:14px;line-height:1.95;}
+.mq.done .target{font-size:20px;}
+.mq.done{padding:6px 12px;margin-bottom:8px;}
+#m-fb .fb .t{line-height:1.95;}
+.mtip{margin:4px 2px 0;font-size:12.5px;}
+#m-fb .fb{margin-top:0;}
+#m-choices.done .choice:not(.ok):not(.ng){display:none;}
+#m-choices.done .choice{min-height:50px;}
+#m-choices.one{grid-template-columns:1fr;}
+@media (min-width:900px){
+  #mset-kind{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  #mset-kind .opt{min-height:clamp(104px,22vh,190px);font-size:19px;}
+}
+#m-choices .choice{min-height:62px;}
+#m-place{font-size:12.5px;}
+
+/* ---- けっか ---- */
+.resgrid{display:grid;gap:14px;}
+.hero{text-align:center;}
+.hero .score{font-size:44px;font-weight:900;color:var(--green-d);line-height:1.5;}
+.hero .score small{font-size:20px;color:var(--sub);}
+.hero .msg{font-size:17px;font-weight:800;line-height:2.1;}
+.grow{display:inline-block;background:var(--orange-l);border:2px solid #f0c391;border-radius:999px;padding:0 14px;font-weight:800;font-size:14px;line-height:2.1;margin:4px 0;}
+.newbadges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0;}
+.missbox{background:#fff7f6;border:2px solid #f0b9b5;border-radius:14px;padding:8px 12px;margin:8px 0;text-align:left;}
+.missbox .simrow button{width:92px;}
+.missbox h3{font-size:14px;margin:0 0 4px;line-height:2;color:#b3403b;}
+.rescount{text-align:center;font-weight:800;font-size:15px;line-height:2;margin-top:6px;}
+.rescount b{font-size:24px;color:var(--orange);}
+.resbtns{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:10px;}
+
+/* ---- 先生用 ---- */
+.ttable{width:100%;border-collapse:collapse;font-size:13px;background:#fff;}
+.ttable th,.ttable td{border:1px solid var(--line);padding:6px 8px;vertical-align:middle;text-align:left;line-height:1.8;}
+.ttable th{background:#efe9d6;position:sticky;top:0;}
+.ttable .s{width:44px;height:44px;}
+.ttable a{color:#2a5f96;word-break:break-all;}
+.tscroll{overflow:auto;max-height:70vh;border:2px solid var(--line);border-radius:12px;}
+.tnote{font-size:13.5px;line-height:1.9;}
+.tnote li{margin-bottom:4px;}
+.vbtn{border-radius:999px;border:2px solid var(--line);background:#fff3c4;font-weight:700;font-size:12px;padding:2px 10px;min-height:34px;white-space:nowrap;}
+.vbtn.ok{background:var(--green-l);border-color:var(--green);color:var(--green-d);}
+.danger{background:#fff;border:2px solid var(--red);color:var(--red);}
+
+/* ---- モーダル ---- */
+.modal{position:fixed;inset:0;background:rgba(40,50,45,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px;}
+.modal .box{background:var(--paper2);border-radius:20px;border:3px solid var(--line);padding:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;}
+.modal input[type=text]{width:100%;font:inherit;font-size:18px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;margin:8px 0;}
+
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
+@media (max-width:520px){
+  .hdr h1{font-size:15px;} .hdr h1 .logo{width:28px;height:28px;}
+  .card{padding:12px;}
+  #q-mode,#m-mode{display:none;}
+  .mv{height:42vh;}
+  .mq{padding:6px 10px;}
+  .mq .ask{font-size:14.5px;line-height:2;}
+  .mq .target{font-size:21px;}
+  .qbox{padding:8px;}
+  .qbox .ask{font-size:15px;line-height:2;}
+  .qbox .qsym{width:min(40vw,22vh);height:min(40vw,22vh);}
+  .choice{min-height:66px;}
+  .fb{padding:8px 10px;gap:8px;}
+  .fb .s{width:52px;height:52px;padding:6px;}
+  .fb .t{font-size:13.5px;line-height:1.95;}
+  .fb .t b{font-size:15px;}
+  .zdetail-col{position:fixed;inset:0;z-index:40;background:rgba(40,50,45,.45);padding:10px;overflow:auto;display:none;}
+}
+@media (min-width:600px) and (max-width:899px){
+  .qbox{min-height:34vh;}
+  .qbox .qsym{width:min(44vw,30vh,300px);height:min(44vw,30vh,300px);}
+  .choice{min-height:15vh;}
+  .choice .s{width:min(24vw,13vh,150px);height:min(24vw,13vh,150px);}
+  .fb .t{font-size:16px;}
+}
+@media (max-width:899px){
+  body.playing .hdr{display:none;}
+  .zdetail-col{position:fixed;inset:0;z-index:40;background:rgba(40,50,45,.45);padding:12px;overflow:auto;display:none;align-items:flex-start;justify-content:center;}
+  .zdetail-col.open{display:flex;}
+  .zdetail-col .card{max-width:520px;width:100%;margin:auto;}
+  .zclose{display:inline-flex;}
+}
+.zclose{display:none;}
+@media (min-width:900px) and (max-width:1160px){ .tile span.d{display:none;} }
+@media (min-width:600px) and (max-width:899px){ .tiles{grid-template-columns:1fr 1fr;} }
+@media (min-width:900px){
+  .wrap{padding:10px 18px 14px;}
+  .home-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);min-height:calc(100vh - 90px);}
+  .mymap-box .mymap{max-height:calc(100vh - 262px);width:auto;max-width:100%;}
+  .mapcard h2{display:none;}
+  .tile{min-height:clamp(66px,10.5vh,120px);padding:8px 14px;}
+  .tile .ico{width:50px;height:50px;}
+  .hdr{padding-bottom:6px;}
+  .tiles{flex:1;}
+  .modes{display:flex;flex-direction:column;}
+  .zlayout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:14px;align-items:start;}
+  .zleft{overflow:auto;padding-right:4px;}
+  .zdetail-col{position:sticky;top:8px;}
+  .zdetail-col .card{max-height:calc(100vh - 182px);overflow:auto;padding:12px 16px;}
+  .detail .big{width:min(18vw,21vh,200px);height:min(18vw,21vh,200px);padding:12px;}
+  .detail .dname{font-size:23px;line-height:1.9;}
+  .zdetail-col .card .drow{position:sticky;bottom:-12px;background:var(--paper2);padding:8px 0 10px;margin-top:2px;}
+  .detail .bubble{padding:6px 12px;font-size:15px;line-height:2.05;margin:4px 0;}
+  .zleft{max-height:calc(100vh - 182px);}
+  .setgrid{grid-template-columns:1fr 1fr;align-items:start;}
+  .qgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:calc(100vh - 190px);}
+  .qbox .qsym{width:min(34vw,50vh,360px);height:min(34vw,50vh,360px);}
+  .qright{display:flex;flex-direction:column;justify-content:center;}
+  .choice{min-height:clamp(84px,17vh,150px);}
+  .choice .s{width:min(11vw,14vh,120px);height:min(11vw,14vh,120px);}
+  .mgrid{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:start;}
+  .mv{height:min(680px,calc(100vh - 186px));}
+  #m-choices .choice{min-height:clamp(58px,9vh,84px);}
+  .tiles{grid-template-columns:1fr 1fr;}
+  .tile{flex-direction:column;text-align:center;justify-content:center;gap:2px;padding:6px 10px;}
+  .tile .ico{width:42px;height:42px;padding:6px;}
+  .tile b{font-size:17px;line-height:1.75;}
+  .tile span.d{font-size:12px;line-height:1.7;}
+  .resgrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;min-height:calc(100vh - 110px);}
+  .resgrid .mymap{max-height:calc(100vh - 210px);width:auto;max-width:100%;margin:0 auto;}
+}
+
+/* ---- 印刷（先生用） ---- */
+.pgrid{display:grid;gap:12px;}
+.popts .opts{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;}
+.popts .opt{min-height:46px;font-size:13.5px;padding:4px 6px;line-height:1.6;}
+.popts .opt small{font-size:11px;line-height:1.5;}
+.popts .opt-group{margin-bottom:8px;}
+.popts .opt-group h3{margin-bottom:2px;}
+.ppreview{background:#cfcabb;border-radius:14px;padding:14px;overflow:auto;max-height:82vh;}
+.ppreview .sheet{margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.28);}
+.ppreview .sheet:last-child{margin-bottom:0;}
+#print-root{display:none;}
+.sheet{background:#fff;color:#000;box-sizing:border-box;padding:10mm;overflow:hidden;display:flex;flex-direction:column;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.sheet *{box-sizing:border-box;}
+.sheet rt{font-size:.5em;color:#222;font-weight:600;}
+body.noruby .sheet rt{display:ruby-text;}
+.sheet svg.sym{display:block;}
+.sh-head{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;height:13mm;flex:none;border-bottom:.6mm solid #333;margin-bottom:2mm;}
+.sh-title{font-size:20pt;font-weight:900;line-height:1.6;white-space:nowrap;}
+.sh-legend{display:flex;flex-wrap:wrap;gap:0 4mm;font-size:8.5pt;justify-content:flex-end;line-height:1.9;}
+.sh-legend .lg{white-space:nowrap;}
+.sh-legend .lg i{display:inline-block;width:4mm;height:4mm;border:.2mm solid #666;vertical-align:-.7mm;margin-right:1mm;}
+.sh-foot{flex:none;height:5mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:7pt;color:#444;line-height:1.2;}
+.lgrid,.tgrid,.cgrid{flex:1;display:grid;min-height:0;}
+.lgrid,.cgrid{padding:0 .3mm .3mm 0;}
+.lc{border:.3mm solid #888;margin:0 -.3mm -.3mm 0;background:linear-gradient(var(--cc) 0,var(--cc) 2.5mm,#fff 2.5mm);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;min-width:0;padding:3.5mm .8mm .8mm;overflow:hidden;}
+.ls svg{width:calc(21mm*var(--k,1));height:calc(21mm*var(--k,1));}
+.ln{font-size:calc(11pt*var(--k,1));font-weight:800;text-align:center;line-height:1.9;margin-top:.5mm;white-space:nowrap;}
+.ln.l2{font-size:calc(9pt*var(--k,1));} .ln.l3{font-size:calc(7.5pt*var(--k,1));line-height:1.8;}
+.sh-head.test{height:25mm;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:0;}
+.sh-row{display:flex;align-items:flex-end;justify-content:space-between;gap:4mm;}
+.sh-lead{font-size:10.5pt;line-height:2;}
+.anslabel{margin-left:4mm;font-size:13pt;color:#c0392b;border:.5mm solid #c0392b;border-radius:2mm;padding:0 3mm;vertical-align:1mm;}
+.anslabel rt{color:#c0392b;}
+.sh-name{display:flex;align-items:flex-end;gap:1mm;font-size:11pt;line-height:2;white-space:nowrap;padding-bottom:1.5mm;}
+.sh-name i{display:inline-block;width:9mm;height:8mm;border-bottom:.3mm solid #000;}
+.sh-name i.w{width:40mm;}
+.sh-name .score{margin-left:3mm;border:.4mm solid #000;border-radius:2mm;padding:0 3mm 0 12mm;font-size:13pt;font-weight:800;line-height:1.8;}
+.tgrid{gap:2mm;padding-top:1mm;}
+.tc{border:.3mm solid #666;border-radius:2mm;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:2mm;min-height:0;min-width:0;overflow:hidden;}
+.tn{position:absolute;left:1.5mm;top:.3mm;font-size:13pt;font-weight:800;line-height:1.4;}
+.ts svg{width:22mm;height:22mm;}
+.ta{width:88%;height:12mm;border:.3mm solid #333;border-radius:1.5mm;display:flex;align-items:center;justify-content:center;font-size:12pt;font-weight:800;line-height:1.9;text-align:center;}
+.ta.on,.ta.on rt{color:#c0392b;}
+.ta.l2{font-size:9.5pt;} .ta.l3{font-size:7.5pt;line-height:1.7;}
+.tq{font-size:14pt;font-weight:800;line-height:2;text-align:center;padding-top:3mm;}
+.tq.l2{font-size:11pt;} .tq.l3{font-size:9pt;}
+.tbox{width:24mm;height:24mm;border:.3mm dashed #555;border-radius:1.5mm;display:flex;align-items:center;justify-content:center;flex:none;}
+.tbox.on{border:.4mm solid #c0392b;}
+.tbox svg{width:20mm;height:20mm;}
+.s-test.mid .ts svg{width:26mm;height:26mm;} .s-test.mid .tbox{width:27mm;height:27mm;} .s-test.mid .tbox svg{width:23mm;height:23mm;}
+.s-test.big .ts svg{width:29mm;height:29mm;} .s-test.big .tbox{width:30mm;height:30mm;} .s-test.big .tbox svg{width:26mm;height:26mm;}
+.s-test.big .tc{flex-direction:row;justify-content:center;gap:6mm;padding-left:9mm;}
+.s-test.big .tq{padding-top:0;min-width:42%;}
+.s-test.big .ta{width:52%;height:16mm;font-size:14pt;} .s-test.big .ta.l2{font-size:12pt;} .s-test.big .ta.l3{font-size:10pt;}
+.s-test.big .tq{font-size:17pt;} .s-test.big .tq.l2{font-size:14pt;} .s-test.big .tq.l3{font-size:11.5pt;}
+.cd{border:.3mm dashed #555;margin:0 -.3mm -.3mm 0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3mm;min-height:0;min-width:0;overflow:hidden;text-align:center;}
+.cs svg{width:42mm;height:42mm;}
+.cn{font-size:19pt;font-weight:900;line-height:2;}
+.cn.l2{font-size:15pt;} .cn.l3{font-size:11.5pt;}
+.co{font-size:9pt;line-height:2.1;text-align:left;margin-top:1mm;}
+.co.l2{font-size:8pt;}
+@media (min-width:900px){
+  .pgrid{grid-template-columns:minmax(300px,360px) minmax(0,1fr);align-items:start;}
+  .ppreview{max-height:calc(100vh - 150px);height:calc(100vh - 150px);}
+  .popts{max-height:calc(100vh - 150px);overflow:auto;}
+}
+@media print{
+  html,body{background:#fff !important;margin:0 !important;padding:0 !important;}
+  body.pr-on > *:not(#print-root){display:none !important;}
+  body.pr-on #print-root{display:block !important;}
+  #print-root .sheet{break-after:page;page-break-after:always;break-inside:avoid;}
+  #print-root .sheet:last-child{break-after:auto;page-break-after:auto;}
+}
+</style>
+</head>
+<body>
+<!-- OPENING-SCREEN:START さいしょの画面（ひらいた ときの タイトル）。scripts/opening-screen/apply.mjs が 入れている。ここは 手で 直さず、scripts/opening-screen の もとを 直して 入れ直す -->
+<style id="opn-style">
+html.opn-lock, html.opn-lock body { overflow: hidden !important; }
+#opn { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2147483000; margin: 0; padding: 0; border: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; box-sizing: border-box; color: #fff; font-weight: bold; line-height: 1.4; text-align: center; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: opacity 0.36s ease, transform 0.36s ease; }
+#opn *, #opn *::before, #opn *::after { box-sizing: border-box; }
+#opn.opn-out { opacity: 0; transform: scale(1.14); cursor: default; }
+#opn svg { display: block; max-width: none; max-height: none; margin: 0; overflow: visible; }
+#opn svg text { font-family: inherit; }
+#opn .opn-rays { position: absolute; left: 50%; top: 40%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; background: repeating-conic-gradient(var(--opn-ray, rgba(255,255,255,0.17)) 0 7deg, rgba(255,255,255,0) 7deg 14deg); animation: opn-turn 80s linear infinite; pointer-events: none; }
+@keyframes opn-turn { to { transform: rotate(360deg); } }
+#opn .opn-sp { position: absolute; display: block; pointer-events: none; }
+#opn .opn-sp.star { width: calc(11px * var(--o, 1)); height: calc(11px * var(--o, 1)); background: var(--c, #fff8c0); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: opn-kira 2.4s ease-in-out infinite; }
+@keyframes opn-kira { 0%, 100% { opacity: 0.25; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.2) rotate(20deg); } }
+#opn .opn-sp.bubble { top: 100%; width: calc(16px * var(--o, 1)); height: calc(16px * var(--o, 1)); border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); background: rgba(255,255,255,0.2); animation: opn-rise 9s linear infinite; }
+@keyframes opn-rise { from { transform: translate(0, 0); } 50% { transform: translate(14px, -60vh); } to { transform: translate(-6px, -120vh); } }
+#opn .opn-sp.fall { top: -8%; width: calc(18px * var(--o, 1)); height: calc(18px * var(--o, 1)); background: var(--c, #ff7043); clip-path: polygon(50% 0, 62% 26%, 88% 14%, 78% 42%, 100% 52%, 76% 64%, 84% 90%, 56% 78%, 50% 100%, 44% 78%, 16% 90%, 24% 64%, 0 52%, 22% 42%, 12% 14%, 38% 26%); animation: opn-fall 11s linear infinite; }
+@keyframes opn-fall { from { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(5vw, 60vh) rotate(200deg); } to { transform: translate(-3vw, 120vh) rotate(420deg); } }
+#opn .opn-tile { position: absolute; width: clamp(44px, 9vmin, 92px); aspect-ratio: 1; border-radius: 26%; display: flex; align-items: center; justify-content: center; font-size: clamp(30px, 6.5vmin, 66px); font-weight: 900; line-height: 1; color: #fff; border: 4px solid #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); animation: opn-fuwa 3.2s ease-in-out infinite; pointer-events: none; white-space: nowrap; }
+#opn .opn-tile.s2 { font-size: clamp(22px, 4.6vmin, 46px); }
+#opn .opn-tile.s3 { font-size: clamp(16px, 3.4vmin, 34px); letter-spacing: -0.04em; }
+#opn .opn-tile.a { left: 2.5%; top: 9%; rotate: -12deg; }
+#opn .opn-tile.b { right: 2.5%; top: 6%; rotate: 10deg; animation-delay: -0.8s; }
+#opn .opn-tile.c { left: 1.5%; top: 49%; rotate: 8deg; animation-delay: -1.6s; }
+#opn .opn-tile.d { right: 1.5%; top: 46%; rotate: -9deg; animation-delay: -2.4s; }
+@keyframes opn-fuwa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+#opn .opn-ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 20vh; pointer-events: none; }
+#opn .opn-left { position: absolute; left: 1.5%; bottom: 3.5vh; height: 23vh; pointer-events: none; animation: opn-yura 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
+#opn .opn-left svg { height: 100%; width: auto; }
+#opn .opn-right { position: absolute; right: 1.5%; bottom: 2.5vh; display: flex; align-items: flex-end; flex-direction: row-reverse; pointer-events: none; }
+#opn .opn-right svg { width: clamp(60px, 15vmin, 170px); height: auto; animation: opn-pyon 1.6s ease-in-out infinite; }
+#opn .opn-right svg:nth-child(n+2) { width: clamp(46px, 11vmin, 124px); margin-right: 0.6vmin; }
+#opn .opn-right svg:nth-child(2) { animation-delay: -0.4s; }
+#opn .opn-right svg:nth-child(3) { animation-delay: -0.8s; }
+@keyframes opn-pyon { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7%); } }
+@keyframes opn-yura { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+#opn .opn-mid { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1.6vh, 16px); padding: 8px; margin: 0; max-width: 100%; }
+#opn .opn-logo { width: min(86vw, calc(var(--opn-k, 1.5) * 60vh)); height: auto; filter: drop-shadow(0 10px 0 rgba(20, 20, 70, 0.35)); animation: opn-deru 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both, opn-logo 3.6s ease-in-out 0.8s infinite; }
+@keyframes opn-deru { from { transform: scale(0.3) rotate(-8deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes opn-logo { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
+#opn .opn-emb { transform-box: fill-box; transform-origin: 50% 100%; animation: opn-emb 1.8s ease-in-out infinite; }
+@keyframes opn-emb { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg) translateY(-6px); } }
+#opn .opn-tag { display: block; margin: 0; padding: 0 8px; text-wrap: balance; word-break: keep-all; font-size: clamp(15px, 2.6vmin, 26px); font-weight: bold; color: #fff; text-align: center; background: none; border: 0; text-shadow: 0 2px 0 var(--opn-ink, #1b2a5c), 0 0 8px var(--opn-ink, #1b2a5c), 0 0 8px var(--opn-ink, #1b2a5c); }
+#opn .opn-btn { display: inline-block; width: auto; min-width: 0; min-height: 0; height: auto; margin: 0; font: inherit; font-weight: 900; font-size: clamp(28px, 5.4vmin, 52px); line-height: 1.4; letter-spacing: 0.12em; color: #fff; background: linear-gradient(var(--opn-b1, #ffa63a), var(--opn-b2, #ff4d6d)); border: 5px solid #fff; border-radius: 999px; padding: 0.3em 1.5em 0.36em; box-shadow: 0 8px 0 var(--opn-b3, #b3243a), 0 14px 24px rgba(0, 0, 0, 0.35); text-shadow: 0 3px 0 rgba(60, 20, 40, 0.5); cursor: pointer; animation: opn-don 1.1s ease-in-out infinite; }
+#opn .opn-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--opn-b3, #b3243a); animation: none; }
+#opn .opn-btn:focus-visible { outline: 4px solid #fff36b; outline-offset: 4px; }
+@keyframes opn-don { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@media (max-height: 430px) { #opn .opn-tag { display: none; } #opn .opn-logo { width: min(76vw, calc(var(--opn-k, 1.5) * 52vh)); } }
+@media (max-width: 1150px) { #opn .opn-right svg:nth-child(n+3) { display: none; } }
+@media (max-aspect-ratio: 1/1) { #opn .opn-left { height: 16vh; left: 1%; } #opn .opn-tile.c { top: 71%; } #opn .opn-tile.d { top: 69%; } }
+@media (max-width: 500px) { #opn .opn-right svg:nth-child(n+2) { display: none; } }
+@media (max-width: 365px) { #opn .opn-tile.c, #opn .opn-tile.d { display: none; } }
+@media (prefers-reduced-motion: reduce) { #opn, #opn * { animation: none !important; transition: none !important; } }
+body.calm #opn, body.calm #opn * { animation: none !important; }
+@media print { #opn { display: none !important; } html.opn-lock, html.opn-lock body { overflow: visible !important; } }
+</style>
+<opn-screen id="opn" role="dialog" aria-modal="true" aria-label="地図記号マスター（ちずきごうマスター）" style="background:linear-gradient(#63c8ff 0%, #56cdb0 52%, #2fa56e 100%);--opn-k:1.425"><div class="opn-rays" aria-hidden="true"></div><div aria-hidden="true"><span class="opn-sp star" style="left:14%;top:22%;animation-delay:-1.2s;--o:1.4;--c:#fff8c0;"></span><span class="opn-sp star" style="left:88%;top:2%;animation-delay:-2.3s;--o:1.3;--c:#fff8c0;"></span><span class="opn-sp star" style="left:22%;top:13%;animation-delay:-0.5s;--o:1.5;--c:#fff8c0;"></span><span class="opn-sp star" style="left:33%;top:3%;animation-delay:-0.5s;--o:1.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:54%;top:35%;animation-delay:-0.3s;--o:1.7;--c:#fff8c0;"></span><span class="opn-sp star" style="left:3%;top:3%;animation-delay:-0.3s;--o:1.3;--c:#fff8c0;"></span><span class="opn-sp star" style="left:33%;top:26%;animation-delay:-2.4s;--o:0.9;--c:#fff8c0;"></span><span class="opn-sp star" style="left:34%;top:2%;animation-delay:-0.9s;--o:1;--c:#fff8c0;"></span><span class="opn-sp star" style="left:46%;top:54%;animation-delay:-2.2s;--o:1.7;--c:#fff8c0;"></span><span class="opn-sp star" style="left:17%;top:3%;animation-delay:-2.2s;--o:1.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:55%;top:16%;animation-delay:-1.5s;--o:1.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:11%;top:51%;animation-delay:-0.1s;--o:1.5;--c:#fff8c0;"></span><span class="opn-sp star" style="left:47%;top:36%;animation-delay:-0.4s;--o:1.1;--c:#fff8c0;"></span><span class="opn-sp star" style="left:70%;top:47%;animation-delay:-0.8s;--o:1.5;--c:#fff8c0;"></span><span class="opn-sp star" style="left:78%;top:13%;animation-delay:-1.6s;--o:1.2;--c:#fff8c0;"></span><span class="opn-sp star" style="left:17%;top:10%;animation-delay:-0.3s;--o:0.9;--c:#fff8c0;"></span><span class="opn-sp star" style="left:44%;top:58%;animation-delay:-2.3s;--o:1.1;--c:#fff8c0;"></span><span class="opn-sp star" style="left:92%;top:58%;animation-delay:-2s;--o:1.3;--c:#fff8c0;"></span><span class="opn-sp star" style="left:27%;top:18%;animation-delay:-0.8s;--o:0.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:32%;top:4%;animation-delay:-1s;--o:1.7;--c:#fff8c0;"></span><span class="opn-sp star" style="left:6%;top:59%;animation-delay:-1.9s;--o:1.5;--c:#fff8c0;"></span><span class="opn-sp star" style="left:92%;top:33%;animation-delay:-2s;--o:1.4;--c:#fff8c0;"></span><span class="opn-sp star" style="left:78%;top:6%;animation-delay:-1.9s;--o:1.8;--c:#fff8c0;"></span><span class="opn-sp star" style="left:93%;top:17%;animation-delay:-1.1s;--o:0.9;--c:#fff8c0;"></span></div><div class="opn-tile a" aria-hidden="true" style="background:#e0508a">地</div><div class="opn-tile b" aria-hidden="true" style="background:#f08a1c">図</div><div class="opn-tile c" aria-hidden="true" style="background:#3d7bd9">記</div><div class="opn-tile d" aria-hidden="true" style="background:#8a55d8">号</div><svg class="opn-ground" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 Q250 10 500 70 Q750 130 1000 40 V200 H0 Z" fill="#8ed06a"/><path d="M0 140 Q300 70 560 130 Q800 180 1000 110 V200 H0 Z" fill="#c9ee96"/></svg><div class="opn-left" aria-hidden="true"><svg viewBox="0 0 240 210" aria-hidden="true"><g transform="rotate(-5 120 105)"><path d="M18 32L86 18L154 32L222 18V178L154 192L86 178L18 192Z" fill="#fffdf2" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M154 32L222 18V178L154 192Z" fill="#f3ecd2"/><path d="M18 32L86 18V178L18 192Z" fill="#f3ecd2"/><path d="M150 48H206V86H150Z" fill="#bfe8a6"/><path d="M28 44H74V78H28Z" fill="#bfe8a6"/><path d="M196 24Q176 70 198 110T188 184" fill="none" stroke="#6ec3f5" stroke-width="11" stroke-linecap="round"/><path d="M20 108L86 96L154 110L220 98" fill="none" stroke="#ffd23b" stroke-width="10"/><path d="M120 26V184" fill="none" stroke="#ffd23b" stroke-width="8"/><path d="M86 18V178M154 32V192" fill="none" stroke="#d8cfae" stroke-width="3"/><path d="M18 32L86 18L154 32L222 18V178L154 192L86 178L18 192Z" fill="none" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(34 42) scale(0.34)" fill="none" stroke="#231815" stroke-width="7" style="color:#231815"><path d="M50 8V30M14 33H86M27 38L76 90M73 38L24 90" stroke-width="12"/></g><g transform="translate(76 50) scale(0.32)" fill="none" stroke="#231815" stroke-width="7" style="color:#231815"><path d="M50 16V84M16 50H84M50 16H18M84 50V18M50 84H82M16 50V82" stroke-width="7"/></g><g transform="translate(136 52) scale(0.32)" fill="none" stroke="#231815" stroke-width="7" style="color:#231815"><circle cx="50" cy="50" r="36" stroke-width="9"/><path d="M17 37H83M30 52H70M50 52V84" stroke-width="8"/></g><g transform="translate(36 126) scale(0.34)" fill="none" stroke="#231815" stroke-width="7" style="color:#231815"><path d="M10 22H90" stroke-width="8"/><path d="M22 42H78"/><path d="M31 22V90M69 22V90" stroke-width="7"/></g><g transform="translate(80 124) scale(0.32)" fill="none" stroke="#231815" stroke-width="7" style="color:#231815"><path d="M21 14A29 30 0 0 0 79 14" stroke-width="8"/><path d="M50 44V90" stroke-width="8"/></g><g transform="translate(134 126) scale(0.36)" fill="none" stroke="#231815" stroke-width="7" style="color:#231815"><path d="M27 46C10 56 16 80 50 80C84 80 90 56 73 46"/><path d="M38 48C32 40 44 34 38 24M50 48C44 38 56 28 50 12M62 48C56 40 68 34 62 24" stroke-width="4"/></g></g></svg></div><div class="opn-right" aria-hidden="true"><svg viewBox="0 0 130 170" aria-hidden="true"><path d="M65 34L16 14M65 34L114 14M65 40L8 44M65 40L122 44" fill="none" stroke="#fff36b" stroke-width="7" stroke-linecap="round"/><path d="M44 68L34 156H96L86 68Z" fill="#fff"/><path d="M41.7 88H88.3L90.6 108H39.4Z" fill="#ff5a7a"/><path d="M37.2 128H92.8L95 148H35Z" fill="#ff5a7a"/><path d="M44 68L34 156H96L86 68Z" fill="none" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="36" y="56" width="58" height="14" rx="5" fill="#3d7bd9" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="48" y="26" width="34" height="32" rx="6" fill="#ffe27a" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M42 28L65 8L88 28Z" fill="#e83a3a" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="154" width="86" height="12" rx="6" fill="#a8825a" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="56.9" cy="114" r="3.1" fill="#1b2a5c"/><circle cx="73.1" cy="114" r="3.1" fill="#1b2a5c"/><path d="M59.6 120.3Q65 125.7 70.4 120.3" fill="none" stroke="#1b2a5c" stroke-width="2.3" stroke-linecap="round"/><circle cx="50.6" cy="120.3" r="3.6" fill="#ffb3c4" opacity="0.7"/><circle cx="79.4" cy="120.3" r="3.6" fill="#ffb3c4" opacity="0.7"/></svg><svg viewBox="0 0 120 160" aria-hidden="true"><rect x="53" y="66" width="14" height="88" rx="5" fill="#c8793a" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M26 156Q40 140 52 156M68 156Q82 142 96 156" fill="none" stroke="#2e9a63" stroke-width="5" stroke-linecap="round"/><rect x="10" y="8" width="100" height="74" rx="14" fill="#fff" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="18" y="16" width="84" height="58" rx="8" fill="none" stroke="#ffb000" stroke-width="4"/><g transform="translate(36 20) scale(0.48)" fill="none" stroke="#231815" stroke-width="7" style="color:#231815"><path d="M10 22H90" stroke-width="8"/><path d="M22 42H78"/><path d="M31 22V90M69 22V90" stroke-width="7"/></g></svg><svg viewBox="0 0 90 130" aria-hidden="true"><path d="M45 124Q10 76 10 48A35 35 0 0 1 80 48Q80 76 45 124Z" fill="#ff5a7a" stroke="#1b2a5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="45" cy="48" r="22" fill="#fff" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38.7" cy="46" r="2.4" fill="#1b2a5c"/><circle cx="51.3" cy="46" r="2.4" fill="#1b2a5c"/><path d="M40.8 50.9Q45 55.1 49.2 50.9" fill="none" stroke="#1b2a5c" stroke-width="1.8" stroke-linecap="round"/><circle cx="33.8" cy="50.9" r="2.8" fill="#ff8fab" opacity="0.7"/><circle cx="56.2" cy="50.9" r="2.8" fill="#ff8fab" opacity="0.7"/></svg></div><div class="opn-mid"><svg class="opn-logo" viewBox="0 0 640 449" role="img" aria-label="地図記号マスター（ちずきごうマスター）"><defs><linearGradient id="opn-kin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbd0"/><stop offset="0.42" stop-color="#ffd83b"/><stop offset="0.58" stop-color="#ffb000"/><stop offset="1" stop-color="#ff7a00"/></linearGradient></defs><text x="320" font-size="56" font-weight="900" text-anchor="middle" transform="rotate(-3 320 67.3)" y="67.3" fill="#1b2a5c" stroke="#1b2a5c" stroke-width="13.4" stroke-linejoin="round">まちを たんけん！</text><text x="320" font-size="150" font-weight="900" text-anchor="middle" textLength="560" lengthAdjust="spacingAndGlyphs" y="263.1" fill="#1b2a5c" stroke="#1b2a5c" stroke-width="30" stroke-linejoin="round">地図記号</text><text x="335" y="114.1" font-size="30" font-weight="900" text-anchor="middle" letter-spacing="30" fill="#1b2a5c" stroke="#1b2a5c" stroke-width="9" stroke-linejoin="round">ちずきごう</text><text x="320" font-size="128" font-weight="900" text-anchor="middle" textLength="500" lengthAdjust="spacingAndGlyphs" y="413.9" fill="#1b2a5c" stroke="#1b2a5c" stroke-width="25.6" stroke-linejoin="round">マスター</text><text x="320" font-size="150" font-weight="900" text-anchor="middle" textLength="560" lengthAdjust="spacingAndGlyphs" y="257.1" fill="#fff" stroke="#fff" stroke-width="15" stroke-linejoin="round">地図記号</text><text x="320" font-size="128" font-weight="900" text-anchor="middle" textLength="500" lengthAdjust="spacingAndGlyphs" y="408.8" fill="#fff" stroke="#fff" stroke-width="12.8" stroke-linejoin="round">マスター</text><text x="320" font-size="56" font-weight="900" text-anchor="middle" transform="rotate(-3 320 67.3)" y="67.3" fill="#fff">まちを たんけん！</text><text x="320" font-size="150" font-weight="900" text-anchor="middle" textLength="560" lengthAdjust="spacingAndGlyphs" y="257.1" fill="url(#opn-kin)" stroke="#a85a00" stroke-width="3" stroke-linejoin="round">地図記号</text><text x="335" y="114.1" font-size="30" font-weight="900" text-anchor="middle" letter-spacing="30" fill="#fff">ちずきごう</text><text x="320" font-size="128" font-weight="900" text-anchor="middle" textLength="500" lengthAdjust="spacingAndGlyphs" y="408.8" fill="url(#opn-kin)" stroke="#a85a00" stroke-width="3" stroke-linejoin="round">マスター</text><g transform="translate(548 0) rotate(10)"><g class="opn-emb"><g transform="scale(0.6859999999999999)"><path d="M88 88L124 124" fill="none" stroke="#1b2a5c" stroke-width="24" stroke-linecap="round"/><path d="M88 88L124 124" fill="none" stroke="#c8793a" stroke-width="15" stroke-linecap="round"/><circle cx="58" cy="58" r="50" fill="#1b2a5c"/><circle cx="58" cy="58" r="45" fill="#ffd23b"/><circle cx="58" cy="58" r="35" fill="#effaff" stroke="#1b2a5c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(35 35) scale(0.46)" fill="none" stroke="#231815" stroke-width="7" style="color:#231815"><path d="M50 8V30M14 33H86M27 38L76 90M73 38L24 90" stroke-width="12"/></g><path d="M32 44Q38 30 52 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g></g></g></svg><p class="opn-tag">きごうを おぼえて、わたしの ちずを かんせい させよう！</p><button type="button" class="opn-btn" id="opn-go"><span aria-hidden="true">▶ </span>はじめる</button></div></opn-screen>
+<script>
+(function () {
+  var d = document, r = d.documentElement, o = d.getElementById("opn");
+  if (!o) { return; }
+  var skip = false;
+  try { skip = /(^|&)notitle=1(&|$)/.test(String(location.search).slice(1)); } catch (e) { skip = false; }
+  if (skip) { if (o.parentNode) { o.parentNode.removeChild(o); } return; }
+  var b = d.getElementById("opn-go"), done = false, SND = "";
+  r.classList.add("opn-lock");
+  function snd() {
+    if (SND !== "sansu") { return; }
+    var on = false;
+    try { on = JSON.parse(localStorage.getItem("sansu_tools_v1") || "{}").sound === true; } catch (e) { on = false; }
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!on || !A) { return; }
+    var c = new A(), t = c.currentTime + 0.01;
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      var os = c.createOscillator(), g = c.createGain(), s = t + i * 0.07;
+      os.type = "triangle"; os.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.12, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.24);
+      os.connect(g); g.connect(c.destination); os.start(s); os.stop(s + 0.26);
+    });
+    setTimeout(function () { try { c.close(); } catch (e) { /* とじられなくても こまらない */ } }, 1200);
+  }
+  function eat(e) { e.stopPropagation(); }
+  function key(e) {
+    e.stopPropagation();
+    if (done || e.ctrlKey || e.metaKey || e.altKey) { return; }
+    var k = e.key;
+    if (k === "Enter" || k === " " || k === "Spacebar") { e.preventDefault(); go(); }
+    else if (k === "Tab") { e.preventDefault(); foc(); }
+  }
+  function off() {
+    if (o.parentNode) { o.parentNode.removeChild(o); }
+    window.removeEventListener("keydown", key, true);
+    window.removeEventListener("keyup", eat, true);
+    window.removeEventListener("keypress", eat, true);
+  }
+  function go() {
+    if (done) { return; }
+    done = true;
+    try { snd(); } catch (e) { /* 音が 出なくても すすむ */ }
+    o.classList.add("opn-out");
+    r.classList.remove("opn-lock");
+    setTimeout(off, 700);
+  }
+  function foc() { if (!done && b) { try { b.focus({ preventScroll: true }); } catch (e) { /* フォーカスできなくても こまらない */ } } }
+  o.addEventListener("click", go);
+  window.addEventListener("keydown", key, true);
+  window.addEventListener("keyup", eat, true);
+  window.addEventListener("keypress", eat, true);
+  foc();
+  window.addEventListener("load", function () {
+    if (!done && !d.getElementById("opn") && d.body) { d.body.appendChild(o); }
+    foc();
+  });
+})();
+</script>
+<!-- OPENING-SCREEN:END -->
+<div class="wrap">
+  <header class="hdr">
+    <h1><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#3d8f6a"/><path d="M50 14L62 50L50 86L38 50Z" fill="#fff"/><path d="M50 14L62 50H38Z" fill="#f6c453"/><circle cx="50" cy="50" r="6" fill="#3d8f6a"/></svg><span data-rb>{地図記号|ちずきごう}マスター</span></h1>
+    <span class="sp"></span>
+    <span class="chip" id="hdr-rank"></span>
+    <button type="button" class="tgl" id="btn-ruby" aria-pressed="true">ふりがな</button>
+    <button type="button" class="tgl" id="btn-sound" aria-pressed="true" data-rb>{音|おと}</button>
+  </header>
+
+  <!-- ホーム -->
+  <section id="s-home">
+    <div class="home-grid">
+      <div class="card mapcard">
+        <h2 id="map-title"></h2>
+        <div class="rankrow">
+          <div>
+            <div class="rankname" id="home-rank"></div>
+            <div class="rankcount" id="home-count"></div>
+          </div>
+          <div class="nextbar" id="home-next"></div>
+        </div>
+        <div class="mymap-box" id="home-map"></div>
+        <div class="mapnote" data-rb>クイズで {正解|せいかい}した{記号|きごう}が、{地図|ちず}に 1つずつ のるよ。3{回|かい} {正解|せいかい}すると {金色|きんいろ}の わくに なるよ。</div>
+      </div>
+      <div class="card modes">
+        <h2 data-rb>なにを する？</h2>
+        <div class="tiles">
+          <button type="button" class="tile t1" id="go-zukan">
+            <span class="ico" id="ico-zukan"></span>
+            <span><b data-rb>{記号|きごう}ずかん</b><span class="d" data-rb>{形|かたち}と {名前|なまえ}、できた わけを {調|しら}べよう</span></span>
+          </button>
+          <button type="button" class="tile t2" id="go-quiz">
+            <span class="ico" id="ico-quiz"></span>
+            <span><b data-rb>{記号|きごう}クイズ</b><span class="d" data-rb>4つの{中|なか}から えらんで {答|こた}えよう</span></span>
+          </button>
+          <button type="button" class="tile t4" id="go-map">
+            <span class="ico" id="ico-map"></span>
+            <span><b data-rb>じっさいの{地図|ちず}で{問題|もんだい}</b><span class="d" data-rb>ほんものの{地図|ちず}から {記号|きごう}を さがそう</span></span>
+          </button>
+          <button type="button" class="tile t3" id="go-review">
+            <span class="ico" id="ico-review"></span>
+            <span><b data-rb>ふくしゅう</b><span class="d" id="review-desc"></span></span>
+          </button>
+        </div>
+        <h2 style="margin-top:12px;font-size:15px" data-rb>あつめた バッジ</h2>
+        <div class="badges" id="home-badges"></div>
+        <div class="homefoot">
+          <button type="button" class="btn small" id="btn-nick" data-rb>✏️ ニックネーム</button>
+          <span class="sp" style="flex:1"></span>
+          <button type="button" class="btn small" id="go-print" data-teacher>🖨️ プリント</button>
+          <button type="button" class="btn small" id="go-teacher" data-teacher>👩‍🏫 先生用</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ずかん -->
+  <section id="s-zukan" class="hidden">
+    <div class="topbar">
+      <button type="button" class="back" data-home>◀ ホーム</button>
+      <h2 data-rb>{記号|きごう}ずかん</h2>
+      <span class="zprog" id="zukan-prog"></span>
+      <button type="button" class="tgl" id="btn-think" aria-pressed="false" data-rb>🤔 {由来|ゆらい}から{考|かんが}えよう</button>
+    </div>
+    <div class="filters" id="zukan-filters"></div>
+    <div class="zlayout">
+      <div class="zleft"><div class="zgrid" id="zukan-grid"></div></div>
+      <div class="zdetail-col" id="zukan-detail-col"><div class="card detail" id="zukan-detail"></div></div>
+    </div>
+  </section>
+
+  <!-- クイズのじゅんび -->
+  <section id="s-quizset" class="hidden">
+    <div class="topbar">
+      <button type="button" class="back" data-home>◀ ホーム</button>
+      <h2 data-rb>{記号|きごう}クイズ</h2>
+    </div>
+    <div class="setgrid">
+      <div class="card">
+        <div class="opt-group"><h3 data-rb>① どんな{問題|もんだい}？</h3><div class="opts" id="set-type"></div></div>
+      </div>
+      <div class="card">
+        <div class="opt-group"><h3 data-rb>② どの{記号|きごう}から {出|だ}す？</h3><div class="opts" id="set-range"></div></div>
+        <div class="opt-group"><h3 data-rb>③ {時間|じかん}は？</h3><div class="opts" id="set-pace"></div></div>
+        <button type="button" class="btn primary" id="quiz-start" style="width:100%" data-rb>▶ クイズを はじめる</button>
+        <p class="lead" id="set-note" style="margin-top:8px"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- クイズ -->
+  <section id="s-quiz" class="hidden">
+    <div class="card">
+      <div class="qhead">
+        <span class="chip" id="q-mode"></span>
+        <span class="prog" id="q-prog"></span>
+        <span class="sp"></span>
+        <span class="timer hidden" id="q-timer"></span>
+        <span class="chip" id="q-score"></span>
+        <button type="button" class="back" id="q-quit">✕ やめる</button>
+      </div>
+      <div class="qtrack"><i id="q-bar" style="width:0%"></i></div>
+      <div class="qgrid">
+        <div class="qbox" id="q-box"></div>
+        <div class="qright">
+          <div class="choices" id="q-choices"></div>
+          <div id="q-fb"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- けっか -->
+  <section id="s-result" class="hidden">
+    <div class="card">
+      <div class="resgrid">
+        <div>
+          <div id="res-map"></div>
+          <div class="rescount" id="res-count"></div>
+        </div>
+        <div>
+          <div class="hero" id="res-hero"></div>
+          <div class="newbadges" id="res-badges"></div>
+          <div id="res-miss"></div>
+          <div class="resbtns">
+            <button type="button" class="btn primary" id="res-again" data-rb>🔁 もういちど</button>
+            <button type="button" class="btn" id="res-home">🏠 ホーム</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 地図の問題のじゅんび -->
+  <section id="s-mapset" class="hidden">
+    <div class="topbar">
+      <button type="button" class="back" data-home>◀ ホーム</button>
+      <h2 data-rb>じっさいの{地図|ちず}で{問題|もんだい}</h2>
+    </div>
+    <div class="setgrid">
+      <div class="card">
+        <div class="opt-group"><h3 data-rb>どの{問題|もんだい}に する？</h3><div class="opts" id="mset-kind"></div></div>
+      </div>
+      <div class="card">
+        <p class="lead" data-rb>{国土地理院|こくどちりいん}の ほんものの{地図|ちず}を {使|つか}うよ。インターネットに つながっている ときに {使|つか}えるよ。</p>
+        <p class="lead" id="mset-prog"></p>
+        <button type="button" class="btn primary" id="map-start" style="width:100%" data-rb>▶ はじめる</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 地図の問題 -->
+  <section id="s-map" class="hidden">
+    <div class="card">
+      <div class="qhead">
+        <span class="chip" id="m-mode"></span>
+        <span class="prog" id="m-prog"></span>
+        <span class="chip" id="m-place"></span>
+        <span class="sp"></span>
+        <span class="chip" id="m-score"></span>
+        <button type="button" class="back" id="m-quit">✕ やめる</button>
+      </div>
+      <div class="qtrack"><i id="m-bar" style="width:0%"></i></div>
+      <div class="mgrid">
+        <div class="mv" id="m-map"></div>
+        <div class="mright">
+          <div class="mq" id="m-q"></div>
+          <div class="choices" id="m-choices"></div>
+          <div id="m-fb"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 先生用 -->
+  <section id="s-teacher" class="hidden" data-teacher>
+    <div class="topbar">
+      <button type="button" class="back" data-home>◀ ホーム</button>
+      <h2>先生用</h2>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>このツールについて</h2>
+      <ul class="tnote">
+        <li>収録している地図記号は、国土地理院の「地図記号一覧（電子地形図25000）」をもとにしています（2026年12月24日に確認）。記号の絵は、その一覧の画像を見て作ったものです。国土地理院の地図記号には著作権がなく、自由に使えます。</li>
+        <li><b>「昔の地図記号」</b>は、現在の一覧に載っていない記号です。銀行・古戦場・牧場・都道府県庁の廃止年は国土地理院の資料で確認しました。工場・桑畑・自衛隊・森林管理署・気象台は「平成25年の図式から使われなくなった」とされていますが、国土地理院の原資料では確認できていません。</li>
+        <li>由来の説明は、国土地理院の解説を子ども向けに言いかえたものです。「よく言われている説明」と「由来の記載なし」は、根拠の欄で区別しています。<b>すべて「要確認」から始まります。</b>下の表で内容を確かめ、問題なければ「確認済み」に切りかえてください（この端末に保存されます）。</li>
+        <li>学習の記録はこの端末のブラウザの中だけに保存され、外部には送られません。記号ずかんと記号クイズは、インターネットにつながっていなくても使えます。</li>
+        <li>「使われている地図」の欄は、現在の記号をすべて「地理院地図・2万5千分1地形図」としています（もとにした一覧が両方に共通の図式のため）。地理院地図の画面で実際にどう見えるかは、次の段階で実際の地図と照らして確かめます。</li>
+        <li><b>「じっさいの地図で問題」</b>は、国土地理院の地理院タイル（標準地図・写真）をその場で読み込んで表示します。地図には出典「国土地理院（地理院タイル）」を表示し、地理院タイル一覧のページへリンクしています。このときだけ、国土地理院の地図サーバーと通信します（それ以外の外部通信はありません）。出題データ（場所・ズーム・正解の緯度経度）は、ページ下の表で確認できます。</li>
+        <li><b>「プリントを作る」</b>で、一覧表（掲示用・A3まで）、確認テスト（記号→名前／名前→記号、解答つき）、カード（切り取って神経衰弱・かるた）を印刷できます。印刷物にのせるのは自作の記号だけで、実際の地図（地理院タイル）はのせていません。</li>
+      </ul>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="btn small primary" id="t-print">🖨️ プリントを作る</button>
+        <button type="button" class="btn small" id="t-only">要確認だけ表示</button>
+        <button type="button" class="btn small" id="t-allok">すべて確認済みにする</button>
+        <button type="button" class="btn small danger" id="t-reset">🗑️ この端末の記録をぜんぶ消す</button>
+      </div>
+      <p class="tnote" id="t-count" style="margin:8px 0 0"></p>
+    </div>
+    <div class="tscroll"><table class="ttable" id="t-table"></table></div>
+    <h2 style="margin-top:16px">じっさいの地図の問題（出題データ）</h2>
+    <p class="tnote" style="margin:0 0 8px">場所は、国土地理院の記号ページが例に挙げている地点です。2026年12月24日に標準地図（ズーム16）で、正解の位置にその記号が表示されていることを確かめました。地図は更新されることがあるので、授業で使う前に「地理院地図で開く」から確認してください。</p>
+    <div class="tscroll"><table class="ttable" id="t-maptable"></table></div>
+  </section>
+
+  <!-- 印刷（先生用） -->
+  <section id="s-print" class="hidden" data-teacher>
+    <div class="topbar">
+      <button type="button" class="back" id="p-back">◀ 先生用</button>
+      <h2>プリントを作る</h2>
+      <button type="button" class="btn primary" id="p-print">🖨️ 印刷する</button>
+    </div>
+    <div class="pgrid">
+      <div class="card popts">
+        <div class="opt-group"><h3>種類</h3><div class="opts" id="p-kind"></div></div>
+        <div class="opt-group"><h3>記号のはんい</h3><div class="opts" id="p-range"></div></div>
+        <div class="opt-group"><h3>用紙</h3><div class="opts" id="p-paper"></div></div>
+        <div class="opt-group" id="p-extra"></div>
+        <p class="tnote" id="p-info" style="margin:0"></p>
+      </div>
+      <div class="ppreview" id="p-preview"></div>
+    </div>
+  </section>
+</div>
+<div id="modal-root"></div>
+<div id="print-root" aria-hidden="true"></div>
+<style id="p-page"></style>
+
+<script>
+/* ===== 地図記号データ =====
+   形は国土地理院「地図記号一覧（電子地形図25000）」の画像を見て自作した（2026-12-24）。
+   n:名前（{漢字|よみ}） cat:分類 g:学年のめやす(3=3年のきほん 5=高学年・発展 0=昔)
+   o:説明  b:説明の根拠 o=国土地理院の解説 / c=よく言われている説明 / n=由来の記載なし
+   y:できた年  e:使われなくなった年  src:出典ページ  c:色  s:SVGの中身（100×100）
+   u:使われている地図  both=地理院地図（Web）と2万5千分1地形図の両方 / web / paper / none=いまは使われていない
+     （書いていない記号は、いまの記号なら both、昔の記号なら none。Webの地図での見え方は 第2段階で 実際の地図と照らす） */
+var K = "#231815", GR = "#777777", BL = "#1d50a2", OC = "#b08a2e";
+var GSI = "https://www.gsi.go.jp/KIDS/map-sign-tizukigou-2022";
+var SRC_OLD_PDF = "https://www.gsi.go.jp/common/000044985.pdf";
+var SRC_LIST = "https://www.gsi.go.jp/kohokocho/map-sign-tizukigou-2022-itiran.html";
+function rays(cx, cy, r1, r2, w) {
+  var d = "";
+  for (var i = 0; i < 8; i++) {
+    var a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+    d += "M" + (cx + c * r1).toFixed(1) + " " + (cy + s * r1).toFixed(1) + "L" + (cx + c * r2).toFixed(1) + " " + (cy + s * r2).toFixed(1);
+  }
+  return '<path d="' + d + '" stroke-width="' + w + '"/>';
+}
+var BUN = '<path d="M50 8V30M14 33H86M27 38L76 90M73 38L24 90" stroke-width="12"/>';
+function dot(x, y, r, col) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (col || "currentColor") + '" stroke="none"/>'; }
+function band(col) { return '<rect x="6" y="38" width="88" height="24" fill="' + col + '" stroke="none"/><path d="M6 38H94M6 62H94" stroke="#777" stroke-width="3"/>'; }
+var ANCHOR_ARMS = '<path d="M50 22V86" stroke-width="7"/><path d="M17 60C22 80 38 88 50 86C62 88 78 80 83 60" stroke-width="7"/><path d="M7 70L14 48L29 64Z" fill="currentColor" stroke="none"/><path d="M93 70L86 48L71 64Z" fill="currentColor" stroke="none"/>';
+
+var SYMBOLS = [
+/* ---------- 建物・施設 ---------- */
+{id:"shiyakusho", n:"{市役所|しやくしょ}", cat:"tate", g:3, b:"n", src:GSI+"siyakusho.htm",
+ o:"{市役所|しやくしょ}と、{東京都|とうきょうと}の{区役所|くやくしょ}を あらわすよ。{二重|にじゅう}の まるが めじるし。",
+ s:'<circle cx="50" cy="50" r="38" stroke-width="8"/><circle cx="50" cy="50" r="23" stroke-width="5"/>'},
+{id:"machiyakuba", n:"{町村役場|ちょうそんやくば}", cat:"tate", g:5, b:"n", src:GSI+"machiyakuba.htm",
+ o:"{町|まち}や{村|むら}の{役場|やくば}と、{政令指定都市|せいれいしていとし}の{区役所|くやくしょ}を あらわすよ。まるが 1つだけ。",
+ s:'<circle cx="50" cy="50" r="36" stroke-width="7"/>'},
+{id:"kankosho", n:"{官公署|かんこうしょ}", cat:"tate", g:5, b:"c", src:GSI+"kannkousho.htm",
+ o:"{国|くに}の{役所|やくしょ}を あらわすよ。{漢字|かんじ}の「{公|こう}」の{形|かたち}から できたと いわれているよ。",
+ s:'<circle cx="50" cy="66" r="20"/><path d="M50 46V14"/>'+dot(29,28,6)+dot(71,28,6)},
+{id:"saibansho", n:"{裁判所|さいばんしょ}", cat:"tate", g:5, b:"o", src:GSI+"saibansho.htm",
+ o:"むかし、{裁判|さいばん}の{内容|ないよう}を {立|た}て{札|ふだ}で {知|し}らせていたので、{立|た}て{札|ふだ}の{形|かたち}に なったよ。",
+ s:'<path d="M50 12L20 58H80Z"/><path d="M50 58V90"/>'},
+{id:"zeimusho", n:"{税務署|ぜいむしょ}", cat:"tate", g:5, b:"o", src:GSI+"zeimusho.htm",
+ o:"{税金|ぜいきん}を あつめる{役所|やくしょ}。むかしは そろばんで お{金|かね}を{計算|けいさん}したので、そろばんの{珠|たま}と じくの{形|かたち}だよ。",
+ s:'<path d="M12 50L50 30L88 50L50 70Z"/><path d="M50 10V30M50 70V90"/>'},
+{id:"shobosho", n:"{消防署|しょうぼうしょ}", cat:"tate", g:3, b:"o", src:GSI+"-shoubousho.htm",
+ o:"{江戸時代|えどじだい}に {火|ひ}を{消|け}す{道具|どうぐ}として {使|つか}われた「さすまた」の{形|かたち}だよ。",
+ s:'<path d="M21 14A29 30 0 0 0 79 14" stroke-width="8"/><path d="M50 44V90" stroke-width="8"/>'},
+{id:"hokensho", n:"{保健所|ほけんじょ}", cat:"tate", g:5, b:"n", src:GSI+"hokensho.htm",
+ o:"{保健所|ほけんじょ}を あらわすよ。まるの{中|なか}に {十字|じゅうじ}。{病院|びょういん}の{記号|きごう}と にているので {気|き}をつけよう。",
+ s:'<circle cx="50" cy="50" r="37"/><path d="M50 26V74M26 50H74" stroke-width="7"/>'},
+{id:"keisatsusho", n:"{警察署|けいさつしょ}", cat:"tate", g:3, b:"o", src:GSI+"keisatusho.htm",
+ o:"けいぼうを 2{本|ほん} {交差|こうさ}させた{形|かたち}を、まるで かこんだものだよ。",
+ s:'<circle cx="50" cy="50" r="37"/><path d="M24 24L76 76M76 24L24 76"/>'},
+{id:"koban", n:"{交番|こうばん}", cat:"tate", g:3, b:"o", src:GSI+"-kouban.htm",
+ o:"けいぼうを 2{本|ほん} {交差|こうさ}させた{形|かたち}。{警察署|けいさつしょ}と {区別|くべつ}するために、まるで かこまないよ。",
+ s:'<path d="M26 12L74 88M74 12L26 88" stroke-width="7"/>'},
+{id:"yubinkyoku", n:"{郵便局|ゆうびんきょく}", cat:"tate", g:3, b:"c", src:GSI+"-yuubinkyoku.htm",
+ o:"むかし {郵便|ゆうびん}の{仕事|しごと}を していた{役所|やくしょ}「{逓信省|ていしんしょう}」の「テ」を まるで かこんだ{形|かたち}と いわれているよ。",
+ s:'<circle cx="50" cy="50" r="36" stroke-width="9"/><path d="M17 37H83M30 52H70M50 52V84" stroke-width="8"/>'},
+{id:"shochugakko", n:"{小|しょう}・{中学校|ちゅうがっこう}", cat:"tate", g:3, b:"o", src:GSI+"shouchuugakkou.htm",
+ o:"{漢字|かんじ}の「{文|ぶん}」の{形|かたち}だよ。{小学校|しょうがっこう}にも {中学校|ちゅうがっこう}にも {使|つか}うよ。",
+ s:BUN},
+{id:"kotogakko", n:"{高等学校|こうとうがっこう}", cat:"tate", g:5, b:"o", src:GSI+"-koutougakkou.htm",
+ o:"{小|しょう}・{中学校|ちゅうがっこう}の「{文|ぶん}」と {区別|くべつ}するために、まるで かこんでいるよ。",
+ s:'<circle cx="50" cy="50" r="40" stroke-width="8"/><g transform="translate(50 50) scale(.56) translate(-50 -49)">'+BUN+'</g>'},
+{id:"byoin", n:"{病院|びょういん}", cat:"tate", g:3, b:"o", src:GSI+"-byouin.htm",
+ o:"むかしの{軍隊|ぐんたい}で、けがや{病気|びょうき}の {手当|てあ}てを する{人|ひと}たちの しるしが もとに なったよ。",
+ s:'<path d="M22 18H78V60L50 84L22 60Z" stroke-width="5"/><path d="M50 30V66M32 48H68" stroke-width="7"/>'},
+{id:"hakubutsukan", n:"{博物館|はくぶつかん}", cat:"tate", g:3, b:"o", y:"{平成|へいせい}14{年|ねん}（2002{年|ねん}）", src:GSI+"-hakubutukan.htm",
+ o:"{博物館|はくぶつかん}や{美術館|びじゅつかん}の {建物|たてもの}の{形|かたち}を イメージした{記号|きごう}だよ。",
+ s:'<path d="M12 46L50 16L88 46"/><path d="M10 47H90M10 86H90"/><path d="M24 47V84M41 47V84M59 47V84M76 47V84"/>'},
+{id:"toshokan", n:"{図書館|としょかん}", cat:"tate", g:3, b:"o", y:"{平成|へいせい}14{年|ねん}（2002{年|ねん}）", src:GSI+"-toshokan.htm",
+ o:"{本|ほん}を {開|ひら}いた ようすを あらわした{記号|きごう}だよ。",
+ s:'<path d="M8 36C20 24 36 22 47 28C56 15 74 10 88 15L95 66C82 61 67 66 57 81C47 73 31 76 19 90Z"/><path d="M47 28L57 81"/>'},
+{id:"rojinhome", n:"{老人|ろうじん}ホーム", cat:"tate", g:3, b:"o", y:"{平成|へいせい}18{年|ねん}（2006{年|ねん}）", src:GSI+"-roujinhoume.htm",
+ o:"{建物|たてもの}と つえの{形|かたち}。{全国|ぜんこく}の {小学生|しょうがくせい}・{中学生|ちゅうがくせい}から あつめた デザインを もとに {作|つく}られたよ。",
+ s:'<path d="M12 50L50 14L88 50"/><path d="M24 40V84M76 40V84M10 86H90"/><path d="M42 84V60A9 9 0 0 1 60 60V66"/>'},
+{id:"jinja", n:"{神社|じんじゃ}", cat:"tate", g:3, b:"o", src:GSI+"jinjya.htm",
+ o:"{神社|じんじゃ}の {入|い}り{口|ぐち}に {立|た}っている「とりい」の{形|かたち}だよ。",
+ s:'<path d="M10 22H90" stroke-width="8"/><path d="M22 42H78"/><path d="M31 22V90M69 22V90" stroke-width="7"/>'},
+{id:"jiin", n:"{寺院|じいん}", cat:"tate", g:3, b:"o", src:GSI+"-jiin.htm",
+ o:"「まんじ」という しるしの{形|かたち}だよ。お{寺|てら}を あらわすよ。",
+ s:'<path d="M50 16V84M16 50H84M50 16H18M84 50V18M50 84H82M16 50V82" stroke-width="7"/>'},
+
+/* ---------- 目印になるもの ---------- */
+{id:"hatsudensho", n:"{発電所等|はつでんしょとう}", cat:"meji", g:3, b:"o", src:GSI+"-hatudensyotou.htm",
+ o:"{発電所|はつでんしょ}と{変電所|へんでんしょ}を あらわすよ。{発電機|はつでんき}を、{歯車|はぐるま}と {電気|でんき}の{通|とお}り{道|みち}の{形|かたち}で あらわしたと いわれているよ。",
+ s:'<circle cx="50" cy="50" r="13"/>'+rays(50,50,17,27,6)+'<path d="M8 82V50H20M80 50H92V18"/>'},
+{id:"todai", n:"{灯台|とうだい}", cat:"meji", g:3, b:"o", src:GSI+"-toudai.htm",
+ o:"{灯台|とうだい}を {上|うえ}から{見|み}た{形|かたち}と、{光|ひかり}が まわりに {出|で}ている ようすから できたよ。",
+ s:'<circle cx="50" cy="50" r="17"/>'+dot(50,50,8)+rays(50,50,23,42,5)},
+{id:"shiroato", n:"{城跡|しろあと}", cat:"meji", g:3, b:"o", src:GSI+"-siroato.htm",
+ o:"お{城|しろ}を {作|つく}るときに、{地面|じめん}に なわを はって {形|かたち}を{決|き}めた「なわばり」の{形|かたち}だよ。",
+ s:'<path d="M14 88V42H36V18H64V42H86V88" stroke-width="7"/>'},
+{id:"onsen", n:"{温泉|おんせん}", cat:"meji", g:3, b:"o", src:GSI+"-onsen.htm",
+ o:"お{湯|ゆ}が わき{出|で}る ところと、ゆげを {組|く}み{合|あ}わせた{形|かたち}だよ。",
+ s:'<path d="M27 46C10 56 16 80 50 80C84 80 90 56 73 46"/><path d="M38 48C32 40 44 34 38 24M50 48C44 38 56 28 50 12M62 48C56 40 68 34 62 24" stroke-width="4"/>'},
+{id:"bochi", n:"{墓地|ぼち}", cat:"meji", g:3, b:"o", src:GSI+"-boti.htm",
+ o:"お{墓|はか}を {横|よこ}から{見|み}た{形|かたち}だよ。",
+ s:'<path d="M50 28V72M28 72H72" stroke-width="7"/>'},
+{id:"kinenhi", n:"{記念碑|きねんひ}", cat:"meji", g:3, b:"o", src:GSI+"-00001.htm",
+ o:"{石|いし}でできた{記念碑|きねんひ}を {前|まえ}から{見|み}た{形|かたち}と、その かげの{形|かたち}だよ。",
+ s:'<path d="M37 84V42A13 13 0 0 1 63 42V84"/><path d="M30 86H80"/>'},
+{id:"fusha", n:"{風車|ふうしゃ}", cat:"meji", g:3, b:"o", y:"{平成|へいせい}18{年|ねん}（2006{年|ねん}）", src:GSI+"-fusya.htm",
+ o:"{電気|でんき}を {作|つく}るための {大|おお}きな{風車|ふうしゃ}を あらわすよ。{高|たか}くて よい{目印|めじるし}に なるんだ。",
+ s:'<circle cx="48" cy="38" r="12"/><path d="M44 27L36 6M59 43L84 52M39 46L20 62"/><path d="M48 50V88M32 88H64"/>'},
+{id:"denshohi", n:"{自然災害伝承碑|しぜんさいがいでんしょうひ}", cat:"meji", g:3, b:"o", y:"{令和元年|れいわがんねん}（2019{年|ねん}）", src:GSI+"-shizensaigaidenshouhi.htm",
+ o:"つなみや こうずいなど、むかしの{災害|さいがい}を {伝|つた}える{石|いし}ひを あらわすよ。{記念碑|きねんひ}の{記号|きごう}に、{文字|もじ}を あらわす たて{線|せん}を {足|た}した{形|かたち}。",
+ s:'<path d="M31 84V34A19 19 0 0 1 69 34V84" stroke-width="9"/><path d="M21 88H86" stroke-width="9"/><path d="M50 40V72" stroke-width="5"/>'},
+{id:"koto", n:"{高塔|こうとう}", cat:"meji", g:5, b:"o", c:GR, src:GSI+"-koutou.htm",
+ o:"{高|たか}さ60メートルくらいより {高|たか}い とうを あらわすよ。4{本|ほん}の あしがある {東京|とうきょう}タワーなどを {上|うえ}から{見|み}た{形|かたち}だよ。",
+ s:'<rect x="30" y="30" width="40" height="40"/><path d="M30 30L14 14M70 30L86 14M30 70L14 86M70 70L86 86"/>'},
+{id:"entotsu", n:"{煙突|えんとつ}", cat:"meji", g:5, b:"o", src:GSI+"-entotu.htm",
+ o:"えんとつと その かげ、そして けむりを {組|く}み{合|あ}わせた{形|かたち}だよ。",
+ s:'<path d="M34 88V42H58V88"/><path d="M26 88H78"/><path d="M54 30H72M62 20H82M72 10H92" stroke-width="5"/>'},
+{id:"denpato", n:"{電波塔|でんぱとう}", cat:"meji", g:5, b:"o", src:GSI+"-denpatou.htm",
+ o:"テレビや ラジオの{電波|でんぱ}を {送|おく}る とう。アンテナと、{電波|でんぱ}の{波|なみ}の{形|かたち}を {組|く}み{合|あ}わせたよ。",
+ s:'<circle cx="42" cy="68" r="19"/><path d="M42 49V14L54 30L64 18L74 32L88 12"/>'},
+{id:"yusei", n:"{油井|ゆせい}・ガス{井|せい}", cat:"meji", g:5, b:"n", src:GSI+"-yusei-gasusei.htm",
+ o:"{石油|せきゆ}や {天然|てんねん}ガスを {地下|ちか}から とり{出|だ}している ところを あらわすよ。",
+ s:'<path d="M34 12V88M66 12V88M12 34H88M12 66H88" stroke-width="8"/>'},
+{id:"koguchi", n:"{坑口|こうぐち}", cat:"meji", g:5, b:"o", c:GR, src:GSI+"-kouguti.htm",
+ o:"トンネルなどが {地下|ちか}に {入|はい}っていく {出入|でい}り{口|ぐち}の{形|かたち}だよ。",
+ s:'<path d="M27 64A25 25 0 0 1 73 64" stroke-width="7"/>'},
+{id:"shiseki", n:"{史跡|しせき}・{名勝|めいしょう}・{天然記念物|てんねんきねんぶつ}", cat:"meji", g:5, b:"n", src:GSI+"-siseki-meisyou.htm",
+ o:"{法律|ほうりつ}で {大切|たいせつ}に まもると {決|き}められた、れきしのある{場所|ばしょ}や {美|うつく}しい けしきなどを あらわすよ。",
+ s:dot(50,26,11)+dot(24,70,11)+dot(76,70,11)},
+{id:"funkako", n:"{噴火口|ふんかこう}・{噴気口|ふんきこう}", cat:"meji", g:5, b:"o", src:GSI+"-hunkakou-hunkikou.htm",
+ o:"{火山|かざん}の {火口|かこう}の{形|かたち}と、そこから {出|で}る けむりの{形|かたち}を {組|く}み{合|あ}わせたよ。",
+ s:'<path d="M38 52C14 54 12 84 50 84C86 84 90 60 70 54" stroke-width="8"/><path d="M36 64H66M40 48H72M48 33H80M56 18H88"/>'},
+{id:"saikochi", n:"{採鉱地|さいこうち}", cat:"meji", g:5, b:"o", src:GSI+"-saikouti.htm",
+ o:"{地面|じめん}から {鉱物|こうぶつ}を ほり{出|だ}している ところ。つるはしを {交差|こうさ}させた{形|かたち}だよ。",
+ s:'<path d="M22 90L68 30M78 90L32 30" stroke-width="7"/><path d="M56 16L84 38M44 16L16 38" stroke-width="10"/>'},
+{id:"gyoko", n:"{漁港|ぎょこう}", cat:"meji", g:5, b:"o", src:GSI+"-gyokou.htm",
+ o:"{魚|さかな}を とる{船|ふね}の {港|みなと}。{小|ちい}さな{船|ふね}の いかりの{形|かたち}だよ。",
+ s:dot(50,15,9)+ANCHOR_ARMS},
+{id:"kowan", n:"{港湾|こうわん}", cat:"meji", g:5, b:"o", src:GSI+"-kouwan.htm",
+ o:"{大|おお}きな{船|ふね}が {出入|でい}りする {港|みなと}。{大|おお}きな{船|ふね}の いかりの{形|かたち}だよ。",
+ s:'<circle cx="50" cy="14" r="8" stroke-width="5"/><path d="M36 35H64"/>'+ANCHOR_ARMS},
+
+/* ---------- 土地利用 ---------- */
+{id:"ta", n:"{田|た}", cat:"tochi", g:3, b:"o", c:BL, src:GSI+"-ta.htm",
+ o:"いねを かりとった あとの{形|かたち}だよ。お{米|こめ}のほか、はす なども {作|つく}るよ。",
+ s:'<path d="M41 30V70M59 30V70" stroke-width="7"/>'},
+{id:"hatake", n:"{畑|はたけ}", cat:"tochi", g:3, b:"o", c:GR, src:GSI+"-hatake.htm",
+ o:"{植物|しょくぶつ}の {二葉|ふたば}（めが{出|で}たばかりの 2まいの{葉|は}）の{形|かたち}だよ。",
+ s:'<path d="M30 38L50 60L70 38" stroke-width="7"/>'},
+{id:"kajuen", n:"{果樹園|かじゅえん}", cat:"tochi", g:3, b:"o", c:GR, src:GSI+"-kajuen.htm",
+ o:"リンゴや ナシなどの{実|み}を {横|よこ}から{見|み}た{形|かたち}だよ。",
+ s:'<circle cx="50" cy="60" r="16" stroke-width="7"/><path d="M50 44V22" stroke-width="7"/>'},
+{id:"chabatake", n:"{茶畑|ちゃばたけ}", cat:"tochi", g:3, b:"o", c:GR, src:GSI+"-tyabatake.htm",
+ o:"お{茶|ちゃ}の{実|み}を {半分|はんぶん}に {切|き}ったときに {見|み}える{形|かたち}だよ。",
+ s:dot(50,34,8)+dot(33,62,8)+dot(67,62,8)},
+{id:"koyoju", n:"{広葉樹林|こうようじゅりん}", cat:"tochi", g:3, b:"o", c:GR, src:GSI+"-kouyoujurin.htm",
+ o:"ブナや カシなど、{広|ひろ}い{葉|は}の{木|き}を {横|よこ}から{見|み}た{形|かたち}だよ。",
+ s:'<circle cx="44" cy="46" r="15" stroke-width="7"/><path d="M44 61H78" stroke-width="7"/>'},
+{id:"shinyoju", n:"{針葉樹林|しんようじゅりん}", cat:"tochi", g:3, b:"o", c:GR, src:GSI+"-sinyoujurin.htm",
+ o:"スギの{木|き}を {横|よこ}から{見|み}た{形|かたち}だよ。はりのように {細|ほそ}い{葉|は}の{木|き}の{林|はやし}。",
+ s:'<path d="M36 80L50 18L62 80H78" stroke-width="7"/>'},
+{id:"chikurin", n:"{竹林|ちくりん}", cat:"tochi", g:5, b:"o", c:GR, src:GSI+"-tikurin.htm",
+ o:"{竹|たけ}が {生|は}えている ようすと、その かげの{形|かたち}だよ。",
+ s:'<path d="M28 48L46 28M54 28L72 48M50 40V80H68" stroke-width="7"/>'},
+{id:"arechi", n:"{荒地|あれち}", cat:"tochi", g:5, b:"o", c:GR, src:GSI+"-areti.htm",
+ o:"ざっそうが {生|は}えている ようすの{形|かたち}だよ。",
+ s:'<path d="M34 52V76M50 30V76M66 44V76" stroke-width="7"/>'},
+{id:"sasachi", n:"{笹地|ささち}", cat:"tochi", g:5, b:"n", c:GR, src:GSI+"-sasati.htm",
+ o:"ササが すきまなく {生|は}えている ところ。{竹林|ちくりん}の{記号|きごう}と よく にているので {気|き}をつけよう。",
+ s:'<path d="M28 50L46 30M54 30L72 50M50 44V76" stroke-width="7"/>'},
+{id:"haimatsu", n:"ハイマツ{地|ち}", cat:"tochi", g:5, b:"n", c:GR, src:GSI+"-haimatuti.htm",
+ o:"{高|たか}い{山|やま}で、せの{低|ひく}い マツのなかま「ハイマツ」が {生|は}えている ところを あらわすよ。",
+ s:'<path d="M50 20V78M26 52L50 78L74 52" stroke-width="7"/>'},
+{id:"yashi", n:"ヤシ{科樹林|かじゅりん}", cat:"tochi", g:5, b:"o", c:GR, src:GSI+"-yasikajurin.htm",
+ o:"ヤシの{木|き}を {横|よこ}から{見|み}た ようすの{形|かたち}だよ。あたたかい{地方|ちほう}に あるよ。",
+ s:'<path d="M24 46C26 24 46 22 50 36C54 22 74 24 76 46M50 30V80H70" stroke-width="7"/>'},
+
+/* ---------- 交通 ---------- */
+{id:"jr", n:"{鉄道|てつどう}（JR{線|せん}）", cat:"kotsu", g:3, b:"o", src:GSI+"-jrtansen.htm",
+ o:"JRの{線路|せんろ}。むかし {国|くに}の{鉄道|てつどう}だったので、ほかの{鉄道|てつどう}と ちがう あらわし{方|かた}だよ。",
+ s:'<rect x="6" y="44" width="88" height="12" fill="#555" stroke="none"/><rect x="24" y="46.5" width="22" height="7" fill="#fff" stroke="none"/><rect x="56" y="46.5" width="22" height="7" fill="#fff" stroke="none"/>'},
+{id:"shitetsu", n:"{鉄道|てつどう}（JR{線以外|せんいがい}）", cat:"kotsu", g:3, b:"n", src:GSI+"-jrigaitansen.htm",
+ o:"JRではない {会社|かいしゃ}などの{鉄道|てつどう}。1{本|ぽん}の{線|せん}に、みじかい たて{線|せん}が ついているよ。",
+ s:'<path d="M6 50H94" stroke="#555" stroke-width="5"/><path d="M30 39V61M70 39V61" stroke="#555" stroke-width="3"/>'},
+{id:"eki", n:"{駅|えき}", cat:"kotsu", g:3, b:"n", src:GSI+"-ekijrsen.htm",
+ o:"{人|ひと}が {乗|の}りおりする{駅|えき}。{線路|せんろ}の{上|うえ}の {四角|しかく}は プラットホームの{長|なが}さを あらわすよ。",
+ s:'<rect x="6" y="45" width="88" height="10" fill="#555" stroke="none"/><rect x="30" y="39" width="40" height="22" fill="#fff" stroke="#555" stroke-width="3"/>'},
+{id:"hashi", n:"{橋|はし}", cat:"kotsu", g:3, b:"o", src:GSI+"-dourokyou.htm",
+ o:"{道路|どうろ}と {区別|くべつ}するために、{橋|はし}の{部分|ぶぶん}の りょうはしを {開|ひら}いた{形|かたち}に したよ。",
+ s:'<path d="M6 44H30M70 44H94M6 56H30M70 56H94M22 34L32 44H68L78 34M22 66L32 56H68L78 66" stroke="#666" stroke-width="3.5"/>'},
+{id:"chikatetsu", n:"{地下鉄|ちかてつ}", cat:"kotsu", g:5, b:"n", src:GSI+"-tikatetu.htm",
+ o:"{地下|ちか}を {走|はし}る{鉄道|てつどう}。{地面|じめん}の{下|した}なので、とぎれた{線|せん}で あらわすよ。",
+ s:'<path d="M8 50H92" stroke="'+OC+'" stroke-width="6" stroke-dasharray="15 9"/>'},
+{id:"romen", n:"{路面|ろめん}の{鉄道|てつどう}", cat:"kotsu", g:5, b:"n", src:GSI+"-romennotetudou.htm",
+ o:"{道路|どうろ}の{上|うえ}を {走|はし}る{電車|でんしゃ}（{路面電車|ろめんでんしゃ}）の{線路|せんろ}だよ。",
+ s:'<path d="M8 41H92M8 47H92M8 53H92M8 59H92" stroke="#777" stroke-width="2.5"/>'},
+{id:"sakudo", n:"リフト{等|とう}", cat:"kotsu", g:5, b:"n", src:GSI+"-rihutotou.htm",
+ o:"ロープウェイや スキーリフトなどを あらわすよ。",
+ s:'<path d="M6 50H94" stroke="#777" stroke-width="2.5"/><path d="M25 52L30 43L35 52ZM65 52L70 43L75 52Z" fill="#777" stroke="none"/>'},
+{id:"kosoku", n:"{高速道路|こうそくどうろ}", cat:"kotsu", g:5, b:"o", src:GSI+"-kousokudouro.htm",
+ o:"{高速道路|こうそくどうろ}は、{道|みち}の{中|なか}を みどり{色|いろ}で ぬって あらわすよ。",
+ s:band("#9dd3a8")},
+{id:"kokudo", n:"{国道|こくどう}", cat:"kotsu", g:5, b:"o", src:GSI+"-kokudou.htm",
+ o:"{国道|こくどう}は、{道|みち}の{中|なか}を {赤|あか}っぽい{色|いろ}で ぬって あらわすよ。{国道|こくどう}の{番号|ばんごう}も {書|か}かれるよ。",
+ s:band("#e79a9a")},
+{id:"kendo", n:"{都道府県道|とどうふけんどう}", cat:"kotsu", g:5, b:"o", src:GSI+"-todouhukendou.htm",
+ o:"{都道府県|とどうふけん}の{道|みち}は、{道|みち}の{中|なか}を {黄色|きいろ}で ぬって あらわすよ。",
+ s:band("#f3ef63")},
+{id:"tonneru", n:"トンネル", cat:"kotsu", g:5, b:"n", src:GSI+"-dourotonneru.htm",
+ o:"{地下|ちか}を {通|とお}る{道路|どうろ}。{見|み}えない{部分|ぶぶん}は とぎれた{線|せん}で、{出入|でい}り{口|ぐち}は {坑口|こうぐち}の{記号|きごう}で あらわすよ。",
+ s:'<path d="M6 44H26M74 44H94M6 56H26M74 56H94M26 38C31 45 31 55 26 62M74 38C69 45 69 55 74 62" stroke="#666" stroke-width="3.5"/><path d="M34 44H66M34 56H66" stroke="#666" stroke-width="3.5" stroke-dasharray="6 5"/>'},
+{id:"tohodo", n:"{徒歩道|とほどう}", cat:"kotsu", g:5, b:"n", src:GSI+"-tohodou.htm",
+ o:"はばが 1メートルより せまい、{歩|ある}いて{通|とお}る{道|みち}。{登山道|とざんどう}などを あらわすよ。",
+ s:'<path d="M8 50H92" stroke="#555" stroke-width="4" stroke-dasharray="16 8"/>'},
+{id:"tosen", n:"{渡船|とせん}", cat:"kotsu", g:5, b:"n", src:GSI+"suijyoukoutuu.html",
+ o:"{人|ひと}や{車|くるま}を {運|はこ}ぶ{船|ふね}が、きまって{通|とお}る{道|みち}すじを あらわすよ。{水|みず}の{上|うえ}の とぎれた{線|せん}。",
+ s:'<rect x="6" y="22" width="88" height="56" rx="6" fill="#c3d2ef" stroke="none"/><path d="M14 50H86" stroke="#777" stroke-width="3.5" stroke-dasharray="9 6"/>'},
+
+/* ---------- 地形・基準点 ---------- */
+{id:"sankakuten", n:"{三角点|さんかくてん}", cat:"chikei", g:5, b:"o", src:GSI+"sankakuten.htm",
+ o:"{正|ただ}しい{位置|いち}を {測|はか}るための もとになる{点|てん}。{三角形|さんかくけい}を つないで {測|はか}る {測量|そくりょう}の{形|かたち}から できたよ。",
+ s:'<path d="M50 16L15 78H85Z"/>'+dot(50,58,7)},
+{id:"suijunten", n:"{水準点|すいじゅんてん}", cat:"chikei", g:5, b:"o", src:GSI+"suijunten.htm",
+ o:"{正|ただ}しい{高|たか}さを {測|はか}るための もとになる{点|てん}。うめてある{石|いし}を {真上|まうえ}から{見|み}た{形|かたち}だよ。",
+ s:'<rect x="24" y="24" width="52" height="52"/>'+dot(50,50,8)},
+{id:"denshikijunten", n:"{電子基準点|でんしきじゅんてん}", cat:"chikei", g:5, b:"o", y:"{平成|へいせい}9{年|ねん}（1997{年|ねん}）", src:GSI+"densikijunten.htm",
+ o:"{人工衛星|じんこうえいせい}からの{電波|でんぱ}を {受|う}けて {位置|いち}を{測|はか}る{点|てん}。{三角点|さんかくてん}と {電波塔|でんぱとう}の{記号|きごう}を {合|あ}わせた{形|かたち}だよ。",
+ s:'<path d="M44 36L14 90H74Z"/>'+dot(44,72,7)+'<path d="M44 36V8L56 22L66 10L76 24L88 6" stroke-width="5"/>'},
+{id:"hyokoten", n:"{標高点|ひょうこうてん}", cat:"chikei", g:5, b:"n", src:GSI+"hyoukouten.htm",
+ o:"その{場所|ばしょ}の{高|たか}さを {教|おし}えてくれる{点|てん}。{点|てん}の{横|よこ}の{数字|すうじ}が {高|たか}さ（メートル）だよ。",
+ s:dot(20,50,6)+'<text x="33" y="61" font-size="30" font-family="sans-serif" fill="currentColor" stroke="none">124</text>'},
+{id:"tokosen", n:"{等高線|とうこうせん}", cat:"chikei", g:5, b:"o", c:OC, src:GSI+"-syukyokusen.htm",
+ o:"{同|おな}じ{高|たか}さの ところを つないだ{線|せん}。10メートルごとに {引|ひ}き、50メートルごとに {太|ふと}い{線|せん}に するよ。",
+ s:'<path d="M14 54C12 30 40 16 62 20C84 24 94 44 82 62C70 80 20 82 14 54Z" stroke-width="5"/><path d="M28 52C28 38 46 30 60 34C74 38 78 50 68 58C56 68 30 66 28 52Z" stroke-width="2.5"/><path d="M42 50C44 44 54 42 58 46C62 50 54 56 48 55Z" stroke-width="2.5"/>'},
+{id:"taki", n:"{滝|たき}", cat:"chikei", g:5, b:"n", src:GSI+"-taki.htm",
+ o:"{水|みず}が いきおいよく {落|お}ちる{場所|ばしょ}。{川|かわ}の{線|せん}に、{横|よこ}ぼうと {点|てん}を つけて あらわすよ。",
+ s:'<path d="M50 8C44 28 56 38 50 54C46 68 54 80 50 92" stroke="'+BL+'" stroke-width="4"/><path d="M34 46H66" stroke-width="5"/>'+dot(42,58,4)+dot(58,58,4)},
+{id:"shicchi", n:"{湿地|しっち}", cat:"chikei", g:5, b:"n", c:BL, src:GSI+"-sitti.htm",
+ o:"いつも {水|みず}を ふくんでいて、やわらかい{土地|とち}を あらわすよ。",
+ s:'<path d="M22 30H80M12 42H42M50 42H88M26 54H76M14 66H50M58 66H84" stroke-width="3.5"/>'},
+{id:"sareki", n:"{砂|さ}れき{地|ち}", cat:"chikei", g:5, b:"n", c:OC, src:GSI+"-sarekiti.htm",
+ o:"{砂|すな}や {小|ちい}さな{石|いし}で おおわれている{場所|ばしょ}を、{点|てん}で あらわすよ。",
+ s:[[20,34],[34,28],[48,36],[62,30],[78,34],[26,48],[42,50],[56,46],[70,52],[84,48],[18,62],[34,66],[50,62],[66,68],[80,64]].map(function(p){return dot(p[0],p[1],2.8);}).join("")},
+{id:"gake", n:"がけ", cat:"chikei", g:5, b:"n", c:OC, src:GSI+"-gangai.htm",
+ o:"{岩|いわ}でできた きゅうな しゃめんを あらわすよ。",
+ s:'<path d="M10 62V46L18 38L26 46V62M26 46L34 38L42 46V62M42 46L50 38L58 46V62M58 46L66 38L74 46V62M74 46L82 38L90 46V62" stroke-width="2.6"/>'},
+{id:"damu", n:"ダム", cat:"chikei", g:5, b:"n", src:GSI+"-damu.htm",
+ o:"{川|かわ}を せきとめて {水|みず}を ためる {大|おお}きな しせつ。ためた{水|みず}と ダムの かべを あらわすよ。",
+ s:'<path d="M6 50C22 50 28 34 62 30V70C28 66 22 50 6 50Z" fill="#c3d2ef" stroke="'+BL+'" stroke-width="2.5"/><rect x="66" y="28" width="12" height="44" fill="#ccc" stroke="#777" stroke-width="2.5"/>'},
+{id:"seki", n:"せき", cat:"chikei", g:5, b:"n", src:GSI+"-seki.htm",
+ o:"{川|かわ}の{流|なが}れを {調節|ちょうせつ}したり、{水|みず}を とり{入|い}れたり するために、{川|かわ}を {横切|よこぎ}って {作|つく}った ものだよ。",
+ s:'<path d="M14 44H86M14 56H86" stroke="#777" stroke-width="4" stroke-dasharray="14 6"/>'},
+{id:"ryusui", n:"{流水方向|りゅうすいほうこう}", cat:"chikei", g:5, b:"n", src:GSI+"ryuusuihoukou.html",
+ o:"{川|かわ}の{水|みず}が どちらへ {流|なが}れているかを、やじるしで あらわすよ。",
+ s:'<path d="M40 6C26 34 60 60 44 94" stroke="#c3d2ef" stroke-width="26"/><path d="M44 26C38 42 50 54 46 68" stroke="#666" stroke-width="3.5"/><path d="M38 60L45 76L54 62Z" fill="#666" stroke="none"/>'},
+
+/* ---------- 境界 ---------- */
+{id:"tofukenkai", n:"{都府県界|とふけんかい}", cat:"sakai", g:5, b:"n", c:GR, src:GSI+"-tofukenkai.htm",
+ o:"{都|と}・{府|ふ}・{県|けん}の さかい{目|め}。{線|せん}と {点|てん}1つを くりかえすよ。",
+ s:'<path d="M8 50H30M48 50H70M88 50H94M30 50L35 45M30 50L35 55M48 50L43 45M48 50L43 55M70 50L75 45M70 50L75 55M88 50L83 45M88 50L83 55" stroke-width="3"/>'+dot(39,50,3.5)+dot(79,50,3.5)},
+{id:"shikuchosonkai", n:"{市区町村界|しくちょうそんかい}", cat:"sakai", g:5, b:"n", c:GR, src:GSI+"-sikuchousonkai.htm",
+ o:"{市|し}・{区|く}・{町|まち}・{村|むら}の さかい{目|め}。{線|せん}と {点|てん}2つを くりかえすよ。",
+ s:'<path d="M6 50H34M66 50H94" stroke-width="3.5"/>'+dot(45,50,3.5)+dot(55,50,3.5)},
+{id:"shinkokyokukai", n:"{北海道|ほっかいどう}の{振興局界|しんこうきょくかい}", cat:"sakai", g:5, b:"n", c:GR, src:GSI+"-hokkaidousinkoukyokukai.htm",
+ o:"{北海道|ほっかいどう}を いくつかに {分|わ}けた「{振興局|しんこうきょく}」の さかい{目|め}。{線|せん}と {点|てん}3つを くりかえすよ。",
+ s:'<path d="M6 50H30M70 50H94" stroke-width="3.5"/>'+dot(40,50,3.5)+dot(50,50,3.5)+dot(60,50,3.5)},
+
+/* ---------- 昔の地図記号（いまの2万5千分1地形図では使われていない） ---------- */
+{id:"kojo", n:"{工場|こうじょう}", cat:"mukashi", g:0, b:"c", e:"{平成|へいせい}25{年|ねん}（2013{年|ねん}）の{図式|ずしき}から", ev:0, src:SRC_LIST,
+ o:"{工場|こうじょう}の{機械|きかい}の {歯車|はぐるま}の{形|かたち}。いまは {大|おお}きな{工場|こうじょう}の{名前|なまえ}を {文字|もじ}で {書|か}くよ。",
+ s:'<circle cx="50" cy="50" r="17" stroke-width="7"/>'+rays(50,50,21,38,8)},
+{id:"kuwabatake", n:"{桑畑|くわばたけ}", cat:"mukashi", g:0, b:"c", e:"{平成|へいせい}25{年|ねん}（2013{年|ねん}）の{図式|ずしき}から", ev:0, src:SRC_LIST,
+ o:"カイコの えさになる クワの{木|き}を {横|よこ}から{見|み}た{形|かたち}。カイコを {育|そだ}てる{家|いえ}が へって、クワ{畑|ばたけ}も {少|すく}なくなったよ。",
+ s:'<path d="M50 52V84H72M50 52L28 28M50 52L72 28" stroke-width="7"/>'},
+{id:"jieitai", n:"{自衛隊|じえいたい}", cat:"mukashi", g:0, b:"c", e:"{平成|へいせい}25{年|ねん}（2013{年|ねん}）の{図式|ずしき}から", ev:0, src:SRC_LIST,
+ o:"はたの{形|かたち}。いまは「〇〇ちゅうとん{地|ち}」のように {名前|なまえ}を {文字|もじ}で {書|か}くよ。",
+ s:'<path d="M28 12V90M28 14H80V52H28" stroke-width="5"/><path d="M28 31H80" stroke-width="11"/>'},
+{id:"shinrinkanrisho", n:"{森林管理署|しんりんかんりしょ}", cat:"mukashi", g:0, b:"c", e:"{平成|へいせい}25{年|ねん}（2013{年|ねん}）の{図式|ずしき}から", ev:0, src:SRC_LIST,
+ o:"{国|くに}の{森林|しんりん}を {管理|かんり}する{役所|やくしょ}。{漢字|かんじ}の「{木|き}」を もとにした{形|かたち}だよ。",
+ s:'<path d="M50 10V90M36 50H64" stroke-width="8"/><path d="M12 12A42 42 0 0 1 12 88M88 12A42 42 0 0 0 88 88" stroke-width="8"/>'},
+{id:"kishodai", n:"{気象台|きしょうだい}", cat:"mukashi", g:0, b:"c", e:"{平成|へいせい}25{年|ねん}（2013{年|ねん}）の{図式|ずしき}から", ev:0, src:SRC_LIST,
+ o:"むかし {使|つか}われていた、{風|かぜ}の{速|はや}さを {測|はか}る{道具|どうぐ}（{風速計|ふうそくけい}）を {横|よこ}から{見|み}た{形|かたち}だよ。",
+ s:'<path d="M20 22H80M50 22V88" stroke-width="8"/><path d="M20 12V32M80 12V32" stroke-width="7"/>'},
+{id:"ginko", n:"{銀行|ぎんこう}", cat:"mukashi", g:0, b:"c", e:"{昭和|しょうわ}30{年|ねん}（1955{年|ねん}）の{図式|ずしき}から", ev:1, src:SRC_OLD_PDF,
+ o:"むかし お{金|かね}の{重|おも}さを はかるのに {使|つか}った おもり「ふんどう」の{形|かたち}だよ。",
+ s:'<path d="M30 14C44 8 56 8 70 14C82 22 84 34 72 44C68 48 68 52 72 56C84 66 82 78 70 86C56 92 44 92 30 86C18 78 16 66 28 56C32 52 32 48 28 44C16 34 18 22 30 14Z" stroke-width="7"/>'},
+{id:"kosenjo", n:"{古戦場|こせんじょう}", cat:"mukashi", g:0, b:"c", e:"{昭和|しょうわ}35{年|ねん}（1960{年|ねん}）の{図式|ずしき}から", ev:1, src:SRC_OLD_PDF,
+ o:"むかし たたかいが あった{場所|ばしょ}。{刀|かたな}を 2{本|ほん} {交差|こうさ}させた{形|かたち}だよ。",
+ s:'<path d="M72 10C70 42 56 66 26 90M28 10C30 42 44 66 74 90" stroke-width="5"/><path d="M33 74L43 86M67 74L57 86" stroke-width="5"/>'},
+{id:"bokujo", n:"{牧場|ぼくじょう}", cat:"mukashi", g:0, b:"c", e:"{昭和|しょうわ}40{年|ねん}（1965{年|ねん}）の{図式|ずしき}から", ev:1, src:SRC_OLD_PDF,
+ o:"ウシや ウマを {育|そだ}てる{場所|ばしょ}。さくで かこんだ ようすを あらわしたと いわれているよ。",
+ s:'<rect x="6" y="30" width="42" height="40" rx="10" stroke-width="5"/><path d="M27 30V70M6 50H78" stroke-width="5"/><circle cx="86" cy="50" r="7" stroke-width="5"/>'},
+{id:"kencho", n:"{都道府県庁|とどうふけんちょう}", cat:"mukashi", g:0, b:"c", e:"{昭和|しょうわ}40{年|ねん}（1965{年|ねん}）の{図式|ずしき}から", ev:1, src:SRC_OLD_PDF,
+ o:"{都道府県|とどうふけん}の{役所|やくしょ}。いまは {名前|なまえ}を {文字|もじ}で {書|か}くよ。{二重|にじゅう}の だえん（つぶれた まる）の{形|かたち}。",
+ s:'<ellipse cx="50" cy="50" rx="42" ry="26" stroke-width="8"/><ellipse cx="50" cy="50" rx="27" ry="14" stroke-width="4"/>'}
+];
+
+/* にている記号のなかま（見分けの練習用） */
+var SIMILAR = [
+  ["byoin","hokensho","keisatsusho"],
+  ["keisatsusho","koban"],
+  ["shochugakko","kotogakko"],
+  ["shiyakusho","machiyakuba"],
+  ["kankosho","saibansho","zeimusho"],
+  ["ta","hatake","arechi"],
+  ["kajuen","koyoju","chabatake"],
+  ["chikurin","sasachi","shinyoju","yashi"],
+  ["kinenhi","denshohi","bochi"],
+  ["todai","hatsudensho","koto"],
+  ["kowan","gyoko"],
+  ["denpato","denshikijunten","sankakuten"],
+  ["jr","shitetsu","chikatetsu","eki"],
+  ["kokudo","kosoku","kendo"],
+  ["tofukenkai","shikuchosonkai","shinkokyokukai"],
+  ["jinja","jiin","shiroato"],
+  ["hakubutsukan","toshokan","rojinhome"]
+];
+
+/* ===== じっさいの地図の出題データ =====
+   kind: find=記号さがし / read=記号よみとり / land=土地のようす   g: 学年のめやす(3 / 5)
+   layer: 地図の種類(std=標準地図)  z: ズームレベル  lat,lon: 地図の中心  place: 場所
+   ans: 正解の位置（緯度・経度）。find は その地図に見える すべての位置、read は しるしを付ける位置
+   場所は国土地理院の記号ページが例に出している地点。2026-12-24 に標準地図（ズーム16）で記号の位置を目で確かめた */
+var MAPQ = [
+ {
+  "id": "f01",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.083459,
+  "lon": 140.076424,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "koban",
+  "ans": [[ 36.083864, 140.079442
+   ]]
+ },
+ {
+  "id": "f02",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.083459,
+  "lon": 140.076424,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "shobosho",
+  "ans": [[ 36.08369, 140.075065
+   ]]
+ },
+ {
+  "id": "f03",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.083459,
+  "lon": 140.076424,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "shochugakko",
+  "ans": [[ 36.081181, 140.071489
+   ],
+   [ 36.080603, 140.070444
+   ]]
+ },
+ {
+  "id": "f04",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.084326,
+  "lon": 140.11243,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "yubinkyoku",
+  "ans": [[ 36.082962, 140.115763
+   ]]
+ },
+ {
+  "id": "f05",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.084326,
+  "lon": 140.11243,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "toshokan",
+  "ans": [[ 36.084384, 140.11243
+   ]]
+ },
+ {
+  "id": "f06",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.1078,
+  "lon": 140.0828,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "byoin",
+  "ans": [[ 36.107534, 140.080411
+   ]]
+ },
+ {
+  "id": "f07",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.1078,
+  "lon": 140.0828,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "jinja",
+  "ans": [[ 36.108863, 140.085518
+   ]]
+ },
+ {
+  "id": "f08",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.1078,
+  "lon": 140.0828,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "jiin",
+  "ans": [[ 36.108285, 140.085275
+   ]]
+ },
+ {
+  "id": "f09",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.861926,
+  "lon": 139.646348,
+  "place": "{埼玉県|さいたまけん}さいたま{市|し}",
+  "sym": "keisatsusho",
+  "ans": [[ 35.861984, 139.647078
+   ],
+   [ 35.858587, 139.648894
+   ]]
+ },
+ {
+  "id": "f10",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.01044,
+  "lon": 138.53034,
+  "place": "{静岡県|しずおかけん}{静岡市|しずおかし}",
+  "sym": "todai",
+  "ans": [[ 35.010499, 138.530655
+   ]]
+ },
+ {
+  "id": "f11",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.693034,
+  "lon": 137.211642,
+  "place": "{富山県|とやまけん}{富山市|とやまし}",
+  "sym": "hakubutsukan",
+  "ans": [[ 36.695695, 137.2123
+   ],
+   [ 36.693894, 137.211814
+   ],
+   [ 36.692495, 137.21127
+   ],
+   [ 36.689822, 137.218966
+   ]]
+ },
+ {
+  "id": "f12",
+  "kind": "find",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 34.30335,
+  "lon": 132.512131,
+  "place": "{広島県|ひろしまけん}",
+  "sym": "denshohi",
+  "ans": [[ 34.303551, 132.512274
+   ]]
+ },
+ {
+  "id": "f13",
+  "kind": "find",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.613366,
+  "lon": 138.947777,
+  "place": "{山梨県|やまなしけん}{大月市|おおつきし}",
+  "sym": "hatsudensho",
+  "ans": [[ 35.613924, 138.942155
+   ]]
+ },
+ {
+  "id": "r01",
+  "kind": "read",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.083459,
+  "lon": 140.076424,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "sym": "shiyakusho",
+  "ans": [[ 36.083494, 140.076424
+   ]]
+ },
+ {
+  "id": "r02",
+  "kind": "read",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.861926,
+  "lon": 139.646348,
+  "place": "{埼玉県|さいたまけん}さいたま{市|し}",
+  "sym": "rojinhome",
+  "ans": [[ 35.863943, 139.641985
+   ]]
+ },
+ {
+  "id": "r03",
+  "kind": "read",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.693034,
+  "lon": 137.211642,
+  "place": "{富山県|とやまけん}{富山市|とやまし}",
+  "sym": "shiroato",
+  "ans": [[ 36.693068, 137.211685
+   ]]
+ },
+ {
+  "id": "r04",
+  "kind": "read",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 37.630182,
+  "lon": 139.842803,
+  "place": "{福島県|ふくしまけん}",
+  "sym": "ta",
+  "ans": [[ 37.630273, 139.842016
+   ]]
+ },
+ {
+  "id": "r05",
+  "kind": "read",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.718874,
+  "lon": 138.718346,
+  "place": "{山梨県|やまなしけん}",
+  "sym": "kajuen",
+  "ans": [[ 35.718351, 138.717702
+   ]]
+ },
+ {
+  "id": "r06",
+  "kind": "read",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.01044,
+  "lon": 138.53034,
+  "place": "{静岡県|しずおかけん}{静岡市|しずおかし}",
+  "sym": "shiseki",
+  "ans": [[ 35.009503, 138.530483
+   ]]
+ },
+ {
+  "id": "r07",
+  "kind": "read",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.693034,
+  "lon": 137.211642,
+  "place": "{富山県|とやまけん}{富山市|とやまし}",
+  "sym": "sankakuten",
+  "ans": [[ 36.696062, 137.210469
+   ]]
+ },
+ {
+  "id": "l01",
+  "kind": "land",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 37.630182,
+  "lon": 139.842803,
+  "place": "{福島県|ふくしまけん}",
+  "sym": "ta",
+  "text": "この{地図|ちず}で いちばん {多|おお}く {見|み}られる {土地|とち}の {使|つか}われ{方|かた}は どれ？",
+  "choices": [
+   "{田|た}",
+   "{畑|はたけ}",
+   "{果樹園|かじゅえん}",
+   "{茶畑|ちゃばたけ}"
+  ],
+  "correct": 0,
+  "exp": "{青|あお}い 2{本|ほん}の たて{線|せん}は「{田|た}」の{記号|きごう}。この あたりは お{米|こめ}づくりが さかんな{土地|とち}だと わかるね。"
+ },
+ {
+  "id": "l02",
+  "kind": "land",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 34.72922,
+  "lon": 137.939095,
+  "place": "{静岡県|しずおかけん}",
+  "sym": "chabatake",
+  "text": "この{地図|ちず}で いちばん {多|おお}く {見|み}られる {土地|とち}の {使|つか}われ{方|かた}は どれ？",
+  "choices": [
+   "{田|た}",
+   "{茶畑|ちゃばたけ}",
+   "{竹林|ちくりん}",
+   "{広葉樹林|こうようじゅりん}"
+  ],
+  "correct": 1,
+  "exp": "{点|てん}が 3つ ならんだ{記号|きごう}は「{茶畑|ちゃばたけ}」。{静岡県|しずおかけん}は お{茶|ちゃ}づくりが さかんだよ。"
+ },
+ {
+  "id": "l03",
+  "kind": "land",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.718874,
+  "lon": 138.718346,
+  "place": "{山梨県|やまなしけん}",
+  "sym": "kajuen",
+  "text": "この{地図|ちず}で いちばん {多|おお}く {見|み}られる {土地|とち}の {使|つか}われ{方|かた}は どれ？",
+  "choices": [
+   "{田|た}",
+   "{畑|はたけ}",
+   "{果樹園|かじゅえん}",
+   "{茶畑|ちゃばたけ}"
+  ],
+  "correct": 2,
+  "exp": "まるに ぼうが ついた{記号|きごう}は「{果樹園|かじゅえん}」。{山梨県|やまなしけん}は ぶどうや ももづくりが さかんだよ。"
+ },
+ {
+  "id": "l04",
+  "kind": "land",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.613366,
+  "lon": 138.947777,
+  "place": "{山梨県|やまなしけん}{大月市|おおつきし}",
+  "sym": "ryusui",
+  "marks": [
+   {
+    "lat": 35.616425,
+    "lon": 138.944058,
+    "label": "あ"
+   }
+  ],
+  "text": "「あ」の {川|かわ}（{桂川|かつらがわ}）の {水|みず}は、どちらへ {流|なが}れている？ {川|かわ}の{中|なか}の やじるしを {見|み}よう。",
+  "choices": [
+   "{西|にし}（{左|ひだり}）から {東|ひがし}（{右|みぎ}）へ",
+   "{東|ひがし}（{右|みぎ}）から {西|にし}（{左|ひだり}）へ"
+  ],
+  "correct": 0,
+  "exp": "{川|かわ}の{中|なか}の やじるしが {右|みぎ}を むいているね。{地図|ちず}は {上|うえ}が{北|きた}だから、{水|みず}は {西|にし}から{東|ひがし}へ {流|なが}れているよ。",
+  "keep": true
+ },
+ {
+  "id": "l05",
+  "kind": "land",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.612087,
+  "lon": 138.947777,
+  "place": "{山梨県|やまなしけん}{大月市|おおつきし}",
+  "sym": "tokosen",
+  "marks": [
+   {
+    "lat": 35.613924,
+    "lon": 138.947748,
+    "label": "あ"
+   },
+   {
+    "lat": 35.609621,
+    "lon": 138.951997,
+    "label": "い"
+   }
+  ],
+  "text": "「あ」と「い」、{土地|とち}が {高|たか}いのは どちら？ {近|ちか}くの{数字|すうじ}と、{茶色|ちゃいろ}の{線|せん}（{等高線|とうこうせん}）を {見|み}よう。",
+  "choices": [
+   "「あ」のほうが {高|たか}い",
+   "「い」のほうが {高|たか}い"
+  ],
+  "correct": 1,
+  "exp": "{数字|すうじ}は {海|うみ}からの{高|たか}さ（メートル）。「あ」は 364.6、「い」は 526 だね。「い」の まわりは {等高線|とうこうせん}が たくさん ある {山|やま}だよ。",
+  "keep": true
+ },
+ {
+  "id": "l06",
+  "kind": "land",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.083459,
+  "lon": 140.076424,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "marks": [
+   {
+    "lat": 36.083494,
+    "lon": 140.076424,
+    "label": "あ"
+   },
+   {
+    "lat": 36.083864,
+    "lon": 140.079442,
+    "label": "い"
+   }
+  ],
+  "text": "「あ」（{市役所|しやくしょ}）から {見|み}て、「い」（{交番|こうばん}）は どの{方位|ほうい}に ある？",
+  "choices": [
+   "{北|きた}",
+   "{東|ひがし}",
+   "{南|みなみ}",
+   "{西|にし}"
+  ],
+  "correct": 1,
+  "exp": "{地図|ちず}は ふつう {上|うえ}が{北|きた}。{右|みぎ}は{東|ひがし}、{下|した}は{南|みなみ}、{左|ひだり}は{西|にし}だよ。「い」は「あ」の {右|みぎ}に あるから、{東|ひがし}だね。",
+  "keep": true
+ },
+ {
+  "id": "l07",
+  "kind": "land",
+  "g": 3,
+  "layer": "std",
+  "z": 16,
+  "lat": 35.01044,
+  "lon": 138.53034,
+  "place": "{静岡県|しずおかけん}{静岡市|しずおかし}",
+  "text": "この{地図|ちず}で、{海|うみ}は どの{方位|ほうい}に ある？",
+  "choices": [
+   "{北|きた}",
+   "{東|ひがし}",
+   "{南|みなみ}",
+   "{西|にし}"
+  ],
+  "correct": 1,
+  "exp": "{青|あお}く ぬられた {海|うみ}は、{地図|ちず}の {右|みぎ}がわ。{地図|ちず}は {上|うえ}が{北|きた}だから、{右|みぎ}は{東|ひがし}だよ。",
+  "keep": true
+ },
+ {
+  "id": "l08",
+  "kind": "land",
+  "g": 5,
+  "layer": "std",
+  "z": 16,
+  "lat": 36.083459,
+  "lon": 140.076424,
+  "place": "{茨城県|いばらきけん}つくば{市|し}",
+  "marks": [
+   {
+    "lat": 36.083494,
+    "lon": 140.076424,
+    "label": "あ"
+   },
+   {
+    "lat": 36.083864,
+    "lon": 140.079442,
+    "label": "い"
+   }
+  ],
+  "text": "「あ」（{市役所|しやくしょ}）から「い」（{交番|こうばん}）まで、まっすぐ およそ どれくらい？ {左下|ひだりした}の ものさしを {使|つか}おう。",
+  "choices": [
+   "およそ 30メートル",
+   "およそ 300メートル",
+   "およそ 3キロメートル",
+   "およそ 30キロメートル"
+  ],
+  "correct": 1,
+  "exp": "{左下|ひだりした}の ものさし（{縮尺|しゅくしゃく}）と くらべると、およそ 270メートル。{地図|ちず}から じっさいの きょりが わかるよ。",
+  "keep": true
+ }
+];
+
+(function(){
+"use strict";
+/* ===== 基本の道具 ===== */
+var KEY = "chizukigou_master_v1";
+function T(s){ return s; }   /* 先生向けの文（ふりがな無し）の目印 */
+function rb(s){ return String(s).replace(/\{([^|{}]+)\|([^|{}]+)\}/g, "<ruby>$1<rt>$2</rt></ruby>"); }
+function plain(s){ return String(s).replace(/\{([^|{}]+)\|([^|{}]+)\}/g, "$1"); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function $(id){ return document.getElementById(id); }
+function shuffle(a){ a = a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function isObj(o){ return o && typeof o === "object" && !Array.isArray(o); }
+
+var BY = {};
+SYMBOLS.forEach(function(s, i){ BY[s.id] = s; s.i = i; if(!s.u) s.u = s.g > 0 ? "both" : "none"; });
+var CURRENT = SYMBOLS.filter(function(s){ return s.g > 0; });
+var CATS = [
+  {id:"tate",   n:"{建物|たてもの}・しせつ"},
+  {id:"meji",   n:"{目印|めじるし}に なるもの"},
+  {id:"tochi",  n:"{土地|とち}の {使|つか}われ{方|かた}"},
+  {id:"kotsu",  n:"{交通|こうつう}"},
+  {id:"chikei", n:"{地形|ちけい}・きじゅん{点|てん}"},
+  {id:"sakai",  n:"さかい{目|め}"},
+  {id:"mukashi",n:"{昔|むかし}の{地図記号|ちずきごう}"}
+];
+var CATN = {}; CATS.forEach(function(c){ CATN[c.id] = c.n; });
+
+function symSvg(s, extra){
+  return '<svg class="sym" viewBox="0 0 100 100" aria-hidden="true"' + (extra||"") + '><g fill="none" stroke="currentColor" stroke-width="7" style="color:' + (s.c || K) + '">' + s.s + '</g></svg>';
+}
+
+/* ===== 記録 ===== */
+var st = load();
+function load(){
+  var o = {};
+  try{ o = JSON.parse(localStorage.getItem(KEY) || "{}"); }catch(e){ o = {}; }
+  if(!isObj(o)) o = {};
+  ["known","right","wrong","verified","badges","best","set","mapq"].forEach(function(k){ if(!isObj(o[k])) o[k] = {}; });
+  if(!Array.isArray(o.stamps)) o.stamps = [];
+  if(!Array.isArray(o.hist)) o.hist = [];
+  if(typeof o.nick !== "string") o.nick = "";
+  if(typeof o.ruby !== "boolean") o.ruby = true;
+  if(typeof o.sound !== "boolean") o.sound = true;
+  return o;
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
+function stampIds(){ return st.stamps.filter(function(id){ return BY[id] && BY[id].g > 0; }); }
+function stampCount(){ return stampIds().length; }
+function isStamped(id){ return st.stamps.indexOf(id) >= 0; }
+function wrongIds(){ return Object.keys(st.wrong).filter(function(id){ return BY[id] && st.wrong[id] > 0; }); }
+
+/* ===== 称号 ===== */
+var RANKS = [
+  {min:0,  n:"{地図|ちず}の {見習|みなら}い"},
+  {min:8,  n:"{地図|ちず}たんけん{家|か}"},
+  {min:20, n:"{地図名人|ちずめいじん}"},
+  {min:40, n:"{地図|ちず}マスター"},
+  {min:60, n:"{記号|きごう}マスター"},
+  {min:CURRENT.length, n:"{地図|ちず}はかせ"}
+];
+function rankOf(n){ var r = RANKS[0]; RANKS.forEach(function(x){ if(n >= x.min) r = x; }); return r; }
+function nextRankOf(n){ for(var i=0;i<RANKS.length;i++){ if(RANKS[i].min > n) return RANKS[i]; } return null; }
+function stageOf(n){ return n >= CURRENT.length ? 4 : n >= 40 ? 3 : n >= 20 ? 2 : n >= 8 ? 1 : 0; }
+function stageCls(n){ var c = "mymap"; for(var i = 1; i <= stageOf(n); i++) c += " s" + i; return c; }  /* 色は つみかさなる */
+
+/* ===== 音 ===== */
+var actx = null;
+function tone(f, t0, dur, type, vol){
+  if(!st.sound) return;
+  try{
+    if(!actx){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; actx = new AC(); }
+    if(actx.state === "suspended") actx.resume();
+    var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + (t0||0);
+    o.type = type || "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol||0.14, t+0.015); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+var SFX = {
+  ok:   function(){ tone(784,0,.12,"triangle"); tone(1175,.1,.2,"triangle"); },
+  ng:   function(){ tone(330,0,.18,"sine",.1); tone(262,.14,.24,"sine",.1); },
+  tap:  function(){ tone(660,0,.06,"triangle",.07); },
+  pop:  function(i){ tone(523 * Math.pow(1.122, Math.min(i,12)), 0, .16, "triangle", .12); },
+  fan:  function(){ [523,659,784,1047].forEach(function(f,i){ tone(f, i*.11, .26, "triangle", .13); }); }
+};
+
+/* ===== 画面のきりかえ ===== */
+var SCREENS = ["home","zukan","quizset","quiz","result","teacher","mapset","map","print"];
+function show(name){
+  SCREENS.forEach(function(s){ $("s-"+s).classList.toggle("hidden", s !== name); });
+  document.body.classList.toggle("playing", name === "quiz" || name === "result" || name === "map");
+  document.body.classList.toggle("pr-on", name === "print");   /* 印刷の 画面に いる ときだけ、紙面を 印刷する */
+  if(name !== "print" && $("p-page")) $("p-page").textContent = "";   /* 用紙の 指定も 印刷の 画面だけ */
+  mapAnimToken++;
+  window.scrollTo(0, 0);
+}
+function goHome(){ stopTimer(); show("home"); renderHome(); }
+
+/* ===== モーダル ===== */
+function openModal(html, onReady){
+  var root = $("modal-root");
+  root.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><div class="box">' + html + '</div></div>';
+  root.firstChild.addEventListener("click", function(e){ if(e.target === root.firstChild) closeModal(); });
+  if(onReady) onReady(root.querySelector(".box"));
+}
+function closeModal(){ $("modal-root").innerHTML = ""; }
+
+/* ===== わたしの地図 ===== */
+var MAPW = 640, MAPH = 440;
+function cellXY(c, r){ return [8 + c*48 + 24, 12 + r*52 + 26]; }
+var SLOT = {};
+(function layout(){
+  function ids(cat){ return CURRENT.filter(function(s){ return s.cat === cat; }).map(function(s){ return s.id; }); }
+  function block(list, c0, r0, cols){ list.forEach(function(id, i){ SLOT[id] = cellXY(c0 + (i % cols), r0 + Math.floor(i / cols)); }); }
+  block(ids("chikei"), 0, 0, 6);
+  block(ids("tochi"), 7, 0, 6);
+  block(ids("sakai"), 0, 2, 1);
+  block(ids("tate"), 3, 2, 6);
+  var m = ids("meji");
+  block(m.slice(0, 9), 10, 2, 3);
+  block(m.slice(9), 4, 6, 9);
+  var k = ids("kotsu");
+  var hi = k.indexOf("hashi"); if(hi > 2){ k.splice(hi, 1); k.splice(2, 0, "hashi"); }
+  block(k, 0, 5, 13);
+})();
+
+function mapSvg(hidden){
+  /* hidden: まだ のせない（あとで 1つずつ 出す）記号の id */
+  hidden = hidden || {};
+  var got = {}; stampIds().forEach(function(id){ if(!hidden[id]) got[id] = 1; });
+  var n = Object.keys(got).length;
+  var nextIds = CURRENT.filter(function(s){ return !got[s.id]; }).sort(function(a,b){ return (a.g - b.g) || (a.i - b.i); }).slice(0, 4).map(function(s){ return s.id; });
+  var h = '<svg class="' + stageCls(n) + '" viewBox="0 0 ' + MAPW + ' ' + MAPH + '" role="img" aria-label="' + T("わたしの地図") + '">';
+  h += '<rect class="paper" x="0" y="0" width="640" height="440"/>';
+  h += '<ellipse class="hillfill" cx="152" cy="62" rx="150" ry="58"/>';
+  h += '<ellipse class="hill" cx="152" cy="62" rx="150" ry="58"/><ellipse class="hill" cx="150" cy="62" rx="118" ry="43"/><ellipse class="hill" cx="146" cy="62" rx="84" ry="28"/><ellipse class="hill" cx="142" cy="62" rx="46" ry="13"/>';
+  h += '<rect class="fieldp" x="346" y="14" width="190" height="104" rx="14"/><rect class="forestp" x="540" y="14" width="92" height="104" rx="14"/>';
+  h += '<rect class="townp" x="152" y="118" width="290" height="156" rx="14"/><rect class="forestp" x="488" y="118" width="144" height="156" rx="14"/>';
+  h += '<path class="sea" d="M0 376C60 366 120 384 200 374C300 362 380 384 470 372C540 364 600 380 640 372V440H0Z"/>';
+  h += '<path class="river" d="M128 112C116 150 142 190 126 240C120 270 134 300 128 330C126 352 110 366 104 384"/>';
+  h += '<path class="roadedge" d="M0 298H640"/><path class="road" d="M0 298H640"/>';
+  h += '<path class="roadedge" style="stroke-width:13" d="M464 122V290"/><path class="road" style="stroke-width:10" d="M464 122V292"/>';
+  h += '<path d="M56 122V272" fill="none" stroke="#cfc8b0" stroke-width="2" stroke-dasharray="10 4 2 4"/>';
+  h += '<g transform="translate(34 408)"><circle r="15" fill="#fff" stroke="#b9b29c" stroke-width="1.5"/><path d="M0 -12L5 4L0 1L-5 4Z" fill="#d9534f"/><text x="0" y="-17" font-size="9" text-anchor="middle" fill="#6b7a72" font-family="sans-serif" font-weight="700">N</text></g>';
+  h += '<g transform="translate(540 420)"><path d="M0 0H70M0 -4V4M35 -3V3M70 -4V4" stroke="#8a8370" stroke-width="1.5" fill="none"/></g>';
+  CURRENT.forEach(function(s){
+    var p = SLOT[s.id]; if(!p) return;
+    var cls = "slot", inner;
+    if(got[s.id]){
+      if((st.right[s.id] || 0) >= 3) cls += " gold";
+      inner = '<rect class="bg" x="-18" y="-18" width="36" height="36" rx="8"/>' + symSvg(s, ' x="-14" y="-14" width="28" height="28"');
+    }else if(nextIds.indexOf(s.id) >= 0){
+      cls += " next";
+      inner = '<circle class="ph" r="15"/><g class="ghost">' + symSvg(s, ' x="-12" y="-12" width="24" height="24"') + '</g>';
+    }else{
+      inner = '<circle class="ph" r="15"/>';
+    }
+    h += '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><g class="' + cls + '" data-slot="' + s.id + '">' + inner + '</g></g>';
+  });
+  h += '<rect class="frame" x="1.5" y="1.5" width="637" height="437" rx="10"/></svg>';
+  return h;
+}
+var mapAnimToken = 0;
+function revealOnMap(box, ids, onStep, onDone){
+  var token = ++mapAnimToken, i = 0;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function step(){
+    if(token !== mapAnimToken) return;
+    if(i >= ids.length){ if(onDone) onDone(); return; }
+    var id = ids[i], s = BY[id];
+    var g = box.querySelector('[data-slot="' + id + '"]');
+    if(g){
+      g.setAttribute("class", "slot pop" + ((st.right[id]||0) >= 3 ? " gold" : ""));
+      g.innerHTML = '<rect class="bg" x="-18" y="-18" width="36" height="36" rx="8"/>' + symSvg(s, ' x="-14" y="-14" width="28" height="28"');
+    }
+    SFX.pop(i); i++;
+    if(onStep) onStep(i);
+    var svg = box.querySelector(".mymap");
+    if(svg) svg.setAttribute("class", stageCls(stampCount() - (ids.length - i)));
+    setTimeout(step, reduce ? 0 : Math.max(180, Math.min(420, 3600 / ids.length)));
+  }
+  setTimeout(step, reduce ? 0 : 500);
+}
+
+/* ===== バッジ ===== */
+function catDone(cat){ return CURRENT.filter(function(s){ return s.cat === cat; }).every(function(s){ return isStamped(s.id); }); }
+var BADGES = [
+  {id:"first",   n:"はじめの {一歩|いっぽ}", col:"#f6c453", sym:"hatake",     t:"クイズを 1{回|かい} やりきった", ok:function(){ return st.hist.length >= 1; }},
+  {id:"perfect", n:"パーフェクト",         col:"#f08a5d", sym:"todai",      t:"10{問|もん} ぜんぶ {正解|せいかい}した", ok:function(c){ return c && c.perfect; }},
+  {id:"tate",    n:"{建物|たてもの}コンプ",  col:"#7fb8e6", sym:"shochugakko", t:"{建物|たてもの}の{記号|きごう}を ぜんぶ {地図|ちず}に のせた", ok:function(){ return catDone("tate"); }},
+  {id:"meji",    n:"{目印|めじるし}コンプ",  col:"#c9a0dc", sym:"onsen",      t:"{目印|めじるし}の{記号|きごう}を ぜんぶ {地図|ちず}に のせた", ok:function(){ return catDone("meji"); }},
+  {id:"tochi",   n:"{土地|とち}コンプ",      col:"#9fd3a0", sym:"kajuen",     t:"{土地|とち}の{記号|きごう}を ぜんぶ {地図|ちず}に のせた", ok:function(){ return catDone("tochi"); }},
+  {id:"kotsu",   n:"{交通|こうつう}コンプ",  col:"#f3a6a6", sym:"jr",         t:"{交通|こうつう}の{記号|きごう}を ぜんぶ {地図|ちず}に のせた", ok:function(){ return catDone("kotsu"); }},
+  {id:"chikei",  n:"{地形|ちけい}コンプ",    col:"#d9c38a", sym:"sankakuten", t:"{地形|ちけい}と さかい{目|め}の{記号|きごう}を ぜんぶ {地図|ちず}に のせた", ok:function(){ return catDone("chikei") && catDone("sakai"); }},
+  {id:"speed",   n:"スピードスター",       col:"#ffd166", sym:"fusha",      t:"タイムアタックで 10{問|もん} {正解|せいかい}した", ok:function(c){ return c && c.timed && c.score >= 10; }},
+  {id:"review",  n:"ふくしゅう バッチリ",  col:"#8fd0c8", sym:"toshokan",   t:"まちがえた{記号|きごう}を ぜんぶ おぼえ{直|なお}した", ok:function(c){ return c && c.review && wrongIds().length === 0; }},
+  {id:"old",     n:"{昔|むかし}の{記号|きごう}はかせ", col:"#c8b8a0", sym:"kojo", t:"{昔|むかし}の{記号|きごう}を ぜんぶ {正解|せいかい}した", ok:function(){ return SYMBOLS.filter(function(s){ return s.g === 0; }).every(function(s){ return (st.right[s.id]||0) > 0; }); }},
+  {id:"map10",   n:"{地図|ちず}たんけん",   col:"#9ad0f0", sym:"todai",   t:"じっさいの{地図|ちず}の{問題|もんだい}に 10{問|もん} {正解|せいかい}した", ok:function(){ return MAPQ.filter(function(q){ return st.mapq[q.id]; }).length >= 10; }},
+  {id:"mapall",  n:"{地図|ちず}よみ {名人|めいじん}", col:"#e6b566", sym:"tokosen", t:"じっさいの{地図|ちず}の{問題|もんだい}を ぜんぶ {正解|せいかい}した", ok:function(){ return MAPQ.every(function(q){ return st.mapq[q.id]; }); }},
+  {id:"know",    n:"ずかん {名人|めいじん}", col:"#a8c8f0", sym:"hakubutsukan", t:"ずかんで 30こ「おぼえた」を つけた", ok:function(){ return Object.keys(st.known).filter(function(id){ return BY[id]; }).length >= 30; }}
+];
+function badgeSvg(b){
+  var pts = "";
+  for(var i=0;i<16;i++){ var a = i*Math.PI/8, r = i%2 ? 44 : 49; pts += (50 + Math.cos(a)*r).toFixed(1) + "," + (50 + Math.sin(a)*r).toFixed(1) + " "; }
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="' + pts + '" fill="' + b.col + '" stroke="#fff" stroke-width="2"/><circle cx="50" cy="50" r="33" fill="#fff"/>' + symSvg(BY[b.sym], ' x="27" y="27" width="46" height="46"') + '</svg>';
+}
+function checkBadges(ctx){
+  var got = [];
+  BADGES.forEach(function(b){ if(!st.badges[b.id] && b.ok(ctx)){ st.badges[b.id] = Date.now(); got.push(b); } });
+  if(got.length) save();
+  return got;
+}
+function badgeBtn(b, on){
+  return '<button type="button" class="badge' + (on ? "" : " off") + '" data-badge="' + b.id + '" aria-label="' + esc(plain(b.n)) + '">' + badgeSvg(b) + rb(b.n) + '</button>';
+}
+function showBadgeInfo(id){
+  var b = BADGES.filter(function(x){ return x.id === id; })[0]; if(!b) return;
+  var on = !!st.badges[id];
+  openModal('<div style="text-align:center"><div style="width:120px;margin:0 auto" class="' + (on ? "" : "badge off") + '">' + badgeSvg(b) + '</div><h2>' + rb(b.n) + '</h2><p class="lead">' + rb(b.t) + (on ? "" : rb("<br>（まだ もらっていないよ）")) + '</p><button type="button" class="btn primary" id="m-close">' + rb("とじる") + '</button></div>',
+    function(box){ box.querySelector("#m-close").addEventListener("click", closeModal); });
+}
+
+/* ===== ホーム ===== */
+function renderHeader(){
+  var n = stampCount();
+  $("hdr-rank").innerHTML = "🧭 " + rb(rankOf(n).n) + "　" + n + " / " + CURRENT.length;
+  $("btn-ruby").setAttribute("aria-pressed", st.ruby ? "true" : "false");
+  $("btn-sound").setAttribute("aria-pressed", st.sound ? "true" : "false");
+  $("btn-sound").innerHTML = (st.sound ? "🔊 " : "🔇 ") + rb("{音|おと}");
+  document.body.classList.toggle("noruby", !st.ruby);
+}
+function nextRankHtml(n){
+  var nx = nextRankOf(n);
+  if(!nx) return rb("🎉 ぜんぶの{記号|きごう}が {地図|ちず}に のったよ！");
+  var cur = rankOf(n), pct = Math.round((n - cur.min) / (nx.min - cur.min) * 100);
+  return rb("つぎの しょうごう「") + rb(nx.n) + rb("」まで あと ") + (nx.min - n) + rb("こ") + '<div class="track"><i style="width:' + pct + '%"></i></div>';
+}
+function renderHome(){
+  renderHeader();
+  var n = stampCount();
+  $("map-title").innerHTML = "🗺️ " + (st.nick ? esc(st.nick) + rb("さんの {地図|ちず}") : rb("わたしの {地図|ちず}"));
+  $("home-rank").innerHTML = (st.nick ? '<span style="font-size:13px;color:var(--sub);display:block;line-height:1.6">' + esc(st.nick) + rb("さんの {地図|ちず}") + '</span>' : "") + rb(rankOf(n).n);
+  $("home-count").innerHTML = rb("{地図|ちず}に のった{記号|きごう} ") + "<b>" + n + "</b> / " + CURRENT.length;
+  $("home-next").innerHTML = nextRankHtml(n);
+  $("home-map").innerHTML = mapSvg();
+  var w = wrongIds().length;
+  $("review-desc").innerHTML = w ? rb("まちがえた{記号|きごう}（") + w + rb("こ）を もう{一度|いちど}") : rb("まちがえた{記号|きごう}は まだ ないよ");
+  $("go-review").disabled = !w;
+  $("home-badges").innerHTML = BADGES.map(function(b){ return badgeBtn(b, !!st.badges[b.id]); }).join("");
+}
+
+/* ===== 記号ずかん ===== */
+var zk = { cat:"g3", sel:null, think:false, revealed:false };
+function zukanList(){
+  if(zk.cat === "g3") return SYMBOLS.filter(function(s){ return s.g === 3; });
+  if(zk.cat === "all") return SYMBOLS.slice();
+  return SYMBOLS.filter(function(s){ return s.cat === zk.cat; });
+}
+function renderZukan(){
+  var chips = [{id:"g3", n:"3{年|ねん}の きほん"}].concat(CATS).concat([{id:"all", n:"ぜんぶ"}]);
+  $("zukan-filters").innerHTML = chips.map(function(c){
+    return '<button type="button" class="fchip" data-cat="' + c.id + '" aria-pressed="' + (zk.cat === c.id) + '">' + rb(c.n) + '</button>';
+  }).join("");
+  var list = zukanList();
+  if(!zk.sel || list.indexOf(BY[zk.sel]) < 0){ zk.sel = list.length ? list[0].id : null; zk.revealed = false; }
+  $("zukan-grid").innerHTML = list.map(function(s){
+    var name = zk.think && !(zk.sel === s.id && zk.revealed) && !st.known[s.id] ? '<div class="q">？</div>' : '<div class="nm">' + rb(s.n) + '</div>';
+    return '<button type="button" class="zcard' + (s.g === 0 ? " old" : "") + (zk.sel === s.id ? " sel" : "") + '" data-sym="' + s.id + '" aria-label="' + esc(plain(s.n)) + '">' +
+      (st.known[s.id] ? '<span class="ck">✓</span>' : "") + '<div class="s">' + symSvg(s) + '</div>' + name + '</button>';
+  }).join("");
+  var kn = Object.keys(st.known).filter(function(id){ return BY[id]; }).length;
+  $("zukan-prog").innerHTML = rb("✓ おぼえた ") + kn + " / " + SYMBOLS.length;
+  $("btn-think").setAttribute("aria-pressed", zk.think ? "true" : "false");
+  renderDetail();
+}
+function basisText(s){
+  if(s.b === "o") return rb("📖 {国土地理院|こくどちりいん}の せつめいを もとに しているよ。");
+  if(s.b === "c") return rb("💬 よく いわれている せつめいだよ。");
+  return rb("ℹ️ {形|かたち}の わけは、{国土地理院|こくどちりいん}の ページには {書|か}かれていないよ。");
+}
+function renderDetail(){
+  var el = $("zukan-detail"), s = BY[zk.sel];
+  if(!s){ el.innerHTML = ""; return; }
+  var close = '<div style="text-align:right"><button type="button" class="back zclose" id="z-close">✕ ' + rb("とじる") + '</button></div>';
+  if(zk.think && !zk.revealed){
+    el.innerHTML = close + '<div class="big">' + symSvg(s) + '</div>' +
+      '<div class="think">' + rb("これは なんの{記号|きごう}かな？<br>どうして この{形|かたち}なのかな？") + '</div>' +
+      '<button type="button" class="btn primary" id="z-flip">' + rb("🔄 めくって たしかめる") + '</button>';
+    return;
+  }
+  var tags = s.g === 0 ? "" : '<span class="tag">' + rb(CATN[s.cat]) + '</span>';
+  if(s.g === 3) tags += '<span class="tag g">' + rb("3{年|ねん}の きほん") + '</span>';
+  if(s.g === 5) tags += '<span class="tag o">' + rb("{高学年|こうがくねん}・はってん") + '</span>';
+  if(s.y) tags += '<span class="tag g">' + rb("🌱 " + s.y + "に できた") + '</span>';
+  if(s.g === 0) tags += '<span class="tag old">' + rb("{昔|むかし}の{記号|きごう}") + '</span>';
+  tags += st.verified[s.id] ? '<span class="tag ok">' + rb("✓ {先生|せんせい}が {確認|かくにん}ずみ") + '</span>' : '<span class="tag warn">' + rb("{先生|せんせい}の {確認|かくにん}まち") + '</span>';
+  var use = s.g === 0
+    ? rb("🕰️ いまの 2{万|まん}5{千分|せんぶん}の1の{地図|ちず}では {使|つか}われていないよ。") + (s.e ? "<br>" + rb(s.e + " {使|つか}われなくなった") + (s.ev ? "" : rb("と いわれているよ")) + "。" : "")
+    : rb("🗺️ いまの{地図|ちず}（{地理院地図|ちりいんちず}・2{万|まん}5{千分|せんぶん}の1の{地形図|ちけいず}）で {使|つか}われているよ。");
+  var sims = [];
+  SIMILAR.forEach(function(g){ if(g.indexOf(s.id) >= 0) g.forEach(function(id){ if(id !== s.id && sims.indexOf(id) < 0) sims.push(id); }); });
+  var simHtml = sims.length ? '<div class="basis" style="text-align:center;font-weight:700">' + rb("にている{記号|きごう}（おすと {見|み}られるよ）") + '</div><div class="simrow">' +
+    sims.slice(0, 4).map(function(id){ return '<button type="button" data-sym="' + id + '"><div class="s">' + symSvg(BY[id]) + '</div>' + rb(BY[id].n) + '</button>'; }).join("") + '</div>' : "";
+  var known = !!st.known[s.id];
+  el.innerHTML = close + '<div class="big">' + symSvg(s) + '</div>' +
+    '<div class="dname">' + rb(s.n) + '</div><div class="tags">' + tags + '</div>' +
+    '<div class="bubble"><span class="h">' + rb(s.b === "n" ? "どんな{記号|きごう}？" : "どうして この{形|かたち}？") + '</span>' + rb(s.o) + '</div>' +
+    '<div class="basis">' + basisText(s) + '</div>' +
+    '<div class="bubble" style="font-size:13.5px">' + use + (mapLookQ(s.id) ? '<br><button type="button" class="btn small" data-mlook="' + s.id + '" style="margin-top:4px">' + rb("🗺️ じっさいの{地図|ちず}で {見|み}る") + '</button>' : "") + '</div>' + simHtml +
+    '<div class="drow"><button type="button" class="btn small" id="z-prev">◀</button>' +
+    '<button type="button" class="btn ' + (known ? "" : "primary") + '" id="z-known">' + (known ? rb("✓ おぼえた！（とりけす）") : rb("✓ おぼえた！")) + '</button>' +
+    '<button type="button" class="btn small" id="z-next">▶</button></div>';
+}
+function zukanSelect(id, fromUser){
+  zk.sel = id; zk.revealed = false;
+  var list = zukanList();
+  if(list.indexOf(BY[id]) < 0){ zk.cat = BY[id].cat; }
+  renderZukan();
+  if(fromUser){ $("zukan-detail-col").classList.add("open"); SFX.tap(); }
+}
+function zukanMove(d){
+  var list = zukanList(), i = list.indexOf(BY[zk.sel]);
+  if(i < 0 || !list.length) return;
+  zk.sel = list[(i + d + list.length) % list.length].id; zk.revealed = false;
+  renderZukan();
+}
+
+/* ===== クイズ ===== */
+var ORIGIN_Q = {
+  saibansho:"むかし、ないようを {立|た}て{札|ふだ}で {知|し}らせていたので、{立|た}て{札|ふだ}の{形|かたち}に なった{記号|きごう}は？",
+  zeimusho:"そろばんの{珠|たま}と じくの{形|かたち}から できた{記号|きごう}は？",
+  shobosho:"{江戸時代|えどじだい}の {火|ひ}けしの{道具|どうぐ}「さすまた」の{形|かたち}から できた{記号|きごう}は？",
+  keisatsusho:"けいぼうを 2{本|ほん} {交差|こうさ}させて、まるで かこんだ{記号|きごう}は？",
+  koban:"けいぼうを 2{本|ほん} {交差|こうさ}させて、まるで かこんでいない{記号|きごう}は？",
+  shochugakko:"{漢字|かんじ}の「{文|ぶん}」の{形|かたち}を そのまま {使|つか}った{記号|きごう}は？",
+  kotogakko:"{漢字|かんじ}の「{文|ぶん}」を まるで かこんだ{記号|きごう}は？",
+  byoin:"むかしの{軍隊|ぐんたい}で、けがの {手当|てあ}てを する{人|ひと}たちの しるしが もとに なった{記号|きごう}は？",
+  hakubutsukan:"りっぱな はしらが ならぶ {建物|たてもの}の{形|かたち}を イメージした{記号|きごう}は？",
+  toshokan:"{本|ほん}を {開|ひら}いた ようすの{記号|きごう}は？",
+  rojinhome:"{建物|たてもの}の{中|なか}に つえが ある{形|かたち}の{記号|きごう}は？",
+  jinja:"{入|い}り{口|ぐち}に {立|た}つ「とりい」の{形|かたち}の{記号|きごう}は？",
+  jiin:"「まんじ」という しるしの{形|かたち}の{記号|きごう}は？",
+  todai:"{上|うえ}から{見|み}た{形|かたち}と、まわりに {出|で}る{光|ひかり}の ようすから できた{記号|きごう}は？",
+  shiroato:"なわを はって {形|かたち}を {決|き}めた「なわばり」の{形|かたち}の{記号|きごう}は？",
+  onsen:"お{湯|ゆ}が わき{出|で}る ところと ゆげを {組|く}み{合|あ}わせた{記号|きごう}は？",
+  bochi:"お{墓|はか}を {横|よこ}から{見|み}た{形|かたち}の{記号|きごう}は？",
+  kinenhi:"{石|いし}ひを {前|まえ}から{見|み}た{形|かたち}と、その かげの{記号|きごう}は？",
+  denshohi:"{石|いし}ひの{記号|きごう}に、{文字|もじ}を あらわす たて{線|せん}を {足|た}した{記号|きごう}は？",
+  koto:"4{本|ほん}の あしがある タワーを {上|うえ}から{見|み}た{形|かたち}の{記号|きごう}は？",
+  entotsu:"{高|たか}い つつと その かげ、けむりを {組|く}み{合|あ}わせた{記号|きごう}は？",
+  denpato:"アンテナと、{波|なみ}の{形|かたち}を {組|く}み{合|あ}わせた{記号|きごう}は？",
+  funkako:"{火口|かこう}の{形|かたち}と けむりを {組|く}み{合|あ}わせた{記号|きごう}は？",
+  saikochi:"つるはしを {交差|こうさ}させた{形|かたち}の{記号|きごう}は？",
+  gyoko:"{小|ちい}さな{船|ふね}の いかりの{形|かたち}の{記号|きごう}は？",
+  kowan:"{大|おお}きな{船|ふね}の いかりの{形|かたち}の{記号|きごう}は？",
+  ta:"いねを かりとった あとの{形|かたち}の{記号|きごう}は？",
+  hatake:"めが {出|で}たばかりの {二葉|ふたば}の{形|かたち}の{記号|きごう}は？",
+  kajuen:"リンゴや ナシの{実|み}を {横|よこ}から{見|み}た{形|かたち}の{記号|きごう}は？",
+  chabatake:"{実|み}を {半分|はんぶん}に {切|き}ったときに {見|み}える{形|かたち}の{記号|きごう}は？",
+  koyoju:"{広|ひろ}い{葉|は}の{木|き}を {横|よこ}から{見|み}た{形|かたち}の{記号|きごう}は？",
+  shinyoju:"スギの{木|き}を {横|よこ}から{見|み}た{形|かたち}の{記号|きごう}は？",
+  suijunten:"うめてある{石|いし}を {真上|まうえ}から{見|み}た{形|かたち}の{記号|きごう}は？",
+  hashi:"りょうはしを {開|ひら}いた{形|かたち}に して、{道路|どうろ}と {区別|くべつ}した{記号|きごう}は？"
+};
+var TYPES = [
+  {id:"s2n", n:"{記号|きごう} → {名前|なまえ}", d:"{記号|きごう}を{見|み}て {名前|なまえ}を えらぶ"},
+  {id:"n2s", n:"{名前|なまえ} → {記号|きごう}", d:"{名前|なまえ}を{見|み}て {記号|きごう}を えらぶ"},
+  {id:"o2s", n:"できた わけ → {記号|きごう}", d:"{形|かたち}の わけを {読|よ}んで えらぶ"},
+  {id:"sim", n:"にている{記号|きごう}", d:"まちがえやすい{記号|きごう}を {見分|みわ}ける"},
+  {id:"mix", n:"ミックス", d:"いろいろな{問題|もんだい}が まざる"}
+];
+var RANGES = [
+  {id:"g3",  n:"3{年|ねん}の きほん", d:""},
+  {id:"all", n:"いまの{記号|きごう} ぜんぶ", d:"{高学年|こうがくねん}・はってん も"},
+  {id:"old", n:"{昔|むかし}の{記号|きごう}も", d:"いまは {使|つか}われない{記号|きごう}も"}
+];
+var PACES = [
+  {id:"slow", n:"じっくり 10{問|もん}", d:"{時間|じかん}は きにしない"},
+  {id:"time", n:"タイムアタック", d:"60{秒|びょう}で {何問|なんもん} できるかな"}
+];
+var TYPEN = {}; TYPES.forEach(function(t){ TYPEN[t.id] = t.n; });
+function setOf(){ return { type: st.set.type || "s2n", range: st.set.range || "g3", pace: st.set.pace || "slow" }; }
+function poolFor(range){
+  if(range === "g3") return SYMBOLS.filter(function(s){ return s.g === 3; });
+  if(range === "all") return CURRENT.slice();
+  return SYMBOLS.slice();
+}
+function renderQuizSet(){
+  var s = setOf();
+  function opts(list, key){
+    return list.map(function(o){
+      return '<button type="button" class="opt" data-k="' + key + '" data-v="' + o.id + '" aria-pressed="' + (s[key] === o.id) + '">' + rb(o.n) + (o.d ? "<small>" + rb(o.d) + "</small>" : "") + '</button>';
+    }).join("");
+  }
+  $("set-type").innerHTML = opts(TYPES, "type");
+  $("set-range").innerHTML = opts(RANGES, "range");
+  $("set-pace").innerHTML = opts(PACES, "pace");
+  var best = st.best[s.type + "|" + s.range + "|" + s.pace];
+  $("set-note").innerHTML = best != null ? rb("この{組|く}み{合|あ}わせの じこベスト：") + "<b>" + best + "</b>" + rb(s.pace === "time" ? "{問|もん}" : "{問|もん} / 10{問|もん}") : rb("この{組|く}み{合|あ}わせは はじめてだね。");
+}
+
+var quiz = null, timerId = null;
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+function simGroupsFor(pool){
+  var inPool = {}; pool.forEach(function(s){ inPool[s.id] = 1; });
+  return SIMILAR.map(function(g){ return g.filter(function(id){ return BY[id]; }); }).filter(function(g){ return g.some(function(id){ return inPool[id]; }); });
+}
+function distractors(target, pool, prefer, n){
+  var out = [];
+  function add(id){ if(id !== target.id && out.indexOf(id) < 0 && plain(BY[id].n) !== plain(target.n)) out.push(id); }
+  shuffle(prefer || []).forEach(add);
+  SIMILAR.forEach(function(g){ if(g.indexOf(target.id) >= 0 && out.length < 2) shuffle(g).forEach(function(id){ if(out.length < 2) add(id); }); });
+  shuffle(pool.filter(function(s){ return s.cat === target.cat; }).map(function(s){ return s.id; })).forEach(function(id){ if(out.length < n) add(id); });
+  shuffle(pool.map(function(s){ return s.id; })).forEach(function(id){ if(out.length < n) add(id); });
+  shuffle(SYMBOLS.map(function(s){ return s.id; })).forEach(function(id){ if(out.length < n) add(id); });
+  return out.slice(0, n);
+}
+function makeQuestion(){
+  var q = quiz, type = q.type, pool = q.pool, target, prefer = null, fmt;
+  if(type === "mix") type = pick(["s2n","n2s","o2s","sim"]);
+  if(type === "o2s"){
+    var op = pool.filter(function(s){ return ORIGIN_Q[s.id]; });
+    if(!op.length) type = "s2n"; else { target = pickFresh(op); fmt = "o2s"; }
+  }
+  if(type === "sim"){
+    var gs = simGroupsFor(pool);
+    if(!gs.length) type = "s2n";
+    else{
+      var g = pick(gs), cands = g.filter(function(id){ return pool.indexOf(BY[id]) >= 0; });
+      target = BY[pick(cands)]; prefer = g.filter(function(id){ return id !== target.id; });
+      fmt = Math.random() < .5 ? "s2n" : "n2s";
+    }
+  }
+  if(type === "s2n" || type === "n2s"){ target = pickFresh(pool); fmt = type; }
+  q.lastId = target.id;
+  var ch = shuffle([target.id].concat(distractors(target, pool, prefer, 3)));
+  return { fmt: fmt, target: target.id, choices: ch };
+}
+function pickFresh(list){
+  /* 同じ記号が つづかないように、まだ 出していないものを 先に 出す */
+  var q = quiz, fresh = list.filter(function(s){ return !q.used[s.id]; });
+  if(!fresh.length){ q.used = {}; fresh = list.filter(function(s){ return s.id !== q.lastId; }); if(!fresh.length) fresh = list; }
+  var s = pick(fresh); q.used[s.id] = 1; return s;
+}
+function startQuiz(opt){
+  /* opt: {type, range, pace, review} */
+  var pool = opt.review ? wrongIds().map(function(id){ return BY[id]; }) : poolFor(opt.range);
+  if(!pool.length){ goHome(); return; }
+  quiz = { type: opt.review ? pick(["s2n","n2s"]) : opt.type, range: opt.range, pace: opt.review ? "slow" : opt.pace, review: !!opt.review,
+           pool: pool, used: {}, lastId: null, idx: 0, score: 0, total: opt.review ? Math.min(10, pool.length) : 10,
+           miss: [], newly: [], answered: false, left: 60, cur: null, opt: opt };
+  if(quiz.review) quiz.type = "mixrev";
+  show("quiz");
+  $("q-mode").innerHTML = quiz.review ? rb("ふくしゅう") : rb(TYPEN[opt.type]);
+  $("q-timer").classList.toggle("hidden", quiz.pace !== "time");
+  stopTimer();
+  if(quiz.pace === "time"){
+    quiz.left = 60; quiz.tick = Date.now();
+    timerId = setInterval(function(){
+      if(!quiz || quiz.paused) { if(quiz) quiz.tick = Date.now(); return; }
+      var now = Date.now(); quiz.left -= (now - quiz.tick) / 1000; quiz.tick = now;
+      if(quiz.left <= 0){ quiz.left = 0; updateQuizHead(); stopTimer(); finishQuiz(); return; }
+      updateQuizHead();
+    }, 200);
+  }
+  nextQuestion();
+}
+function updateQuizHead(){
+  var q = quiz;
+  $("q-score").innerHTML = "○ " + q.score;
+  if(q.pace === "time"){
+    $("q-prog").innerHTML = (q.idx + 1) + rb("{問目|もんめ}");
+    $("q-timer").textContent = "⏱ " + Math.ceil(q.left);
+    $("q-bar").style.width = Math.max(0, q.left / 60 * 100) + "%";
+  }else{
+    $("q-prog").innerHTML = (q.idx + 1) + " / " + q.total;
+    $("q-bar").style.width = (q.idx / q.total * 100) + "%";
+  }
+}
+function nextQuestion(){
+  var q = quiz;
+  if(q.type === "mixrev"){
+    var saveType = q.type; q.type = pick(["s2n","n2s"]); q.cur = makeQuestion(); q.type = saveType;
+  }else q.cur = makeQuestion();
+  q.answered = false; q.paused = false;
+  var c = q.cur, t = BY[c.target], box = $("q-box");
+  if(c.fmt === "s2n") box.innerHTML = '<div class="ask">' + rb("この{記号|きごう}は なに？") + '</div><div class="qsym">' + symSvg(t) + '</div>';
+  else if(c.fmt === "n2s") box.innerHTML = '<div class="ask">' + rb("この{名前|なまえ}の{記号|きごう}は どれ？") + '</div><div class="qname">' + rb(t.n) + '</div>';
+  else box.innerHTML = '<div class="ask">' + rb("どの{記号|きごう}の ことかな？") + '</div><div class="qtext">' + rb(ORIGIN_Q[t.id]) + '</div>';
+  $("q-choices").innerHTML = c.choices.map(function(id){
+    var s = BY[id];
+    if(c.fmt === "s2n") return '<button type="button" class="choice' + (plain(s.n).length > 7 ? " long" : "") + '" data-ans="' + id + '"><span class="mk"></span>' + rb(s.n) + '</button>';
+    return '<button type="button" class="choice" data-ans="' + id + '" aria-label="' + T("記号の選択肢") + '"><span class="mk"></span><span class="s">' + symSvg(s) + '</span></button>';
+  }).join("");
+  $("q-fb").innerHTML = "";
+  updateQuizHead();
+}
+var CHEER = [
+  "おしい！ ここで おぼえれば だいじょうぶ。",
+  "ナイス チャレンジ！ つぎは きっと わかるよ。",
+  "まちがえた ところが、のびる ところだよ。",
+  "だいじょうぶ。わけを {読|よ}むと おぼえやすいよ。"
+];
+function answer(id){
+  var q = quiz; if(!q || q.answered) return;
+  q.answered = true; q.paused = true;
+  var c = q.cur, t = BY[c.target], ok = id === c.target;
+  Array.prototype.forEach.call($("q-choices").querySelectorAll(".choice"), function(b){
+    b.disabled = true;
+    var bid = b.getAttribute("data-ans");
+    if(bid === c.target){ b.classList.add("ok"); b.querySelector(".mk").textContent = "○"; }
+    else if(bid === id){ b.classList.add("ng"); b.querySelector(".mk").textContent = "×"; }
+  });
+  if(ok){
+    q.score++; st.right[t.id] = (st.right[t.id] || 0) + 1;
+    if(!isStamped(t.id) && t.g > 0){ st.stamps.push(t.id); q.newly.push(t.id); }
+    if(q.review) delete st.wrong[t.id];
+    SFX.ok();
+  }else{
+    st.wrong[t.id] = Math.min(3, (st.wrong[t.id] || 0) + 1);
+    if(q.miss.indexOf(t.id) < 0) q.miss.push(t.id);
+    SFX.ng();
+  }
+  save();
+  var last = q.pace !== "time" && q.idx + 1 >= q.total;
+  var head = ok ? '<span class="mark" style="color:var(--green-d)">○</span> <b>' + rb("せいかい！") + '</b>'
+                : '<span class="mark" style="color:var(--red)">×</span> <b>' + rb(pick(CHEER)) + '</b>';
+  var body = (ok ? "" : rb("{正|ただ}しい{答|こた}えは「") + rb(t.n) + rb("」。") + "<br>") + rb(t.o);
+  var fb = '<div class="fb ' + (ok ? "ok" : "ng") + '"><div class="s">' + symSvg(t) + '</div><div class="t">' + head + '<br>' + (ok ? '<b>' + rb(t.n) + '</b><br>' : "") + body + '</div></div>';
+  if(q.pace === "time"){
+    $("q-fb").innerHTML = fb;
+    setTimeout(function(){ if(quiz !== q) return; q.idx++; if(q.left <= 0){ finishQuiz(); return; } nextQuestion(); }, ok ? 700 : 2200);
+  }else{
+    $("q-fb").innerHTML = fb + '<button type="button" class="btn primary fbnext" id="q-next">' + (last ? rb("けっかを {見|み}る ▶") : rb("つぎの{問題|もんだい}へ ▶")) + '</button>';
+    var nb = $("q-next");
+    try{ nb.focus({preventScroll:true}); }catch(e){}
+    if(window.innerWidth < 900){ try{ nb.scrollIntoView({block:"nearest", behavior:"smooth"}); }catch(e){} }
+  }
+}
+function goNext(){
+  var q = quiz; if(!q || !q.answered) return;
+  q.idx++;
+  if(q.idx >= q.total){ finishQuiz(); return; }
+  nextQuestion();
+}
+function finishQuiz(){
+  var q = quiz; if(!q) return;
+  stopTimer();
+  var key = q.review ? "review" : q.opt.type + "|" + q.opt.range + "|" + q.opt.pace;
+  var prev = null;
+  for(var i = st.hist.length - 1; i >= 0; i--){ if(st.hist[i].k === key){ prev = st.hist[i]; break; } }
+  var answered = q.pace === "time" ? q.idx : q.total;
+  st.hist.push({ k:key, s:q.score, n:answered, d:Date.now() });
+  if(st.hist.length > 60) st.hist = st.hist.slice(-60);
+  var oldBest = st.best[key], isBest = !q.review && (oldBest == null || q.score > oldBest);
+  if(isBest) st.best[key] = q.score;
+  save();
+  var ctx = { perfect: q.pace !== "time" && q.total >= 10 && q.score === q.total, timed: q.pace === "time", score: q.score, review: q.review };
+  var newB = checkBadges(ctx);
+  show("result");
+  renderHeader();
+  var hid = {}; q.newly.forEach(function(id){ hid[id] = 1; });
+  $("res-map").innerHTML = mapSvg(hid);
+  var before = stampCount() - q.newly.length;
+  function count(n){ $("res-count").innerHTML = rb("{地図|ちず}に のった{記号|きごう} ") + "<b>" + n + "</b> / " + CURRENT.length + (q.newly.length ? rb("　（こんかい ＋") + q.newly.length + "）" : ""); }
+  count(before);
+  var msg;
+  if(q.pace === "time") msg = rb("60{秒|びょう}で ") + q.score + rb("{問|もん} {正解|せいかい}！");
+  else if(q.score === q.total) msg = rb("ぜんぶ {正解|せいかい}！ すごい！");
+  else if(q.score >= q.total * .7) msg = rb("よく できました！");
+  else msg = rb("さいごまで がんばったね！");
+  var grow = "";
+  if(!q.review){
+    if(oldBest != null && q.score > oldBest) grow = rb("🎉 じこベスト こうしん！（まえは ") + oldBest + rb("{問|もん}）");
+    else if(prev && q.score > prev.s) grow = rb("📈 まえの{回|かい}より ＋") + (q.score - prev.s) + rb("{問|もん}！");
+    else if(prev && q.score === prev.s) grow = rb("まえの{回|かい}と おなじ ") + q.score + rb("{問|もん}。つぎは こえよう！");
+    else if(prev) grow = rb("まえの{回|かい}は ") + prev.s + rb("{問|もん}。もう{一度|いちど} ちょうせん！");
+    else grow = rb("はじめての きろくだよ！");
+  }else{
+    var w = wrongIds().length;
+    grow = w ? rb("のこりの ふくしゅうは ") + w + rb("こ") : rb("🎉 ふくしゅうを ぜんぶ おえたよ！");
+  }
+  $("res-hero").innerHTML = '<div class="score">' + q.score + (q.pace === "time" ? '<small>' + rb(" {問|もん}") + '</small>' : '<small> / ' + q.total + '</small>') + '</div><div class="msg">' + msg + '</div><div class="grow">' + grow + '</div>';
+  $("res-badges").innerHTML = newB.length ? newB.map(function(b){ return badgeBtn(b, true); }).join("") : "";
+  $("res-miss").innerHTML = q.miss.length ? '<div class="missbox"><h3>' + rb("もう{一度|いちど} {見|み}ておきたい{記号|きごう}（おすと ずかんへ）") + '</h3><div class="simrow" style="justify-content:flex-start">' +
+    q.miss.slice(0, 8).map(function(id){ return '<button type="button" data-zsym="' + id + '"><div class="s">' + symSvg(BY[id]) + '</div>' + rb(BY[id].n) + '</button>'; }).join("") + '</div></div>' : "";
+  var box = $("res-map");
+  if(q.newly.length){
+    revealOnMap(box, q.newly, function(i){ count(before + i); }, function(){ if(newB.length || q.score === q.total) SFX.fan(); });
+  }else if(newB.length || (q.pace !== "time" && q.score === q.total)) setTimeout(SFX.fan, 300);
+}
+
+/* ===== 先生用 ===== */
+var tOnly = false;
+function renderTeacher(){
+  var rows = SYMBOLS.filter(function(s){ return !tOnly || !st.verified[s.id]; });
+  var nOk = SYMBOLS.filter(function(s){ return st.verified[s.id]; }).length;
+  $("t-count").textContent = T("確認済み ") + nOk + " / " + SYMBOLS.length + T(" 件");
+  $("t-only").textContent = tOnly ? T("すべて表示") : T("要確認だけ表示");
+  var basis = { o:T("国土地理院の解説"), c:T("よく言われている説明"), n:T("由来の記載なし") };
+  var useName = { both:T("地理院地図・2万5千分1地形図"), web:T("地理院地図のみ"), paper:T("2万5千分1地形図のみ"), none:T("現在は使われていない") };
+  var h = "<thead><tr><th>" + [T("記号"),T("名前"),T("分類・学年"),T("子ども向けの説明"),T("根拠"),T("できた年／なくなった年"),T("使われている地図"),T("出典"),T("状態")].join("</th><th>") + "</th></tr></thead><tbody>";
+  rows.forEach(function(s){
+    var ok = !!st.verified[s.id];
+    h += "<tr><td><div class='s'>" + symSvg(s) + "</div></td><td><b>" + esc(plain(s.n)) + "</b></td><td>" + esc(plain(CATN[s.cat])) + "<br>" +
+      (s.g === 3 ? T("3年の基本") : s.g === 5 ? T("高学年・発展") : T("昔の記号")) + "</td><td>" + esc(plain(s.o)) + "</td><td>" + basis[s.b] + "</td><td>" +
+      (s.y ? esc(plain(s.y)) + T(" にできた") : s.e ? esc(plain(s.e)) + T(" 使われなくなった") + (s.ev ? T("（国土地理院の資料で確認）") : T("（原資料は未確認）")) : "—") +
+      "</td><td>" + useName[s.u] + "</td><td><a href='" + esc(s.src) + "' target='_blank' rel='noopener noreferrer'>" + T("国土地理院のページ") + "</a></td><td><button type='button' class='vbtn" + (ok ? " ok" : "") + "' data-ver='" + s.id + "'>" + (ok ? T("✓ 確認済み") : T("要確認")) + "</button></td></tr>";
+  });
+  $("t-table").innerHTML = h + "</tbody>";
+  renderMapTable();
+}
+
+/* ===== じっさいの地図（地理院タイル） =====
+   国土地理院の「地理院タイル」を その場で 読みこんで 表示する（保存はしない）。
+   利用のきまり（2026-12-24 確認）：出典を「国土地理院」または「地理院タイル」と書き、地理院タイル一覧ページへ リンクする。
+   このツールが 外部と 通信するのは、この地図タイルの 読みこみだけ。 */
+var GSI_TILE_LIST = "https://maps.gsi.go.jp/development/ichiran.html";
+var TILE_URL = { std: ["https://cyberjapandata.gsi.go.jp/xyz/std/", ".png"], photo: ["https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/", ".jpg"] };
+var TILE_K = 1.5, TS = 256 * TILE_K;      /* 記号が 見やすいように 1.5倍で 表示 */
+var BOX_X = 550, BOX_Y = 340;             /* 問題ごとの 見える はんい（中心からの ピクセル）。この中は 目で 確かめてある */
+var TAP_R = 32;                           /* 正解と みなす タップの 近さ */
+function ll2px(lat, lon, z){
+  var n = Math.pow(2, z) * TS, la = lat * Math.PI / 180;
+  return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n];
+}
+function MapView(host){
+  var self = this;
+  this.host = host; this.z = 16; this.lat = 36; this.layer = "std";
+  this.c0 = [0, 0]; this.c = [0, 0]; this.marks = []; this.imgs = {}; this.onTap = null;
+  this.nOk = 0; this.nErr = 0;
+  host.innerHTML = '<div class="mv-tiles"></div><div class="mv-marks"></div>' +
+    '<div class="mv-north" aria-hidden="true"><svg viewBox="0 0 40 52" width="34" height="44"><path d="M20 4L30 34L20 28L10 34Z" fill="#d9534f" stroke="#fff" stroke-width="1.5"/><text x="20" y="49" font-size="12" font-weight="700" text-anchor="middle" fill="#333" font-family="sans-serif">きた</text></svg></div>' +
+    '<div class="mv-ctl"><button type="button" class="mv-layer"></button></div>' +
+    '<div class="mv-scale"><span></span><i></i></div>' +
+    '<a class="mv-credit" data-teacher href="' + GSI_TILE_LIST + '" target="_blank" rel="noopener noreferrer">' + T("出典：国土地理院（地理院タイル）") + '</a>' +
+    '<div class="mv-msg hidden"></div>';
+  this.elTiles = host.querySelector(".mv-tiles"); this.elMarks = host.querySelector(".mv-marks");
+  this.elMsg = host.querySelector(".mv-msg"); this.elLayer = host.querySelector(".mv-layer"); this.elScale = host.querySelector(".mv-scale");
+  var drag = null;
+  host.addEventListener("pointerdown", function(e){
+    if(e.target.closest && e.target.closest(".mv-ctl, .mv-credit, .mv-msg")) return;
+    drag = { x: e.clientX, y: e.clientY, cx: self.c[0], cy: self.c[1], moved: 0 };
+    try{ host.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  host.addEventListener("pointermove", function(e){
+    if(!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
+    if(drag.moved > 8){ self.c = [drag.cx - dx, drag.cy - dy]; self.render(); }
+  });
+  host.addEventListener("pointerup", function(e){
+    if(!drag) return;
+    var d = drag; drag = null;
+    if(d.moved <= 8 && self.onTap){
+      var r = host.getBoundingClientRect(), o = self.origin();
+      self.onTap(o[0] + e.clientX - r.left - host.clientLeft, o[1] + e.clientY - r.top - host.clientTop);
+    }
+  });
+  host.addEventListener("pointercancel", function(){ drag = null; });
+  this.elLayer.addEventListener("click", function(){ self.layer = self.layer === "std" ? "photo" : "std"; self.clearTiles(); self.render(); SFX.tap(); });
+  this.elMsg.addEventListener("click", function(e){ if(e.target.closest("button")){ self.clearTiles(); self.render(); } });
+}
+MapView.prototype.origin = function(){ return [Math.round(this.c[0] - this.host.clientWidth / 2), Math.round(this.c[1] - this.host.clientHeight / 2)]; };
+MapView.prototype.clearTiles = function(){ this.elTiles.innerHTML = ""; this.imgs = {}; this.nOk = 0; this.nErr = 0; this.elMsg.classList.add("hidden"); };
+MapView.prototype.setView = function(lat, lon, z){
+  this.z = z; this.lat = lat; this.layer = "std"; this.c0 = ll2px(lat, lon, z); this.c = this.c0.slice(); this.marks = [];
+  this.clearTiles(); this.render();
+};
+MapView.prototype.lookAt = function(p){ this.c = [p[0], p[1]]; this.render(); };
+MapView.prototype.px = function(lat, lon){ return ll2px(lat, lon, this.z); };
+MapView.prototype.render = function(){
+  var w = this.host.clientWidth, h = this.host.clientHeight;
+  if(!w || !h) return;
+  /* 見える はんいが 問題の はんいから 出ないように する */
+  var mx = Math.max(0, BOX_X - w / 2), my = Math.max(0, BOX_Y - h / 2);
+  this.c[0] = Math.min(this.c0[0] + mx, Math.max(this.c0[0] - mx, this.c[0]));
+  this.c[1] = Math.min(this.c0[1] + my, Math.max(this.c0[1] - my, this.c[1]));
+  var o = this.origin(), x0 = o[0], y0 = o[1], keep = {}, u = TILE_URL[this.layer], self = this;
+  for(var tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + w) / TS); tx++){
+    for(var ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + h) / TS); ty++){
+      var key = this.layer + "/" + this.z + "/" + tx + "/" + ty, img = this.imgs[key];
+      keep[key] = 1;
+      if(!img){
+        img = new Image(); img.alt = ""; img.draggable = false;
+        img.onload = function(){ self.nOk++; self.elMsg.classList.add("hidden"); };
+        img.onerror = function(){ self.nErr++; this.style.visibility = "hidden"; self.checkOffline(); };
+        img.src = u[0] + this.z + "/" + tx + "/" + ty + u[1];
+        this.elTiles.appendChild(img); this.imgs[key] = img;
+      }
+      img.style.left = (tx * TS - x0) + "px"; img.style.top = (ty * TS - y0) + "px";
+    }
+  }
+  for(var k in this.imgs){ if(!keep[k]){ this.elTiles.removeChild(this.imgs[k]); delete this.imgs[k]; } }
+  this.elMarks.innerHTML = this.marks.map(function(m){
+    var st2 = 'left:' + (m.x - x0) + 'px;top:' + (m.y - y0) + 'px';
+    if(m.kind === "x") return '<div class="mk-x" style="' + st2 + '">×</div>';
+    return '<div class="mk-ring ' + m.kind + '" style="' + st2 + '">' + (m.label ? '<b>' + esc(m.label) + '</b>' : '') + (m.kind === "ok" ? '<em>○</em>' : '') + '</div>';
+  }).join("");
+  this.elLayer.innerHTML = this.layer === "std" ? rb("📷 {写真|しゃしん}に する") : rb("🗺️ {地図|ちず}に もどす");
+  /* ものさし（縮尺） */
+  var mpp = 156543.03392 * Math.cos(this.lat * Math.PI / 180) / Math.pow(2, this.z) / TILE_K, len = 100;
+  [20, 50, 100, 200, 500, 1000, 2000].some(function(L){ len = L; return L / mpp >= 60; });
+  this.elScale.querySelector("span").textContent = len >= 1000 ? (len / 1000) + " km" : len + " m";
+  this.elScale.querySelector("i").style.width = Math.round(len / mpp) + "px";
+};
+MapView.prototype.checkOffline = function(){
+  /* 1まいも 読めなかった ときだけ 知らせる（海の上などは タイルが 無いことが ある） */
+  var total = Object.keys(this.imgs).length;
+  if(this.nOk === 0 && this.nErr >= total && total > 0){
+    this.elMsg.innerHTML = '<div>' + rb("{地図|ちず}を {読|よ}みこめませんでした。<br>インターネットに つながっているか たしかめてね。") + '<br><button type="button" class="btn small" style="margin-top:10px">' + rb("🔄 もう{一度|いちど} {読|よ}みこむ") + '</button></div>';
+    this.elMsg.classList.remove("hidden");
+  }
+};
+
+/* ----- 地図の問題 ----- */
+var MKINDS = [
+  {id:"find", n:"{記号|きごう}さがし", d:"{地図|ちず}の{中|なか}から {記号|きごう}を さがして おす"},
+  {id:"read", n:"{記号|きごう}よみとり", d:"しるしの ところの{記号|きごう}は なに？"},
+  {id:"land", n:"{土地|とち}の ようす", d:"{方位|ほうい}・{高|たか}さ・{土地|とち}の{使|つか}われ{方|かた}を {読|よ}みとる"},
+  {id:"mix",  n:"ミックス", d:"いろいろな{問題|もんだい}が まざる"}
+];
+var MKINDN = {}; MKINDS.forEach(function(k){ MKINDN[k.id] = k.n; });
+var mview = null;
+function mapPool(kind){ return MAPQ.filter(function(q){ return kind === "mix" || q.kind === kind; }); }
+function mapDoneCount(kind){ return mapPool(kind).filter(function(q){ return st.mapq[q.id]; }).length; }
+function renderMapSet(){
+  var kind = st.set.mkind || "find";
+  $("mset-kind").innerHTML = MKINDS.map(function(o){
+    var p = mapPool(o.id);
+    return '<button type="button" class="opt" data-mk="' + o.id + '" aria-pressed="' + (kind === o.id) + '">' + rb(o.n) + '<small>' + rb(o.d) + '</small><small>' + rb("できた{問題|もんだい} ") + mapDoneCount(o.id) + " / " + p.length + '</small></button>';
+  }).join("");
+  var best = st.best["map-" + kind + "|-|slow"];
+  $("mset-prog").innerHTML = best != null ? rb("この{問題|もんだい}の じこベスト：") + "<b>" + best + "</b>" + rb("{問|もん}") : rb("この{問題|もんだい}は はじめてだね。");
+}
+function startMapQuiz(kind){
+  var pool = mapPool(kind);
+  /* まだ できていない問題を 先に 出す */
+  var fresh = shuffle(pool.filter(function(q){ return !st.mapq[q.id]; })), done = shuffle(pool.filter(function(q){ return st.mapq[q.id]; }));
+  var list = shuffle(fresh.concat(done).slice(0, 6));
+  quiz = { isMap: true, kind: kind, list: list, idx: 0, score: 0, total: list.length, miss: [], newly: [], pace: "slow", review: false,
+           answered: false, tries: 0, opt: { type: "map-" + kind, range: "-", pace: "slow" } };
+  stopTimer();
+  show("map");
+  if(!mview) mview = new MapView($("m-map"));
+  $("m-mode").innerHTML = rb(MKINDN[kind]);
+  nextMapQ();
+}
+function mapLookQ(symId){
+  var m = null; MAPQ.forEach(function(q){ if(!m && q.sym === symId && q.kind !== "land") m = q; });
+  return m;
+}
+function startMapPreview(id, lookSym){
+  var m = null; MAPQ.forEach(function(q){ if(q.id === id) m = q; });
+  if(lookSym) m = mapLookQ(lookSym);
+  if(!m) return;
+  quiz = { isMap: true, preview: true, kind: m.kind, list: [m], idx: 0, score: 0, total: 1, miss: [], newly: [], pace: "slow", review: false, answered: false, tries: 0, opt: { type: "map-preview", range: "-", pace: "slow" } };
+  stopTimer();
+  show("map");
+  if(!mview) mview = new MapView($("m-map"));
+  $("m-mode").innerHTML = lookSym ? rb("ずかん") : T("先生用の確認 ") + m.id;
+  quiz.look = lookSym || null;
+  nextMapQ();
+  /* 正解を はじめから 見せる（記録は つけない） */
+  quiz.answered = true; mview.onTap = null;
+  if(m.kind === "find"){
+    mview.marks = m.ans.map(function(a){ var p = mview.px(a[0], a[1]); return { x: p[0], y: p[1], kind: "ask" }; });
+    var sx = 0, sy = 0; mview.marks.forEach(function(k){ sx += k.x; sy += k.y; });
+    mview.lookAt([sx / mview.marks.length, sy / mview.marks.length]);
+  }
+  if(lookSym){
+    var ls = BY[lookSym];
+    $("m-choices").innerHTML = "";
+    $("m-q").innerHTML = '<div class="hintsym"><div class="s">' + symSvg(ls) + '</div><span class="ask"><b class="target">' + rb(ls.n) + '</b></span></div>';
+    $("m-fb").innerHTML = '<div class="fb ok"><div class="t">' + rb("{赤|あか}い まるの ところに この{記号|きごう}が あるよ。") + '<br>' + rb("📷 {右上|みぎうえ}の ボタンで {写真|しゃしん}と くらべてみよう。") + '</div></div>' +
+      '<button type="button" class="btn primary fbnext" id="m-prevback">' + rb("◀ ずかんに もどる") + '</button>';
+    return;
+  }
+  var correct = m.kind === "read" ? m.sym : String(m.correct);
+  Array.prototype.forEach.call($("m-choices").querySelectorAll(".choice"), function(b){
+    b.disabled = true;
+    if(b.getAttribute("data-mans") === correct){ b.classList.add("ok"); b.querySelector(".mk").textContent = "○"; }
+  });
+  var hb = $("m-hintbtn"); if(hb) hb.click();
+  $("m-fb").innerHTML = '<div class="fb ok" data-teacher><div class="t">' + T("先生用の確認画面です。赤い丸が正解の位置（または印の位置）です。記録は付きません。") + (m.exp ? "<br>" + rb(m.exp) : "") + '</div></div>' +
+    '<button type="button" class="btn primary fbnext" id="m-prevback" data-teacher>' + T("◀ 先生用の画面にもどる") + '</button>';
+}
+function mapPreviewBack(){
+  var look = quiz && quiz.look; quiz = null;
+  if(look){ show("zukan"); zukanSelect(look, true); }
+  else{ show("teacher"); renderTeacher(); }
+}
+function mapHead(){
+  var q = quiz;
+  $("m-prog").innerHTML = (q.idx + 1) + " / " + q.total;
+  $("m-score").innerHTML = "○ " + q.score;
+  $("m-bar").style.width = (q.idx / q.total * 100) + "%";
+}
+function nextMapQ(){
+  var q = quiz, m = q.list[q.idx], s = m.sym ? BY[m.sym] : null;
+  q.answered = false; q.tries = 0;
+  $("m-q").classList.remove("done"); $("m-choices").classList.remove("done");
+  mapHead();
+  $("m-place").innerHTML = "📍 " + rb(m.place);
+  mview.setView(m.lat, m.lon, m.z);
+  mview.onTap = null;
+  $("m-fb").innerHTML = ""; $("m-choices").innerHTML = "";
+  var marks = [];
+  if(m.kind === "find"){
+    $("m-q").innerHTML = '<div class="ask">' + rb("この{地図|ちず}の{中|なか}から") + '<br><b class="target">' + rb(s.n) + '</b><br>' + rb("を さがして、{地図|ちず}の{上|うえ}を おそう。") + '</div>' +
+      '<div id="m-hint"><button type="button" class="btn small" id="m-hintbtn">' + rb("💡 ヒント（{記号|きごう}を {見|み}る）") + '</button></div>' +
+      '<p class="lead" style="margin:6px 0 0">' + rb("{地図|ちず}は ゆびで {動|うご}かせるよ。") + '</p>';
+    mview.onTap = mapTap;
+  }else if(m.kind === "read"){
+    var p = mview.px(m.ans[0][0], m.ans[0][1]);
+    marks.push({ x: p[0], y: p[1], kind: "ask" });
+    $("m-q").innerHTML = '<div class="ask">' + rb("{赤|あか}い まるの{中|なか}に ある{記号|きごう}は なに？") + '</div>';
+    var ids = shuffle([s.id].concat(distractors(s, CURRENT, null, 3)));
+    $("m-choices").innerHTML = ids.map(function(id){
+      return '<button type="button" class="choice' + (plain(BY[id].n).length > 7 ? " long" : "") + '" data-mans="' + id + '"><span class="mk"></span>' + rb(BY[id].n) + '</button>';
+    }).join("");
+  }else{
+    (m.marks || []).forEach(function(k){ var p2 = mview.px(k.lat, k.lon); marks.push({ x: p2[0], y: p2[1], kind: "ask", label: k.label }); });
+    $("m-q").innerHTML = '<div class="ask">' + rb(m.text) + '</div>';
+    var order = m.choices.map(function(c, i){ return i; });
+    if(!m.keep) order = shuffle(order);
+    $("m-choices").innerHTML = order.map(function(i){
+      return '<button type="button" class="choice long" data-mans="' + i + '"><span class="mk"></span>' + rb(m.choices[i]) + '</button>';
+    }).join("");
+    $("m-choices").classList.toggle("one", m.choices.length === 2 || m.choices[0].length > 14);
+  }
+  mview.marks = marks;
+  if(marks.length){
+    /* しるしが 見える位置に 地図を 合わせる（小さい画面のとき） */
+    var ax = 0, ay = 0; marks.forEach(function(k){ ax += k.x; ay += k.y; });
+    mview.lookAt([ax / marks.length, ay / marks.length]);
+  }else mview.render();
+}
+function mapTap(x, y){
+  var q = quiz; if(!q || !q.isMap || q.answered) return;
+  var m = q.list[q.idx], hit = null, best = 1e9;
+  m.ans.forEach(function(a){
+    var p = mview.px(a[0], a[1]), d = Math.sqrt((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y));
+    if(d < best){ best = d; hit = p; }
+  });
+  if(best <= TAP_R){
+    mview.marks = [{ x: hit[0], y: hit[1], kind: "ok" }];
+    mview.render();
+    mapAnswered(true);
+    return;
+  }
+  q.tries++;
+  mview.marks.push({ x: x, y: y, kind: "x" });
+  if(q.tries >= 3){
+    m.ans.forEach(function(a){ var p = mview.px(a[0], a[1]); mview.marks.push({ x: p[0], y: p[1], kind: "ask" }); });
+    var f = mview.px(m.ans[0][0], m.ans[0][1]);
+    mview.lookAt(f);
+    mapAnswered(false);
+    return;
+  }
+  mview.render();
+  SFX.ng();
+  $("m-fb").innerHTML = '<div class="fb ng"><div class="t"><span class="mark" style="color:var(--red)">×</span> <b>' + rb("そこでは ないみたい。") + '</b><br>' + rb("もう{一度|いちど} さがしてみよう。（あと ") + (3 - q.tries) + rb("{回|かい}）") + '</div></div>';
+}
+function mapChoice(v){
+  var q = quiz; if(!q || !q.isMap || q.answered) return;
+  var m = q.list[q.idx], correct = m.kind === "read" ? m.sym : String(m.correct), ok = v === correct;
+  Array.prototype.forEach.call($("m-choices").querySelectorAll(".choice"), function(b){
+    b.disabled = true;
+    var bv = b.getAttribute("data-mans");
+    if(bv === correct){ b.classList.add("ok"); b.querySelector(".mk").textContent = "○"; }
+    else if(bv === v){ b.classList.add("ng"); b.querySelector(".mk").textContent = "×"; }
+  });
+  mapAnswered(ok);
+}
+function mapAnswered(ok){
+  var q = quiz, m = q.list[q.idx], s = m.sym ? BY[m.sym] : null;
+  q.answered = true; mview.onTap = null;
+  $("m-q").classList.add("done"); $("m-choices").classList.add("done");
+  if(ok){
+    q.score++; st.mapq[m.id] = 1;
+    if(s && m.kind !== "land"){
+      st.right[s.id] = (st.right[s.id] || 0) + 1;
+      if(!isStamped(s.id) && s.g > 0){ st.stamps.push(s.id); q.newly.push(s.id); }
+    }
+    SFX.ok();
+  }else{
+    if(s && m.kind !== "land"){ st.wrong[s.id] = Math.min(3, (st.wrong[s.id] || 0) + 1); }
+    if(s && q.miss.indexOf(s.id) < 0) q.miss.push(s.id);
+    SFX.ng();
+  }
+  save();
+  var last = q.idx + 1 >= q.total;
+  var head = ok ? '<span class="mark" style="color:var(--green-d)">○</span> <b>' + rb("せいかい！") + '</b>'
+                : '<span class="mark" style="color:var(--red)">×</span> <b>' + rb(pick(CHEER)) + '</b>';
+  var body;
+  if(m.kind === "land") body = rb(m.exp);   /* 正しい答えは 上の えらぶボタンに ○で 出ている */
+  else if(m.kind === "find") body = (ok ? '<b>' + rb(s.n) + '</b>' + rb("を {見|み}つけたね。") : rb("{赤|あか}い まるの ところに「") + rb(s.n) + rb("」が あるよ。")) + "<br>" + rb(s.o);
+  else body = (ok ? '<b>' + rb(s.n) + '</b>' : rb("{正|ただ}しい{答|こた}えは「") + rb(s.n) + rb("」。")) + "<br>" + rb(s.o);
+  $("m-fb").innerHTML = '<div class="fb ' + (ok ? "ok" : "ng") + '">' + (s ? '<div class="s">' + symSvg(s) + '</div>' : "") + '<div class="t">' + head + '<br>' + body + '</div></div>' +
+    '<p class="lead mtip">' + rb("📷 {右上|みぎうえ}の ボタンで {写真|しゃしん}と くらべてみよう。") + '</p>' +
+    '<button type="button" class="btn primary fbnext" id="m-next">' + (last ? rb("けっかを {見|み}る ▶") : rb("つぎの{問題|もんだい}へ ▶")) + '</button>';
+  mapHead();
+  var nb = $("m-next");
+  try{ nb.focus({preventScroll:true}); }catch(e){}
+  if(nb.getBoundingClientRect().bottom > window.innerHeight){ try{ nb.scrollIntoView({block:"nearest", behavior:"smooth"}); }catch(e){} }
+}
+function renderMapTable(){
+  var kn = { find:T("記号さがし"), read:T("記号よみとり"), land:T("土地のようす") };
+  var h = "<thead><tr><th>" + [T("番号"),T("種類・学年"),T("場所"),T("地図・ズーム"),T("問題"),T("正解の位置（緯度, 経度）"),T("確かめる")].join("</th><th>") + "</th></tr></thead><tbody>";
+  MAPQ.forEach(function(m){
+    var s = m.sym ? BY[m.sym] : null;
+    var qtext = m.kind === "find" ? T("「") + esc(plain(s.n)) + T("」をさがす") : m.kind === "read" ? T("印の記号を答える（正解：") + esc(plain(s.n)) + T("）") : esc(plain(m.text)) + T("（正解：") + esc(plain(m.choices[m.correct])) + T("）");
+    var pos = (m.ans || (m.marks || []).map(function(k){ return [k.lat, k.lon]; })).map(function(a){ return a[0] + ", " + a[1]; }).join("<br>") || "—";
+    h += "<tr><td>" + m.id + "</td><td>" + kn[m.kind] + "<br>" + (m.g === 3 ? T("3年から") : T("高学年")) + "</td><td>" + esc(plain(m.place)) + "</td><td>" + T("標準地図") + "<br>" + T("ズーム") + m.z + "</td><td>" + qtext + "</td><td>" + pos +
+      "</td><td><a href='https://maps.gsi.go.jp/#" + m.z + "/" + m.lat + "/" + m.lon + "/&base=std&ls=std&disp=1' target='_blank' rel='noopener noreferrer'>" + T("地理院地図で開く") + "</a><br><button type='button' class='btn small' data-mprev='" + m.id + "'>" + T("この問題を開く") + "</button></td></tr>";
+  });
+  $("t-maptable").innerHTML = h + "</tbody>";
+}
+document.addEventListener("click", function(e){
+  var t = e.target.closest ? e.target.closest("button") : null;
+  if(!t) return;
+  var a;
+  if((a = t.getAttribute("data-mprev"))){ startMapPreview(a); return; }
+  if((a = t.getAttribute("data-mlook"))){ startMapPreview(null, a); return; }
+  if((a = t.getAttribute("data-mk"))){ st.set.mkind = a; save(); renderMapSet(); SFX.tap(); return; }
+  if((a = t.getAttribute("data-mans")) != null && t.hasAttribute("data-mans")){ mapChoice(a); return; }
+  switch(t.id){
+    case "go-map": show("mapset"); renderMapSet(); break;
+    case "map-start": startMapQuiz(st.set.mkind || "find"); break;
+    case "m-hintbtn":
+      var m = quiz && quiz.isMap ? quiz.list[quiz.idx] : null;
+      if(m && m.sym) $("m-hint").innerHTML = '<div class="hintsym"><div class="s">' + symSvg(BY[m.sym]) + '</div><span>' + rb("この{形|かたち}を さがそう") + '</span></div>';
+      break;
+    case "m-next":
+      if(!quiz || !quiz.isMap || !quiz.answered) break;
+      quiz.idx++;
+      if(quiz.idx >= quiz.total) finishQuiz(); else nextMapQ();
+      break;
+    case "m-prevback": mapPreviewBack(); break;
+    case "m-quit":
+      if(quiz && quiz.preview) mapPreviewBack();
+      else if(window.confirm(T("問題を やめて ホームに もどりますか？"))){ quiz = null; goHome(); }
+      break;
+  }
+});
+window.addEventListener("resize", function(){ if(mview && !$("s-map").classList.contains("hidden")) mview.render(); });
+
+
+/* ===== 印刷（先生用）：一覧表・確認テスト・カード =====
+   紙面は 1まいずつ 用紙と 同じ 大きさ（mm）で 作り、@page の 余白は 0 に する（紙面の 中で 10mm あける）。
+   じっさいの 地図は 印刷物に のせない（のせるのは 自作の 記号だけ）。 */
+var PAPERS = {            /* たて向きの 寸法（mm）。B4 は 日本の JIS B4 */
+  A4: { n: "A4", w: 210, h: 297 },
+  B4: { n: "B4", w: 257, h: 364 },
+  A3: { n: "A3", w: 297, h: 420 }
+};
+var PKINDS = [
+  { id: "list",  n: T("一覧表"),             d: T("掲示用。記号と名前"), land: true },
+  { id: "test1", n: T("テスト（記号→名前）"), d: T("記号を見て名前を書く") },
+  { id: "test2", n: T("テスト（名前→記号）"), d: T("名前を見て記号をかく") },
+  { id: "cards", n: T("カード"),             d: T("切り取って神経衰弱・かるた") }
+];
+var PRANGES = [
+  { id: "g3",  n: T("3年のきほん") },
+  { id: "g5",  n: T("高学年・発展") },
+  { id: "all", n: T("現在の記号ぜんぶ") },
+  { id: "old", n: T("昔の記号") }
+];
+var PCOL = { tate: "#f6c1c1", meji: "#f9d9a8", tochi: "#c5e6b4", kotsu: "#b9d9f5", chikei: "#d9c9ef", sakai: "#d9d9d9", mukashi: "#e8dcc0" };
+var MARU = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+var MM = 96 / 25.4;
+var pr = { kind: "list", range: "g3", paper: "A4", ruby: true, n: 20, order: "rand", seed: 1, origin: true, ans: true };
+
+function prPool(){
+  if(pr.range === "g3") return SYMBOLS.filter(function(s){ return s.g === 3; });
+  if(pr.range === "g5") return SYMBOLS.filter(function(s){ return s.g === 5; });
+  if(pr.range === "old") return SYMBOLS.filter(function(s){ return s.g === 0; });
+  return CURRENT.slice();
+}
+function prRand(seed){       /* たねから 決まる 乱数（プレビューと 印刷で 同じ 問題に する） */
+  var a = seed >>> 0;
+  return function(){ a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function prT(s){ return pr.ruby ? rb(s) : esc(plain(s)); }
+function prRangeName(){ var n = ""; PRANGES.forEach(function(r){ if(r.id === pr.range) n = r.n; }); return n; }
+function prSize(){
+  var p = PAPERS[pr.paper], land = pr.kind === "list";
+  return { w: land ? p.h : p.w, h: land ? p.w : p.h, land: land, name: p.n };
+}
+function prSheet(inner, cls){
+  var z = prSize();
+  return '<div class="sheet ' + (cls || "") + '" style="width:' + z.w + 'mm;height:' + z.h + 'mm">' + inner + '</div>';
+}
+function prFoot(label, i, n){
+  return '<div class="sh-foot"><span>' + T("地図記号は、国土地理院の「地図記号一覧」をもとに作図") + '</span><span>' + label + (n > 1 ? "　" + (i + 1) + " / " + n : "") + '</span></div>';
+}
+function prNameCls(s){ var L = plain(s.n).length; return L > 9 ? " l3" : L > 6 ? " l2" : ""; }
+
+/* ---- 一覧表 ---- */
+function prList(){
+  var pool = prPool(), z = prSize(), W = z.w - 20, H = z.h - 40, out = [], cats = [];
+  var maxC = Math.floor(W / 30.5), maxR = Math.floor(H / 40);
+  var pages = Math.max(1, Math.ceil(pool.length / (maxC * maxR))), per = Math.ceil(pool.length / pages), grid = null;
+  for(var c = 2; c <= maxC; c++){
+    var r = Math.ceil(per / c); if(r > maxR) continue;
+    var k = Math.min(W / c / 30.5, H / r / 40, 2.6);
+    if(!grid || k > grid[2] + 0.001) grid = [c, r, k];
+  }
+  pool.forEach(function(s){ if(cats.indexOf(s.cat) < 0) cats.push(s.cat); });
+  var legend = cats.map(function(c){ return '<span class="lg"><i style="background:' + PCOL[c] + '"></i>' + prT(CATN[c]) + '</span>'; }).join("");
+  for(var p = 0; p < pages; p++){
+    var cells = pool.slice(p * per, (p + 1) * per).map(function(s){
+      return '<div class="lc" style="--cc:' + PCOL[s.cat] + '"><div class="ls">' + symSvg(s) + '</div><div class="ln' + prNameCls(s) + '">' + prT(s.n) + '</div></div>';
+    }).join("");
+    out.push(prSheet(
+      '<div class="sh-head"><div class="sh-title">' + prT(pr.range === "old" ? "{昔|むかし}の {地図記号|ちずきごう}" : "{地図記号|ちずきごう}") + '</div><div class="sh-legend">' + legend + '</div></div>' +
+      '<div class="lgrid" style="--k:' + grid[2].toFixed(3) + ';grid-template-columns:repeat(' + grid[0] + ',1fr);grid-template-rows:repeat(' + grid[1] + ',1fr)">' + cells + '</div>' +
+      prFoot(T("一覧表（") + prRangeName() + T("）"), p, pages), "s-list"));
+  }
+  return out;
+}
+/* ---- 確認テスト ---- */
+function prTestItems(){
+  var pool = prPool(), n = Math.min(pr.n, pool.length);
+  if(pr.order === "rand"){
+    var r = prRand(pr.seed * 7919 + pool.length), a = pool.slice();
+    for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    pool = a;
+  }
+  return pool.slice(0, n);
+}
+function prTest(){
+  var items = prTestItems(), n = items.length, cols = Math.max(2, Math.ceil(n / 5)), rows = Math.ceil(n / cols), s2n = pr.kind === "test1";
+  function page(ans){
+    var cells = items.map(function(s, i){
+      var num = '<span class="tn">' + MARU.charAt(i) + '</span>';
+      if(s2n) return '<div class="tc">' + num + '<div class="ts">' + symSvg(s) + '</div><div class="ta' + (ans ? " on" : "") + prNameCls(s) + '">' + (ans ? prT(s.n) : "") + '</div></div>';
+      return '<div class="tc">' + num + '<div class="tq' + prNameCls(s) + '">' + prT(s.n) + '</div><div class="tbox' + (ans ? " on" : "") + '">' + (ans ? symSvg(s) : "") + '</div></div>';
+    }).join("");
+    var lead = s2n ? "{記号|きごう}を {見|み}て、{名前|なまえ}を {書|か}きましょう。" : "{名前|なまえ}を {見|み}て、{記号|きごう}を かきましょう。";
+    return prSheet(
+      '<div class="sh-head test"><div class="sh-title">' + prT("{地図記号|ちずきごう} かくにんテスト") + (ans ? '<span class="anslabel">' + prT("こたえ") + '</span>' : "") + '</div>' +
+      '<div class="sh-row"><div class="sh-lead">' + prT(lead) + '</div><div class="sh-name">' + prT("{年|ねん}") + '<i></i>' + prT("{組|くみ}") + '<i></i>' + prT("{名前|なまえ}") + '<i class="w"></i><span class="score">／' + n + '</span></div></div></div>' +
+      '<div class="tgrid" style="grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr)">' + cells + '</div>' +
+      prFoot((s2n ? T("テスト（記号→名前）") : T("テスト（名前→記号）")) + (ans ? T("・こたえ") : ""), 0, 1), "s-test" + (cols <= 2 ? " big" : cols === 3 ? " mid" : ""));
+  }
+  return pr.ans ? [page(false), page(true)] : [page(false)];
+}
+/* ---- カード ---- */
+function prCards(){
+  var z = prSize(), cols = Math.floor((z.w - 20) / 60), rows = Math.floor((z.h - 26) / 66), per = cols * rows;
+  var pool = prPool(), out = [];
+  function pages(kind){
+    var n = Math.ceil(pool.length / per);
+    for(var p = 0; p < n; p++){
+      var cells = pool.slice(p * per, (p + 1) * per).map(function(s){
+        if(kind === "sym") return '<div class="cd"><div class="cs">' + symSvg(s) + '</div></div>';
+        return '<div class="cd"><div class="cn' + prNameCls(s) + '">' + prT(s.n) + '</div>' + (pr.origin ? '<div class="co' + (plain(s.o).length > 62 ? " l2" : "") + '">' + prT(s.o) + '</div>' : "") + '</div>';
+      }).join("");
+      out.push(prSheet(
+        '<div class="cgrid" style="grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr)">' + cells + '</div>' +
+        prFoot(kind === "sym" ? T("カード（記号）　点線で切り取ります") : T("カード（名前）　点線で切り取ります"), p, n), "s-cards"));
+    }
+  }
+  pages("sym"); pages("name");
+  return out;
+}
+function prBuild(){
+  if(pr.kind === "list") return prList();
+  if(pr.kind === "cards") return prCards();
+  return prTest();
+}
+function prFit(){
+  var box = $("p-preview"); if(!box) return;
+  var z = prSize(), w = box.clientWidth - 28, k = Math.min(1, w / (z.w * MM));
+  Array.prototype.forEach.call(box.querySelectorAll(".sheet"), function(el){ el.style.zoom = k; });
+}
+function renderPrint(){
+  if(pr.kind !== "list" && pr.paper === "A3") pr.paper = "A4";      /* A3 は 一覧表だけ */
+  function opts(list, cur, attr){
+    return list.map(function(o){ return '<button type="button" class="opt" ' + attr + '="' + o.id + '" aria-pressed="' + (cur === o.id) + '"' + (o.off ? " disabled" : "") + '>' + o.n + (o.d ? '<small>' + o.d + '</small>' : "") + '</button>'; }).join("");
+  }
+  $("p-kind").innerHTML = opts(PKINDS, pr.kind, "data-pk");
+  $("p-range").innerHTML = opts(PRANGES.map(function(r){ return { id: r.id, n: r.n, d: (function(){ var k = pr.range; pr.range = r.id; var c = prPool().length; pr.range = k; return c + T("個"); })() }; }), pr.range, "data-pr");
+  $("p-paper").innerHTML = opts([{ id: "A4", n: "A4" }, { id: "B4", n: "B4" }, { id: "A3", n: "A3", off: pr.kind !== "list", d: pr.kind !== "list" ? T("一覧表のみ") : "" }], pr.paper, "data-pp");
+  var ex = '<h3>' + T("こまかい設定") + '</h3><div class="opts">' +
+    '<button type="button" class="opt" data-pt="ruby" aria-pressed="' + pr.ruby + '">' + T("ふりがな") + '<small>' + (pr.ruby ? T("あり") : T("なし")) + '</small></button>';
+  if(pr.kind === "test1" || pr.kind === "test2"){
+    ex += [10, 15, 20].map(function(n){ return '<button type="button" class="opt" data-pn="' + n + '" aria-pressed="' + (pr.n === n) + '">' + n + T("問") + '</button>'; }).join("") +
+      '<button type="button" class="opt" data-pt="order" aria-pressed="' + (pr.order === "rand") + '">' + T("出題の順") + '<small>' + (pr.order === "rand" ? T("ランダム") : T("一覧の順")) + '</small></button>' +
+      '<button type="button" class="opt" data-pt="ans" aria-pressed="' + pr.ans + '">' + T("解答のページ") + '<small>' + (pr.ans ? T("付ける") : T("付けない")) + '</small></button>' +
+      (pr.order === "rand" ? '<button type="button" class="opt" data-pt="seed">' + T("🔄 べつの問題にする") + '</button>' : "");
+  }
+  if(pr.kind === "cards") ex += '<button type="button" class="opt" data-pt="origin" aria-pressed="' + pr.origin + '">' + T("名前カードに由来") + '<small>' + (pr.origin ? T("入れる（かるたの読み札に）") : T("入れない")) + '</small></button>';
+  $("p-extra").innerHTML = ex + '</div>';
+  var sheets = prBuild(), html = sheets.join(""), z = prSize();
+  $("p-preview").innerHTML = html;
+  $("print-root").innerHTML = html;
+  Array.prototype.forEach.call($("print-root").querySelectorAll(".sheet"), function(el){ el.style.height = (z.h - 0.4) + "mm"; });
+  $("p-page").textContent = "@page{size:" + z.w + "mm " + z.h + "mm;margin:0}";
+  var pool = prPool().length;
+  $("p-info").innerHTML = T("用紙：") + z.name + (z.land ? T(" よこ") : T(" たて")) + T("　全部で ") + sheets.length + T(" ページ（記号 ") + (pr.kind.indexOf("test") === 0 ? Math.min(pr.n, pool) : pool) + T("個）") +
+    "<br>" + T("印刷の画面で、用紙サイズを「") + z.name + T("」、倍率を「100%（実際のサイズ）」にしてください。余白は紙面の中に10mm取ってあります。");
+  prFit();
+}
+document.addEventListener("click", function(e){
+  var t = e.target.closest ? e.target.closest("button") : null;
+  if(!t) return;
+  var a;
+  if((a = t.getAttribute("data-pk"))){ pr.kind = a; renderPrint(); return; }
+  if((a = t.getAttribute("data-pr"))){ pr.range = a; renderPrint(); return; }
+  if((a = t.getAttribute("data-pp"))){ pr.paper = a; renderPrint(); return; }
+  if((a = t.getAttribute("data-pn"))){ pr.n = +a; renderPrint(); return; }
+  if((a = t.getAttribute("data-pt"))){
+    if(a === "ruby") pr.ruby = !pr.ruby;
+    else if(a === "order") pr.order = pr.order === "rand" ? "seq" : "rand";
+    else if(a === "ans") pr.ans = !pr.ans;
+    else if(a === "origin") pr.origin = !pr.origin;
+    else if(a === "seed") pr.seed++;
+    renderPrint(); return;
+  }
+  switch(t.id){
+    case "go-print": case "t-print": show("print"); renderPrint(); break;
+    case "p-back": show("teacher"); renderTeacher(); break;
+    case "p-print": window.print(); break;
+  }
+});
+window.addEventListener("resize", function(){ if(!$("s-print").classList.contains("hidden")) prFit(); });
+function prFromUrl(){
+  var m = /[?&]print=([a-z0-9]+),([a-z0-9]+),(A4|B4|A3)(?:,(10|15|20))?/.exec(location.search);
+  if(!m) return;
+  if(!PKINDS.some(function(k){ return k.id === m[1]; }) || !PRANGES.some(function(r){ return r.id === m[2]; })) return;
+  pr.kind = m[1]; pr.range = m[2]; pr.paper = m[3]; if(m[4]) pr.n = +m[4];
+  show("print"); renderPrint();
+}
+
+
+/* ===== 操作 ===== */
+document.addEventListener("click", function(e){
+  var t = e.target.closest ? e.target.closest("button, a") : null;
+  if(!t) return;
+  if(t.hasAttribute("data-home")){ goHome(); return; }
+  var a;
+  if((a = t.getAttribute("data-badge"))){ showBadgeInfo(a); return; }
+  if((a = t.getAttribute("data-cat"))){ zk.cat = a; zk.sel = null; renderZukan(); return; }
+  if((a = t.getAttribute("data-sym"))){ zukanSelect(a, true); return; }
+  if((a = t.getAttribute("data-zsym"))){ zk.cat = "all"; zk.think = false; show("zukan"); zukanSelect(a, true); return; }
+  if((a = t.getAttribute("data-ans"))){ answer(a); return; }
+  if((a = t.getAttribute("data-ver"))){ if(st.verified[a]) delete st.verified[a]; else st.verified[a] = 1; save(); renderTeacher(); return; }
+  if((a = t.getAttribute("data-k"))){ st.set[a] = t.getAttribute("data-v"); save(); renderQuizSet(); SFX.tap(); return; }
+  switch(t.id){
+    case "go-zukan": show("zukan"); renderZukan(); break;
+    case "go-quiz": show("quizset"); renderQuizSet(); break;
+    case "go-review": startQuiz({ review:true, type:"s2n", range:"old", pace:"slow" }); break;
+    case "go-teacher": show("teacher"); renderTeacher(); break;
+    case "quiz-start": startQuiz(setOf()); break;
+    case "q-next": goNext(); break;
+    case "q-quit": if(window.confirm(T("クイズを やめて ホームに もどりますか？"))){ quiz = null; goHome(); } break;
+    case "res-again": if(quiz){ if(quiz.isMap) startMapQuiz(quiz.kind); else if(quiz.review && !wrongIds().length) goHome(); else startQuiz(quiz.opt); } break;
+    case "res-home": goHome(); break;
+    case "btn-ruby": st.ruby = !st.ruby; save(); renderHeader(); break;
+    case "btn-sound": st.sound = !st.sound; save(); renderHeader(); if(st.sound) SFX.tap(); break;
+    case "btn-think": zk.think = !zk.think; zk.revealed = false; renderZukan(); break;
+    case "z-flip": zk.revealed = true; SFX.tap(); renderZukan(); break;
+    case "z-close": $("zukan-detail-col").classList.remove("open"); break;
+    case "z-prev": zukanMove(-1); break;
+    case "z-next": zukanMove(1); break;
+    case "z-known":
+      if(st.known[zk.sel]) delete st.known[zk.sel]; else { st.known[zk.sel] = 1; SFX.ok(); }
+      save(); checkBadges(null); renderZukan(); break;
+    case "btn-nick":
+      openModal('<h2>' + rb("ニックネーム") + '</h2><p class="lead">' + rb("{地図|ちず}の {名前|なまえ}に {使|つか}うよ。ほんとうの{名前|なまえ}は {入|い}れないでね。（{入|い}れなくても {使|つか}えるよ）") + '</p><input type="text" id="m-nick" maxlength="10" value="' + esc(st.nick) + '" aria-label="' + T("ニックネーム") + '"><div class="drow"><button type="button" class="btn" id="m-cancel">' + rb("やめる") + '</button><button type="button" class="btn primary" id="m-ok">' + rb("きめる") + '</button></div>',
+        function(box){
+          box.querySelector("#m-cancel").addEventListener("click", closeModal);
+          box.querySelector("#m-ok").addEventListener("click", function(){ st.nick = box.querySelector("#m-nick").value.trim().slice(0, 10); save(); closeModal(); renderHome(); });
+        });
+      break;
+    case "t-only": tOnly = !tOnly; renderTeacher(); break;
+    case "t-allok":
+      if(window.confirm(T("すべての記号を「確認済み」にしますか？\n（内容を確かめたうえで押してください）"))){ SYMBOLS.forEach(function(s){ st.verified[s.id] = 1; }); save(); renderTeacher(); }
+      break;
+    case "t-reset":
+      var kn = Object.keys(st.known).length, sn = st.stamps.length, hn = st.hist.length;
+      if(!kn && !sn && !hn && !st.nick && !Object.keys(st.verified).length){ window.alert(T("消す記録がまだありません。")); break; }
+      if(!window.confirm(T("この端末の記録をぜんぶ消しますか？\n\n・地図にのった記号：") + sn + T("個\n・クイズの記録：") + hn + T("回\n・ずかんの「おぼえた」：") + kn + T("個\n・「確認済み」の印とニックネーム\n\n消すと元にもどせません。"))) break;
+      if(!window.confirm(T("ほんとうに消しますか？（最後の確認です）"))) break;
+      try{ localStorage.removeItem(KEY); }catch(err){}
+      st = load(); quiz = null; renderTeacher(); renderHeader(); window.alert(T("記録を消しました。"));
+      break;
+  }
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape"){ closeModal(); $("zukan-detail-col").classList.remove("open"); }
+});
+
+/* ===== はじめに ===== */
+Array.prototype.forEach.call(document.querySelectorAll("[data-rb]"), function(el){ el.innerHTML = rb(el.textContent); });
+$("ico-zukan").innerHTML = symSvg(BY.toshokan);
+$("ico-quiz").innerHTML = symSvg(BY.shochugakko);
+$("ico-review").innerHTML = symSvg(BY.onsen);
+$("ico-map").innerHTML = symSvg(BY.todai);
+goHome();
+prFromUrl();
+})();
+</script>
+</body>
+</html>
