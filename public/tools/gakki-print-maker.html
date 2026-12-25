@@ -102,6 +102,15 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
 .hint{font-size:12px;color:var(--muted);margin:0}
 [data-mode="goal"] .rl{display:none}
 .panel:not([data-mode="both"]) .only-both{display:none}
+.only-pair{display:none}
+.panel[data-arr="pair"] .only-pair{display:block}
+.tipbar{max-width:80ch;margin:0 auto 12px;font-size:12px;color:var(--muted);text-align:center}
+.tipbar[hidden]{display:none}
+/* 入力欄やボタンの枠は、背景と見分けがつく濃さにする */
+:root{--edge:#7c8a84}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--edge:#6b7b74}}
+:root[data-theme="dark"]{--edge:#6b7b74}
+input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
 @media (max-width:820px){
   html,body{height:auto}
   .app{display:block;height:auto}
@@ -110,7 +119,7 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
 }
 @media print{
   html,body{height:auto;background:#fff}
-  .bar,.panel,.warn{display:none}
+  .bar,.panel,.warn,.tipbar{display:none}
   .app{display:block}
   .stage{padding:0;overflow:visible;background:#fff}
   .wrap{width:auto!important;height:auto!important;margin:0}
@@ -132,7 +141,7 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
 .sheet .targets{flex:none;display:flex;flex-direction:column;border:.4mm solid var(--acc);border-radius:2mm;overflow:hidden}
 .sheet .tg{display:flex;min-height:max(11mm,2.6em)}
 .sheet .tg+.tg{border-top:.25mm solid var(--acc)}
-.sheet .tgl{flex:none;width:6.4em;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:.9em;color:var(--acc);background:var(--tint);border-right:.25mm solid var(--acc);padding:1mm}
+.sheet .tgl{flex:none;width:7.6em;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:.9em;color:var(--acc);background:var(--tint);border-right:.25mm solid var(--acc);padding:1mm}
 .sheet .tgt{flex:1;min-width:0;display:flex;align-items:center;padding:1.5mm 3mm;font-size:1.1em;font-weight:700}
 .sheet .sec{flex:3 1 calc(1.3em + 3.2mm + var(--x,0mm) + var(--n,2)*var(--lh));min-width:0;display:flex;flex-direction:column;border:.4mm solid var(--acc);border-radius:2mm}
 .sheet .sech{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:0 3mm}
@@ -180,6 +189,15 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
 .sheet .cr.ch{flex:none;min-height:0}
 .sheet .cr.ch b{font-size:.8em;width:3.25em;padding:.6mm 0}
 .sheet .ck.txt .cr.ch b{width:5.5em}
+.sheet .rate small{font-size:.85em}
+.sheet.lv-low .tgl{width:9.6em}
+.sheet.lv-low .rate .fc,.sheet.lv-low .cr .fc{width:2em;height:2em}
+.sheet.lv-low .rate.st .fc{width:1.6em;height:1.6em}
+.sheet.lv-low .pair .rate .fc{width:1.5em;height:1.5em}
+.sheet .mo{flex:none;display:flex;align-items:stretch;min-height:10mm;margin-top:.8mm;border-top:.25mm solid #666;font-size:.78em}
+.sheet .mo span{flex:1 1 auto;min-width:0;display:flex;align-items:center;padding:0 3mm}
+.sheet .mo b{flex:0 1 16mm;min-width:0;border-left:.25mm solid #666;font-weight:400;line-height:1.2;padding:.4mm 1mm 0;white-space:nowrap}
+.sheet .phb{flex:none;width:129mm;max-width:70%;height:91mm;margin:1.5mm;border:.3mm dashed #666;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.85em;color:#555}
 @media print{.sheets{gap:0}.sheet{height:calc(var(--h) - .5mm);break-after:page}.sheet:last-child{break-after:auto}}
 </style>
 <style id="pageCss"></style>
@@ -206,8 +224,13 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
           <button type="button" data-preset="review"><b>学期末のふりかえり</b><span>A4たて・1枚</span></button>
           <button type="button" data-preset="spread"><b>めあて＋ふりかえり</b><span>A3よこ・左右に分ける</span></button>
           <button type="button" data-preset="pair"><b>めあて＋ふりかえり</b><span>A4たて・1枚にならべる</span></button>
+          <button type="button" data-preset="duplex"><b>めあて＋ふりかえり</b><span>A4たて・両面1枚</span></button>
+          <button type="button" data-preset="event"><b>行事のめあて＋ふりかえり</b><span>A4たて・1枚</span></button>
+          <button type="button" data-preset="yearstart"><b>学年はじめ</b><span>今のわたしとめあて</span></button>
+          <button type="button" data-preset="yearend"><b>学年末のふりかえり</b><span>1年間をふりかえる</span></button>
+          <button type="button" data-preset="first"><b>1年生向けのめあて</b><span>えらんで○・絵と文</span></button>
         </div>
-        <p class="hint">型の項目数は、下の「学年」に合わせて変わります。低学年は項目が少なめです。</p>
+        <p class="hint">型を押すと、用紙・項目・欄の大きさと形がその型のものに入れかわります（自由に書いた項目は残ります）。項目数は下の「学年」に合わせて変わり、低学年は少なめです。</p>
         <div id="list-saves"></div>
       </div>
     </details>
@@ -233,11 +256,12 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
             <option value="pair">項目ごとに左右にならべる</option>
             <option value="split">左ページにめあて、右ページにふりかえり</option>
             <option value="duplex">表にめあて、裏にふりかえり（両面・2ページ）</option>
+            <option value="stack">上にめあて、下にふりかえり（1枚）</option>
           </select>
         </label>
         <div class="row">
           <label class="f">学年（ことばづかい）
-            <select id="level" data-k="level"><option value="low">低学年（ひらがな）</option><option value="mid">中学年</option><option value="high">高学年</option></select>
+            <select id="level" data-k="level"><option value="low">低学年（1・2年／ひらがな）</option><option value="mid">中学年（3・4年）</option><option value="high">高学年（5・6年）</option></select>
           </label>
           <label class="f">学期
             <select id="term" data-k="term"><option>1学期</option><option>2学期</option><option>3学期</option><option>前期</option><option>後期</option><option>1年間</option></select>
@@ -254,7 +278,11 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
         <div><select class="addsel" id="add-goals" data-addsel="goals" aria-label="めあての項目を追加"></select></div>
         <label class="chk gl"><input type="checkbox" id="steps" data-k="steps">「そのためにすること」の欄をつける</label>
         <label class="chk"><input type="checkbox" id="hints" data-k="hints">見出しの下にヒント・例文を入れる</label>
-        <p class="hint gl">「項目ごとに左右にならべる」では幅がせまいため、めあてのヒントは入りません。</p>
+        <label class="chk gl"><input type="checkbox" id="monthly" data-k="monthly">月ごとの点検らんをつける（めあての下に ◎○△ を書くマス）</label>
+        <label class="f gl">月の名前（「、」で区切る。空欄なら学期に合わせて自動）
+          <input type="text" id="months" data-k="months">
+        </label>
+        <p class="hint only-pair">「項目ごとに左右にならべる」では幅がせまいため、めあてのヒントと月ごとの点検らんは入りません。</p>
       </div>
     </details>
 
@@ -279,6 +307,10 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
             <label class="f">ふりかえる項目（1行に1つ、12個まで）
               <textarea id="checkText" data-k="checkText" rows="7"></textarea>
             </label>
+            <div class="row">
+              <button type="button" class="mini" id="subjBtn">教科の名前を入れる</button>
+              <button type="button" class="mini" id="checkResetBtn">はじめの文にもどす</button>
+            </div>
           </div>
         </details>
       </div>
@@ -304,6 +336,9 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
       <div class="body">
         <label class="f">タイトル（空欄なら自動）
           <input type="text" id="title" data-k="title">
+        </label>
+        <label class="f">行事の名前（入れると、タイトルと「この行事」の見出しに入ります）
+          <input type="text" id="event" data-k="event" placeholder="例：運動会">
         </label>
         <label class="f">学年・組（空欄なら子どもが書く）
           <input type="text" id="classText" data-k="classText" placeholder="例：○年○組">
@@ -352,6 +387,7 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
 
   <main class="stage" id="stage">
     <p class="warn" id="warn" role="status" aria-live="polite" hidden></p>
+    <p class="tipbar" id="ptip" hidden></p>
     <div class="wrap" id="wrap"><div class="sheets" id="sheet"></div></div>
   </main>
 </div>
@@ -375,30 +411,31 @@ var WORDS={
     teacher:'先生から',home:'おうちの人から',rate:'自己評価　◎　○　△',start:'はじめ',end:'おわり',
     check:'自己評価',copy:'はじめの目標',scale3:['よくできた','できた','もう少し'],scale4:['とてもできた','できた','もう少し','これから'],
     checks:['友達や家の人の話を、最後までしっかり聞いた','相手の気持ちを考えて行動した','委員会や係の仕事に責任をもって取り組んだ','自分のよいところや得意なことを生かした','計画を立てて、学習や活動を進めた','分からないことを自分から調べた','将来の夢や目標に向けて努力した'],
-    hints:{self:'どんな自分になりたいか',study:'何を・いつ・どれくらい（例：家庭学習を毎日60分）',life:'学校や家庭の生活で取り組むこと（例：下級生に自分から声をかける）',friends:'友達のがんばりや、見習いたいところ',next:'「〜だった。だから次は〜したい」と書いてみよう'},
+    hints:{self:'どんな自分になりたいか',study:'何を・いつ・どれくらい（例：家庭学習を毎日○分）',life:'学校や家庭の生活で取り組むこと（例：下級生に自分から声をかける）',friends:'友達のがんばりや、見習いたいところ',next:'「〜だった。だから次は〜したい」と書いてみよう'},
     gsub:'目標',steps:'そのためにすること',school:'学校目標',grade:'学年目標',class:'学級目標',tg:'の目標',tr:'のふりかえり',tb:'の目標とふりかえり',nen:'年',kumi:'組',ban:'番',gatsu:'月',nichi:'日',lh:10},
   mid:{self:['なりたい自分','なりたい自分に近づけたかな'],study:['学習のめあて','学習のふりかえり'],life:['生活のめあて','生活のふりかえり'],
-    classres:'学級のよかったこと・これからの課題',selfres:'自分のよかったこと・これからの課題',friends:'友達のよさ見つけ',next:'次の学期にがんばりたいこと',
-    subA:'よかったこと・できたこと',subB:'これからがんばりたいこと',name:'名前',fname:'友達の名前',found:'見つけたよさ',
+    classres:'学級のよかったこと・これからがんばること',selfres:'自分のよかったこと・これからがんばること',friends:'友だちのよさ見つけ',next:'次の学期にがんばりたいこと',
+    subA:'よかったこと・できたこと',subB:'これからがんばりたいこと',name:'名前',fname:'友だちの名前',found:'見つけたよさ',
     teacher:'先生から',home:'おうちの人から',rate:'できたかな　◎　○　△',start:'はじめ',end:'おわり',
     check:'自分をふりかえろう',copy:'はじめのめあて',scale3:['よくできた','できた','もう少し'],scale4:['とてもできた','できた','もう少し','これから'],
-    checks:['友達のよいところを見つけることができた','自分の係や当番の仕事を最後までやりとげた','分からないことを自分から調べたり聞いたりした','めあてに向かって、あきらめずに取り組んだ'],
-    hints:{self:'どんな自分になりたい？',study:'何を、どれくらいがんばる？（例：音読を毎日1回する）',life:'学校や家の生活でがんばりたいことは？（例：自分からあいさつをする）',friends:'友達のがんばっていたこと、してもらってうれしかったことを書こう',next:'「〜だったから、次は〜したい」と書いてみよう'},
+    checks:['友だちのよいところを見つけることができた','自分の係や当番の仕事をさいごまでやりとげた','分からないことを自分から調べたり聞いたりした','めあてに向かって、あきらめずに取り組んだ'],
+    hints:{self:'どんな自分になりたい？',study:'何を、どれくらいがんばる？（例：音読を毎日1回する）',life:'学校や家の生活でがんばりたいことは？（例：自分からあいさつをする）',friends:'友だちのがんばっていたこと、してもらってうれしかったことを書こう',next:'「〜だったから、次は〜したい」と書いてみよう'},
     gsub:'めあて',steps:'そのためにすること',school:'学校目標',grade:'学年目標',class:'学級目標',tg:'のめあて',tr:'のふりかえり',tb:'のめあてとふりかえり',nen:'年',kumi:'組',ban:'番',gatsu:'月',nichi:'日',lh:12},
   low:{self:['なりたい じぶん','なりたい じぶんに なれたかな'],study:['べんきょうの めあて','べんきょうの ふりかえり'],life:['せいかつの めあて','せいかつの ふりかえり'],
-    classres:'クラスの よかった こと・がんばる こと',selfres:'じぶんの よかった こと・がんばる こと',friends:'ともだちの いいところ みつけ',next:'つぎに がんばりたい こと',
+    classres:'がっきゅうの よかった こと・がんばる こと',selfres:'じぶんの よかった こと・がんばる こと',friends:'ともだちの いいところ みつけ',next:'つぎに がんばりたい こと',
     subA:'よかった こと',subB:'これから がんばる こと',name:'なまえ',fname:'ともだちの なまえ',found:'いいところ',
     teacher:'せんせいから',home:'おうちの ひとから',rate:'できたかな　◎　○　△',start:'はじめ',end:'おわり',
     check:'じぶんを ふりかえろう',copy:'はじめの めあて',scale3:['よく できた','できた','もう すこし'],scale4:['とても できた','できた','もう すこし','これから'],
-    checks:['ともだちと なかよく できた','はじめての ことに ちょうせん した','わからない ことを きく ことが できた','じぶんから すすんで べんきょうや うんどうを した'],
+    checks:['ともだちと なかよく できた','あたらしい ことを やって みた','わからない ことを きく ことが できた','じぶんから すすんで べんきょう した'],
     hints:{self:'どんな じぶんに なりたいかな',study:'れい：じを ていねいに かく',life:'れい：げんきに あいさつを する',friends:'ともだちの すてきな ところを かこう',next:'れい：なわとびを がんばりたい'},
-    gsub:'めあて',steps:'そのために する こと',school:'がっこうの めあて',grade:'がくねんの めあて',class:'クラスの めあて',tg:'の めあて',tr:'の ふりかえり',tb:'の めあてと ふりかえり',nen:'ねん',kumi:'くみ',ban:'ばん',gatsu:'がつ',nichi:'にち',lh:14}
+    gsub:'めあて',steps:'そのために する こと',school:'がっこうの めあて',grade:'がくねんの めあて',class:'がっきゅうの めあて',tg:'の めあて',tr:'の ふりかえり',tb:'の めあてと ふりかえり',nen:'ねん',kumi:'くみ',ban:'ばん',gatsu:'がつ',nichi:'にち',lh:14}
 };
 function defaults(){
   return {
     paper:'A4',orient:'p',mode:'goal',arrange:'pair',term:'1学期',title:'',classText:'',level:'mid',dateLine:true,
     lh:12,rule:'solid',font:'kyokasho',accent:'#1a1a1a',rating:true,steps:false,zoom:'page',hints:true,copyGoal:true,rateStyle:'sym',checkScale:'3',checkText:'',
-    targets:[{id:'school',label:'学校目標',on:true,text:''},{id:'grade',label:'学年目標',on:false,text:''},{id:'class',label:'学級目標',on:true,text:''}],
+    event:'',monthly:false,months:'',
+    targets:[{id:'school',label:'学校目標',on:true,text:''},{id:'grade',label:'学年目標',on:false,text:''},{id:'class',label:'学級目標',on:true,text:''},{id:'event',label:'',on:false,text:''}],
     goals:[{id:'self',label:'',rlabel:'',on:true,size:2},{id:'study',label:'',rlabel:'',on:true,size:2},{id:'life',label:'',rlabel:'',on:true,size:2}],
     reviews:[{id:'classres',label:'',on:true,size:2,style:'split2'},{id:'selfres',label:'',on:true,size:2,style:'split2'},{id:'friends',label:'',on:true,size:2,style:'friends'},{id:'next',label:'',on:false,size:1,style:'lines'},{id:'check',label:'',on:false,size:2,style:'check'}],
     comments:[{id:'teacher',label:'',on:false,size:2},{id:'home',label:'',on:false,size:2}]
@@ -412,22 +449,54 @@ var LEVELS=['low','mid','high'];
 // はじめから並んでいる項目と、「項目を追加」で選べる候補
 var BASE=['self','study','life','classres','selfres','friends','next','check'];
 var CAND={
-  goals:['family','body','duty','forclass'],
-  reviews:{grown:{},fun:{},message:{},strength:{},dream:{size:1},portrait:{style:'draw'},friendmsg:{size:1}}
+  goals:['family','body','duty','forclass','lastterm','me','evgoal','evprep','evday'],
+  reviews:{grown:{},fun:{},message:{},strength:{},dream:{size:1},portrait:{style:'draw'},friendmsg:{size:1},nextme:{},junior:{},sixyears:{},evpower:{size:1}}
 };
+// 候補から足しためあての、はじめの欄の形
+var GSTYLE={me:'pic'};
 var EXTRA={
-  high:{family:['家庭・地域での目標','家庭・地域でのふりかえり'],body:['運動・健康の目標','運動・健康のふりかえり'],duty:['委員会・係・行事でがんばること','委員会・係・行事のふりかえり'],forclass:['学級・学校のためにがんばること','学級・学校のためにできたこと'],
+  high:{family:['家庭・地域での目標','家庭・地域でのふりかえり'],body:['運動・健康の目標','運動・健康のふりかえり'],duty:['委員会・クラブ・係・行事でがんばること','委員会・クラブ・係・行事のふりかえり'],forclass:['学級・学校のためにがんばること','学級・学校のためにできたこと'],
+    lastterm:['前の学期をふりかえって（できたこと・続けたいこと）','今学期はどうだったか'],me:['今の自分（似顔絵・写真と自己紹介）','1年間で変わったところ'],
+    evgoal:['この行事の目標','この行事のふりかえり'],evprep:['練習・準備でがんばること','練習・準備のふりかえり'],evday:['当日がんばること','当日のふりかえり'],
     grown:'成長したと感じること',fun:'いちばん心に残ったことと、その理由',message:'次の学期の自分へのメッセージ',strength:'自分のよいところ',dream:'将来の夢や目標',portrait:'今の自分（似顔絵・写真）',friendmsg:'友達から一言',
+    nextme:'どんな（　）年生になりたいか',junior:'中学校でがんばりたいこと',sixyears:'6年間でいちばん成長したこと',evpower:'この行事で身についた力',
+    nextY:'次の学年に向けて',messageY:'次の学年の自分へのメッセージ',
+    event:'行事の目標',photo:'写真をはるところ',moCap:'毎月のふりかえり（◎ ○ △）',rateT:{sym:'',face:'色をぬろう',star:'がんばった数だけぬろう'},
     choose:'発表、家庭学習、読書、あいさつ、そうじ、委員会の仕事、下級生への声かけ、時間を守る',
-    hints:{family:'例：家の仕事を一つ受けもつ',body:'例：早ね早起きを続ける',duty:'例：委員会の仕事に責任をもつ',forclass:'例：下級生の手本になる'}},
+    chooseBy:{study:'発表、ノート、家庭学習、読書、漢字、計算、調べ学習、話し合い',life:'あいさつ、そうじ、時間を守る、整理整とん、委員会の仕事、下級生への声かけ、わすれ物をしない、早ね早起き'},
+    subjects:['国語','社会','算数','理科','音楽','図画工作','家庭','体育','外国語'],
+    hints:{family:'例：家の仕事を一つ受けもつ',body:'例：早ね早起きを続ける',duty:'例：委員会の仕事に責任をもつ',forclass:'例：下級生の手本になる',lastterm:'前の学期のプリントを見ながら書こう',me:'好きなこと・得意なこと・今がんばっていること',evgoal:'例：最後まであきらめずにやりきる'}},
   mid:{family:['家でがんばること','家でがんばったこと'],body:['運動・健康のめあて','運動・健康のふりかえり'],duty:['係・当番・行事でがんばること','係・当番・行事のふりかえり'],forclass:['学級のためにがんばりたいこと','学級のためにできたこと'],
-    grown:'できるようになったこと',fun:'いちばん楽しかったことと、その理由',message:'次の学期の自分へのメッセージ',strength:'自分のよいところ',dream:'しょう来のゆめ',portrait:'今のわたし（にがお絵・写真）',friendmsg:'友達から一言',
+    lastterm:['前の学期をふりかえって（できたこと・つづけたいこと）','今学期はどうだったかな'],me:['今のわたし（にがお絵としょうかい）','1年間でかわったところ'],
+    evgoal:['この行事のめあて','この行事のふりかえり'],evprep:['練習でがんばること','練習のふりかえり'],evday:['本番でがんばること','本番のふりかえり'],
+    grown:'できるようになったこと',fun:'いちばん楽しかったことと、その理由',message:'次の学期の自分へのメッセージ',strength:'自分のよいところ',dream:'しょうらいのゆめ',portrait:'今のわたし（にがお絵・写真）',friendmsg:'友だちから一言',
+    nextme:'どんな（　）年生になりたいかな',junior:'中学校でがんばりたいこと',sixyears:'6年間でいちばんできるようになったこと',evpower:'この行事でできるようになったこと',
+    nextY:'次の学年でがんばりたいこと',messageY:'次の学年の自分へのメッセージ',
+    event:'行事のめあて',photo:'写真をはるところ',moCap:'まい月のふりかえり（◎ ○ △）',rateT:{sym:'',face:'色をぬろう',star:'がんばった数だけぬろう'},
     choose:'発表、音読、計算、漢字、ノート、あいさつ、そうじ、係の仕事',
-    hints:{family:'例：おふろそうじを毎日する',body:'例：休み時間は外で遊ぶ',duty:'例：係の仕事をわすれずにする',forclass:'例：こまっている友達に声をかける'}},
-  low:{family:['おうちで がんばる こと','おうちで がんばった こと'],body:['うんどうの めあて','うんどうの ふりかえり'],duty:['かかり・とうばんで がんばる こと','かかり・とうばんの ふりかえり'],forclass:['クラスの ために がんばる こと','クラスの ために できた こと'],
+    chooseBy:{study:'発表、音読、計算、漢字、ノート、読書、話を聞く、しらべる',life:'あいさつ、そうじ、係の仕事、時間を守る、わすれ物をしない、かたづけ、外で遊ぶ、早ね早起き'},
+    subjects:['国語','社会','算数','理科','音楽','図工','体育','外国語'],
+    hints:{family:'例：おふろそうじを毎日する',body:'例：休み時間は外で遊ぶ',duty:'例：係の仕事をわすれずにする',forclass:'例：こまっている友だちに声をかける',lastterm:'前の学期のプリントを見ながら書こう',me:'すきなこと・とくいなことも書こう',evgoal:'例：大きな声でせりふを言う'}},
+  low:{family:['おうちで がんばる こと','おうちで がんばった こと'],body:['うんどうの めあて','うんどうの ふりかえり'],duty:['かかり・とうばんで がんばる こと','かかり・とうばんの ふりかえり'],forclass:['がっきゅうの ために がんばる こと','がっきゅうの ために できた こと'],
+    lastterm:['まえの がっきを ふりかえって','こんがっきは どうだったかな'],me:['いまの わたし','かわった ところ'],
+    evgoal:['この ぎょうじの めあて','この ぎょうじの ふりかえり'],evprep:['れんしゅうで がんばる こと','れんしゅうの ふりかえり'],evday:['ほんばんで がんばる こと','ほんばんの ふりかえり'],
     grown:'できるように なった こと',fun:'いちばん たのしかった こと',message:'つぎの がっきの じぶんへ',strength:'じぶんの いい ところ',dream:'しょうらいの ゆめ',portrait:'いまの わたし（にがおえ）',friendmsg:'ともだちから ひとこと',
+    nextme:'どんな（　）ねんせいに なりたいかな',junior:'ちゅうがっこうで がんばりたい こと',sixyears:'6ねんかんで できるように なった こと',evpower:'この ぎょうじで できるように なった こと',
+    nextY:'つぎの がくねんで がんばりたい こと',messageY:'つぎの がくねんの じぶんへ',
+    event:'ぎょうじの めあて',photo:'しゃしんを はる ところ',moCap:'まいつきの ふりかえり（◎ ○ △）',rateT:{sym:'○で かこもう',face:'いろを ぬろう',star:'がんばった かずだけ ぬろう'},
     choose:'あいさつ、へんじ、はっぴょう、おんどく、けいさん、かたづけ、そうじ、きゅうしょく',
-    hints:{family:'れい：おてつだいを する',body:'れい：そとで げんきに あそぶ',duty:'れい：とうばんの しごとを がんばる',forclass:'れい：ともだちに やさしく する'}}
+    chooseBy:{study:'はっぴょう、おんどく、けいさん、じを かく、ほんを よむ、はなしを きく',life:'あいさつ、へんじ、かたづけ、そうじ、きゅうしょく、なかよく あそぶ'},
+    subjects:['こくご','さんすう','せいかつ','おんがく','ずこう','たいいく'],
+    hints:{family:'れい：おてつだいを する',body:'れい：そとで げんきに あそぶ',duty:'れい：とうばんの しごとを がんばる',forclass:'れい：ともだちに やさしく する',lastterm:'まえの プリントを みて かこう',me:'すきな ことも かこう',evgoal:'れい：おおきな こえで うたう'}}
+};
+// 前の版で初期の言い方だったもの。これらのままなら「手を入れていない」とみなして、新しい言い方に入れかえる
+var OLDW={
+  high:{duty:['委員会・係・行事でがんばること','委員会・係・行事のふりかえり'],hints:{study:'何を・いつ・どれくらい（例：家庭学習を毎日60分）'}},
+  mid:{classres:'学級のよかったこと・これからの課題',selfres:'自分のよかったこと・これからの課題',dream:'しょう来のゆめ',
+    checks:['友達のよいところを見つけることができた','自分の係や当番の仕事を最後までやりとげた','分からないことを自分から調べたり聞いたりした','めあてに向かって、あきらめずに取り組んだ'],
+    hints:{friends:'友達のがんばっていたこと、してもらってうれしかったことを書こう',forclass:'例：こまっている友達に声をかける'}},
+  low:{classres:'クラスの よかった こと・がんばる こと',class:'クラスの めあて',forclass:['クラスの ために がんばる こと','クラスの ために できた こと'],
+    checks:['ともだちと なかよく できた','はじめての ことに ちょうせん した','わからない ことを きく ことが できた','じぶんから すすんで べんきょうや うんどうを した'],hints:{}}
 };
 LEVELS.forEach(function(L){
   Object.keys(EXTRA[L]).forEach(function(k){
@@ -436,37 +505,58 @@ LEVELS.forEach(function(L){
 });
 function W(){return WORDS[state.level]||WORDS.mid}
 
+// 3学期・後期・1年間のプリントでは、「次の学期」を「次の学年」と言いかえる
+function yearEnd(){return /3学期|後期|1年間/.test(state.term)}
+function lv(L,id){var w=WORDS[L];return (yearEnd()&&w[id+'Y'])||w[id]}
 // 見出しが空か、どれかの学年の初期の言い方のままなら「手を入れていない」とみなす
-function untouched(id,val,idx){
-  if(!val)return true;
-  return ['low','mid','high'].some(function(L){var v=WORDS[L][id];return (Array.isArray(v)?v[idx||0]:v)===val});
+// strict のときは、空のものには手を出さない（利用者がわざと空にしたものを勝手に埋めないため）
+function untouched(id,val,idx,strict){
+  if(!val)return !strict;
+  return LEVELS.some(function(L){
+    return [WORDS[L][id],WORDS[L][id+'Y'],OLDW[L][id]].some(function(v){return v!==undefined&&(Array.isArray(v)?v[idx||0]:v)===val});
+  });
+}
+function relabel(strict){
+  var w=W(),same=function(a){return a&&a.join('\n')===state.checkText};
+  state.goals.forEach(function(g){
+    if(!Array.isArray(w[g.id]))return;
+    if(untouched(g.id,g.label,0,strict))g.label=w[g.id][0];
+    if(untouched(g.id,g.rlabel,1,strict))g.rlabel=w[g.id][1];
+  });
+  [state.reviews,state.comments,state.targets].forEach(function(list){
+    list.forEach(function(x){var v=lv(state.level,x.id);if(typeof v==='string'&&untouched(x.id,x.label,0,strict))x.label=v});
+  });
+  state.goals.concat(state.reviews).forEach(function(x){
+    var hn=w.hints[x.id];
+    if(hn!==undefined&&((!x.hint&&!strict)||LEVELS.some(function(L){return WORDS[L].hints[x.id]===x.hint||OLDW[L].hints[x.id]===x.hint})))x.hint=hn;
+  });
+  if((!state.checkText&&!strict)||LEVELS.some(function(L){return same(WORDS[L].checks)||same(OLDW[L].checks)}))state.checkText=w.checks.join('\n');
+  else if(LEVELS.some(function(L){return same(WORDS[L].subjects)}))state.checkText=w.subjects.join('\n');
 }
 function applyLevel(prev){
   var w=W();
-  state.goals.forEach(function(g){
-    if(!Array.isArray(w[g.id]))return;
-    if(untouched(g.id,g.label,0))g.label=w[g.id][0];
-    if(untouched(g.id,g.rlabel,1))g.rlabel=w[g.id][1];
-  });
-  [state.reviews,state.comments,state.targets].forEach(function(list){
-    list.forEach(function(x){if(typeof w[x.id]==='string'&&untouched(x.id,x.label))x.label=w[x.id]});
-  });
-  state.goals.concat(state.reviews).forEach(function(x){
-    var h=w.hints[x.id];
-    if(h!==undefined&&(!x.hint||LEVELS.some(function(L){return WORDS[L].hints[x.id]===x.hint})))x.hint=h;
-  });
-  if(!state.checkText||LEVELS.some(function(L){return WORDS[L].checks.join('\n')===state.checkText}))state.checkText=w.checks.join('\n');
+  relabel(false);
   // 低学年は顔マークを初期の形にする。低学年から戻すときは ◎○△ に戻す
   if(state.level==='low'&&state.rateStyle==='sym')state.rateStyle='face';
   else if(prev==='low'&&state.level!=='low'&&state.rateStyle==='face')state.rateStyle='sym';
   state.lh=w.lh;
 }
+function chooseText(id){var w=W();return (w.chooseBy&&w.chooseBy[id])||w.choose}
+// 行事の名前が入っていれば、見出しの「この行事」をその名前に置きかえる
+function labelText(s){var ev=state.event.trim();return ev?String(s).replace(/この ?(行事|ぎょうじ)/g,ev):s}
+var MONTHS={'1学期':[4,5,6,7],'2学期':[9,10,11,12],'3学期':[1,2,3],'前期':[4,5,6,7,8,9],'後期':[10,11,12,1,2,3],'1年間':[4,5,6,7,8,9,10,11,12,1,2,3]};
+function autoMonths(){var u=W().gatsu;return (MONTHS[state.term]||MONTHS['1学期']).map(function(m){return m+u})}
+function monthList(){
+  var t=state.months.split(/[、,，\s]+/).map(function(x){return x.trim()}).filter(Boolean).slice(0,12);
+  return t.length?t:autoMonths();
+}
+function monthsHTML(){return '<div class="mo"><span>'+esc(W().moCap)+'</span>'+monthList().map(function(m){return '<b>'+esc(m)+'</b>'}).join('')+'</div>'}
 function termText(){
   var t=state.term;
   if(state.level==='low')t=t.replace('学期','がっき').replace('前期','ぜんき').replace('後期','こうき').replace('年間','ねんかん');
   return t;
 }
-function autoTitle(kind){var w=W();return termText()+(kind==='goal'?w.tg:kind==='review'?w.tr:w.tb)}
+function autoTitle(kind){var w=W();return (state.event.trim()||termText())+(kind==='goal'?w.tg:kind==='review'?w.tr:w.tb)}
 function dims(){var p=PAPER[state.paper]||PAPER.A4;return state.orient==='l'?[p[1],p[0]]:[p[0],p[1]]}
 
 /* ---------- プリントの組み立て ---------- */
@@ -481,6 +571,7 @@ function body(style,size,item){
   if(style==='check')return checkBody();
   if(style==='draw'||style==='blank')return '<div class="draw"></div>';
   if(style==='grid')return '<div class="grid" data-n="'+n+'"></div>';
+  if(style==='photo')return '<div class="cols"><div class="col">'+lines(n)+'</div><div class="phb"><span>'+esc(w.photo)+'</span></div></div>';
   if(style==='pic')return '<div class="cols"><div class="col pc"></div><div class="col">'+lines(n+1)+'</div></div>';
   if(style==='choose'){
     var words=String(item&&item.text||'').split(/[、,，\n]/).map(function(t){return t.trim()}).filter(Boolean).slice(0,16);
@@ -509,6 +600,9 @@ function secStyle(o){
   var s='flex-grow:'+grow(o.size)+';--n:'+n,x=[];
   if(o.style==='draw')x.push([25,40,60][o.size-1]+'mm');
   if(o.style==='grid')x.push('2mm');
+  if(o.style==='photo')x.push('max(0mm, 94mm - '+n+'*var(--lh))');
+  if(o.monthly)x.push('10.8mm');
+  if(o.rate&&!o.narrow&&state.level==='low'&&state.rateStyle!=='sym')x.push('.7em');
   if(o.style==='split2'||o.style==='steps')x.push('1.2em','.9mm');
   if(o.style==='stepsV')x.push('1.2em','.9mm',rows(o.size)+'*var(--lh)');
   if(o.hint)x.push('1.15em','.5mm');
@@ -523,16 +617,16 @@ function face(k){
   return '<svg class="fc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><circle class="e" cx="8.6" cy="9.8" r="1"/><circle class="e" cx="15.4" cy="9.8" r="1"/><path d="'+MOUTH[k]+'"/></svg>';
 }
 var STAR='<svg class="fc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>';
-function rateHTML(){
-  var s=state.rateStyle;
-  return '<span class="rate">'+(s==='face'?face(0)+face(1)+face(2):s==='star'?new Array(6).join(STAR):'◎　○　△')+'</span>';
+function rateHTML(text){
+  var s=state.rateStyle,t=text?W().rateT[s]:'';
+  return '<span class="rate'+(s==='star'?' st':'')+'">'+(t?'<small>'+esc(t)+'</small>':'')+(s==='face'?face(0)+face(1)+face(2):s==='star'?new Array(6).join(STAR):'◎　○　△')+'</span>';
 }
 // 自己評価の表：1行に1つの文と、段階ごとのマス
 function checkBody(){
   var w=W(),sc=state.checkScale,txt=(sc==='3'||sc==='4'),faces=(sc==='face');
   var heads=sc==='4'?w.scale4:sc==='3'?w.scale3:['◎','○','△'];
   var items=state.checkText.split('\n').map(function(t){return t.trim()}).filter(Boolean).slice(0,12);
-  var h='<div class="ck'+(txt?' txt':'')+'">';
+  var h=(faces?'<p class="hp">'+esc(w.rateT.face)+'</p>':'')+'<div class="ck'+(txt?' txt':'')+'">';
   if(!faces)h+='<div class="cr ch"><span></span>'+heads.map(function(t){return '<b>'+esc(t)+'</b>'}).join('')+'</div>';
   items.forEach(function(t){
     h+='<div class="cr"><span>'+esc(t)+'</span>'+heads.map(function(_,i){return '<b>'+(faces?face(i):'')+'</b>'}).join('')+'</div>';
@@ -543,8 +637,8 @@ function hintOf(x){return state.hints&&x.hint?x.hint:''}
 // めあての欄の形。罫線のときだけ「そのためにすること」がつく
 function gStyle(g,stepsStyle){return g.style&&g.style!=='lines'?g.style:(state.steps?stepsStyle:'')}
 function sec(label,inner,o){
-  return '<section class="sec" style="'+secStyle(o)+'"><div class="sech"><h3 class="lab">'+esc(label)+'</h3>'+(o.rate?rateHTML():'')+'</div>'+
-    (o.hint?'<p class="hp">'+esc(o.hint)+'</p>':'')+(o.copy?'<div class="cp"><span>'+esc(W().copy)+'</span></div>':'')+inner+'</section>';
+  return '<section class="sec" style="'+secStyle(o)+'"><div class="sech"><h3 class="lab">'+esc(labelText(label))+'</h3>'+(o.rate?rateHTML(!o.narrow):'')+'</div>'+
+    (o.hint?'<p class="hp">'+esc(o.hint)+'</p>':'')+(o.copy?'<div class="cp"><span>'+esc(W().copy)+'</span></div>':'')+inner+(o.monthly?monthsHTML():'')+'</section>';
 }
 function dateHTML(){var w=W();return '（'+BL+w.gatsu+BL+w.nichi+'）'}
 function header(title,withName,withDate){
@@ -559,11 +653,11 @@ function header(title,withName,withDate){
 function targets(){
   var t=state.targets.filter(function(x){return x.on});
   if(!t.length)return '';
-  return '<div class="targets">'+t.map(function(x){return '<div class="tg"><span class="tgl">'+esc(x.label)+'</span><span class="tgt">'+esc(x.text)+'</span></div>'}).join('')+'</div>';
+  return '<div class="targets">'+t.map(function(x){return '<div class="tg"><span class="tgl">'+esc(labelText(x.label))+'</span><span class="tgt">'+esc(x.text)+'</span></div>'}).join('')+'</div>';
 }
 function build(){
   var w=W(),G=state.goals.filter(function(x){return x.on}),R=state.reviews.filter(function(x){return x.on}),C=state.comments.filter(function(x){return x.on});
-  var goalSecs=G.map(function(g){return sec(g.label,goalBody(g,false),{size:g.size,style:gStyle(g,'steps'),hint:hintOf(g)})}).join('');
+  var goalSecs=G.map(function(g){return sec(g.label,goalBody(g,false),{size:g.size,style:gStyle(g,'steps'),hint:hintOf(g),monthly:state.monthly})}).join('');
   var copy=state.mode==='review'&&state.copyGoal;
   var goalRev=G.map(function(g){return sec(g.rlabel||g.label,lines(rows(g.size)),{size:g.size,rate:state.rating,copy:copy})}).join('');
   var revSecs=R.map(function(r){return sec(r.label,body(r.style,r.size,r),{size:r.size,style:r.style,hint:hintOf(r)})}).join('');
@@ -579,9 +673,10 @@ function build(){
   if(state.arrange==='duplex'){
     return [page(header(title||autoTitle('goal'),true,true)+targets()+goalSecs),page(header(autoTitle('review'),true,true)+goalRev+revSecs+cm)];
   }
+  if(state.arrange==='stack')return [page(header(title||autoTitle('both'),true,true)+targets()+goalSecs+goalRev+revSecs+cm)];
   var d=state.dateLine?dateHTML():'';
   var pairs=G.map(function(g){
-    return '<div class="pair" style="'+secStyle({size:g.size,style:gStyle(g,'stepsV')})+'">'+sec(g.label,goalBody(g,true),{size:g.size})+sec(g.rlabel||g.label,lines(rows(g.size)),{size:g.size,rate:state.rating})+'</div>';
+    return '<div class="pair" style="'+secStyle({size:g.size,style:gStyle(g,'stepsV')})+'">'+sec(g.label,goalBody(g,true),{size:g.size})+sec(g.rlabel||g.label,lines(rows(g.size)),{size:g.size,rate:state.rating,narrow:true})+'</div>';
   }).join('');
   return [page(header(title||autoTitle('both'),true,false)+targets()+(G.length?'<div class="ph"><span>'+w.start+d+'</span><span>'+w.end+d+'</span></div>':'')+pairs+revSecs+cm)];
 }
@@ -616,11 +711,17 @@ function renderSheet(){
   sheet.style.setProperty('--fs',FS[state.level]||FS.mid);
   sheet.style.setProperty('--rule',state.rule==='dashed'?'dashed':'solid');
   sheet.style.fontFamily=FONTS[state.font]||FONTS.kyokasho;
-  sheet.innerHTML=build().map(function(s){return '<div class="sheet">'+s+'</div>'}).join('');
+  sheet.innerHTML=build().map(function(s){return '<div class="sheet lv-'+state.level+'">'+s+'</div>'}).join('');
   fillLines();
   $('pageCss').textContent='@page{size:'+d[0]+'mm '+d[1]+'mm;margin:0}';
-  $('title').placeholder=autoTitle(state.mode==='both'&&state.arrange!=='pair'?'goal':state.mode);
+  $('title').placeholder=autoTitle(state.mode==='both'&&state.arrange!=='pair'&&state.arrange!=='stack'?'goal':state.mode);
+  $('months').placeholder=autoMonths().join('、');
   panel.dataset.mode=state.mode;
+  panel.dataset.arr=state.mode==='both'?state.arrange:'';
+  // 印刷の設定の案内は、いつも見える所に出す（アーティファクトの中では、保存したファイルの側に出る）
+  var tip=$('ptip'),two=sheet.children.length>1;
+  tip.hidden=inArtifact;
+  tip.textContent='印刷の設定：用紙 '+state.paper+(state.orient==='l'?'（よこ）':'（たて）')+'・余白「なし」・倍率 100%'+(two?'・両面印刷（'+(state.orient==='l'?'短辺':'長辺')+'とじ）':'')+'。PDFで残すときは、印刷の画面で「PDFに保存」を選びます。';
   updateSummaries();
   fit();
 }
@@ -628,7 +729,8 @@ function fit(){
   var d=dims(),k=96/25.4,pw=d[0]*k,ph=d[1]*k,warn=$('warn');
   // せまい画面では .stage の高さが中身しだいになるので、高さから倍率を決めない
   var narrow=window.matchMedia&&window.matchMedia('(max-width:820px)').matches,pad=narrow?32:48;
-  var aw=stage.clientWidth-pad,ah=stage.clientHeight-pad-(warn.hidden?0:warn.offsetHeight+12);
+  var tip=$('ptip');
+  var aw=stage.clientWidth-pad,ah=stage.clientHeight-pad-(warn.hidden?0:warn.offsetHeight+12)-(tip.hidden?0:tip.offsetHeight+12);
   var s=(narrow||state.zoom==='width'||ah<240)?aw/pw:Math.min(aw/pw,ah/ph);
   s=Math.max(.12,Math.min(s,1.6));
   sheet.style.transform='scale('+s+')';
@@ -661,7 +763,7 @@ function inp(l,it,i,f,ph,label){
 function chk(l,it,i){
   return '<input type="checkbox" id="'+l+'-'+it.id+'-on" data-l="'+l+'" data-i="'+i+'" data-f="on"'+(it.on?' checked':'')+' aria-label="'+esc(it.label||'項目')+'をのせる">';
 }
-var GOAL_STYLES=[['lines','罫線'],['grid','マス目'],['draw','絵をかく枠'],['pic','絵と文（左に絵、右に罫線）'],['choose','えらんで○をつける']];
+var GOAL_STYLES=[['lines','罫線'],['grid','マス目'],['draw','絵をかく枠'],['pic','絵と文（左に絵、右に罫線）'],['photo','写真をはるわく（L判）と文'],['choose','えらんで○をつける']];
 function styleSel(l,it,i,opts){
   var cur=it.style||'lines';
   return '<select id="'+l+'-'+it.id+'-style" data-l="'+l+'" data-i="'+i+'" data-f="style" aria-label="欄の形">'+
@@ -689,7 +791,7 @@ function updateSummaries(){
   setSum('sum-reviews',on(state.reviews).length+'項目');
   setSum('sum-targets',names(state.targets));
   setSum('sum-comments',names(state.comments));
-  setSum('sum-title',state.title.trim()||'自動');
+  setSum('sum-title',state.title.trim()||state.event.trim()||'自動');
   setSum('sum-look','行の高さ '+state.lh+'mm');
   setSum('sum-save',saves.length?saves.length+'件':'');
   setSum('sum-start',saves.length?'保存した型 '+saves.length+'件':'');
@@ -698,7 +800,7 @@ function updateSummaries(){
 function fillAddSel(l){
   var w=W(),have=state[l].map(function(x){return x.id}),ids=l==='goals'?CAND.goals:Object.keys(CAND.reviews);
   $('add-'+l).innerHTML='<option value="">＋ 項目を追加…</option>'+ids.filter(function(id){return have.indexOf(id)<0}).map(function(id){
-    var v=w[id];return '<option value="'+id+'">'+esc(Array.isArray(v)?v[0]:v)+'</option>';
+    var v=lv(state.level,id);return '<option value="'+id+'">'+esc(Array.isArray(v)?v[0]:v)+'</option>';
   }).join('')+'<option value="free">自由に書く項目</option>';
 }
 function renderLists(){
@@ -758,7 +860,7 @@ function clean(saved){
   // 選択式の値は、選べるものだけ通す（こわれたファイルや手で書きかえたファイルへの備え）
   var d0=defaults();
   s.lh=Math.max(6,Math.min(20,s.lh));
-  var allow={mode:['goal','review','both'],arrange:['pair','split','duplex'],orient:['p','l'],zoom:['page','width'],level:['low','mid','high']};
+  var allow={mode:['goal','review','both'],arrange:['pair','split','duplex','stack'],orient:['p','l'],zoom:['page','width'],level:['low','mid','high']};
   for(k in allow)if(allow[k].indexOf(s[k])<0)s[k]=d0[k];
   if(!PAPER[s.paper])s.paper=d0.paper;
   ['term','rule','font','rateStyle','checkScale','lh'].forEach(function(key){
@@ -768,6 +870,7 @@ function clean(saved){
   // 前の版で保存したデータには無い項目を、学年に合わせた初期値でおぎなう
   var w=WORDS[s.level]||WORDS.mid;
   if(!s.reviews.some(function(r){return r.id==='check'}))s.reviews.push({id:'check',label:w.check,rlabel:'',text:'',hint:'',on:false,size:2,style:'check'});
+  if(!s.targets.some(function(t){return t.id==='event'}))s.targets.push({id:'event',label:w.event,rlabel:'',text:'',hint:'',on:false,size:2,style:'lines'});
   if(!('hints' in saved))s.goals.concat(s.reviews).forEach(function(x){if(w.hints[x.id])x.hint=w.hints[x.id]});
   if(!s.checkText)s.checkText=w.checks.join('\n');
   return s;
@@ -783,13 +886,14 @@ function onInput(e){
   if(el.dataset.l){
     var it=state[el.dataset.l][+el.dataset.i],f=el.dataset.f,was=it[f];
     it[f]=v;
-    if(f==='style'&&was!==v){if(v==='choose'&&!it.text)it.text=W().choose;refresh(true);return}
+    if(f==='style'&&was!==v){if(v==='choose'&&!it.text)it.text=chooseText(it.id);refresh(true);return}
     refresh(false);return;
   }
   if(el.dataset.k){
     var prev=state[el.dataset.k];
     state[el.dataset.k]=v;
     if(el.dataset.k==='level'){applyLevel(prev);refresh(true);return}
+    if(el.dataset.k==='term'){relabel(true);refresh(true);return}
     if(el.dataset.k==='zoom'){fit();save();return}
     refresh(normalize(el.dataset.k));
   }
@@ -802,25 +906,79 @@ var PRESETS_LOW={
   goal:{tg:['class']},
   review:{g:['study','life'],rev:['selfres','friends']},
   spread:{rev:['selfres','friends']},
-  pair:{rev:['friends']}
+  pair:{rev:['friends']},
+  duplex:{tg:['class'],rev:['friends']},
+  event:{g:['evgoal'],rev:['evpower']},
+  yearstart:{tg:['class'],g:['me','study','life']},
+  yearend:{rev:['check','grown','fun','nextme'],cm:['teacher']}
 };
+// g: のせるめあて（無ければ、はじめからある3つ） / sz: 欄の大きさ / st: 欄の形 / ord: この順にならべる
 var PRESETS={
   goal:{paper:'A4',orient:'p',mode:'goal',arrange:'pair',tg:['school','class'],rev:[],cm:[]},
   review:{paper:'A4',orient:'p',mode:'review',arrange:'pair',tg:[],rev:['selfres','friends'],cm:['teacher']},
   spread:{paper:'A3',orient:'l',mode:'both',arrange:'split',tg:['school','class'],rev:['classres','selfres','friends'],cm:['teacher','home']},
-  pair:{paper:'A4',orient:'p',mode:'both',arrange:'pair',tg:['class'],rev:['selfres','friends'],cm:['teacher']}
+  pair:{paper:'A4',orient:'p',mode:'both',arrange:'pair',tg:['class'],rev:['selfres','friends'],cm:['teacher']},
+  duplex:{paper:'A4',orient:'p',mode:'both',arrange:'duplex',tg:['school','class'],rev:['selfres','friends'],cm:['teacher']},
+  event:{paper:'A4',orient:'p',mode:'both',arrange:'stack',tg:['event'],g:['evgoal','evprep','evday'],sz:{evprep:1,evday:1,evpower:1},rev:['evpower'],cm:['teacher'],ord:true},
+  yearstart:{paper:'A4',orient:'p',mode:'goal',arrange:'pair',tg:['school','class'],g:['me','self','study','life'],rev:[],cm:[],ord:true},
+  yearend:{paper:'A4',orient:'p',mode:'review',arrange:'pair',tg:[],g:[],rev:['check','grown','fun','friendmsg','nextme'],cm:['teacher','home'],yearEnd:true,ord:true},
+  first:{level:'low',paper:'A4',orient:'p',mode:'goal',arrange:'pair',tg:['class'],g:['self','study','life'],st:{self:'pic',study:'choose',life:'choose'},rev:[],cm:[]}
 };
+// 候補から項目を1つ作る（「項目を追加」と型の両方で使う）
+function makeItem(l,id){
+  var w=W(),c;
+  if(l==='goals')return {id:id,label:w[id][0],rlabel:w[id][1],hint:w.hints[id]||'',text:'',on:true,size:2,style:GSTYLE[id]||'lines'};
+  c=CAND.reviews[id]||{};
+  return {id:id,label:lv(state.level,id),rlabel:'',hint:w.hints[id]||'',text:'',on:true,size:c.size||2,style:c.style||'lines'};
+}
+function has(l,id){return state[l].some(function(x){return x.id===id})}
+function order(a,ids){
+  var k=a.map(function(x,i){var j=ids.indexOf(x.id);return [j<0?100+i:j,x]});
+  k.sort(function(p,q){return p[0]-q[0]});
+  k.forEach(function(e,i){a[i]=e[1]});
+}
+function applyPreset(name){
+  var base=PRESETS[name],prev=state.level;
+  if(!base)return;
+  if(base.level&&base.level!==state.level){state.level=base.level;applyLevel(prev)}
+  var p=Object.assign({},base,state.level==='low'?PRESETS_LOW[name]:null),sz=p.sz||{},st=p.st||{};
+  if(name!=='event')state.event='';
+  if(p.yearEnd&&!yearEnd())state.term='1年間';
+  state.paper=p.paper;state.orient=p.orient;state.mode=p.mode;state.arrange=p.arrange;
+  (p.g||[]).forEach(function(id){if(BASE.indexOf(id)<0&&!has('goals',id))state.goals.push(makeItem('goals',id))});
+  state.goals.forEach(function(g){
+    var isBase=BASE.indexOf(g.id)>=0;
+    if(!isBase&&CAND.goals.indexOf(g.id)<0)return;
+    g.on=p.g?p.g.indexOf(g.id)>=0:isBase;
+    g.size=sz[g.id]||2;
+    g.style=st[g.id]||GSTYLE[g.id]||'lines';
+    if(g.style==='choose'&&!g.text)g.text=chooseText(g.id);
+  });
+  if(p.ord&&p.g)order(state.goals,p.g);
+  state.targets.forEach(function(t){t.on=p.tg.indexOf(t.id)>=0});
+  if(p.mode!=='goal'){
+    p.rev.forEach(function(id){if(BASE.indexOf(id)<0&&!has('reviews',id))state.reviews.push(makeItem('reviews',id))});
+    state.reviews.forEach(function(r){
+      var inl=p.rev.indexOf(r.id)>=0;
+      var cd=CAND.reviews[r.id];
+      if(BASE.indexOf(r.id)>=0||cd){r.on=inl;r.size=sz[r.id]||(cd&&cd.size)||(r.id==='friends'?1:2)}
+    });
+    if(p.ord)order(state.reviews,p.rev);
+  }
+  state.comments.forEach(function(c){c.on=p.cm.indexOf(c.id)>=0});
+  relabel(true);
+}
 panel.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.preset){
-    var p=Object.assign({},PRESETS[b.dataset.preset],state.level==='low'?PRESETS_LOW[b.dataset.preset]:null);
-    state.paper=p.paper;state.orient=p.orient;state.mode=p.mode;state.arrange=p.arrange;
-    state.goals.forEach(function(g){if(BASE.indexOf(g.id)>=0){g.on=!p.g||p.g.indexOf(g.id)>=0;g.size=2}});
-    state.targets.forEach(function(t){t.on=p.tg.indexOf(t.id)>=0});
-    if(p.mode!=='goal')state.reviews.forEach(function(r){if(BASE.indexOf(r.id)>=0){r.on=p.rev.indexOf(r.id)>=0;r.size=r.id==='friends'?1:2}});
-    state.comments.forEach(function(c){c.on=p.cm.indexOf(c.id)>=0});
-    refresh(true);return;
+    applyPreset(b.dataset.preset);
+    refresh(true);
+    // 行事の型は、行事の名前を入れる欄へ案内する
+    if(b.dataset.preset==='event'){$('sec-title').open=true;$('event').focus()}
+    return;
   }
+  if(b.id==='subjBtn'){state.checkText=W().subjects.join('\n');refresh(true);return}
+  if(b.id==='checkResetBtn'){state.checkText=W().checks.join('\n');refresh(true);return}
   if(b.id==='saveBtn'){
     var nm=$('saveName').value.trim()||fileTitle(),at=-1;
     saves.forEach(function(s,i){if(s.name===nm)at=i});
@@ -833,7 +991,7 @@ panel.addEventListener('click',function(e){
   }
   if(b.dataset.load){
     var rec2=saves[+b.dataset.load],c=rec2&&clean(rec2.state);
-    if(c){state=c;normalize();refresh(true);say('「'+rec2.name+'」をよびだしました。')}
+    if(c){state=c;relabel(true);normalize();refresh(true);say('「'+rec2.name+'」をよびだしました。')}
     return;
   }
   if(b.dataset.delsave){
@@ -887,16 +1045,11 @@ panel.addEventListener('submit',function(e){e.preventDefault()});
 panel.addEventListener('change',function(e){
   var el=e.target,l=el.dataset&&el.dataset.addsel,v=el.value;
   if(!l||!v)return;
-  var w=W(),id=v,it,c;
+  var id=v,it;
   if(v==='free'){
     id='c'+Date.now();
     it=l==='goals'?{id:id,label:'新しいめあて',rlabel:'ふりかえり',hint:'',on:true,size:2,style:'lines'}:{id:id,label:'新しい項目',hint:'',on:true,size:2,style:'lines'};
-  }else if(l==='goals'){
-    it={id:id,label:w[id][0],rlabel:w[id][1],hint:w.hints[id]||'',on:true,size:2,style:'lines'};
-  }else{
-    c=CAND.reviews[id]||{};
-    it={id:id,label:w[id],hint:w.hints[id]||'',on:true,size:c.size||2,style:c.style||'lines'};
-  }
+  }else it=makeItem(l,id);
   state[l].push(it);
   refresh(true);
   var fld=$(l+'-'+id+'-label');if(fld){fld.focus();if(v==='free')fld.select()}
@@ -908,7 +1061,7 @@ function loadSaves(){
   try{var a=JSON.parse(localStorage.getItem(SKEY)||'[]');if(Array.isArray(a))saves=a.filter(function(x){return x&&x.state&&typeof x.name==='string'})}catch(e){}
 }
 function storeSaves(){try{localStorage.setItem(SKEY,JSON.stringify(saves));return true}catch(e){return false}}
-function say(t){$('saveMsg').textContent=t}
+function say(t){$('saveMsg').textContent=t;status.textContent=t}
 function renderSaves(){
   updateSummaries();
   $('list-saves').innerHTML=saves.length?'<p class="subh">保存した型</p>'+saves.map(function(s,i){
@@ -922,7 +1075,7 @@ $('importFile').addEventListener('change',function(e){
   rd.onload=function(){
     var c=null;
     try{var o=JSON.parse(String(rd.result));c=clean(o&&o.state?o.state:o)}catch(err){c=null}
-    if(c){state=c;normalize();refresh(true);say('「'+f.name+'」を読みこみました。')}
+    if(c){state=c;relabel(true);normalize();refresh(true);say('「'+f.name+'」を読みこみました。')}
     else say('このファイルは読みこめませんでした。学期プリントメーカーで書き出したファイルを選んでください。');
     e.target.value='';
   };
@@ -963,7 +1116,7 @@ function start(d){
   var saved=(d&&d.goals)?d:null;
   if(!saved){try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}}
   var c=clean(saved);
-  if(c)state=c;else{state=defaults();applyLevel()}
+  if(c){state=c;relabel(true)}else{state=defaults();applyLevel()}
   normalize();
   loadSaves();renderSaves();
   renderLists();syncForm();renderSheet();
