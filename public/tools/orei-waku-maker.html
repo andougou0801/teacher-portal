@@ -63,12 +63,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .hint{font-size:11.5px;color:var(--sub);margin:0;line-height:1.5}
 main{min-width:0;min-height:0;padding:20px;display:flex;flex-direction:column;gap:8px}
 #info{font-size:12.5px;color:var(--sub);text-align:center;font-variant-numeric:tabular-nums}
+#warn{font-size:13px;color:#b3261e;text-align:center;font-weight:700}
+#warn:empty{display:none}
 #stage{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
 .page{width:100%;height:100%;flex:none;display:block;filter:drop-shadow(0 2px 8px rgba(30,42,53,.22))}
 textarea{font:inherit;color:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:100%;resize:vertical;line-height:1.5}
 .png{background:#fff;color:var(--accent);border:1.5px solid var(--accent);border-radius:8px;padding:8px;font:inherit;font-weight:700;cursor:pointer}
 .png:hover{background:var(--accent-soft)}
-@media (max-width:760px){
+@media screen and (max-width:760px){
   body{grid-template-columns:1fr;height:auto}
   html{height:auto}
   aside{border-right:0;overflow:visible}
@@ -77,7 +79,7 @@ textarea{font:inherit;color:inherit;padding:6px 8px;border:1px solid var(--line)
 }
 @media print{
   html,body{height:auto;background:#fff;display:block}
-  aside,#info{display:none}
+  aside,#info,#warn{display:none}
   main{padding:0;display:block}
   #stage{display:block;overflow:visible}
   .page{filter:none}
@@ -203,13 +205,14 @@ textarea{font:inherit;color:inherit;padding:6px 8px;border:1px solid var(--line)
   <div class="actions">
     <button type="button" class="print" id="printBtn">印刷する</button>
     <button type="button" class="png" id="pngBtn">画像（PNG）で保存</button>
-    <p class="hint">印刷画面では倍率を「100%（実際のサイズ）」、余白を「なし」にしてください。設定はこのパソコンに自動保存されます。</p>
-    <button type="button" class="reset" id="resetBtn">最初の設定に戻す</button>
+    <p class="hint">印刷画面では倍率を「100%（実際のサイズ）」、余白を「なし」にしてください。設定はこの端末に自動保存されます。</p>
+    <button type="button" class="reset" id="resetBtn">見た目を最初の設定に戻す</button>
   </div>
 </aside>
 
 <main>
   <div id="info"></div>
+  <div id="warn" role="status"></div>
   <div id="stage"></div>
 </main>
 
@@ -240,7 +243,26 @@ const PRESETS={
 const INK='#222';
 const KEY='orei-waku-maker-v1';
 let s={...DEFAULTS};
-try{Object.assign(s,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const CHOICES={paper:Object.keys(PAPERS),orient:['portrait','landscape'],lineType:['none','h','v','grid'],
+  lineStyle:['solid','dashed','dotted'],lineColor:['gray','frame','black'],font:Object.keys(FONTS),
+  pic:['none','top','bottom'],nameTarget:['to','from']};
+const RANGES={cols:[1,5],rows:[1,8],lineCount:[1,20],margin:[5,25],gap:[0,20],sw:[.3,1.5],picSize:[20,70]};
+const WHOLE=['cols','rows','lineCount'];
+/* 保存されていた値を1つずつ検査し、おかしな値は初期値のままにする */
+function sanitize(raw){
+  const out={...DEFAULTS};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  for(const k of Object.keys(DEFAULTS)){
+    const v=raw[k];
+    if(typeof v!==typeof DEFAULTS[k])continue;
+    if(CHOICES[k]){if(CHOICES[k].includes(v))out[k]=v}
+    else if(RANGES[k]){if(Number.isFinite(v)){const c=clamp(v,RANGES[k][0],RANGES[k][1]);out[k]=WHOLE.includes(k)?Math.round(c):c}}
+    else if(k==='design'){if(Object.prototype.hasOwnProperty.call(DESIGNS,v))out[k]=v}
+    else if(k==='color'){if(/^#[0-9a-f]{6}$/i.test(v))out[k]=v}
+    else out[k]=v;
+  }
+  return out;
+}
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const f=n=>(+n).toFixed(2);
@@ -408,7 +430,7 @@ function card(w,h,idx,name){
   const toT=s.toText.trim(),fromT=s.fromText.trim();
   const len=t=>[...t].length;
   const pic=()=>{
-    if(s.pic==='none')return;
+    if(s.pic==='none'||bottom-top<6)return;
     const ph=(bottom-top)*s.picSize/100,gp=fs*.45;
     const y=s.pic==='top'?top:bottom-ph;
     out+=`<rect x="${f(x0)}" y="${f(y)}" width="${f(cw)}" height="${f(ph)}" rx="1.5" fill="none" stroke="${lc}" stroke-width=".3"/>`;
@@ -435,7 +457,8 @@ function card(w,h,idx,name){
       if(fromName)out+=TV(left+colW/2,Math.max(top,fy-len(fromName)*ns-1),ns,fromName,INK);
       left+=colW;
     }
-    const cwid=(right-left)/n;
+    if(bottom-top<2||right-left<2)return out;
+    const cwid=(right-left)/n;rowMM=Math.min(rowMM,cwid);
     for(let i=0;i<=n;i++){const x=left+cwid*i;out+=ln(x,top,x,bottom)}
     if(s.body.trim()){
       const fz=Math.min(cwid*.62,8),rows=wrapBody((bottom-top-.8)/fz);
@@ -456,16 +479,19 @@ function card(w,h,idx,name){
     bottom-=fs*1.7;
   }
   pic();
+  if(bottom-top<2||cw<2)return out;
   const hasBody=!!s.body.trim();
   if(s.lineType==='h'){
-    const rh=(bottom-top)/n;
+    const rh=(bottom-top)/n;rowMM=Math.min(rowMM,rh);
     for(let i=1;i<=n;i++)out+=ln(x0,top+rh*i,x1,top+rh*i);
     if(hasBody){
       const fz=Math.min(rh*.62,8),rows=wrapBody((cw-fz*.2)/fz);
       for(let i=0;i<n&&i<rows.length;i++)out+=T(x0+fz*.1,top+rh*(i+1)-rh*.22,fz,'start',rows[i],INK);
     }
   }else if(s.lineType==='grid'){
-    const cell=(bottom-top)/n,nc=Math.max(1,Math.floor(cw/cell)),gx=x0+(cw-nc*cell)/2;
+    const cell=(bottom-top)/n;rowMM=Math.min(rowMM,cell);
+    if(cell<1.5)return out;
+    const nc=clamp(Math.floor(cw/cell),1,60),gx=x0+(cw-nc*cell)/2;
     for(let i=0;i<=n;i++)out+=ln(gx,top+cell*i,gx+nc*cell,top+cell*i);
     for(let i=0;i<=nc;i++)out+=ln(gx+cell*i,top,gx+cell*i,bottom);
     if(hasBody){
@@ -480,13 +506,15 @@ function card(w,h,idx,name){
 }
 
 /* ---------- 用紙全体（名簿があれば人数分のページを作る） ---------- */
-let sheetW=210,sheetH=297;
+let sheetW=210,sheetH=297,rowMM=Infinity;
+const MIN_CARD=18;
 function render(){
   const [pw,ph]=PAPERS[s.paper],W=s.orient==='portrait'?pw:ph,H=s.orient==='portrait'?ph:pw;
   sheetW=W;sheetH=H;
   const m=+s.margin,g=+s.gap,cols=+s.cols,rows=+s.rows,per=cols*rows;
   const cw=(W-2*m-(cols-1)*g)/cols,ch=(H-2*m-(rows-1)*g)/rows;
-  const names=s.names.split('\n').map(t=>t.trim()).filter(Boolean);
+  const names=s.names.split('\n').map(t=>t.replace(/\t+/g,' ').trim()).filter(Boolean);
+  const tooSmall=cw<MIN_CARD||ch<MIN_CARD;rowMM=Infinity;
   const pages=Math.max(1,Math.ceil(names.length/per));
   let cuts='';
   if(s.cut){
@@ -499,9 +527,10 @@ function render(){
     let out=`<rect width="${W}" height="${H}" fill="#fff"/>`+cuts;
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       const k=j*cols+i;
-      if(names.length&&p*per+k>=names.length)continue;
+      if(tooSmall||(names.length&&p*per+k>=names.length))continue;
       out+=`<g transform="translate(${f(m+i*(cw+g))},${f(m+j*(ch+g))})">${card(cw,ch,k,names[p*per+k]||'')}</g>`;
     }
+    if(tooSmall)out+=`<text x="${W/2}" y="${H/2}" font-size="${f(W*.035)}" text-anchor="middle" fill="#b3261e" style="font-family:${FONTS.gothic}">枠が小さすぎて作れません</text>`;
     html+=`<svg class="page" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${out}</svg>`;
   }
   document.getElementById('stage').innerHTML=html;
@@ -510,6 +539,9 @@ function render(){
   document.getElementById('info').textContent=
     `${document.querySelector('#paper option:checked').textContent} ${s.orient==='portrait'?'たて':'よこ'}　1枚に${per}個　枠1つ ${Math.round(cw)} × ${Math.round(ch)} mm`
     +(names.length?`　${names.length}人分・${pages}ページ`:'');
+  const warn=document.getElementById('warn');
+  warn.textContent=tooSmall?'枠が小さすぎます。並べる数・用紙の余白・枠の間隔のどれかを減らしてください。'
+    :rowMM<4?`1行が約${rowMM.toFixed(1)}mmと細くなっています。行の数か、並べる数を減らすと書きやすくなります。`:'';
 }
 
 /* ---------- 画像で保存（ページごとにPNG） ---------- */
@@ -571,6 +603,9 @@ function syncControls(){
 }
 function update(keepPicker){
   try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+  refresh(keepPicker);
+}
+function refresh(keepPicker){
   syncControls();buildDesigns();
   if(!keepPicker)buildSwatches();
   render();
@@ -582,14 +617,16 @@ document.querySelector('aside').addEventListener('input',e=>{
 });
 document.querySelector('aside').addEventListener('click',e=>{
   const st=e.target.closest('[data-step]'),ch=e.target.closest('[data-n]'),pr=e.target.closest('[data-preset]');
-  if(pr){Object.assign(s,{paper:'A4',orient:'portrait',pic:'none',showTitle:true,to:true,from:true},PRESETS[pr.dataset.preset]);update()}
+  if(pr){Object.assign(s,{orient:'portrait',pic:'none',showTitle:true,to:true,from:true},PRESETS[pr.dataset.preset]);update()}
   if(st){const k=st.dataset.step,[a,b]=LIMITS[k];s[k]=clamp(+s[k]+ +st.dataset.d,a,b);update()}
   if(ch){[s.cols,s.rows]=ch.dataset.n.split('x').map(Number);update()}
 });
 document.getElementById('printBtn').onclick=()=>window.print();
 document.getElementById('pngBtn').onclick=()=>savePng().catch(()=>{});
-document.getElementById('resetBtn').onclick=()=>{s={...DEFAULTS};update()};
-update();
+/* 名簿と文章は消さず、見た目の設定だけを最初に戻す */
+document.getElementById('resetBtn').onclick=()=>{s={...DEFAULTS,names:s.names,body:s.body};update()};
+try{const raw=localStorage.getItem(KEY);if(raw)s=sanitize(JSON.parse(raw))}catch(e){}
+refresh();
 </script>
 </body>
 </html>
