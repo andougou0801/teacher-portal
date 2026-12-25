@@ -28,12 +28,18 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5}
-.app{height:100%;display:grid;grid-template-rows:auto 1fr;grid-template-columns:390px 1fr}
+.app{height:100%;display:grid;grid-template-rows:auto auto 1fr;grid-template-columns:390px 1fr}
+/* 知らせと印刷の案内は、設定とプリントの両方の上を通る帯に出す（設定とプリントの上のはしがそろう） */
+.notes{grid-column:1/-1;padding:8px 16px;background:var(--stage);border-bottom:1px solid var(--line)}
+.notes[hidden]{display:none}
+.notes .warn{margin-bottom:6px}
+.notes .tipbar{margin-bottom:0}
+.notes .warn:last-of-type{margin-bottom:0}
 .bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .bar h1{font-family:var(--f-display);font-size:19px;font-weight:700;margin:0;letter-spacing:.02em}
 .bar .sp{flex:1}
 .status{color:var(--muted);font-size:13px;max-width:46ch}
-.panel{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:12px 16px 40px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.panel{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:10px 16px 40px;display:flex;flex-direction:column;gap:14px;min-height:0}
 .stage{overflow:auto;background:var(--stage);padding:24px;min-height:0;min-width:0}
 .warn{max-width:72ch;margin:0 auto 12px;padding:8px 12px;border-radius:6px;font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:5px solid #c58a00}
 .warn.over{border-left-color:#c8372d}
@@ -113,13 +119,15 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
 input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
 @media (max-width:820px){
   html,body{height:auto}
-  .app{display:block;height:auto}
-  .panel{border-right:0;border-bottom:1px solid var(--line)}
+  .app{display:flex;flex-direction:column;height:auto}
+  .panel{order:1;border-right:0;border-bottom:1px solid var(--line);padding-top:12px}
+  .notes{order:2}
+  .stage{order:3}
   .stage{padding:16px}
 }
 @media print{
   html,body{height:auto;background:#fff}
-  .bar,.panel,.warn,.tipbar{display:none}
+  .bar,.panel,.notes,.warn,.tipbar{display:none}
   .app{display:block}
   .stage{padding:0;overflow:visible;background:#fff}
   .wrap{width:auto!important;height:auto!important;margin:0}
@@ -233,6 +241,11 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
     </div>
     <button class="primary" id="printBtn" type="button">印刷する</button>
   </header>
+
+  <div class="notes" id="notes">
+    <p class="warn" id="warn" role="status" aria-live="polite" hidden></p>
+    <p class="tipbar" id="ptip" hidden></p>
+  </div>
 
   <form class="panel" id="panel" autocomplete="off">
     <details class="sec" id="sec-start" open>
@@ -418,8 +431,6 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
   </form>
 
   <main class="stage" id="stage">
-    <p class="warn" id="warn" role="status" aria-live="polite" hidden></p>
-    <p class="tipbar" id="ptip" hidden></p>
     <div class="wrap" id="wrap"><div class="sheets" id="sheet"></div></div>
   </main>
 </div>
@@ -798,7 +809,8 @@ function fit(){
   // せまい画面では .stage の高さが中身しだいになるので、高さから倍率を決めない
   var narrow=window.matchMedia&&window.matchMedia('(max-width:820px)').matches,pad=narrow?32:48;
   var tip=$('ptip');
-  var aw=stage.clientWidth-pad,ah=stage.clientHeight-pad-(warn.hidden?0:warn.offsetHeight+12)-(tip.hidden?0:tip.offsetHeight+12);
+  $('notes').hidden=warn.hidden&&tip.hidden;
+  var aw=stage.clientWidth-pad,ah=stage.clientHeight-pad;
   var s=(narrow||state.zoom==='width'||ah<240)?aw/pw:Math.min(aw/pw,ah/ph);
   s=Math.max(.12,Math.min(s,1.6));
   sheet.style.transform='scale('+s+')';
