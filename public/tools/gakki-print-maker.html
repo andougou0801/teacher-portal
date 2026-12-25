@@ -253,7 +253,7 @@ button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
         <div id="list-goals"></div>
         <div><select class="addsel" id="add-goals" data-addsel="goals" aria-label="めあての項目を追加"></select></div>
         <label class="chk gl"><input type="checkbox" id="steps" data-k="steps">「そのためにすること」の欄をつける</label>
-        <label class="chk gl"><input type="checkbox" id="hints" data-k="hints">見出しの下にヒント・例文を入れる</label>
+        <label class="chk"><input type="checkbox" id="hints" data-k="hints">見出しの下にヒント・例文を入れる</label>
         <p class="hint gl">「項目ごとに左右にならべる」では幅がせまいため、めあてのヒントは入りません。</p>
       </div>
     </details>
@@ -626,8 +626,10 @@ function renderSheet(){
 }
 function fit(){
   var d=dims(),k=96/25.4,pw=d[0]*k,ph=d[1]*k,warn=$('warn');
-  var aw=stage.clientWidth-48,ah=stage.clientHeight-48-(warn.hidden?0:warn.offsetHeight+12);
-  var s=(state.zoom==='width'||ah<240)?aw/pw:Math.min(aw/pw,ah/ph);
+  // せまい画面では .stage の高さが中身しだいになるので、高さから倍率を決めない
+  var narrow=window.matchMedia&&window.matchMedia('(max-width:820px)').matches,pad=narrow?32:48;
+  var aw=stage.clientWidth-pad,ah=stage.clientHeight-pad-(warn.hidden?0:warn.offsetHeight+12);
+  var s=(narrow||state.zoom==='width'||ah<240)?aw/pw:Math.min(aw/pw,ah/ph);
   s=Math.max(.12,Math.min(s,1.6));
   sheet.style.transform='scale('+s+')';
   var cnt=sheet.children.length||1;
@@ -734,8 +736,12 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 // 保存データや読みこんだファイルを、決まった形の設定に整える（知らない項目や型ちがいは捨てる）
 function cleanList(a,def){
   if(!Array.isArray(a))return def;
+  var seen={};
   return a.filter(function(x){return x&&typeof x==='object'}).slice(0,30).map(function(x,i){
-    return {id:String(x.id||('c'+Date.now()+i)).replace(/[^\w-]/g,'')||('c'+Date.now()+i),label:String(x.label||'').slice(0,80),rlabel:String(x.rlabel||'').slice(0,80),
+    var id=String(x.id||('c'+Date.now()+i)).replace(/[^\w-]/g,'')||('c'+Date.now()+i);
+    while(seen[id])id+='-'+i;
+    seen[id]=1;
+    return {id:id,label:String(x.label||'').slice(0,80),rlabel:String(x.rlabel||'').slice(0,80),
       text:String(x.text||'').slice(0,200),hint:String(x.hint||'').slice(0,120),on:!!x.on,size:[1,2,3].indexOf(+x.size)>=0?+x.size:2,style:String(x.style||'lines').replace(/^blank$/,'draw')};
   });
 }
@@ -749,9 +755,19 @@ function clean(saved){
     else if(typeof s[k]==='number')s[k]=Number(saved[k])||s[k];
     else s[k]=String(saved[k]).slice(0,k==='checkText'?1500:200);
   }
+  // 選択式の値は、選べるものだけ通す（こわれたファイルや手で書きかえたファイルへの備え）
+  var d0=defaults();
+  s.lh=Math.max(6,Math.min(20,s.lh));
+  var allow={mode:['goal','review','both'],arrange:['pair','split','duplex'],orient:['p','l'],zoom:['page','width'],level:['low','mid','high']};
+  for(k in allow)if(allow[k].indexOf(s[k])<0)s[k]=d0[k];
+  if(!PAPER[s.paper])s.paper=d0.paper;
+  ['term','rule','font','rateStyle','checkScale','lh'].forEach(function(key){
+    var el=document.getElementById(key);
+    if(el&&el.options&&![].some.call(el.options,function(o){return o.value===String(s[key])}))s[key]=d0[key];
+  });
   // 前の版で保存したデータには無い項目を、学年に合わせた初期値でおぎなう
   var w=WORDS[s.level]||WORDS.mid;
-  if(!s.reviews.some(function(r){return r.style==='check'}))s.reviews.push({id:'check',label:w.check,rlabel:'',text:'',hint:'',on:false,size:2,style:'check'});
+  if(!s.reviews.some(function(r){return r.id==='check'}))s.reviews.push({id:'check',label:w.check,rlabel:'',text:'',hint:'',on:false,size:2,style:'check'});
   if(!('hints' in saved))s.goals.concat(s.reviews).forEach(function(x){if(w.hints[x.id])x.hint=w.hints[x.id]});
   if(!s.checkText)s.checkText=w.checks.join('\n');
   return s;
@@ -808,6 +824,7 @@ panel.addEventListener('click',function(e){
   if(b.id==='saveBtn'){
     var nm=$('saveName').value.trim()||fileTitle(),at=-1;
     saves.forEach(function(s,i){if(s.name===nm)at=i});
+    if(at>=0&&!confirm('「'+nm+'」はもう保存されています。上書きしますか？'))return;
     var rec={name:nm,state:JSON.parse(JSON.stringify(state))};
     if(at>=0)saves[at]=rec;else saves.push(rec);
     renderSaves();
@@ -820,6 +837,8 @@ panel.addEventListener('click',function(e){
     return;
   }
   if(b.dataset.delsave){
+    var tgt=saves[+b.dataset.delsave];
+    if(!tgt||!confirm('保存した型「'+tgt.name+'」を消しますか？'))return;
     var gone=saves.splice(+b.dataset.delsave,1)[0];
     storeSaves();renderSaves();if(gone)say('「'+gone.name+'」を消しました。');
     return;
@@ -859,6 +878,7 @@ panel.addEventListener('submit',function(e){e.preventDefault()});
 (function(){
   var UKEY='gakki-print-maker-ui-v1',ui={};
   try{ui=JSON.parse(localStorage.getItem(UKEY)||'{}')||{}}catch(e){}
+  if(!ui||typeof ui!=='object'||Array.isArray(ui))ui={};
   document.querySelectorAll('#panel details[id]').forEach(function(d){
     if(typeof ui[d.id]==='boolean')d.open=ui[d.id];
     d.addEventListener('toggle',function(){ui[d.id]=d.open;try{localStorage.setItem(UKEY,JSON.stringify(ui))}catch(e){}});
@@ -920,7 +940,7 @@ function exportHTML(){
     '<link href="'+FONT_URL+'" rel="stylesheet"><style>@page{size:'+d[0]+'mm '+d[1]+'mm;margin:0}html,body{margin:0;background:#fff}'+
     '@media screen{body{background:#d9dedb;padding:16px}.sheets{margin:0 auto}.sheet{box-shadow:0 2px 14px rgba(0,0,0,.25)}.tip{font:14px/1.6 sans-serif;text-align:center;margin:0 0 12px;color:#222}}'+
     '@media print{.tip{display:none}}'+$('sheetCss').textContent+'</style></head><body>'+
-    '<p class="tip">Ctrl + P で印刷できます。用紙は '+state.paper+(state.orient==='l'?'（よこ）':'（たて）')+'、余白「なし」、倍率 100% にしてください。'+(sheet.children.length>1?'2ページあるので、両面印刷（'+(state.orient==='l'?'短辺':'長辺')+'とじ）を選んでください。':'')+'</p>'+
+    '<p class="tip">Ctrl + P で印刷できます。用紙は '+esc(state.paper)+(state.orient==='l'?'（よこ）':'（たて）')+'、余白「なし」、倍率 100% にしてください。'+(sheet.children.length>1?'2ページあるので、両面印刷（'+(state.orient==='l'?'短辺':'長辺')+'とじ）を選んでください。':'')+'</p>'+
     c.outerHTML+'<script>document.fonts.ready.then(function(){setTimeout(function(){window.print()},400)})<\/script></body></html>';
 }
 if(inArtifact){
