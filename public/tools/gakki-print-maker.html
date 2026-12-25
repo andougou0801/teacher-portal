@@ -186,6 +186,8 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
 .sheet .cr span{flex:1;min-width:0;display:flex;align-items:center;padding:.6mm 3mm}
 .sheet .cr b{flex:none;width:2.6em;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:400;line-height:1.15;border-left:.25mm solid #666}
 .sheet .ck.txt .cr b{width:4.4em}
+.sheet .cr span.cg{flex:none;width:8.4em;font-weight:700;font-size:.92em;line-height:1.25;border-right:.25mm solid #666;padding:.6mm 2mm}
+.sheet.lv-low .cr span.cg{width:7em}
 .sheet .cr.ch{flex:none;min-height:0}
 .sheet .cr.ch b{font-size:.8em;width:3.25em;padding:.6mm 0}
 .sheet .ck.txt .cr.ch b{width:5.5em}
@@ -242,6 +244,7 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
           <button type="button" data-preset="yearend"><b>学年末のふりかえり</b><span>1年間をふりかえる</span></button>
           <button type="button" data-preset="first"><b>1年生向けのめあて</b><span>えらんで○・絵と文</span></button>
           <button type="button" data-preset="shape"><b>図形でめあて</b><span>矢印・かいだんの形</span></button>
+          <button type="button" data-preset="conduct"><b>行動の記録でふりかえり</b><span>10の項目に ◎○△</span></button>
         </div>
         <p class="hint">型を押すと、用紙・項目・欄の大きさと形がその型のものに入れかわります（自由に書いた項目は残ります）。項目数は下の「学年」に合わせて変わり、低学年は少なめです。「学年末」は学期を「1年間」に変えます。行事の名前は、行事の型のときだけ使います。</p>
         <div id="list-saves"></div>
@@ -324,10 +327,11 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
             <label class="f">段階
               <select id="checkScale" data-k="checkScale"><option value="3">3段階（ことばの見出し）</option><option value="4">4段階（ことばの見出し）</option><option value="sym">◎ ○ △</option><option value="face">顔マークに色をぬる</option></select>
             </label>
-            <label class="f">ふりかえる項目（1行に1つ、12個まで）
+            <label class="f">ふりかえる項目（1行に1つ、12個まで。「項目の名前：文」と書くと、名前が左の列に入ります）
               <textarea id="checkText" data-k="checkText" rows="7"></textarea>
             </label>
             <div class="row">
+              <button type="button" class="mini" id="actBtn">行動の記録の10項目を入れる</button>
               <button type="button" class="mini" id="subjBtn">教科の名前を入れる</button>
               <button type="button" class="mini" id="checkResetBtn">はじめの文にもどす</button>
             </div>
@@ -485,6 +489,7 @@ var EXTRA={
     choose:'発表、家庭学習、読書、あいさつ、そうじ、委員会の仕事、下級生への声かけ、時間を守る',
     chooseBy:{study:'発表、ノート、家庭学習、読書、漢字、計算、調べ学習、話し合い',life:'あいさつ、そうじ、時間を守る、整理整とん、委員会の仕事、下級生への声かけ、わすれ物をしない、早ね早起き'},
     subjects:['国語','社会','算数','理科','音楽','図画工作','家庭','体育','外国語'],
+    acts:['基本的な生活習慣：時間や安全に気をつけ、けじめのある生活をした','健康・体力の向上：進んで運動し、健康に気をつけて生活した','自主・自律：自分で目標を決め、最後までやりとげた','責任感：自分の役割に責任をもって取り組んだ','創意工夫：よりよくなるように、自分で考えて工夫した','思いやり・協力：自分から進んで、困っている人に声をかけた','生命尊重・自然愛護：生き物や自然を大切にした','勤労・奉仕：係や当番、そうじに進んで取り組んだ','公正・公平：だれに対しても同じように接した','公共心・公徳心：きまりを守り、みんなで使う物を大切にした'],
     hints:{family:'例：家の仕事を一つ受けもつ',body:'例：早ね早起きを続ける',duty:'例：委員会の仕事に責任をもつ',forclass:'例：下級生の手本になる',lastterm:'前の学期のプリントを見ながら書こう',me:'好きなこと・得意なこと・今がんばっていること',evgoal:'例：最後まであきらめずにやりきる'}},
   mid:{family:['家でがんばること','家でがんばったこと'],body:['体と運動のめあて','体と運動のふりかえり'],duty:['係・当番・行事でがんばること','係・当番・行事のふりかえり'],forclass:['学級のためにがんばりたいこと','学級のためにできたこと'],
     lastterm:['前の学期をふりかえって（できたこと・つづけたいこと）','今学期はどうだったかな'],me:['今のわたし（にがお絵としょうかい）','1年間でかわったところ'],
@@ -496,6 +501,7 @@ var EXTRA={
     choose:'発表、音読、計算、漢字、ノート、あいさつ、そうじ、係の仕事',
     chooseBy:{study:'発表、音読、計算、漢字、ノート、読書、話を聞く、調べる',life:'あいさつ、そうじ、係の仕事、時間を守る、わすれ物をしない、かたづけ、外で遊ぶ、早ね早起き'},
     subjects:['国語','社会','算数','理科','音楽','図工','体育','外国語'],
+    acts:['生活のきまり：時間を守り、身のまわりを整えた','けんこう・体力：外で元気に遊び、けんこうに気をつけた','自分から進んで：自分で決めたことを、さいごまでやりぬいた','せきにん：自分の係や当番の仕事をさいごまでした','くふう：よりよくなるように、自分で考えてくふうした','思いやり・助け合い：自分から進んで、こまっている友だちに声をかけた','生き物・自然：生き物や植物を大切にした','はたらく：そうじや当番に進んで取り組んだ','公平：だれにでも同じようにやさしくした','みんなのきまり：きまりを守り、みんなで使う物を大切にした'],
     hints:{family:'れい：おふろそうじを毎日する',body:'れい：休み時間は外で遊ぶ',duty:'れい：係の仕事をわすれずにする',forclass:'れい：こまっている友だちに声をかける',lastterm:'前の学期のプリントを見ながら書こう',me:'すきなこと・とくいなことも書こう',evgoal:'れい：大きな声でせりふを言う'}},
   low:{family:['おうちで がんばる こと','おうちで がんばった こと'],body:['うんどうの めあて','うんどうの ふりかえり'],duty:['かかり・とうばんで がんばる こと','かかり・とうばんの ふりかえり'],forclass:['がっきゅうの ために がんばる こと','がっきゅうの ために できた こと'],
     lastterm:['まえの がっきを ふりかえって','こんがっきは どうだったかな'],me:['いまの わたし','かわった ところ'],
@@ -507,6 +513,7 @@ var EXTRA={
     choose:'あいさつ、へんじ、はっぴょう、おんどく、けいさん、かたづけ、そうじ、きゅうしょく',
     chooseBy:{study:'はっぴょう、おんどく、けいさん、じを かく、ほんを よむ、はなしを きく',life:'あいさつ、へんじ、かたづけ、そうじ、きゅうしょく、なかよく あそぶ'},
     subjects:['こくご','さんすう','せいかつ','おんがく','ずこう','たいいく'],
+    acts:['せいかつ：じかんを まもって せいかつ できた','げんきな からだ：そとで げんきに あそんだ','じぶんから：じぶんで きめた ことを さいごまで やった','しごと：かかりや とうばんの しごとを さいごまで した','くふう：じぶんで かんがえて くふう した','おもいやり：こまって いる ともだちに こえを かけた','いきもの：いきものや はなを たいせつに した','はたらく：そうじを がんばった','なかよく：だれとでも なかよく した','きまり：きまりを まもり、みんなの ものを たいせつに した'],
     hints:{family:'れい：おてつだいを する',body:'れい：そとで げんきに あそぶ',duty:'れい：とうばんの しごとを がんばる',forclass:'れい：ともだちに やさしく する',lastterm:'まえに かいた かみを みて かこう',me:'すきな ことも かこう',evgoal:'れい：おおきな こえで うたう'}}
 };
 // 前の版で初期の言い方だったもの。これらのままなら「手を入れていない」とみなして、新しい言い方に入れかえる
@@ -554,6 +561,7 @@ function relabel(strict){
   });
   if((!state.checkText&&!strict)||LEVELS.some(function(L){return same(WORDS[L].checks)||same(OLDW[L].checks)}))state.checkText=w.checks.join('\n');
   else if(LEVELS.some(function(L){return same(WORDS[L].subjects)}))state.checkText=w.subjects.join('\n');
+  else if(LEVELS.some(function(L){return same(WORDS[L].acts)}))state.checkText=w.acts.join('\n');
 }
 function applyLevel(prev){
   var w=W();
@@ -666,9 +674,12 @@ function checkBody(){
   var heads=sc==='4'?w.scale4:sc==='3'?w.scale3:['◎','○','△'];
   var items=state.checkText.split('\n').map(function(t){return t.trim()}).filter(Boolean).slice(0,12);
   var h=(faces?'<p class="hp">'+esc(w.rateT.face)+'</p>':'')+'<div class="ck'+(txt?' txt':'')+'">';
-  if(!faces)h+='<div class="cr ch"><span></span>'+heads.map(function(t){return '<b>'+esc(t)+'</b>'}).join('')+'</div>';
-  items.forEach(function(t){
-    h+='<div class="cr"><span>'+esc(t)+'</span>'+heads.map(function(_,i){return '<b>'+(faces?face(i):'')+'</b>'}).join('')+'</div>';
+  var parts=items.map(function(t){var m=/^([^：:]{1,14})[：:]\s*(\S[\s\S]*)$/.exec(t);return m?[m[1].trim(),m[2]]:['',t]});
+  var cat=parts.some(function(p){return p[0]});
+  if(!faces)h+='<div class="cr ch">'+(cat?'<span class="cg"></span>':'')+'<span></span>'+heads.map(function(t){return '<b>'+esc(t)+'</b>'}).join('')+'</div>';
+  parts.forEach(function(p){
+    var t=p[1];
+    h+='<div class="cr">'+(cat?'<span class="cg">'+esc(p[0])+'</span>':'')+'<span>'+esc(t)+'</span>'+heads.map(function(_,i){return '<b>'+(faces?face(i):'')+'</b>'}).join('')+'</div>';
   });
   return h+'</div>';
 }
@@ -970,7 +981,8 @@ var PRESETS={
   yearstart:{paper:'A4',orient:'p',mode:'goal',arrange:'pair',tg:['school','class'],g:['me','self','study','life'],rev:[],cm:[],ord:true},
   yearend:{paper:'A4',orient:'p',mode:'review',arrange:'pair',tg:[],g:[],rev:['check','grown','fun','friendmsg','nextme'],cm:['teacher','home'],yearEnd:true,ord:true},
   first:{level:'low',paper:'A4',orient:'p',mode:'goal',arrange:'pair',tg:['class'],g:['self','study','life'],st:{self:'pic',study:'choose',life:'choose'},rev:[],cm:[]},
-  shape:{paper:'A4',orient:'p',mode:'goal',arrange:'pair',tg:['class'],g:['self','study','life'],st:{self:'flow',study:'stair',life:'stair'},rev:[],cm:[]}
+  shape:{paper:'A4',orient:'p',mode:'goal',arrange:'pair',tg:['class'],g:['self','study','life'],st:{self:'flow',study:'stair',life:'stair'},rev:[],cm:[]},
+  conduct:{paper:'A4',orient:'p',mode:'review',arrange:'pair',tg:[],g:[],rev:['check','next'],cm:['teacher'],acts:true,ord:true}
 };
 // 候補から項目を1つ作る（「項目を追加」と型の両方で使う）
 function makeItem(l,id){
@@ -992,6 +1004,10 @@ function applyPreset(name){
   if(base.level&&base.level!==state.level){state.level=base.level;applyLevel(prev)}
   var p=Object.assign({},base,state.level==='low'?PRESETS_LOW[name]:null),sz=p.sz||{},st=p.st||{};
   if(name!=='event')state.event='';
+  // 行動の記録の型は、10項目の文と ◎○△ を入れる。ほかの型では、10項目のままなら はじめの文にもどす
+  var isActs=LEVELS.some(function(L){return WORDS[L].acts.join('\n')===state.checkText});
+  if(base.acts){if(!isActs)state.checkText=W().acts.join('\n');state.checkScale='sym'}
+  else if(isActs)state.checkText=W().checks.join('\n');
   if(p.yearEnd&&!yearEnd()){termBefore=state.term;state.term='1年間'}
   else if(!p.yearEnd&&name!=='yearstart'&&termBefore&&state.term==='1年間')state.term=termBefore;
   if(!p.yearEnd)termBefore='';
@@ -1028,6 +1044,7 @@ panel.addEventListener('click',function(e){
     if(b.dataset.preset==='event'){$('sec-title').open=true;$('event').focus()}
     return;
   }
+  if(b.id==='actBtn'){state.checkText=W().acts.join('\n');refresh(true);return}
   if(b.id==='subjBtn'){state.checkText=W().subjects.join('\n');refresh(true);return}
   if(b.id==='checkResetBtn'){state.checkText=W().checks.join('\n');refresh(true);return}
   if(b.id==='saveBtn'){
