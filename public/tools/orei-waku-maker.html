@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お礼の枠作成メーカー</title>
+<style>
+/* レイアウト: 左に設定パネル、右に用紙プレビュー。印刷時は用紙だけを実寸で出す */
+:root{
+  --bg:#e9edf0; --panel:#ffffff; --ink:#1e2a35; --sub:#5d6b78;
+  --line:#d5dbe1; --accent:#1f6f68; --accent-soft:#e2f0ee;
+  --ui:"BIZ UDPGothic","Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14px;
+  display:grid;grid-template-columns:340px 1fr}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;
+  display:flex;flex-direction:column}
+header{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0;letter-spacing:.04em}
+header p{margin:4px 0 0;color:var(--sub);font-size:12px}
+section{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+h2{font-size:13px;margin:0;color:var(--accent);letter-spacing:.08em}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row>label:first-child,.row>.lbl{width:76px;color:var(--sub);font-size:12.5px;flex:none}
+select,input[type=text]{font:inherit;color:inherit;padding:6px 8px;border:1px solid var(--line);
+  border-radius:6px;background:#fff;min-width:0;flex:1}
+input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+output{width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);font-size:12.5px}
+.seg{display:flex;flex:1;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg label{flex:1;text-align:center;padding:6px 2px;cursor:pointer;font-size:12.5px;border-left:1px solid var(--line);white-space:nowrap}
+.seg label:first-child{border-left:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--accent);color:#fff}
+.seg label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:-2px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:30px;height:30px;border:1px solid var(--line);border-radius:6px;background:#fff;
+  font:inherit;font-size:16px;cursor:pointer;color:var(--ink)}
+.step button:hover{background:var(--accent-soft)}
+.step b{width:28px;text-align:center;font-variant-numeric:tabular-nums;font-size:15px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;
+  font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.chips button:hover{background:var(--accent-soft);border-color:var(--accent)}
+.designs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.designs button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:5px 3px 3px;
+  cursor:pointer;font:inherit;font-size:10.5px;color:var(--sub);display:flex;flex-direction:column;gap:2px;align-items:center}
+.designs button svg{width:100%;height:auto;display:block}
+.designs button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1}
+.swatches button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--line);cursor:pointer;padding:0}
+.swatches button[aria-pressed=true]{outline:2px solid var(--ink)}
+.swatches input{width:30px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+.check{display:flex;align-items:center;gap:6px;cursor:pointer}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.actions{padding:14px 18px;display:flex;flex-direction:column;gap:8px;position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);margin-top:auto}
+.print{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.1em}
+.print:hover{filter:brightness(1.1)}
+.reset{background:none;border:0;color:var(--sub);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
+.hint{font-size:11.5px;color:var(--sub);margin:0;line-height:1.5}
+main{min-width:0;min-height:0;padding:20px;display:flex;flex-direction:column;gap:8px}
+#info{font-size:12.5px;color:var(--sub);text-align:center;font-variant-numeric:tabular-nums}
+#stage{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.page{width:100%;height:100%;flex:none;display:block;filter:drop-shadow(0 2px 8px rgba(30,42,53,.22))}
+textarea{font:inherit;color:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:100%;resize:vertical;line-height:1.5}
+.png{background:#fff;color:var(--accent);border:1.5px solid var(--accent);border-radius:8px;padding:8px;font:inherit;font-weight:700;cursor:pointer}
+.png:hover{background:var(--accent-soft)}
+@media (max-width:760px){
+  body{grid-template-columns:1fr;height:auto}
+  html{height:auto}
+  aside{border-right:0;overflow:visible}
+  main{height:80vh;order:-1}
+  .actions{position:static}
+}
+@media print{
+  html,body{height:auto;background:#fff;display:block}
+  aside,#info{display:none}
+  main{padding:0;display:block}
+  #stage{display:block;overflow:visible}
+  .page{filter:none}
+  .page:not(:last-child){break-after:page}
+}
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>お礼の枠作成メーカー</h1>
+    <p>枠を選んで、そのまま印刷できます</p>
+  </header>
+
+  <section>
+    <h2>おすすめ設定</h2>
+    <div class="chips">
+      <button type="button" data-preset="low">低学年（マス目）</button>
+      <button type="button" data-preset="mid">中学年</button>
+      <button type="button" data-preset="high">高学年（行多め）</button>
+      <button type="button" data-preset="pic">絵と文</button>
+      <button type="button" data-preset="short">ひとことカード</button>
+      <button type="button" data-preset="tate">縦書き便せん</button>
+      <button type="button" data-preset="yose">寄せ書き用</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>用紙と配置</h2>
+    <div class="row"><label for="paper">用紙</label>
+      <select id="paper" data-k="paper">
+        <option value="A4">A4</option><option value="B5">B5</option><option value="A5">A5</option>
+        <option value="B4">B4</option><option value="A3">A3</option><option value="hagaki">はがき</option>
+      </select>
+      <div class="seg" style="flex:1.2">
+        <label><input type="radio" name="orient" value="portrait" data-k="orient">たて</label>
+        <label><input type="radio" name="orient" value="landscape" data-k="orient">よこ</label>
+      </div>
+    </div>
+    <div class="row" style="flex-wrap:nowrap"><span class="lbl" style="width:auto">よこに</span>
+      <div class="step"><button type="button" data-step="cols" data-d="-1" aria-label="よこの個数を減らす">−</button><b id="colsV"></b><button type="button" data-step="cols" data-d="1" aria-label="よこの個数を増やす">＋</button></div>
+      <span class="lbl" style="width:auto;margin-left:8px">たてに</span>
+      <div class="step"><button type="button" data-step="rows" data-d="-1" aria-label="たての個数を減らす">−</button><b id="rowsV"></b><button type="button" data-step="rows" data-d="1" aria-label="たての個数を増やす">＋</button></div>
+    </div>
+    <div class="row"><span class="lbl">かんたん</span>
+      <div class="chips">
+        <button type="button" data-n="1x1">1個</button><button type="button" data-n="1x2">2個</button>
+        <button type="button" data-n="2x2">4個</button><button type="button" data-n="2x3">6個</button>
+        <button type="button" data-n="2x4">8個</button><button type="button" data-n="3x4">12個</button>
+      </div>
+    </div>
+    <div class="row"><label for="margin">用紙の余白</label><input type="range" id="margin" data-k="margin" min="5" max="25" step="1"><output id="marginV"></output></div>
+    <div class="row"><label for="gap">枠の間隔</label><input type="range" id="gap" data-k="gap" min="0" max="20" step="1"><output id="gapV"></output></div>
+    <label class="check"><input type="checkbox" id="cut" data-k="cut">切り取り線を入れる</label>
+  </section>
+
+  <section>
+    <h2>枠のデザイン</h2>
+    <div class="designs" id="designs"></div>
+    <label class="check"><input type="checkbox" id="mix" data-k="mix">枠ごとにデザインを変える（選べるように）</label>
+    <div class="row"><span class="lbl">色</span><div class="swatches" id="swatches"></div></div>
+    <div class="row"><label for="sw">線の太さ</label><input type="range" id="sw" data-k="sw" min="0.3" max="1.5" step="0.1"><output id="swV"></output></div>
+  </section>
+
+  <section>
+    <h2>罫線</h2>
+    <div class="row"><span class="lbl">種類</span>
+      <div class="seg">
+        <label><input type="radio" name="lineType" value="none" data-k="lineType">なし</label>
+        <label><input type="radio" name="lineType" value="h" data-k="lineType">横書き</label>
+        <label><input type="radio" name="lineType" value="v" data-k="lineType">縦書き</label>
+        <label><input type="radio" name="lineType" value="grid" data-k="lineType">マス目</label>
+      </div>
+    </div>
+    <div class="row" id="lineCountRow"><span class="lbl">行の数</span>
+      <div class="step"><button type="button" data-step="lineCount" data-d="-1" aria-label="行を減らす">−</button><b id="lineCountV"></b><button type="button" data-step="lineCount" data-d="1" aria-label="行を増やす">＋</button></div>
+    </div>
+    <div class="row" id="lineStyleRow"><span class="lbl">線</span>
+      <div class="seg">
+        <label><input type="radio" name="lineStyle" value="solid" data-k="lineStyle">実線</label>
+        <label><input type="radio" name="lineStyle" value="dashed" data-k="lineStyle">破線</label>
+        <label><input type="radio" name="lineStyle" value="dotted" data-k="lineStyle">点線</label>
+      </div>
+    </div>
+    <div class="row" id="lineColorRow"><label for="lineColor">線の色</label>
+      <select id="lineColor" data-k="lineColor"><option value="gray">グレー</option><option value="frame">枠と同じ色</option><option value="black">黒</option></select>
+    </div>
+    <div class="row"><span class="lbl">イラスト欄</span>
+      <div class="seg">
+        <label><input type="radio" name="pic" value="none" data-k="pic">なし</label>
+        <label><input type="radio" name="pic" value="top" data-k="pic">上</label>
+        <label><input type="radio" name="pic" value="bottom" data-k="pic">下</label>
+      </div>
+    </div>
+    <div class="row" id="picSizeRow"><label for="picSize">欄の大きさ</label><input type="range" id="picSize" data-k="picSize" min="20" max="70" step="5"><output id="picSizeV"></output></div>
+  </section>
+
+  <section>
+    <h2>文字</h2>
+    <div class="row"><label class="check" style="width:76px"><input type="checkbox" id="showTitle" data-k="showTitle">見出し</label><input type="text" id="title" data-k="title" maxlength="20"></div>
+    <div class="row"><label class="check" style="width:76px"><input type="checkbox" id="to" data-k="to">宛名</label><input type="text" id="toText" data-k="toText" maxlength="10"></div>
+    <div class="row"><label class="check" style="width:76px"><input type="checkbox" id="from" data-k="from">差出人</label><input type="text" id="fromText" data-k="fromText" maxlength="10"></div>
+    <div class="row"><label for="font">書体</label>
+      <select id="font" data-k="font"><option value="kyokasho">教科書体</option><option value="maru">丸ゴシック</option><option value="gothic">ゴシック</option><option value="mincho">明朝</option></select>
+    </div>
+    <label for="body" style="color:var(--sub);font-size:12.5px">枠の中に印刷する文章（空欄なら手書き用）</label>
+    <textarea id="body" data-k="body" rows="3" placeholder="例：いつも見守ってくださり、ありがとうございます。"></textarea>
+  </section>
+
+  <section>
+    <h2>名前の差し込み</h2>
+    <textarea id="names" data-k="names" rows="4" placeholder="名簿を貼り付け（1行に1人）"></textarea>
+    <div class="row"><span class="lbl">入れる場所</span>
+      <div class="seg">
+        <label><input type="radio" name="nameTarget" value="to" data-k="nameTarget">宛名</label>
+        <label><input type="radio" name="nameTarget" value="from" data-k="nameTarget">差出人</label>
+      </div>
+    </div>
+    <p class="hint">名前を1枠に1人ずつ入れ、人数分のページを自動で作ります。Excelの名簿の列をそのまま貼り付けられます。名前はこの端末の中だけに保存され、外部には送信されません。</p>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="print" id="printBtn">印刷する</button>
+    <button type="button" class="png" id="pngBtn">画像（PNG）で保存</button>
+    <p class="hint">印刷画面では倍率を「100%（実際のサイズ）」、余白を「なし」にしてください。設定はこのパソコンに自動保存されます。</p>
+    <button type="button" class="reset" id="resetBtn">最初の設定に戻す</button>
+  </div>
+</aside>
+
+<main>
+  <div id="info"></div>
+  <div id="stage"></div>
+</main>
+
+<script>
+const PAPERS={A4:[210,297],B5:[182,257],A5:[148,210],B4:[257,364],A3:[297,420],hagaki:[100,148]};
+const FONTS={
+  kyokasho:"'UD デジタル 教科書体 NK-R','UD Digi Kyokasho NK-R','Hiragino Maru Gothic ProN','Yu Mincho',serif",
+  maru:"'Hiragino Maru Gothic ProN','HG丸ｺﾞｼｯｸM-PRO','BIZ UDPGothic','Yu Gothic',sans-serif",
+  gothic:"'BIZ UDPGothic','Yu Gothic','Hiragino Sans','Meiryo',sans-serif",
+  mincho:"'Yu Mincho','Hiragino Mincho ProN','BIZ UDPMincho',serif"
+};
+const COLORS=[['黒','#222222'],['さくら','#d9668a'],['赤','#d64a3f'],['オレンジ','#e08a2e'],['緑','#3f9a5f'],['青','#3b7dd8'],['むらさき','#8a63c9'],['茶','#8b6a4f']];
+const LIMITS={cols:[1,5],rows:[1,8],lineCount:[1,20]};
+const DEFAULTS={paper:'A4',orient:'portrait',cols:2,rows:2,margin:10,gap:6,cut:true,
+  design:'sakura',color:'#d9668a',sw:0.6,
+  lineType:'h',lineCount:6,lineStyle:'solid',lineColor:'gray',
+  showTitle:true,title:'ありがとう',to:true,toText:'さんへ',from:true,fromText:'より',font:'kyokasho',
+  mix:false,pic:'none',picSize:40,body:'',names:'',nameTarget:'from'};
+const PRESETS={
+  low:{cols:1,rows:2,lineType:'grid',lineCount:5},
+  mid:{cols:2,rows:2,lineType:'h',lineCount:6},
+  high:{cols:2,rows:2,lineType:'h',lineCount:9},
+  pic:{cols:2,rows:2,lineType:'h',lineCount:4,pic:'top',picSize:45},
+  short:{cols:2,rows:4,lineType:'h',lineCount:3},
+  tate:{cols:1,rows:1,lineType:'v',lineCount:10},
+  yose:{cols:3,rows:4,lineType:'none',showTitle:false,to:false}
+};
+const INK='#222';
+const KEY='orei-waku-maker-v1';
+let s={...DEFAULTS};
+try{Object.assign(s,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const f=n=>(+n).toFixed(2);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tintOf(hex,k=0.78){
+  const n=parseInt(hex.slice(1),16),m=v=>Math.round(v+(255-v)*k);
+  return `rgb(${m(n>>16&255)},${m(n>>8&255)},${m(n&255)})`;
+}
+const rect=(o,w,h,c,sw,rx=0,extra='')=>`<rect x="${f(o)}" y="${f(o)}" width="${f(w-2*o)}" height="${f(h-2*o)}" rx="${f(rx)}" fill="none" stroke="${c}" stroke-width="${f(sw)}" ${extra}/>`;
+
+/* ---------- 飾りの部品 ---------- */
+function flower(cx,cy,R,c,tint,rot=0){
+  const p=`M0,0 C${f(-R*.55)},${f(-R*.35)} ${f(-R*.5)},${f(-R*.95)} ${f(-R*.14)},${f(-R)} L0,${f(-R*.82)} L${f(R*.14)},${f(-R)} C${f(R*.5)},${f(-R*.95)} ${f(R*.55)},${f(-R*.35)} 0,0Z`;
+  let g='';
+  for(let i=0;i<5;i++)g+=`<path d="${p}" transform="rotate(${i*72})"/>`;
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${tint}" stroke="${c}" stroke-width="${f(R*.07)}" stroke-linejoin="round">${g}<circle r="${f(R*.13)}" fill="${c}" stroke="none"/></g>`;
+}
+function star(cx,cy,R,c,tint,rot=0){
+  let pts='';
+  for(let i=0;i<10;i++){const r=i%2?R*.45:R,a=Math.PI/5*i-Math.PI/2;pts+=f(Math.cos(a)*r)+','+f(Math.sin(a)*r)+' '}
+  return `<polygon points="${pts}" transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${tint}" stroke="${c}" stroke-width="${f(R*.1)}" stroke-linejoin="round"/>`;
+}
+function heart(cx,cy,S,c,tint,rot=0){
+  const d=`M0,${f(S*.9)} C${f(-S*1.45)},${f(-S*.1)} ${f(-S*.6)},${f(-S*1.15)} 0,${f(-S*.35)} C${f(S*.6)},${f(-S*1.15)} ${f(S*1.45)},${f(-S*.1)} 0,${f(S*.9)}Z`;
+  return `<path d="${d}" transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${tint}" stroke="${c}" stroke-width="${f(S*.1)}" stroke-linejoin="round"/>`;
+}
+
+function note(cx,cy,R,c,rot=0){
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})"><circle r="${f(R*1.05)}" fill="#fff"/>`
+    +`<ellipse cx="${f(-R*.2)}" cy="${f(R*.55)}" rx="${f(R*.5)}" ry="${f(R*.36)}" transform="rotate(-20 ${f(-R*.2)} ${f(R*.55)})" fill="${c}"/>`
+    +`<path d="M${f(R*.25)},${f(R*.5)} L${f(R*.25)},${f(-R*.9)} q${f(R*.75)},${f(R*.25)} ${f(R*.45)},${f(R*.95)}" fill="none" stroke="${c}" stroke-width="${f(R*.16)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+}
+function clover(cx,cy,S,c,tint,rot=0){
+  const h=S*.5,d=`M0,${f(h*.9)} C${f(-h*1.45)},${f(-h*.1)} ${f(-h*.6)},${f(-h*1.15)} 0,${f(-h*.35)} C${f(h*.6)},${f(-h*1.15)} ${f(h*1.45)},${f(-h*.1)} 0,${f(h*.9)}Z`;
+  let g='';
+  for(let i=0;i<4;i++)g+=`<path d="${d}" transform="rotate(${i*90+45}) translate(0,${f(-h*.9)})"/>`;
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${tint}" stroke="${c}" stroke-width="${f(S*.07)}" stroke-linejoin="round" stroke-linecap="round"><circle r="${f(S*.95)}" fill="#fff" stroke="none"/><path d="M0,0 q${f(S*.25)},${f(S*.5)} ${f(S*.05)},${f(S*1.0)}" fill="none"/>${g}</g>`;
+}
+function snow(cx,cy,R,c,rot=0){
+  let g='';
+  for(let i=0;i<6;i++)g+=`<path d="M0,0 L0,${f(-R)} M0,${f(-R*.55)} l${f(-R*.26)},${f(-R*.26)} M0,${f(-R*.55)} l${f(R*.26)},${f(-R*.26)}" transform="rotate(${i*60})"/>`;
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="none" stroke="${c}" stroke-width="${f(R*.13)}" stroke-linecap="round"><circle r="${f(R*1.05)}" fill="#fff" stroke="none"/>${g}</g>`;
+}
+
+/* ---------- 枠デザイン: (幅,高さ,色,太さ,薄い色) → {svg, inset} ---------- */
+const DESIGNS={
+  simple:{name:'シンプル',draw(w,h,c,sw){return{svg:rect(sw/2+.3,w,h,c,sw),inset:sw+.3}}},
+  double:{name:'二重線',draw(w,h,c,sw){
+    const o=sw*.9+.3,i=o+sw+1.1;
+    return{svg:rect(o,w,h,c,sw*1.7)+rect(i,w,h,c,sw*.6),inset:i+sw*.3}}},
+  round:{name:'角まる',draw(w,h,c,sw){
+    const rx=clamp(Math.min(w,h)*.1,2,8);
+    return{svg:rect(sw/2+.3,w,h,c,sw,rx),inset:sw+.3+rx*.25}}},
+  stitch:{name:'ステッチ',draw(w,h,c,sw,t){
+    const b=clamp(Math.min(w,h)*.07,2.4,4.5),rx=b*1.1;
+    return{svg:`<rect x=".3" y=".3" width="${f(w-.6)}" height="${f(h-.6)}" rx="${f(rx)}" fill="${t}"/>`
+      +`<rect x="${f(b)}" y="${f(b)}" width="${f(w-2*b)}" height="${f(h-2*b)}" rx="${f(rx*.5)}" fill="#fff"/>`
+      +rect(b/2,w,h,c,sw*.7,rx*.8,`stroke-dasharray="${f(1.6+sw)} ${f(1.2+sw)}" stroke-linecap="round"`),inset:b+.3}}},
+  wave:{name:'なみなみ',draw(w,h,c,sw){
+    const r=clamp(Math.min(w,h)*.05,1.6,3.2),o=r*1.25+sw/2;
+    const iw=w-2*o,ih=h-2*o,nx=Math.max(2,Math.round(iw/(2*r))),ny=Math.max(2,Math.round(ih/(2*r)));
+    const sx=iw/nx,sy=ih/ny;let d=`M${f(o)},${f(o)}`;
+    for(let i=0;i<nx;i++)d+=`a${f(sx/2)},${f(sx/2)} 0 0 1 ${f(sx)},0`;
+    for(let i=0;i<ny;i++)d+=`a${f(sy/2)},${f(sy/2)} 0 0 1 0,${f(sy)}`;
+    for(let i=0;i<nx;i++)d+=`a${f(sx/2)},${f(sx/2)} 0 0 1 ${f(-sx)},0`;
+    for(let i=0;i<ny;i++)d+=`a${f(sy/2)},${f(sy/2)} 0 0 1 0,${f(-sy)}`;
+    return{svg:`<path d="${d}Z" fill="none" stroke="${c}" stroke-width="${f(sw)}" stroke-linejoin="round"/>`,inset:o+sw/2}}},
+  corner:{name:'コーナー',draw(w,h,c,sw){
+    const o=1.6+sw,L=clamp(Math.min(w,h)*.2,4,12),e=sw+.3,W=sw*2;
+    const l=(x,y,dx,dy)=>`<path d="M${f(x+dx*L)},${f(y)} L${f(x)},${f(y)} L${f(x)},${f(y+dy*L)}" fill="none" stroke="${c}" stroke-width="${f(W)}" stroke-linecap="square"/>`;
+    return{svg:rect(o+sw,w,h,c,sw*.6)+l(e,e,1,1)+l(w-e,e,-1,1)+l(e,h-e,1,-1)+l(w-e,h-e,-1,-1),inset:o+sw*1.5}}},
+  sakura:{name:'さくら',draw(w,h,c,sw,t){
+    const R=clamp(Math.min(w,h)*.1,2.6,7.5),o=R*1.08;
+    return{svg:rect(o,w,h,c,sw,R*.5)
+      +flower(o+R*1.75,o-R*.05,R*.6,c,t,20)+flower(o+R*.1,o+R*1.7,R*.5,c,t,-10)+flower(o,o,R,c,t)
+      +flower(w-o-R*1.75,h-o+R*.05,R*.6,c,t,-15)+flower(w-o-R*.1,h-o-R*1.7,R*.5,c,t,25)+flower(w-o,h-o,R,c,t,36),
+      inset:o+R*.75}}},
+  star:{name:'ほし',draw(w,h,c,sw,t){
+    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.05;
+    return{svg:rect(o,w,h,c,sw,0,`stroke-dasharray="${f(sw*3)} ${f(sw*2.4)}"`)
+      +star(o,o,R,c,t,-10)+star(w-o,o,R,c,t,12)+star(o,h-o,R,c,t,14)+star(w-o,h-o,R,c,t,-8)
+      +star(w/2,o,R*.6,c,t,5)+star(w/2,h-o,R*.6,c,t,-5),inset:o+R*.75}}},
+  leaf:{name:'はっぱ',draw(w,h,c,sw,t){
+    const L=clamp(Math.min(w,h)*.065,2,4.6),o=L*.95+.3;
+    const lp=`M0,0 Q${f(L*.5)},${f(-L*.48)} ${f(L)},0 Q${f(L*.5)},${f(L*.48)} 0,0Z`;
+    let g='',k=0;
+    const edge=(x,y,len,ang)=>{
+      const n=Math.max(2,Math.round(len/(L*2.3))),st=len/n,rad=ang*Math.PI/180;
+      for(let i=0;i<n;i++,k++){
+        const px=x+Math.cos(rad)*st*(i+.5),py=y+Math.sin(rad)*st*(i+.5);
+        g+=`<path d="${lp}" transform="translate(${f(px)},${f(py)}) rotate(${ang+(k%2?55:-55)})"/>`;
+      }};
+    edge(o,o,w-2*o,0);edge(w-o,o,h-2*o,90);edge(w-o,h-o,w-2*o,180);edge(o,h-o,h-2*o,270);
+    return{svg:rect(o,w,h,c,sw*.8,L*.6)+`<g fill="${t}" stroke="${c}" stroke-width="${f(L*.07)}" stroke-linejoin="round">${g}</g>`,inset:o+L*.9}}},
+  heart:{name:'ハート',draw(w,h,c,sw,t){
+    const S=clamp(Math.min(w,h)*.075,2.2,5.5),o=S*1.2;
+    return{svg:rect(o,w,h,c,sw,S*.6)
+      +heart(o,o,S,c,t,-18)+heart(w-o,o,S,c,t,18)+heart(o,h-o,S,c,t,-18)+heart(w-o,h-o,S,c,t,18)
+      +heart(o+S*2,o,S*.45,c,t,10)+heart(w-o-S*2,h-o,S*.45,c,t,-10),inset:o+S*.8}}},
+  note:{name:'おんぷ',draw(w,h,c,sw){
+    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.15;
+    return{svg:rect(o,w,h,c,sw,R*.4)
+      +note(o,o,R,c,-12)+note(o+R*2.1,o,R*.65,c,12)+note(w-o,h-o,R,c,12)+note(w-o-R*2.1,h-o,R*.65,c,-12),inset:o+R*.8}}},
+  clover:{name:'クローバー',draw(w,h,c,sw,t){
+    const S=clamp(Math.min(w,h)*.09,2.6,6.5),o=S*1.05;
+    return{svg:rect(o,w,h,c,sw,S*.4)
+      +clover(o,o,S,c,t,-20)+clover(w-o,o,S*.65,c,t,25)+clover(o,h-o,S*.65,c,t,15)+clover(w-o,h-o,S,c,t,20),inset:o+S*.8}}},
+  snow:{name:'ゆき',draw(w,h,c,sw){
+    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.1;
+    return{svg:rect(o,w,h,c,sw,R*.3)
+      +snow(o,o,R,c)+snow(w-o,o,R*.7,c,30)+snow(o,h-o,R*.7,c,30)+snow(w-o,h-o,R,c)
+      +snow(o+R*2.2,o,R*.45,c,15)+snow(w-o-R*2.2,h-o,R*.45,c,15),inset:o+R*.8}}},
+  pencil:{name:'えんぴつ',draw(w,h,c,sw,t){
+    const p=clamp(Math.min(w,h)*.06,2.2,4.6),o=p*.7+.3,L=Math.min(w*.55,p*11),xa=w/2-L/2,y=h-o-p/2,bx=xa+L-p*1.6,k=f(p*.08);
+    return{svg:rect(o,w,h,c,sw,p*.4)
+      +`<rect x="${f(xa-1)}" y="${f(y-.6)}" width="${f(L+2)}" height="${f(p+1.2)}" fill="#fff"/>`
+      +`<g stroke="${c}" stroke-width="${k}" stroke-linejoin="round">`
+      +`<rect x="${f(xa)}" y="${f(y)}" width="${f(p)}" height="${f(p)}" rx="${f(p*.3)}" fill="${c}"/>`
+      +`<rect x="${f(xa+p)}" y="${f(y)}" width="${f(p*.5)}" height="${f(p)}" fill="#fff"/>`
+      +`<rect x="${f(xa+p*1.5)}" y="${f(y)}" width="${f(L-p*3.1)}" height="${f(p)}" fill="${t}"/>`
+      +`<line x1="${f(xa+p*1.5)}" y1="${f(y+p/2)}" x2="${f(bx)}" y2="${f(y+p/2)}"/>`
+      +`<polygon points="${f(bx)},${f(y)} ${f(bx+p*1.6)},${f(y+p/2)} ${f(bx)},${f(y+p)}" fill="#fff"/>`
+      +`<polygon points="${f(bx+p*1.04)},${f(y+p*.325)} ${f(bx+p*1.6)},${f(y+p/2)} ${f(bx+p*1.04)},${f(y+p*.675)}" fill="${c}"/></g>`,
+      inset:o+p*.7}}},
+  flag:{name:'フラッグ',draw(w,h,c,sw,t){
+    const tw=clamp(Math.min(w,h)*.09,3,7),th=tw*1.1,o=sw/2+.3,n=Math.max(3,Math.round((w-2*o)/(tw*1.15))),st=(w-2*o)/n;
+    let g='';
+    for(let i=0;i<n;i++){const x=o+st*i;g+=`<polygon points="${f(x+st*.08)},${f(o)} ${f(x+st*.92)},${f(o)} ${f(x+st*.5)},${f(o+th)}" fill="${i%2?'#fff':t}"/>`}
+    return{svg:rect(o,w,h,c,sw)+`<g stroke="${c}" stroke-width="${f(sw*.7)}" stroke-linejoin="round">${g}</g>`,inset:sw+.3,top:o+th}}}
+};
+
+/* ---------- 枠1つ分（idx: 何番目の枠か、name: 差し込む名前） ---------- */
+function wrapBody(maxEm,cellMode){
+  const res=[];
+  for(const para of s.body.split('\n')){
+    let cur='',wd=0;
+    for(const ch of para){
+      const cwd=cellMode?1:(ch.charCodeAt(0)<0x2000?.56:1);
+      if(wd+cwd>maxEm+1e-6&&cur){res.push(cur);cur='';wd=0}
+      cur+=ch;wd+=cwd;
+    }
+    res.push(cur);
+  }
+  return res;
+}
+function card(w,h,idx,name){
+  const keys=Object.keys(DESIGNS);
+  const dk=s.mix?keys[(keys.indexOf(s.design)+idx)%keys.length]:s.design;
+  const c=s.color,sw=+s.sw,d=DESIGNS[dk].draw(w,h,c,sw,tintOf(c));
+  let out=d.svg;
+  const mn=Math.min(w,h),pad=clamp(mn*.05,1.5,6);
+  const x0=d.inset+pad,x1=w-x0,cw=x1-x0;
+  let top=(d.top??d.inset)+pad,bottom=h-d.inset-pad;
+  const fs=clamp(mn*.065,2.6,7.5),small=fs*.85,font=FONTS[s.font];
+  const lc=s.lineColor==='frame'?c:s.lineColor==='black'?'#222':'#9aa3ad';
+  const dash=s.lineStyle==='dashed'?'stroke-dasharray="1.3 1"':s.lineStyle==='dotted'?'stroke-dasharray="0.01 0.9" stroke-linecap="round"':'';
+  const lw=s.lineStyle==='dotted'?.38:.25;
+  const ln=(a,b,cc,dd)=>`<line x1="${f(a)}" y1="${f(b)}" x2="${f(cc)}" y2="${f(dd)}" stroke="${lc}" stroke-width="${lw}" ${dash}/>`;
+  const nameLine=(a,b,cc)=>`<line x1="${f(a)}" y1="${f(b)}" x2="${f(cc)}" y2="${f(b)}" stroke="${c}" stroke-width=".3"/>`;
+  const T=(x,y,size,anchor,txt,fill=c,extra='')=>`<text x="${f(x)}" y="${f(y)}" font-size="${f(size)}" text-anchor="${anchor}" fill="${fill}" style="font-family:${font}" ${extra}>${esc(txt)}</text>`;
+  const TV=(x,y,size,txt,fill=c)=>`<text x="${f(x)}" y="${f(y)}" font-size="${f(size)}" fill="${fill}" writing-mode="vertical-rl" style="writing-mode:vertical-rl;font-family:${font}">${esc(txt)}</text>`;
+  const n=clamp(+s.lineCount,1,20);
+  const toName=name&&s.nameTarget==='to'?name:'',fromName=name&&s.nameTarget==='from'?name:'';
+  const showTo=s.to||!!toName,showFrom=s.from||!!fromName;
+  const toT=s.toText.trim(),fromT=s.fromText.trim();
+  const len=t=>[...t].length;
+  const pic=()=>{
+    if(s.pic==='none')return;
+    const ph=(bottom-top)*s.picSize/100,gp=fs*.45;
+    const y=s.pic==='top'?top:bottom-ph;
+    out+=`<rect x="${f(x0)}" y="${f(y)}" width="${f(cw)}" height="${f(ph)}" rx="1.5" fill="none" stroke="${lc}" stroke-width=".3"/>`;
+    if(s.pic==='top')top+=ph+gp;else bottom-=ph+gp;
+  };
+
+  if(s.showTitle&&s.title.trim()){
+    const ts=fs*1.3;
+    out+=T(w/2,top+ts*.9,ts,'middle',s.title.trim(),c,'font-weight="700"');
+    top+=ts*1.4;
+  }
+  if(s.lineType==='v'){
+    pic();
+    const colW=fs*1.7,ns=small*1.1;let left=x0,right=x1;
+    if(showTo){
+      const ty=top+(bottom-top)*.55;
+      out+=TV(right-colW/2,ty,small,toT);
+      if(toName)out+=TV(right-colW/2,Math.max(top,ty-len(toName)*ns-1),ns,toName,INK);
+      right-=colW;
+    }
+    if(showFrom){
+      const fy=bottom-len(fromT)*small-.5;
+      out+=TV(left+colW/2,fy,small,fromT);
+      if(fromName)out+=TV(left+colW/2,Math.max(top,fy-len(fromName)*ns-1),ns,fromName,INK);
+      left+=colW;
+    }
+    const cwid=(right-left)/n;
+    for(let i=0;i<=n;i++){const x=left+cwid*i;out+=ln(x,top,x,bottom)}
+    if(s.body.trim()){
+      const fz=Math.min(cwid*.62,8),rows=wrapBody((bottom-top-.8)/fz);
+      for(let i=0;i<n&&i<rows.length;i++)out+=TV(right-cwid*(i+.5),top+.5,fz,rows[i],INK);
+    }
+    return out;
+  }
+  if(showTo){
+    const tw=len(toT)*small,ll=Math.max(4,Math.min(cw*.5,cw-tw-1));
+    out+=nameLine(x0,top+fs*1.25,x0+ll)+T(x0+ll+small*.3,top+fs*1.15,small,'start',toT);
+    if(toName)out+=T(x0+ll/2,top+fs*1.05,small*1.1,'middle',toName,INK);
+    top+=fs*1.7;
+  }
+  if(showFrom){
+    const tw=len(fromT)*small,end=x1-tw-small*.3,ll=Math.max(4,Math.min(cw*.5,end-x0));
+    out+=nameLine(end-ll,bottom,end)+T(x1,bottom-fs*.1,small,'end',fromT);
+    if(fromName)out+=T(end-ll/2,bottom-fs*.2,small*1.1,'middle',fromName,INK);
+    bottom-=fs*1.7;
+  }
+  pic();
+  const hasBody=!!s.body.trim();
+  if(s.lineType==='h'){
+    const rh=(bottom-top)/n;
+    for(let i=1;i<=n;i++)out+=ln(x0,top+rh*i,x1,top+rh*i);
+    if(hasBody){
+      const fz=Math.min(rh*.62,8),rows=wrapBody((cw-fz*.2)/fz);
+      for(let i=0;i<n&&i<rows.length;i++)out+=T(x0+fz*.1,top+rh*(i+1)-rh*.22,fz,'start',rows[i],INK);
+    }
+  }else if(s.lineType==='grid'){
+    const cell=(bottom-top)/n,nc=Math.max(1,Math.floor(cw/cell)),gx=x0+(cw-nc*cell)/2;
+    for(let i=0;i<=n;i++)out+=ln(gx,top+cell*i,gx+nc*cell,top+cell*i);
+    for(let i=0;i<=nc;i++)out+=ln(gx+cell*i,top,gx+cell*i,bottom);
+    if(hasBody){
+      const fz=cell*.68,rows=wrapBody(nc,true);
+      for(let i=0;i<n&&i<rows.length;i++)[...rows[i]].forEach((ch,j)=>{out+=T(gx+cell*(j+.5),top+cell*(i+.5)+fz*.35,fz,'middle',ch,INK)});
+    }
+  }else if(hasBody){
+    const fz=fs,rh=fz*1.7,rows=wrapBody(cw/fz),max=Math.floor((bottom-top)/rh);
+    for(let i=0;i<max&&i<rows.length;i++)out+=T(x0,top+rh*(i+1)-rh*.3,fz,'start',rows[i],INK);
+  }
+  return out;
+}
+
+/* ---------- 用紙全体（名簿があれば人数分のページを作る） ---------- */
+let sheetW=210,sheetH=297;
+function render(){
+  const [pw,ph]=PAPERS[s.paper],W=s.orient==='portrait'?pw:ph,H=s.orient==='portrait'?ph:pw;
+  sheetW=W;sheetH=H;
+  const m=+s.margin,g=+s.gap,cols=+s.cols,rows=+s.rows,per=cols*rows;
+  const cw=(W-2*m-(cols-1)*g)/cols,ch=(H-2*m-(rows-1)*g)/rows;
+  const names=s.names.split('\n').map(t=>t.trim()).filter(Boolean);
+  const pages=Math.max(1,Math.ceil(names.length/per));
+  let cuts='';
+  if(s.cut){
+    const cl=(a,b,c2,d2)=>`<line x1="${f(a)}" y1="${f(b)}" x2="${f(c2)}" y2="${f(d2)}" stroke="#b3bac1" stroke-width=".2" stroke-dasharray="2 1.5"/>`;
+    for(let i=1;i<cols;i++){const x=m+i*cw+(i-.5)*g;cuts+=cl(x,0,x,H)}
+    for(let j=1;j<rows;j++){const y=m+j*ch+(j-.5)*g;cuts+=cl(0,y,W,y)}
+  }
+  let html='';
+  for(let p=0;p<pages;p++){
+    let out=`<rect width="${W}" height="${H}" fill="#fff"/>`+cuts;
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      const k=j*cols+i;
+      if(names.length&&p*per+k>=names.length)continue;
+      out+=`<g transform="translate(${f(m+i*(cw+g))},${f(m+j*(ch+g))})">${card(cw,ch,k,names[p*per+k]||'')}</g>`;
+    }
+    html+=`<svg class="page" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${out}</svg>`;
+  }
+  document.getElementById('stage').innerHTML=html;
+  document.getElementById('pageStyle').textContent=
+    `@page{size:${W}mm ${H}mm;margin:0}@media print{.page{width:${W}mm;height:${H}mm}}`;
+  document.getElementById('info').textContent=
+    `${document.querySelector('#paper option:checked').textContent} ${s.orient==='portrait'?'たて':'よこ'}　1枚に${per}個　枠1つ ${Math.round(cw)} × ${Math.round(ch)} mm`
+    +(names.length?`　${names.length}人分・${pages}ページ`:'');
+}
+
+/* ---------- 画像で保存（ページごとにPNG） ---------- */
+async function savePng(){
+  const scale=200/25.4,pages=[...document.querySelectorAll('.page')];
+  for(let i=0;i<pages.length;i++){
+    const el=pages[i].cloneNode(true);
+    el.setAttribute('width',Math.round(sheetW*scale));el.setAttribute('height',Math.round(sheetH*scale));
+    const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el)],{type:'image/svg+xml'}));
+    const img=new Image();
+    await new Promise((ok,ng)=>{img.onload=ok;img.onerror=ng;img.src=url});
+    const cv=document.createElement('canvas');cv.width=Math.round(sheetW*scale);cv.height=Math.round(sheetH*scale);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    const a=document.createElement('a');
+    a.download='お礼の枠'+(pages.length>1?'_'+(i+1):'')+'.png';a.href=cv.toDataURL('image/png');
+    document.body.appendChild(a);a.click();a.remove();
+    await new Promise(r=>setTimeout(r,300));
+  }
+}
+
+/* ---------- 画面の部品 ---------- */
+function buildDesigns(){
+  const box=document.getElementById('designs');box.innerHTML='';
+  for(const [k,d] of Object.entries(DESIGNS)){
+    const b=document.createElement('button');b.type='button';b.dataset.design=k;
+    b.setAttribute('aria-pressed',s.design===k);
+    b.innerHTML=`<svg viewBox="-1 -1 46 32" xmlns="http://www.w3.org/2000/svg">${d.draw(44,30,s.color,.6,tintOf(s.color)).svg}</svg>${d.name}`;
+    b.onclick=()=>{s.design=k;update()};
+    box.appendChild(b);
+  }
+}
+function buildSwatches(){
+  const box=document.getElementById('swatches');box.innerHTML='';
+  for(const [name,hex] of COLORS){
+    const b=document.createElement('button');b.type='button';b.title=name;b.setAttribute('aria-label',name);
+    b.style.background=hex;b.setAttribute('aria-pressed',s.color===hex);
+    b.onclick=()=>{s.color=hex;update()};box.appendChild(b);
+  }
+  const ci=document.createElement('input');ci.type='color';ci.id='customColor';ci.value=s.color;ci.title='好きな色';ci.setAttribute('aria-label','好きな色');
+  ci.oninput=()=>{s.color=ci.value;update(true)};box.appendChild(ci);
+}
+function syncControls(){
+  document.querySelectorAll('[data-k]').forEach(el=>{
+    const v=s[el.dataset.k];
+    if(el.type==='checkbox')el.checked=!!v;
+    else if(el.type==='radio')el.checked=el.value===v;
+    else if(document.activeElement!==el)el.value=v;
+  });
+  for(const k of ['cols','rows','lineCount'])document.getElementById(k+'V').textContent=s[k];
+  document.getElementById('marginV').textContent=s.margin+' mm';
+  document.getElementById('gapV').textContent=s.gap+' mm';
+  document.getElementById('swV').textContent=(+s.sw).toFixed(1)+' mm';
+  document.getElementById('picSizeV').textContent=s.picSize+' %';
+  document.getElementById('picSizeRow').style.display=s.pic==='none'?'none':'';
+  const none=s.lineType==='none';
+  for(const id of ['lineCountRow','lineStyleRow','lineColorRow'])document.getElementById(id).style.display=none?'none':'';
+  for(const [chk,txt] of [['showTitle','title'],['to','toText'],['from','fromText']])document.getElementById(txt).disabled=!s[chk];
+}
+function update(keepPicker){
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+  syncControls();buildDesigns();
+  if(!keepPicker)buildSwatches();
+  render();
+}
+document.querySelector('aside').addEventListener('input',e=>{
+  const el=e.target,k=el.dataset.k;if(!k)return;
+  s[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;
+  update();
+});
+document.querySelector('aside').addEventListener('click',e=>{
+  const st=e.target.closest('[data-step]'),ch=e.target.closest('[data-n]'),pr=e.target.closest('[data-preset]');
+  if(pr){Object.assign(s,{paper:'A4',orient:'portrait',pic:'none',showTitle:true,to:true,from:true},PRESETS[pr.dataset.preset]);update()}
+  if(st){const k=st.dataset.step,[a,b]=LIMITS[k];s[k]=clamp(+s[k]+ +st.dataset.d,a,b);update()}
+  if(ch){[s.cols,s.rows]=ch.dataset.n.split('x').map(Number);update()}
+});
+document.getElementById('printBtn').onclick=()=>window.print();
+document.getElementById('pngBtn').onclick=()=>savePng().catch(()=>{});
+document.getElementById('resetBtn').onclick=()=>{s={...DEFAULTS};update()};
+update();
+</script>
+</body>
+</html>
