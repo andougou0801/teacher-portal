@@ -200,8 +200,8 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
 .sheet .phb{flex:none;width:129mm;height:91mm;margin:1.5mm;border:.3mm dashed #666;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.85em;color:#555}
 .sheet .shp{flex:1;min-height:0;display:flex;gap:1.5mm;padding:1.5mm 2mm 2mm}
 .sheet .shp.v{flex-direction:column;gap:.8mm}
-.sheet .bx{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border:.4mm solid var(--acc);border-radius:3mm}
-.sheet .bx.gl{border-width:.8mm}
+.sheet .bx{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border:.4mm solid var(--acc);border-radius:3mm;padding:.4mm}
+.sheet .bx.gl{border-width:.8mm;padding:0}
 .sheet .bx h4{flex:none;font-size:.85em;font-weight:700;color:var(--acc);padding:.6mm 2.5mm 0}
 .sheet .bx .lines{padding:0 2.5mm}
 .sheet .ar{flex:none;align-self:center;width:7mm;height:9mm;fill:var(--tint);stroke:var(--acc);stroke-width:1.2;stroke-linejoin:round}
@@ -587,7 +587,7 @@ var FS={low:'14pt',mid:'12pt',high:'11pt'};
 var BL='<span class="bl"></span>';
 function rows(size){return [1,2,3][size-1]||2}
 function grow(size){return [2,3,4.5][size-1]||3}
-function lines(n){return '<div class="lines" data-n="'+n+'"></div>'}
+function lines(n,share){return '<div class="lines" data-n="'+n+'"'+(share?' style="flex-grow:'+(n-.99)+'"':'')+'></div>'}
 function body(style,size,item){
   var w=W(),n=rows(size);
   if(style==='check')return checkBody();
@@ -621,12 +621,12 @@ function goalBody(g,vertical){
   if(st==='flow')return boxes([[esc(w.now),vertical?m:n],[goal,n,' gl']],vertical);
   if(st==='stair'){
     if(vertical)return boxes([[goal,m,' gl'],[esc(w.steps),n]],true);
-    return '<div class="shp sr">'+[1,2,3].map(function(k){return '<div class="bx s'+k+'"><h4><b class="no">'+k+'</b></h4>'+lines(n)+'</div>'}).join('')+'<div class="bx gl"><h4>'+goal+'</h4>'+lines(n)+'</div></div>';
+    return '<div class="shp sr">'+[1,2,3].map(function(k){return '<div class="bx s'+k+'"><h4><b class="no">'+k+'</b></h4>'+lines(n)+'</div>'}).join('')+AR_R+'<div class="bx gl"><h4>'+goal+'</h4>'+lines(n)+'</div></div>';
   }
   if(st!=='lines')return body(g.style,g.size,g);
   if(!state.steps)return lines(n);
   if(state.stepsForm==='arrow')return boxes([[goal,m,' gl'],[esc(w.steps),n]],true);
-  if(vertical||state.stepsForm!=='side')return lines(m)+'<h4 class="st">↓ '+esc(w.steps)+'</h4>'+lines(n);
+  if(vertical||state.stepsForm!=='side')return lines(m,1)+'<h4 class="st">↓ '+esc(w.steps)+'</h4>'+lines(n,1);
   return '<div class="cols"><div class="col"><h4>'+esc(w.gsub)+'</h4>'+lines(n)+'</div><div class="col"><h4>→ '+esc(w.steps)+'</h4>'+lines(n)+'</div></div>';
 }
 // o: {size, style, rate, auto}
@@ -763,6 +763,7 @@ function renderSheet(){
   $('title').placeholder=autoTitle(state.mode==='both'&&state.arrange!=='pair'&&state.arrange!=='stack'?'goal':state.mode);
   $('months').placeholder=autoMonths().join('、');
   panel.dataset.mode=state.mode;
+  $('stepsForm').closest('label').style.display=state.steps?'':'none';
   panel.dataset.arr=state.mode==='both'?state.arrange:'';
   // 印刷の設定の案内は、いつも見える所に出す（アーティファクトの中では、保存したファイルの側に出る）
   var tip=$('ptip'),two=sheet.children.length>1;
