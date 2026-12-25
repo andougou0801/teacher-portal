@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学期プリントメーカー</title>
+<meta name="claude:search" content="小学校の学期ごとの「めあて」と「ふりかえり」のプリントを作るツール。用紙サイズ（A4・A3・B5・B4）、めあてだけ・ふりかえりだけ・両方の構成、学校目標や学級目標の欄、なりたい自分・学習面・生活面・成果と課題・友達のよさ見つけなどの項目を選ぶと、右側に印刷用のプレビューが出る。ワークシート作成、学期目標カード、振り返りシートジェネレーター。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* レイアウト方針: 左に設定パネル、右に紙のプレビュー。紙は常に白地・黒インクで実寸(mm)を縮小表示する。 */
+:root{
+  --bg:#eef1ee; --panel:#fbfcfb; --ink:#1c2a26; --muted:#5d6b66; --line:#cfd8d3;
+  --accent:#256b54; --accent-ink:#ffffff; --stage:#dde4e0;
+  --f-display:"Zen Maru Gothic","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;
+  --f-body:"BIZ UDPGothic","Yu Gothic UI","Meiryo","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141a18; --panel:#1c2421; --ink:#e6ece9; --muted:#9aa8a2; --line:#34403b;
+    --accent:#6fc3a3; --accent-ink:#0f1a16; --stage:#0e1311; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141a18; --panel:#1c2421; --ink:#e6ece9; --muted:#9aa8a2; --line:#34403b;
+  --accent:#6fc3a3; --accent-ink:#0f1a16; --stage:#0e1311; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;grid-template-columns:390px 1fr}
+.bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar h1{font-family:var(--f-display);font-size:19px;font-weight:700;margin:0;letter-spacing:.02em}
+.bar .sp{flex:1}
+.status{color:var(--muted);font-size:13px;max-width:46ch}
+.panel{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:12px 16px 40px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.stage{overflow:auto;background:var(--stage);padding:24px;min-height:0;min-width:0}
+.warn{max-width:72ch;margin:0 auto 12px;padding:8px 12px;border-radius:6px;font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:5px solid #c58a00}
+.warn.over{border-left-color:#c8372d}
+.warn[hidden]{display:none}
+.wrap{margin:0 auto}
+.wrap .sheet{box-shadow:0 1px 2px #0002,0 8px 24px #0002}
+.sv{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.sv span{flex:1;min-width:0;overflow-wrap:anywhere}
+.filebtn{display:inline-block;position:relative;overflow:hidden;font-size:12px;line-height:1.2;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 7px;cursor:pointer}
+.filebtn:hover{border-color:var(--accent)}
+.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+[data-mode="review"] .gl{display:none}
+.panel:not([data-mode="review"]) .only-review{display:none}
+select.addsel{width:auto;max-width:100%;font-size:13px;padding:4px 8px}
+textarea{font:inherit;font-size:13px;line-height:1.5;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;resize:vertical}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:10px 0 0;display:flex;flex-direction:column;gap:8px;min-width:0}
+legend{font-family:var(--f-display);font-weight:700;font-size:15px;padding:0 8px 0 0;color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.f{display:flex;flex-direction:column;gap:2px;flex:1 1 120px;min-width:0;font-size:12px;color:var(--muted)}
+.f.wide{flex-basis:100%}
+.body>.f,.more>.f{flex:none}
+.panel{gap:0}
+details.sec{border-top:1px solid var(--line)}
+details.sec:first-child{border-top:0}
+details.sec>summary{display:flex;align-items:baseline;gap:8px;padding:11px 0;cursor:pointer;list-style:none;border-radius:4px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);margin:0 4px 1px 2px;transition:transform .15s}
+details.sec[open]>summary::before{transform:rotate(45deg)}
+summary .t{font-family:var(--f-display);font-weight:700;font-size:15px;color:var(--accent);white-space:nowrap}
+summary .s{flex:1;min-width:0;text-align:right;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.body{display:flex;flex-direction:column;gap:8px;padding:0 0 14px;min-width:0}
+details.sub{border:1px solid var(--line);border-radius:6px;padding:0 10px}
+details.sub>summary{padding:8px 0;cursor:pointer;font-size:13px;color:var(--ink)}
+details.sub .body{padding-bottom:10px}
+.subh{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.item .more{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:2px 0 6px 22px}
+.item .more[hidden]{display:none}
+.mvrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+button[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+@media (prefers-reduced-motion:reduce){details.sec>summary::before{transition:none}}
+.bar .seg label{white-space:nowrap;padding:6px 12px}
+input[type=text],select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0;width:100%}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:16px;height:16px;flex:none;margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700;padding:8px 16px}
+button.mini{padding:3px 7px;font-size:12px;line-height:1.2}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.presets button{text-align:left;padding:8px 10px;line-height:1.35}
+.presets b{display:block;font-size:13px}
+.presets span{font-size:12px;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg label{flex:1;text-align:center;padding:6px 4px;cursor:pointer;font-size:13px;color:var(--ink);background:var(--bg);border-left:1px solid var(--line)}
+.seg label:first-child{border-left:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink);font-weight:700}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.item{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.item .x{grid-column:2/-1;display:flex;gap:6px;align-items:center}
+.item .x select{width:auto;flex:1}
+.item .mv{display:flex;gap:3px}
+.item select.sz{width:auto}
+.hint{font-size:12px;color:var(--muted);margin:0}
+[data-mode="goal"] .rl{display:none}
+.panel:not([data-mode="both"]) .only-both{display:none}
+@media (max-width:820px){
+  html,body{height:auto}
+  .app{display:block;height:auto}
+  .panel{border-right:0;border-bottom:1px solid var(--line)}
+  .stage{padding:16px}
+}
+@media print{
+  html,body{height:auto;background:#fff}
+  .bar,.panel,.warn{display:none}
+  .app{display:block}
+  .stage{padding:0;overflow:visible;background:#fff}
+  .wrap{width:auto!important;height:auto!important;margin:0}
+  .wrap .sheet{box-shadow:none}
+  .sheets{transform:none!important}
+}
+</style>
+<style id="sheetCss">
+.sheets{display:flex;flex-direction:column;gap:8mm;width:var(--w);transform-origin:0 0}
+.sheet{--tint:color-mix(in srgb,var(--acc) 9%,#fff);box-sizing:border-box;width:var(--w);height:var(--h);padding:12mm;background:#fff;color:#1a1a1a;display:flex;gap:20mm;overflow:hidden;font-size:var(--fs);line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact;transform-origin:0 0}
+.sheet *{box-sizing:border-box;margin:0}
+.sheet .page{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:2.5mm}
+.sheet .hd{flex:none;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.5mm 6mm;border-bottom:.6mm solid var(--acc);padding-bottom:1.5mm}
+.sheet .hd h1{font-size:1.55em;font-weight:700;color:var(--acc);line-height:1.2}
+.sheet .nm{flex:1 1 40mm;min-width:0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-end;gap:1mm .8em}
+.sheet .nm .g{display:inline-flex;align-items:flex-end;white-space:nowrap;max-width:100%}
+.sheet .bl{display:inline-block;flex:none;width:2.2em}
+.sheet .nm .ln{display:inline-block;flex:0 1 13em;width:13em;height:2em;border-bottom:.3mm solid #1a1a1a;margin-left:.3em}
+.sheet .targets{flex:none;display:flex;flex-direction:column;border:.4mm solid var(--acc);border-radius:2mm;overflow:hidden}
+.sheet .tg{display:flex;min-height:max(11mm,2.6em)}
+.sheet .tg+.tg{border-top:.25mm solid var(--acc)}
+.sheet .tgl{flex:none;width:6.4em;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:.9em;color:var(--acc);background:var(--tint);border-right:.25mm solid var(--acc);padding:1mm}
+.sheet .tgt{flex:1;min-width:0;display:flex;align-items:center;padding:1.5mm 3mm;font-size:1.1em;font-weight:700}
+.sheet .sec{flex:3 1 calc(1.3em + 3.2mm + var(--x,0mm) + var(--n,2)*var(--lh));min-width:0;display:flex;flex-direction:column;border:.4mm solid var(--acc);border-radius:2mm}
+.sheet .sech{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:0 3mm}
+.sheet .lab{font-size:.95em;font-weight:700;color:var(--acc);background:var(--tint);padding:.8mm 3.5mm 1mm;border-right:.25mm solid var(--acc);border-bottom:.25mm solid var(--acc);border-radius:1.5mm 0 2mm 0}
+.sheet .rate{font-size:.95em;padding:.8mm 3mm 0;white-space:nowrap;margin-left:auto}
+.sheet .lines{flex:1 1 auto;min-height:var(--lh);display:flex;flex-direction:column;padding:0 3mm}
+.sheet .lines i{display:block;flex:1 0 0;border-bottom:.25mm var(--rule) #666}
+.sheet .lines i:last-child{border-bottom:0}
+.sheet .blank{flex:1;min-height:12mm}
+.sheet .cols{flex:1;display:flex}
+.sheet .col{flex:1;min-width:0;display:flex;flex-direction:column}
+.sheet .col+.col{border-left:.25mm dashed var(--acc)}
+.sheet .col h4{flex:none;font-size:.88em;font-weight:400;padding:.8mm 3mm 0}
+.sheet .ft{flex:1;display:flex;flex-direction:column;margin-top:1mm}
+.sheet .fr{flex:1 0 auto;min-height:max(9mm,calc(var(--lh)*.75));display:flex;border-top:.25mm solid #666}
+.sheet .fr.fh{flex:none;min-height:0;font-size:.88em}
+.sheet .fr span{padding:.5mm 3mm}
+.sheet .fr span:first-child{flex:none;width:28%;border-right:.25mm solid #666}
+.sheet .pair{flex:3 1 calc(1.3em + 3.2mm + var(--x,0mm) + var(--n,2)*var(--lh));display:flex;gap:3mm}
+.sheet .pair>.sec{flex:1 1 0}
+.sheet .ph{flex:none;display:flex;gap:3mm;font-size:.92em;font-weight:700;color:var(--acc)}
+.sheet .ph span{flex:1;text-align:center}
+.sheet .cm{flex:2 1 auto;display:flex;gap:3mm}
+.sheet .cm>.sec{flex:1 1 0}
+.sheet .pair .sec{position:relative}
+.sheet .pair .rate{position:absolute;right:0;bottom:.6mm}
+.sheet h4.st{flex:none;font-size:.88em;font-weight:400;padding:.8mm 3mm 0;border-top:.25mm dashed var(--acc)}
+.sheet .draw{flex:1;min-height:12mm}
+.sheet .col.pc{flex:0 0 38%}
+.sheet .grid{flex:1 1 auto;min-height:calc(var(--lh) + 2mm);display:grid;grid-auto-rows:var(--lh);justify-content:center;align-content:center;padding:1mm 0}
+.sheet .grid i{display:block;border:.25mm solid #666;margin:0 -.25mm -.25mm 0}
+.sheet .chs{flex:none;display:flex;flex-wrap:wrap;gap:1.5mm 2.5mm;padding:1.5mm 3mm 0}
+.sheet .chip{border:.25mm solid #666;border-radius:99mm;padding:.4mm 3mm;white-space:nowrap}
+.sheet .rate{display:flex;align-items:center;gap:.3em}
+.sheet .fc{display:block;flex:none;width:1.5em;height:1.5em;fill:none;stroke:#1a1a1a;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
+.sheet .fc .e{fill:#1a1a1a;stroke:none}
+.sheet .hp{flex:none;font-size:.85em;color:#333;padding:.5mm 3mm 0}
+.sheet .cp{flex:none;height:var(--lh);margin:0 3mm;border-bottom:.25mm solid #666;display:flex;align-items:flex-end}
+.sheet .cp span{font-size:.8em;color:#333;padding-bottom:.7mm}
+.sheet .ck{flex:1;display:flex;flex-direction:column;margin-top:1mm}
+.sheet .cr{flex:1 0 auto;min-height:max(8mm,2em);display:flex;align-items:stretch;border-top:.25mm solid #666}
+.sheet .cr span{flex:1;min-width:0;display:flex;align-items:center;padding:.6mm 3mm}
+.sheet .cr b{flex:none;width:2.6em;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:400;line-height:1.15;border-left:.25mm solid #666}
+.sheet .ck.txt .cr b{width:4.4em}
+.sheet .cr.ch{flex:none;min-height:0}
+.sheet .cr.ch b{font-size:.8em;width:3.25em;padding:.6mm 0}
+.sheet .ck.txt .cr.ch b{width:5.5em}
+@media print{.sheets{gap:0}.sheet{height:calc(var(--h) - .5mm);break-after:page}.sheet:last-child{break-after:auto}}
+</style>
+<style id="pageCss"></style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <h1>学期プリントメーカー</h1>
+    <span class="sp"></span>
+    <span class="status" id="status" role="status" aria-live="polite"></span>
+    <div class="seg" style="min-width:170px">
+      <label><input type="radio" name="zoom" id="zoom-page" data-k="zoom" value="page">全体</label>
+      <label><input type="radio" name="zoom" id="zoom-width" data-k="zoom" value="width">幅に合わせる</label>
+    </div>
+    <button class="primary" id="printBtn" type="button">印刷する</button>
+  </header>
+
+  <form class="panel" id="panel" autocomplete="off">
+    <details class="sec" id="sec-start" open>
+      <summary><span class="t">型からはじめる</span><span class="s" id="sum-start"></span></summary>
+      <div class="body">
+        <div class="presets">
+          <button type="button" data-preset="goal"><b>学期はじめのめあて</b><span>A4たて・1枚</span></button>
+          <button type="button" data-preset="review"><b>学期末のふりかえり</b><span>A4たて・1枚</span></button>
+          <button type="button" data-preset="spread"><b>めあて＋ふりかえり</b><span>A3よこ・左右に分ける</span></button>
+          <button type="button" data-preset="pair"><b>めあて＋ふりかえり</b><span>A4たて・1枚にならべる</span></button>
+        </div>
+        <p class="hint">型の項目数は、下の「学年」に合わせて変わります。低学年は項目が少なめです。</p>
+        <div id="list-saves"></div>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-base" open>
+      <summary><span class="t">用紙・構成・学年</span><span class="s" id="sum-base"></span></summary>
+      <div class="body">
+        <div class="row">
+          <label class="f">用紙サイズ
+            <select id="paper" data-k="paper"><option>A4</option><option>A3</option><option>B5</option><option>B4</option></select>
+          </label>
+          <label class="f">向き
+            <select id="orient" data-k="orient"><option value="p">たて</option><option value="l">よこ</option></select>
+          </label>
+        </div>
+        <div class="seg" role="group" aria-label="プリントの内容">
+          <label><input type="radio" name="mode" id="mode-goal" data-k="mode" value="goal">めあて</label>
+          <label><input type="radio" name="mode" id="mode-review" data-k="mode" value="review">ふりかえり</label>
+          <label><input type="radio" name="mode" id="mode-both" data-k="mode" value="both">両方</label>
+        </div>
+        <label class="f only-both">めあてとふりかえりのならべ方
+          <select id="arrange" data-k="arrange">
+            <option value="pair">項目ごとに左右にならべる</option>
+            <option value="split">左ページにめあて、右ページにふりかえり</option>
+            <option value="duplex">表にめあて、裏にふりかえり（両面・2ページ）</option>
+          </select>
+        </label>
+        <div class="row">
+          <label class="f">学年（ことばづかい）
+            <select id="level" data-k="level"><option value="low">低学年（ひらがな）</option><option value="mid">中学年</option><option value="high">高学年</option></select>
+          </label>
+          <label class="f">学期
+            <select id="term" data-k="term"><option>1学期</option><option>2学期</option><option>3学期</option><option>前期</option><option>後期</option><option>1年間</option></select>
+          </label>
+        </div>
+        <p class="hint">学年を変えると、見出しのことば・文字の大きさ・行の高さがその学年向けに入れかわります。</p>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-goals" open>
+      <summary><span class="t">めあての項目</span><span class="s" id="sum-goals"></span></summary>
+      <div class="body">
+        <div id="list-goals"></div>
+        <div><select class="addsel" id="add-goals" data-addsel="goals" aria-label="めあての項目を追加"></select></div>
+        <label class="chk gl"><input type="checkbox" id="steps" data-k="steps">「そのためにすること」の欄をつける</label>
+        <label class="chk gl"><input type="checkbox" id="hints" data-k="hints">見出しの下にヒント・例文を入れる</label>
+        <p class="hint gl">「項目ごとに左右にならべる」では幅がせまいため、めあてのヒントは入りません。</p>
+      </div>
+    </details>
+
+    <details class="sec rl" id="sec-reviews" open>
+      <summary><span class="t">ふりかえりの項目</span><span class="s" id="sum-reviews"></span></summary>
+      <div class="body">
+        <p class="hint">めあての項目には、それぞれのふりかえり欄が自動でつきます。ここでは、ふりかえりのときだけ書く項目を選びます。</p>
+        <div id="list-reviews"></div>
+        <div><select class="addsel" id="add-reviews" data-addsel="reviews" aria-label="ふりかえりの項目を追加"></select></div>
+        <label class="chk only-review"><input type="checkbox" id="copyGoal" data-k="copyGoal">はじめのめあてを書き写す行をつける</label>
+        <label class="chk"><input type="checkbox" id="rating" data-k="rating">めあてのふりかえり欄に自己評価をつける</label>
+        <label class="f">自己評価の形
+          <select id="rateStyle" data-k="rateStyle"><option value="sym">◎ ○ △ に○をつける</option><option value="face">顔マークに色をぬる</option><option value="star">星をがんばった数だけぬる</option></select>
+        </label>
+        <details class="sub" id="sec-check">
+          <summary>自己評価の表の中身</summary>
+          <div class="body">
+            <p class="hint">上の一覧で自己評価の項目にチェックを入れると、この表がのります。</p>
+            <label class="f">段階
+              <select id="checkScale" data-k="checkScale"><option value="3">3段階（ことばの見出し）</option><option value="4">4段階（ことばの見出し）</option><option value="sym">◎ ○ △</option><option value="face">顔マークに色をぬる</option></select>
+            </label>
+            <label class="f">ふりかえる項目（1行に1つ、12個まで）
+              <textarea id="checkText" data-k="checkText" rows="7"></textarea>
+            </label>
+          </div>
+        </details>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-targets">
+      <summary><span class="t">学校目標・学級目標の欄</span><span class="s" id="sum-targets"></span></summary>
+      <div class="body">
+        <div id="list-targets"></div>
+        <p class="hint">文を入れるとそのまま印刷され、空欄なら書きこみ用のスペースになります。</p>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-comments">
+      <summary><span class="t">コメント欄</span><span class="s" id="sum-comments"></span></summary>
+      <div class="body">
+        <div id="list-comments"></div>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-title">
+      <summary><span class="t">タイトルと名前</span><span class="s" id="sum-title"></span></summary>
+      <div class="body">
+        <label class="f">タイトル（空欄なら自動）
+          <input type="text" id="title" data-k="title">
+        </label>
+        <label class="f">学年・組（空欄なら子どもが書く）
+          <input type="text" id="classText" data-k="classText" placeholder="例：○年○組">
+        </label>
+        <label class="chk"><input type="checkbox" id="dateLine" data-k="dateLine">日付を書く欄をつける</label>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-look">
+      <summary><span class="t">書く欄と見た目</span><span class="s" id="sum-look"></span></summary>
+      <div class="body">
+        <div class="row">
+          <label class="f">行の高さ
+            <select id="lh" data-k="lh" data-num><option value="8">8mm（せまい）</option><option value="10">10mm</option><option value="12">12mm</option><option value="14">14mm</option><option value="17">17mm（ひろい）</option></select>
+          </label>
+          <label class="f">罫線
+            <select id="rule" data-k="rule"><option value="solid">実線</option><option value="dashed">点線</option><option value="none">なし（白紙）</option></select>
+          </label>
+          <label class="f">書体
+            <select id="font" data-k="font"><option value="kyokasho">教科書体</option><option value="maru">丸ゴシック</option><option value="gothic">ゴシック</option></select>
+          </label>
+          <label class="f">わくの色
+            <select id="accent" data-k="accent"><option value="#1a1a1a">黒（白黒印刷向け）</option><option value="#1f4e8c">あお</option><option value="#1e6b4a">みどり</option><option value="#b05a00">だいだい</option><option value="#b03a6b">もも</option></select>
+          </label>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" id="sec-save">
+      <summary><span class="t">保存と共有</span><span class="s" id="sum-save"></span></summary>
+      <div class="body">
+        <div class="row">
+          <label class="f">名前をつけて、いまの設定を保存
+            <input type="text" id="saveName" placeholder="例：1学期のめあて（中学年）">
+          </label>
+          <button type="button" id="saveBtn" style="align-self:flex-end">保存</button>
+        </div>
+        <div class="row">
+          <button type="button" class="mini" id="exportBtn">ファイルに書き出す</button>
+          <label class="filebtn">ファイルから読みこむ<input type="file" id="importFile" accept=".json,application/json"></label>
+        </div>
+        <p class="hint" id="saveMsg" role="status" aria-live="polite">保存した型は、いちばん上の「型からはじめる」に並びます。保存はこのブラウザの中だけに残るので、ほかの先生に渡すときはファイルに書き出してください。</p>
+      </div>
+    </details>
+  </form>
+
+  <main class="stage" id="stage">
+    <p class="warn" id="warn" role="status" aria-live="polite" hidden></p>
+    <div class="wrap" id="wrap"><div class="sheets" id="sheet"></div></div>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var KEY='gakki-print-maker-v1';
+var FONT_URL='https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@500;700&display=swap';
+var PAPER={A4:[210,297],A3:[297,420],B5:[182,257],B4:[257,364]};
+var FONTS={
+  kyokasho:'"UD デジタル 教科書体 NK-R","UD Digi Kyokasho NK-R","Klee One","Yu Mincho",serif',
+  maru:'"Zen Maru Gothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif',
+  gothic:'"BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif'
+};
+// 学年帯ごとのことばづかい
+var WORDS={
+  high:{self:['なりたい自分','なりたい自分に近づけたか'],study:['学習面の目標','学習面のふりかえり'],life:['生活面の目標','生活面のふりかえり'],
+    classres:'学級の成果と課題',selfres:'自分の成果と課題',friends:'友達のよさ見つけ',next:'次の学期に向けて',
+    subA:'成果（できたこと・よかったこと）',subB:'課題（これからがんばること）',name:'名前',fname:'友達の名前',found:'見つけたよさ',
+    teacher:'先生から',home:'おうちの人から',rate:'自己評価　◎　○　△',start:'はじめ',end:'おわり',
+    check:'自己評価',copy:'はじめの目標',scale3:['よくできた','できた','もう少し'],scale4:['とてもできた','できた','もう少し','これから'],
+    checks:['友達や家の人の話を、最後までしっかり聞いた','相手の気持ちを考えて行動した','委員会や係の仕事に責任をもって取り組んだ','自分のよいところや得意なことを生かした','計画を立てて、学習や活動を進めた','分からないことを自分から調べた','将来の夢や目標に向けて努力した'],
+    hints:{self:'どんな自分になりたいか',study:'何を・いつ・どれくらい（例：家庭学習を毎日60分）',life:'学校や家庭の生活で取り組むこと（例：下級生に自分から声をかける）',friends:'友達のがんばりや、見習いたいところ',next:'「〜だった。だから次は〜したい」と書いてみよう'},
+    gsub:'目標',steps:'そのためにすること',school:'学校目標',grade:'学年目標',class:'学級目標',tg:'の目標',tr:'のふりかえり',tb:'の目標とふりかえり',nen:'年',kumi:'組',ban:'番',gatsu:'月',nichi:'日',lh:10},
+  mid:{self:['なりたい自分','なりたい自分に近づけたかな'],study:['学習のめあて','学習のふりかえり'],life:['生活のめあて','生活のふりかえり'],
+    classres:'学級のよかったこと・これからの課題',selfres:'自分のよかったこと・これからの課題',friends:'友達のよさ見つけ',next:'次の学期にがんばりたいこと',
+    subA:'よかったこと・できたこと',subB:'これからがんばりたいこと',name:'名前',fname:'友達の名前',found:'見つけたよさ',
+    teacher:'先生から',home:'おうちの人から',rate:'できたかな　◎　○　△',start:'はじめ',end:'おわり',
+    check:'自分をふりかえろう',copy:'はじめのめあて',scale3:['よくできた','できた','もう少し'],scale4:['とてもできた','できた','もう少し','これから'],
+    checks:['友達のよいところを見つけることができた','自分の係や当番の仕事を最後までやりとげた','分からないことを自分から調べたり聞いたりした','めあてに向かって、あきらめずに取り組んだ'],
+    hints:{self:'どんな自分になりたい？',study:'何を、どれくらいがんばる？（例：音読を毎日1回する）',life:'学校や家の生活でがんばりたいことは？（例：自分からあいさつをする）',friends:'友達のがんばっていたこと、してもらってうれしかったことを書こう',next:'「〜だったから、次は〜したい」と書いてみよう'},
+    gsub:'めあて',steps:'そのためにすること',school:'学校目標',grade:'学年目標',class:'学級目標',tg:'のめあて',tr:'のふりかえり',tb:'のめあてとふりかえり',nen:'年',kumi:'組',ban:'番',gatsu:'月',nichi:'日',lh:12},
+  low:{self:['なりたい じぶん','なりたい じぶんに なれたかな'],study:['べんきょうの めあて','べんきょうの ふりかえり'],life:['せいかつの めあて','せいかつの ふりかえり'],
+    classres:'クラスの よかった こと・がんばる こと',selfres:'じぶんの よかった こと・がんばる こと',friends:'ともだちの いいところ みつけ',next:'つぎに がんばりたい こと',
+    subA:'よかった こと',subB:'これから がんばる こと',name:'なまえ',fname:'ともだちの なまえ',found:'いいところ',
+    teacher:'せんせいから',home:'おうちの ひとから',rate:'できたかな　◎　○　△',start:'はじめ',end:'おわり',
+    check:'じぶんを ふりかえろう',copy:'はじめの めあて',scale3:['よく できた','できた','もう すこし'],scale4:['とても できた','できた','もう すこし','これから'],
+    checks:['ともだちと なかよく できた','はじめての ことに ちょうせん した','わからない ことを きく ことが できた','じぶんから すすんで べんきょうや うんどうを した'],
+    hints:{self:'どんな じぶんに なりたいかな',study:'れい：じを ていねいに かく',life:'れい：げんきに あいさつを する',friends:'ともだちの すてきな ところを かこう',next:'れい：なわとびを がんばりたい'},
+    gsub:'めあて',steps:'そのために する こと',school:'がっこうの めあて',grade:'がくねんの めあて',class:'クラスの めあて',tg:'の めあて',tr:'の ふりかえり',tb:'の めあてと ふりかえり',nen:'ねん',kumi:'くみ',ban:'ばん',gatsu:'がつ',nichi:'にち',lh:14}
+};
+function defaults(){
+  return {
+    paper:'A4',orient:'p',mode:'goal',arrange:'pair',term:'1学期',title:'',classText:'',level:'mid',dateLine:true,
+    lh:12,rule:'solid',font:'kyokasho',accent:'#1a1a1a',rating:true,steps:false,zoom:'page',hints:true,copyGoal:true,rateStyle:'sym',checkScale:'3',checkText:'',
+    targets:[{id:'school',label:'学校目標',on:true,text:''},{id:'grade',label:'学年目標',on:false,text:''},{id:'class',label:'学級目標',on:true,text:''}],
+    goals:[{id:'self',label:'',rlabel:'',on:true,size:2},{id:'study',label:'',rlabel:'',on:true,size:2},{id:'life',label:'',rlabel:'',on:true,size:2}],
+    reviews:[{id:'classres',label:'',on:true,size:2,style:'split2'},{id:'selfres',label:'',on:true,size:2,style:'split2'},{id:'friends',label:'',on:true,size:2,style:'friends'},{id:'next',label:'',on:false,size:1,style:'lines'},{id:'check',label:'',on:false,size:2,style:'check'}],
+    comments:[{id:'teacher',label:'',on:false,size:2},{id:'home',label:'',on:false,size:2}]
+  };
+}
+var state=defaults();
+var $=function(id){return document.getElementById(id)};
+var panel=$('panel'),sheet=$('sheet'),wrap=$('wrap'),stage=$('stage');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var LEVELS=['low','mid','high'];
+// はじめから並んでいる項目と、「項目を追加」で選べる候補
+var BASE=['self','study','life','classres','selfres','friends','next','check'];
+var CAND={
+  goals:['family','body','duty','forclass'],
+  reviews:{grown:{},fun:{},message:{},strength:{},dream:{size:1},portrait:{style:'draw'},friendmsg:{size:1}}
+};
+var EXTRA={
+  high:{family:['家庭・地域での目標','家庭・地域でのふりかえり'],body:['運動・健康の目標','運動・健康のふりかえり'],duty:['委員会・係・行事でがんばること','委員会・係・行事のふりかえり'],forclass:['学級・学校のためにがんばること','学級・学校のためにできたこと'],
+    grown:'成長したと感じること',fun:'いちばん心に残ったことと、その理由',message:'次の学期の自分へのメッセージ',strength:'自分のよいところ',dream:'将来の夢や目標',portrait:'今の自分（似顔絵・写真）',friendmsg:'友達から一言',
+    choose:'発表、家庭学習、読書、あいさつ、そうじ、委員会の仕事、下級生への声かけ、時間を守る',
+    hints:{family:'例：家の仕事を一つ受けもつ',body:'例：早ね早起きを続ける',duty:'例：委員会の仕事に責任をもつ',forclass:'例：下級生の手本になる'}},
+  mid:{family:['家でがんばること','家でがんばったこと'],body:['運動・健康のめあて','運動・健康のふりかえり'],duty:['係・当番・行事でがんばること','係・当番・行事のふりかえり'],forclass:['学級のためにがんばりたいこと','学級のためにできたこと'],
+    grown:'できるようになったこと',fun:'いちばん楽しかったことと、その理由',message:'次の学期の自分へのメッセージ',strength:'自分のよいところ',dream:'しょう来のゆめ',portrait:'今のわたし（にがお絵・写真）',friendmsg:'友達から一言',
+    choose:'発表、音読、計算、漢字、ノート、あいさつ、そうじ、係の仕事',
+    hints:{family:'例：おふろそうじを毎日する',body:'例：休み時間は外で遊ぶ',duty:'例：係の仕事をわすれずにする',forclass:'例：こまっている友達に声をかける'}},
+  low:{family:['おうちで がんばる こと','おうちで がんばった こと'],body:['うんどうの めあて','うんどうの ふりかえり'],duty:['かかり・とうばんで がんばる こと','かかり・とうばんの ふりかえり'],forclass:['クラスの ために がんばる こと','クラスの ために できた こと'],
+    grown:'できるように なった こと',fun:'いちばん たのしかった こと',message:'つぎの がっきの じぶんへ',strength:'じぶんの いい ところ',dream:'しょうらいの ゆめ',portrait:'いまの わたし（にがおえ）',friendmsg:'ともだちから ひとこと',
+    choose:'あいさつ、へんじ、はっぴょう、おんどく、けいさん、かたづけ、そうじ、きゅうしょく',
+    hints:{family:'れい：おてつだいを する',body:'れい：そとで げんきに あそぶ',duty:'れい：とうばんの しごとを がんばる',forclass:'れい：ともだちに やさしく する'}}
+};
+LEVELS.forEach(function(L){
+  Object.keys(EXTRA[L]).forEach(function(k){
+    if(k==='hints')Object.assign(WORDS[L].hints,EXTRA[L].hints);else WORDS[L][k]=EXTRA[L][k];
+  });
+});
+function W(){return WORDS[state.level]||WORDS.mid}
+
+// 見出しが空か、どれかの学年の初期の言い方のままなら「手を入れていない」とみなす
+function untouched(id,val,idx){
+  if(!val)return true;
+  return ['low','mid','high'].some(function(L){var v=WORDS[L][id];return (Array.isArray(v)?v[idx||0]:v)===val});
+}
+function applyLevel(prev){
+  var w=W();
+  state.goals.forEach(function(g){
+    if(!Array.isArray(w[g.id]))return;
+    if(untouched(g.id,g.label,0))g.label=w[g.id][0];
+    if(untouched(g.id,g.rlabel,1))g.rlabel=w[g.id][1];
+  });
+  [state.reviews,state.comments,state.targets].forEach(function(list){
+    list.forEach(function(x){if(typeof w[x.id]==='string'&&untouched(x.id,x.label))x.label=w[x.id]});
+  });
+  state.goals.concat(state.reviews).forEach(function(x){
+    var h=w.hints[x.id];
+    if(h!==undefined&&(!x.hint||LEVELS.some(function(L){return WORDS[L].hints[x.id]===x.hint})))x.hint=h;
+  });
+  if(!state.checkText||LEVELS.some(function(L){return WORDS[L].checks.join('\n')===state.checkText}))state.checkText=w.checks.join('\n');
+  // 低学年は顔マークを初期の形にする。低学年から戻すときは ◎○△ に戻す
+  if(state.level==='low'&&state.rateStyle==='sym')state.rateStyle='face';
+  else if(prev==='low'&&state.level!=='low'&&state.rateStyle==='face')state.rateStyle='sym';
+  state.lh=w.lh;
+}
+function termText(){
+  var t=state.term;
+  if(state.level==='low')t=t.replace('学期','がっき').replace('前期','ぜんき').replace('後期','こうき').replace('年間','ねんかん');
+  return t;
+}
+function autoTitle(kind){var w=W();return termText()+(kind==='goal'?w.tg:kind==='review'?w.tr:w.tb)}
+function dims(){var p=PAPER[state.paper]||PAPER.A4;return state.orient==='l'?[p[1],p[0]]:[p[0],p[1]]}
+
+/* ---------- プリントの組み立て ---------- */
+// 欄の大きさ 小・中・大 = 書ける行数 1・2・3 行ぶんを先に確保し、余った高さを配分する
+var FS={low:'14pt',mid:'12pt',high:'11pt'};
+var BL='<span class="bl"></span>';
+function rows(size){return [1,2,3][size-1]||2}
+function grow(size){return [2,3,4.5][size-1]||3}
+function lines(n){return '<div class="lines" data-n="'+n+'"></div>'}
+function body(style,size,item){
+  var w=W(),n=rows(size);
+  if(style==='check')return checkBody();
+  if(style==='draw'||style==='blank')return '<div class="draw"></div>';
+  if(style==='grid')return '<div class="grid" data-n="'+n+'"></div>';
+  if(style==='pic')return '<div class="cols"><div class="col pc"></div><div class="col">'+lines(n+1)+'</div></div>';
+  if(style==='choose'){
+    var words=String(item&&item.text||'').split(/[、,，\n]/).map(function(t){return t.trim()}).filter(Boolean).slice(0,16);
+    return '<div class="chs">'+words.map(function(t){return '<span class="chip">'+esc(t)+'</span>'}).join('')+'</div>'+lines(1);
+  }
+  if(style==='split2')return '<div class="cols"><div class="col"><h4>'+esc(w.subA)+'</h4>'+lines(n)+'</div><div class="col"><h4>'+esc(w.subB)+'</h4>'+lines(n)+'</div></div>';
+  if(style==='friends'){
+    var k=[3,4,5][size-1]||4,h='<div class="ft"><div class="fr fh"><span>'+esc(w.fname)+'</span><span>'+esc(w.found)+'</span></div>';
+    for(var i=0;i<k;i++)h+='<div class="fr"><span></span><span></span></div>';
+    return h+'</div>';
+  }
+  return lines(n);
+}
+// めあての欄。「そのためにすること」つきのときは、横幅があれば左右2列、せまければ上下2段
+function goalBody(g,vertical){
+  var w=W(),n=rows(g.size);
+  if(g.style&&g.style!=='lines')return body(g.style,g.size,g);
+  if(!state.steps)return lines(n);
+  if(vertical)return lines(n)+'<h4 class="st">→ '+esc(w.steps)+'</h4>'+lines(n);
+  return '<div class="cols"><div class="col"><h4>'+esc(w.gsub)+'</h4>'+lines(n)+'</div><div class="col"><h4>→ '+esc(w.steps)+'</h4>'+lines(n)+'</div></div>';
+}
+// o: {size, style, rate, auto}
+// 見出しと罫線のほかに欄の中で高さを使うもの（補助見出し・ヒント・写す行）を --x に足しておく
+function secStyle(o){
+  var n=o.style==='pic'?rows(o.size)+1:o.style==='draw'?0:rows(o.size);
+  var s='flex-grow:'+grow(o.size)+';--n:'+n,x=[];
+  if(o.style==='draw')x.push([25,40,60][o.size-1]+'mm');
+  if(o.style==='grid')x.push('2mm');
+  if(o.style==='split2'||o.style==='steps')x.push('1.2em','.9mm');
+  if(o.style==='stepsV')x.push('1.2em','.9mm',rows(o.size)+'*var(--lh)');
+  if(o.hint)x.push('1.15em','.5mm');
+  if(o.copy)x.push('var(--lh)');
+  if(x.length)s+=';--x:calc('+x.join(' + ')+')';
+  if(o.auto||o.style==='friends'||o.style==='check'||o.style==='choose')s+=';flex-basis:auto';
+  return s;
+}
+// 色をぬる顔マーク（0: とてもよい, 1: よい, 2: もう少し）と星
+var MOUTH=['M7 14.2q5 5.2 10 0','M8.5 15.3q3.5 2.2 7 0','M9 16.2h6'];
+function face(k){
+  return '<svg class="fc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><circle class="e" cx="8.6" cy="9.8" r="1"/><circle class="e" cx="15.4" cy="9.8" r="1"/><path d="'+MOUTH[k]+'"/></svg>';
+}
+var STAR='<svg class="fc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>';
+function rateHTML(){
+  var s=state.rateStyle;
+  return '<span class="rate">'+(s==='face'?face(0)+face(1)+face(2):s==='star'?new Array(6).join(STAR):'◎　○　△')+'</span>';
+}
+// 自己評価の表：1行に1つの文と、段階ごとのマス
+function checkBody(){
+  var w=W(),sc=state.checkScale,txt=(sc==='3'||sc==='4'),faces=(sc==='face');
+  var heads=sc==='4'?w.scale4:sc==='3'?w.scale3:['◎','○','△'];
+  var items=state.checkText.split('\n').map(function(t){return t.trim()}).filter(Boolean).slice(0,12);
+  var h='<div class="ck'+(txt?' txt':'')+'">';
+  if(!faces)h+='<div class="cr ch"><span></span>'+heads.map(function(t){return '<b>'+esc(t)+'</b>'}).join('')+'</div>';
+  items.forEach(function(t){
+    h+='<div class="cr"><span>'+esc(t)+'</span>'+heads.map(function(_,i){return '<b>'+(faces?face(i):'')+'</b>'}).join('')+'</div>';
+  });
+  return h+'</div>';
+}
+function hintOf(x){return state.hints&&x.hint?x.hint:''}
+// めあての欄の形。罫線のときだけ「そのためにすること」がつく
+function gStyle(g,stepsStyle){return g.style&&g.style!=='lines'?g.style:(state.steps?stepsStyle:'')}
+function sec(label,inner,o){
+  return '<section class="sec" style="'+secStyle(o)+'"><div class="sech"><h3 class="lab">'+esc(label)+'</h3>'+(o.rate?rateHTML():'')+'</div>'+
+    (o.hint?'<p class="hp">'+esc(o.hint)+'</p>':'')+(o.copy?'<div class="cp"><span>'+esc(W().copy)+'</span></div>':'')+inner+'</section>';
+}
+function dateHTML(){var w=W();return '（'+BL+w.gatsu+BL+w.nichi+'）'}
+function header(title,withName,withDate){
+  var w=W(),h='<header class="hd"><h1>'+esc(title)+'</h1><div class="nm">';
+  if(withDate&&state.dateLine)h+='<span class="g">'+dateHTML()+'</span>';
+  if(withName){
+    h+='<span class="g">'+(state.classText?esc(state.classText):BL+w.nen+BL+w.kumi)+BL+w.ban+'</span>';
+    h+='<span class="g">'+w.name+'<span class="ln"></span></span>';
+  }
+  return h+'</div></header>';
+}
+function targets(){
+  var t=state.targets.filter(function(x){return x.on});
+  if(!t.length)return '';
+  return '<div class="targets">'+t.map(function(x){return '<div class="tg"><span class="tgl">'+esc(x.label)+'</span><span class="tgt">'+esc(x.text)+'</span></div>'}).join('')+'</div>';
+}
+function build(){
+  var w=W(),G=state.goals.filter(function(x){return x.on}),R=state.reviews.filter(function(x){return x.on}),C=state.comments.filter(function(x){return x.on});
+  var goalSecs=G.map(function(g){return sec(g.label,goalBody(g,false),{size:g.size,style:gStyle(g,'steps'),hint:hintOf(g)})}).join('');
+  var copy=state.mode==='review'&&state.copyGoal;
+  var goalRev=G.map(function(g){return sec(g.rlabel||g.label,lines(rows(g.size)),{size:g.size,rate:state.rating,copy:copy})}).join('');
+  var revSecs=R.map(function(r){return sec(r.label,body(r.style,r.size,r),{size:r.size,style:r.style,hint:hintOf(r)})}).join('');
+  var cm=C.length?'<div class="cm">'+C.map(function(c){return sec(c.label,'<div class="blank"></div>',{size:2,auto:true})}).join('')+'</div>':'';
+  var title=state.title.trim();
+  var page=function(h){return '<div class="page">'+h+'</div>'};
+  // 返すのは用紙ごとの配列（両面のときだけ2枚）
+  if(state.mode==='goal')return [page(header(title||autoTitle('goal'),true,true)+targets()+goalSecs+cm)];
+  if(state.mode==='review')return [page(header(title||autoTitle('review'),true,true)+targets()+goalRev+revSecs+cm)];
+  if(state.arrange==='split'){
+    return [page(header(title||autoTitle('goal'),true,true)+targets()+goalSecs)+page(header(autoTitle('review'),false,true)+goalRev+revSecs+cm)];
+  }
+  if(state.arrange==='duplex'){
+    return [page(header(title||autoTitle('goal'),true,true)+targets()+goalSecs),page(header(autoTitle('review'),true,true)+goalRev+revSecs+cm)];
+  }
+  var d=state.dateLine?dateHTML():'';
+  var pairs=G.map(function(g){
+    return '<div class="pair" style="'+secStyle({size:g.size,style:gStyle(g,'stepsV')})+'">'+sec(g.label,goalBody(g,true),{size:g.size})+sec(g.rlabel||g.label,lines(rows(g.size)),{size:g.size,rate:state.rating})+'</div>';
+  }).join('');
+  return [page(header(title||autoTitle('both'),true,false)+targets()+(G.length?'<div class="ph"><span>'+w.start+d+'</span><span>'+w.end+d+'</span></div>':'')+pairs+revSecs+cm)];
+}
+// 罫線を、実際の欄の高さに入る本数だけ等間隔で引く。入りきらない・行が減った場合は知らせる。
+function fillLines(){
+  var lhPx=state.lh*96/25.4,fewer=false,over=false;
+  sheet.querySelectorAll('.lines').forEach(function(el){
+    var n=Math.max(1,Math.floor((el.clientHeight+1)/lhPx));
+    if(n<+el.dataset.n)fewer=true;
+    el.innerHTML=state.rule==='none'?'':new Array(n+1).join('<i></i>');
+  });
+  // マス目は、欄に入るだけの正方形を並べる
+  sheet.querySelectorAll('.grid').forEach(function(el){
+    var r=Math.max(1,Math.floor((el.clientHeight-6)/lhPx)),c=Math.max(1,Math.floor((el.clientWidth-8)/lhPx));
+    if(r<+el.dataset.n)fewer=true;
+    el.style.gridTemplateColumns='repeat('+c+','+state.lh+'mm)';
+    el.innerHTML=new Array(r*c+1).join('<i></i>');
+  });
+  sheet.querySelectorAll('.page').forEach(function(p){
+    if(p.scrollHeight>p.clientHeight+2||p.scrollWidth>p.clientWidth+2)over=true;
+  });
+  var warn=$('warn');
+  if(over)warn.innerHTML='<b>用紙に入りきっていません。</b>このまま印刷すると、はみ出した部分が切れます。のせる項目を減らすか、欄の大きさ・行の高さを小さくしてください。';
+  else if(fewer)warn.innerHTML='<b>設定より行が少ない欄があります。</b>項目が多いため、書く欄がせまくなっています。項目を減らすか、行の高さを小さくすると広がります。';
+  warn.hidden=!(over||fewer);
+  warn.classList.toggle('over',over);
+}
+function renderSheet(){
+  var d=dims();
+  sheet.style.setProperty('--w',d[0]+'mm');sheet.style.setProperty('--h',d[1]+'mm');
+  sheet.style.setProperty('--lh',state.lh+'mm');sheet.style.setProperty('--acc',state.accent);
+  sheet.style.setProperty('--fs',FS[state.level]||FS.mid);
+  sheet.style.setProperty('--rule',state.rule==='dashed'?'dashed':'solid');
+  sheet.style.fontFamily=FONTS[state.font]||FONTS.kyokasho;
+  sheet.innerHTML=build().map(function(s){return '<div class="sheet">'+s+'</div>'}).join('');
+  fillLines();
+  $('pageCss').textContent='@page{size:'+d[0]+'mm '+d[1]+'mm;margin:0}';
+  $('title').placeholder=autoTitle(state.mode==='both'&&state.arrange!=='pair'?'goal':state.mode);
+  panel.dataset.mode=state.mode;
+  updateSummaries();
+  fit();
+}
+function fit(){
+  var d=dims(),k=96/25.4,pw=d[0]*k,ph=d[1]*k,warn=$('warn');
+  var aw=stage.clientWidth-48,ah=stage.clientHeight-48-(warn.hidden?0:warn.offsetHeight+12);
+  var s=(state.zoom==='width'||ah<240)?aw/pw:Math.min(aw/pw,ah/ph);
+  s=Math.max(.12,Math.min(s,1.6));
+  sheet.style.transform='scale('+s+')';
+  var cnt=sheet.children.length||1;
+  wrap.style.width=pw*s+'px';wrap.style.height=(ph*cnt+8*k*(cnt-1))*s+'px';
+}
+// 「左右のページに分ける」は横向きの用紙でだけ成り立つ
+function normalize(changed){
+  if(state.mode==='both'&&state.arrange==='split'&&state.orient==='p'){
+    if(changed==='orient')state.arrange='pair';else state.orient='l';
+    return true;
+  }
+  return false;
+}
+
+/* ---------- 設定パネル ---------- */
+function sizeSel(l,it,i){
+  return '<select class="sz" id="'+l+'-'+it.id+'-size" data-l="'+l+'" data-i="'+i+'" data-f="size" data-num aria-label="欄の大きさ">'+
+    [[1,'小'],[2,'中'],[3,'大']].map(function(o){return '<option value="'+o[0]+'"'+(it.size===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
+}
+function moveBtns(l,it,i,n){
+  var custom=BASE.indexOf(it.id)<0;
+  return '<span class="mv"><button type="button" class="mini" data-act="up" data-l="'+l+'" data-i="'+i+'" aria-label="上へ"'+(i===0?' disabled':'')+'>↑</button>'+
+    '<button type="button" class="mini" data-act="down" data-l="'+l+'" data-i="'+i+'" aria-label="下へ"'+(i===n-1?' disabled':'')+'>↓</button>'+
+    (custom?'<button type="button" class="mini" data-act="del" data-l="'+l+'" data-i="'+i+'" aria-label="この項目を消す">×</button>':'')+'</span>';
+}
+function inp(l,it,i,f,ph,label){
+  return '<input type="text" id="'+l+'-'+it.id+'-'+f+'" data-l="'+l+'" data-i="'+i+'" data-f="'+f+'" value="'+esc(it[f])+'" placeholder="'+esc(ph||'')+'" aria-label="'+esc(label)+'">';
+}
+function chk(l,it,i){
+  return '<input type="checkbox" id="'+l+'-'+it.id+'-on" data-l="'+l+'" data-i="'+i+'" data-f="on"'+(it.on?' checked':'')+' aria-label="'+esc(it.label||'項目')+'をのせる">';
+}
+var GOAL_STYLES=[['lines','罫線'],['grid','マス目'],['draw','絵をかく枠'],['pic','絵と文（左に絵、右に罫線）'],['choose','えらんで○をつける']];
+function styleSel(l,it,i,opts){
+  var cur=it.style||'lines';
+  return '<select id="'+l+'-'+it.id+'-style" data-l="'+l+'" data-i="'+i+'" data-f="style" aria-label="欄の形">'+
+    opts.map(function(o){return '<option value="'+o[0]+'"'+(cur===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
+}
+// 項目の1行：チェック・見出し・大きさだけを見せ、細かい設定は「くわしく」の中にしまう
+var openItems={};
+var REV_STYLES=GOAL_STYLES.concat([['split2','成果と課題の2列'],['friends','友達の名前とよさの表'],['check','自己評価の表']]);
+function cap(text,html,cls){return '<label class="f'+(cls||'')+'">'+text+html+'</label>'}
+function itemRow(l,it,i,n,detail){
+  var key=l+'-'+it.id,open=!!openItems[key];
+  return '<div class="item">'+chk(l,it,i)+inp(l,it,i,'label','見出し','見出し')+sizeSel(l,it,i)+
+    '<button type="button" class="mini" data-more="'+key+'" aria-expanded="'+open+'" aria-controls="more-'+key+'">くわしく</button>'+
+    '<div class="more" id="more-'+key+'"'+(open?'':' hidden')+'>'+detail+
+    (it.style==='choose'?cap('えらぶことば（「、」で区切る）',inp(l,it,i,'text','','えらぶことば')):'')+
+    '<div class="mvrow"><span>ならべかえ'+(BASE.indexOf(it.id)<0?'・消す':'')+'</span>'+moveBtns(l,it,i,n)+'</div></div></div>';
+}
+function setSum(id,t){var e=$(id);if(e)e.textContent=t}
+// 折りたたんだままでも中身が分かるよう、見出しの右にいまの設定を出す
+function updateSummaries(){
+  var on=function(a){return a.filter(function(x){return x.on})};
+  var names=function(a){return on(a).map(function(x){return x.label}).join('・')||'なし'};
+  setSum('sum-base',state.paper+(state.orient==='l'?'よこ':'たて')+'・'+({goal:'めあて',review:'ふりかえり',both:'両方'}[state.mode]||'')+'・'+({low:'低学年',mid:'中学年',high:'高学年'}[state.level]||''));
+  setSum('sum-goals',on(state.goals).length+'項目');
+  setSum('sum-reviews',on(state.reviews).length+'項目');
+  setSum('sum-targets',names(state.targets));
+  setSum('sum-comments',names(state.comments));
+  setSum('sum-title',state.title.trim()||'自動');
+  setSum('sum-look','行の高さ '+state.lh+'mm');
+  setSum('sum-save',saves.length?saves.length+'件':'');
+  setSum('sum-start',saves.length?'保存した型 '+saves.length+'件':'');
+}
+// 「項目を追加」の選択肢：まだ並んでいない候補と、自由に書く項目
+function fillAddSel(l){
+  var w=W(),have=state[l].map(function(x){return x.id}),ids=l==='goals'?CAND.goals:Object.keys(CAND.reviews);
+  $('add-'+l).innerHTML='<option value="">＋ 項目を追加…</option>'+ids.filter(function(id){return have.indexOf(id)<0}).map(function(id){
+    var v=w[id];return '<option value="'+id+'">'+esc(Array.isArray(v)?v[0]:v)+'</option>';
+  }).join('')+'<option value="free">自由に書く項目</option>';
+}
+function renderLists(){
+  fillAddSel('goals');fillAddSel('reviews');
+  $('list-targets').innerHTML=state.targets.map(function(t,i){
+    return '<div class="item">'+chk('targets',t,i)+inp('targets',t,i,'label','','欄の名前')+'<span></span><span></span>'+
+      '<div class="x">'+inp('targets',t,i,'text','印刷する文（空欄なら書きこみ欄）',t.label+'の文')+'</div></div>';
+  }).join('');
+  var n=state.goals.length;
+  $('list-goals').innerHTML=state.goals.map(function(g,i){
+    return itemRow('goals',g,i,n,
+      cap('ふりかえりの見出し',inp('goals',g,i,'rlabel','','ふりかえりの見出し'),' rl')+
+      cap('欄の形',styleSel('goals',g,i,GOAL_STYLES),' gl')+
+      cap('ヒント・例文（空欄ならなし）',inp('goals',g,i,'hint','','ヒント・例文'),' gl'));
+  }).join('');
+  n=state.reviews.length;
+  $('list-reviews').innerHTML=state.reviews.map(function(r,i){
+    return itemRow('reviews',r,i,n,
+      cap('欄の形',styleSel('reviews',r,i,REV_STYLES))+
+      cap('ヒント・例文（空欄ならなし）',inp('reviews',r,i,'hint','','ヒント・例文')));
+  }).join('');
+  $('list-comments').innerHTML=state.comments.map(function(c,i){
+    return '<div class="item">'+chk('comments',c,i)+inp('comments',c,i,'label','見出し','コメント欄の見出し')+'<span></span><span></span></div>';
+  }).join('');
+}
+function syncForm(){
+  document.querySelectorAll('[data-k]').forEach(function(el){
+    var v=state[el.dataset.k];
+    if(el.type==='checkbox')el.checked=!!v;
+    else if(el.type==='radio')el.checked=(el.value===String(v));
+    else el.value=String(v);
+  });
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+// 保存データや読みこんだファイルを、決まった形の設定に整える（知らない項目や型ちがいは捨てる）
+function cleanList(a,def){
+  if(!Array.isArray(a))return def;
+  return a.filter(function(x){return x&&typeof x==='object'}).slice(0,30).map(function(x,i){
+    return {id:String(x.id||('c'+Date.now()+i)).replace(/[^\w-]/g,'')||('c'+Date.now()+i),label:String(x.label||'').slice(0,80),rlabel:String(x.rlabel||'').slice(0,80),
+      text:String(x.text||'').slice(0,200),hint:String(x.hint||'').slice(0,120),on:!!x.on,size:[1,2,3].indexOf(+x.size)>=0?+x.size:2,style:String(x.style||'lines').replace(/^blank$/,'draw')};
+  });
+}
+function clean(saved){
+  if(!saved||typeof saved!=='object'||!Array.isArray(saved.goals))return null;
+  var s=defaults(),k;
+  for(k in s){
+    if(!(k in saved))continue;
+    if(Array.isArray(s[k]))s[k]=cleanList(saved[k],s[k]);
+    else if(typeof s[k]==='boolean')s[k]=!!saved[k];
+    else if(typeof s[k]==='number')s[k]=Number(saved[k])||s[k];
+    else s[k]=String(saved[k]).slice(0,k==='checkText'?1500:200);
+  }
+  // 前の版で保存したデータには無い項目を、学年に合わせた初期値でおぎなう
+  var w=WORDS[s.level]||WORDS.mid;
+  if(!s.reviews.some(function(r){return r.style==='check'}))s.reviews.push({id:'check',label:w.check,rlabel:'',text:'',hint:'',on:false,size:2,style:'check'});
+  if(!('hints' in saved))s.goals.concat(s.reviews).forEach(function(x){if(w.hints[x.id])x.hint=w.hints[x.id]});
+  if(!s.checkText)s.checkText=w.checks.join('\n');
+  return s;
+}
+function refresh(lists){if(lists){renderLists();syncForm()}renderSheet();save()}
+
+function onInput(e){
+  var el=e.target,v;
+  if(!el.dataset)return;
+  if(el.type==='checkbox')v=el.checked;
+  else if(el.type==='radio'){if(!el.checked)return;v=el.value}
+  else v=('num' in el.dataset)?Number(el.value):el.value;
+  if(el.dataset.l){
+    var it=state[el.dataset.l][+el.dataset.i],f=el.dataset.f,was=it[f];
+    it[f]=v;
+    if(f==='style'&&was!==v){if(v==='choose'&&!it.text)it.text=W().choose;refresh(true);return}
+    refresh(false);return;
+  }
+  if(el.dataset.k){
+    var prev=state[el.dataset.k];
+    state[el.dataset.k]=v;
+    if(el.dataset.k==='level'){applyLevel(prev);refresh(true);return}
+    if(el.dataset.k==='zoom'){fit();save();return}
+    refresh(normalize(el.dataset.k));
+  }
+}
+document.addEventListener('input',onInput);
+document.addEventListener('change',onInput);
+
+// 低学年は文字と行が大きいので、同じ型でも項目を減らす
+var PRESETS_LOW={
+  goal:{tg:['class']},
+  review:{g:['study','life'],rev:['selfres','friends']},
+  spread:{rev:['selfres','friends']},
+  pair:{rev:['friends']}
+};
+var PRESETS={
+  goal:{paper:'A4',orient:'p',mode:'goal',arrange:'pair',tg:['school','class'],rev:[],cm:[]},
+  review:{paper:'A4',orient:'p',mode:'review',arrange:'pair',tg:[],rev:['selfres','friends'],cm:['teacher']},
+  spread:{paper:'A3',orient:'l',mode:'both',arrange:'split',tg:['school','class'],rev:['classres','selfres','friends'],cm:['teacher','home']},
+  pair:{paper:'A4',orient:'p',mode:'both',arrange:'pair',tg:['class'],rev:['selfres','friends'],cm:['teacher']}
+};
+panel.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.preset){
+    var p=Object.assign({},PRESETS[b.dataset.preset],state.level==='low'?PRESETS_LOW[b.dataset.preset]:null);
+    state.paper=p.paper;state.orient=p.orient;state.mode=p.mode;state.arrange=p.arrange;
+    state.goals.forEach(function(g){if(BASE.indexOf(g.id)>=0){g.on=!p.g||p.g.indexOf(g.id)>=0;g.size=2}});
+    state.targets.forEach(function(t){t.on=p.tg.indexOf(t.id)>=0});
+    if(p.mode!=='goal')state.reviews.forEach(function(r){if(BASE.indexOf(r.id)>=0){r.on=p.rev.indexOf(r.id)>=0;r.size=r.id==='friends'?1:2}});
+    state.comments.forEach(function(c){c.on=p.cm.indexOf(c.id)>=0});
+    refresh(true);return;
+  }
+  if(b.id==='saveBtn'){
+    var nm=$('saveName').value.trim()||fileTitle(),at=-1;
+    saves.forEach(function(s,i){if(s.name===nm)at=i});
+    var rec={name:nm,state:JSON.parse(JSON.stringify(state))};
+    if(at>=0)saves[at]=rec;else saves.push(rec);
+    renderSaves();
+    say(storeSaves()?'「'+nm+'」を保存しました。':'このブラウザには保存できませんでした。「ファイルに書き出す」で残してください。');
+    return;
+  }
+  if(b.dataset.load){
+    var rec2=saves[+b.dataset.load],c=rec2&&clean(rec2.state);
+    if(c){state=c;normalize();refresh(true);say('「'+rec2.name+'」をよびだしました。')}
+    return;
+  }
+  if(b.dataset.delsave){
+    var gone=saves.splice(+b.dataset.delsave,1)[0];
+    storeSaves();renderSaves();if(gone)say('「'+gone.name+'」を消しました。');
+    return;
+  }
+  if(b.id==='exportBtn'){
+    var en=$('saveName').value.trim()||fileTitle();
+    var fn=en.replace(/[\\/:*?"<>|\s]+/g,'_')+'.json';
+    var data=JSON.stringify({app:'gakki-print-maker',version:1,name:en,state:state},null,1);
+    if(inArtifact){
+      if(!dl){say('この画面からは書き出せません。');return}
+      dl.save({filename:fn,data:data}).then(function(){say('「'+fn+'」を書き出しました。')},function(err){say(err&&err.code==='declined'?'書き出しをとりやめました。':'書き出せませんでした。もう一度お試しください。')});
+    }else{
+      var url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a2=document.createElement('a');
+      a2.href=url;a2.download=fn;document.body.appendChild(a2);a2.click();a2.remove();
+      setTimeout(function(){URL.revokeObjectURL(url)},2000);
+      say('「'+fn+'」を書き出しました。');
+    }
+    return;
+  }
+  /* 項目の追加は、下の change イベントで受ける */
+  if(b.dataset.more){
+    var mk=b.dataset.more,box=$('more-'+mk);
+    openItems[mk]=!openItems[mk];
+    if(box)box.hidden=!openItems[mk];
+    b.setAttribute('aria-expanded',String(!!openItems[mk]));
+    return;
+  }
+  if(b.dataset.act){
+    var a=state[b.dataset.l],i=+b.dataset.i,j;
+    if(b.dataset.act==='del')a.splice(i,1);
+    else{j=b.dataset.act==='up'?i-1:i+1;if(j<0||j>=a.length)return;var t=a[i];a[i]=a[j];a[j]=t}
+    refresh(true);
+  }
+});
+panel.addEventListener('submit',function(e){e.preventDefault()});
+// 開いているセクションを覚えておく（このブラウザの中だけ）
+(function(){
+  var UKEY='gakki-print-maker-ui-v1',ui={};
+  try{ui=JSON.parse(localStorage.getItem(UKEY)||'{}')||{}}catch(e){}
+  document.querySelectorAll('#panel details[id]').forEach(function(d){
+    if(typeof ui[d.id]==='boolean')d.open=ui[d.id];
+    d.addEventListener('toggle',function(){ui[d.id]=d.open;try{localStorage.setItem(UKEY,JSON.stringify(ui))}catch(e){}});
+  });
+})();
+panel.addEventListener('change',function(e){
+  var el=e.target,l=el.dataset&&el.dataset.addsel,v=el.value;
+  if(!l||!v)return;
+  var w=W(),id=v,it,c;
+  if(v==='free'){
+    id='c'+Date.now();
+    it=l==='goals'?{id:id,label:'新しいめあて',rlabel:'ふりかえり',hint:'',on:true,size:2,style:'lines'}:{id:id,label:'新しい項目',hint:'',on:true,size:2,style:'lines'};
+  }else if(l==='goals'){
+    it={id:id,label:w[id][0],rlabel:w[id][1],hint:w.hints[id]||'',on:true,size:2,style:'lines'};
+  }else{
+    c=CAND.reviews[id]||{};
+    it={id:id,label:w[id],hint:w.hints[id]||'',on:true,size:c.size||2,style:c.style||'lines'};
+  }
+  state[l].push(it);
+  refresh(true);
+  var fld=$(l+'-'+id+'-label');if(fld){fld.focus();if(v==='free')fld.select()}
+});
+
+/* ---------- 保存した型 ---------- */
+var SKEY='gakki-print-maker-saves-v1',saves=[];
+function loadSaves(){
+  try{var a=JSON.parse(localStorage.getItem(SKEY)||'[]');if(Array.isArray(a))saves=a.filter(function(x){return x&&x.state&&typeof x.name==='string'})}catch(e){}
+}
+function storeSaves(){try{localStorage.setItem(SKEY,JSON.stringify(saves));return true}catch(e){return false}}
+function say(t){$('saveMsg').textContent=t}
+function renderSaves(){
+  updateSummaries();
+  $('list-saves').innerHTML=saves.length?'<p class="subh">保存した型</p>'+saves.map(function(s,i){
+    return '<div class="sv"><span>'+esc(s.name)+'</span><button type="button" class="mini" data-load="'+i+'">よびだす</button>'+
+      '<button type="button" class="mini" data-delsave="'+i+'" aria-label="'+esc(s.name)+'を消す">×</button></div>';
+  }).join(''):'';
+}
+$('importFile').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var c=null;
+    try{var o=JSON.parse(String(rd.result));c=clean(o&&o.state?o.state:o)}catch(err){c=null}
+    if(c){state=c;normalize();refresh(true);say('「'+f.name+'」を読みこみました。')}
+    else say('このファイルは読みこめませんでした。学期プリントメーカーで書き出したファイルを選んでください。');
+    e.target.value='';
+  };
+  rd.onerror=function(){say('ファイルを開けませんでした。')};
+  rd.readAsText(f);
+});
+
+/* ---------- 印刷 ---------- */
+var inArtifact=!!(window.claude&&window.claude.use),dl=null;
+var btn=$('printBtn'),status=$('status');
+function fileTitle(){return (state.title.trim()||autoTitle(state.mode))}
+function exportHTML(){
+  var d=dims(),c=sheet.cloneNode(true);c.removeAttribute('id');c.style.transform='';
+  return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>'+esc(fileTitle())+'</title>'+
+    '<link href="'+FONT_URL+'" rel="stylesheet"><style>@page{size:'+d[0]+'mm '+d[1]+'mm;margin:0}html,body{margin:0;background:#fff}'+
+    '@media screen{body{background:#d9dedb;padding:16px}.sheets{margin:0 auto}.sheet{box-shadow:0 2px 14px rgba(0,0,0,.25)}.tip{font:14px/1.6 sans-serif;text-align:center;margin:0 0 12px;color:#222}}'+
+    '@media print{.tip{display:none}}'+$('sheetCss').textContent+'</style></head><body>'+
+    '<p class="tip">Ctrl + P で印刷できます。用紙は '+state.paper+(state.orient==='l'?'（よこ）':'（たて）')+'、余白「なし」、倍率 100% にしてください。'+(sheet.children.length>1?'2ページあるので、両面印刷（'+(state.orient==='l'?'短辺':'長辺')+'とじ）を選んでください。':'')+'</p>'+
+    c.outerHTML+'<script>document.fonts.ready.then(function(){setTimeout(function(){window.print()},400)})<\/script></body></html>';
+}
+if(inArtifact){
+  btn.textContent='印刷用ファイルを保存';
+  status.textContent='保存したファイルを開くと、印刷画面が出ます。';
+  window.claude.use('downloads').then(function(d){dl=d;if(!d){btn.disabled=true;status.textContent='この画面からは保存できません。パソコンのブラウザで開いてください。'}});
+}
+btn.addEventListener('click',function(){
+  if(!inArtifact){window.print();return}
+  if(!dl){status.textContent='保存の準備中です。少し待ってからもう一度押してください。';return}
+  dl.save({filename:fileTitle().replace(/[\\/:*?"<>|\s]+/g,'_')+'_'+state.paper+'.html',data:exportHTML()}).then(function(){
+    status.textContent='保存しました。ファイルを開くと印刷画面が出ます。';
+  },function(err){
+    status.textContent=(err&&err.code==='declined')?'保存をとりやめました。':'保存できませんでした。もう一度お試しください。';
+  });
+});
+
+/* ---------- 起動 ---------- */
+function start(d){
+  var saved=(d&&d.goals)?d:null;
+  if(!saved){try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}}
+  var c=clean(saved);
+  if(c)state=c;else{state=defaults();applyLevel()}
+  normalize();
+  loadSaves();renderSaves();
+  renderLists();syncForm();renderSheet();
+}
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(function(){return state});
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(renderSheet);
+})();
+</script>
+</body>
+</html>

@@ -88,6 +88,7 @@ const GROUPS: GroupDef[] = [
       "talk-card",
       "gakkyukai-poster",
       "orei-waku-maker",
+      "gakki-print-maker",
       "support-cards",
     ],
   },
