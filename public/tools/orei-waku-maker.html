@@ -15,8 +15,8 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14px;
-  display:grid;grid-template-columns:340px 1fr}
-aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;
+  display:grid;grid-template-columns:340px 1fr;grid-template-rows:minmax(0,1fr);overflow:hidden}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;min-height:0;
   display:flex;flex-direction:column}
 header{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
 h1{font-size:18px;margin:0;letter-spacing:.04em}
@@ -30,9 +30,10 @@ select,input[type=text]{font:inherit;color:inherit;padding:6px 8px;border:1px so
 input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 output{width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);font-size:12.5px}
 .seg{display:flex;flex:1;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg label{flex:1;text-align:center;padding:6px 2px;cursor:pointer;font-size:12.5px;border-left:1px solid var(--line);white-space:nowrap}
+/* position:relative が無いと、中のかくしたラジオボタンが画面のはるか下に置かれ、押したときにそこまで画面が飛ぶ */
+.seg label{position:relative;flex:1;text-align:center;padding:6px 2px;cursor:pointer;font-size:12.5px;border-left:1px solid var(--line);white-space:nowrap}
 .seg label:first-child{border-left:0}
-.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .seg label:has(input:checked){background:var(--accent);color:#fff}
 .seg label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:-2px}
 .step{display:flex;align-items:center;gap:6px}
@@ -46,7 +47,7 @@ output{width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(-
 .chips button:hover{background:var(--accent-soft);border-color:var(--accent)}
 .designs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .designs button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:5px 3px 3px;
-  cursor:pointer;font:inherit;font-size:10.5px;color:var(--sub);display:flex;flex-direction:column;gap:2px;align-items:center}
+  cursor:pointer;font:inherit;font-size:10px;letter-spacing:-.04em;white-space:nowrap;color:var(--sub);display:flex;flex-direction:column;gap:2px;align-items:center}
 .designs button svg{width:100%;height:auto;display:block}
 .designs button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
 .swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1}
@@ -71,14 +72,14 @@ textarea{font:inherit;color:inherit;padding:6px 8px;border:1px solid var(--line)
 .png{background:#fff;color:var(--accent);border:1.5px solid var(--accent);border-radius:8px;padding:8px;font:inherit;font-weight:700;cursor:pointer}
 .png:hover{background:var(--accent-soft)}
 @media screen and (max-width:760px){
-  body{grid-template-columns:1fr;height:auto}
+  body{grid-template-columns:1fr;grid-template-rows:auto;height:auto;overflow:visible}
   html{height:auto}
   aside{border-right:0;overflow:visible}
   main{height:80vh;order:-1}
   .actions{position:static}
 }
 @media print{
-  html,body{height:auto;background:#fff;display:block}
+  html,body{height:auto;background:#fff;display:block;overflow:visible}
   aside,#info,#warn{display:none}
   main{padding:0;display:block}
   #stage{display:block;overflow:visible}
@@ -142,6 +143,16 @@ textarea{font:inherit;color:inherit;padding:6px 8px;border:1px solid var(--line)
     <div class="designs" id="designs"></div>
     <label class="check"><input type="checkbox" id="mix" data-k="mix">枠ごとにデザインを変える（選べるように）</label>
     <div class="row"><span class="lbl">色</span><div class="swatches" id="swatches"></div></div>
+    <div class="row"><label for="palette">飾りの色</label>
+      <select id="palette" data-k="palette"><option value="one">枠と同じ1色</option><option value="rainbow">カラフル（にじ色）</option><option value="pastel">パステル</option><option value="warm">あたたかい色</option><option value="cool">すずしい色</option></select>
+    </div>
+    <div class="row"><span class="lbl">枠の中の色</span>
+      <div class="seg">
+        <label><input type="radio" name="bg" value="none" data-k="bg">白</label>
+        <label><input type="radio" name="bg" value="tint" data-k="bg">うすい色</label>
+        <label><input type="radio" name="bg" value="cream" data-k="bg">クリーム</label>
+      </div>
+    </div>
     <div class="row"><label for="sw">線の太さ</label><input type="range" id="sw" data-k="sw" min="0.3" max="1.5" step="0.1"><output id="swV"></output></div>
   </section>
 
@@ -230,7 +241,7 @@ const DEFAULTS={paper:'A4',orient:'portrait',cols:2,rows:2,margin:10,gap:6,cut:t
   design:'sakura',color:'#d9668a',sw:0.6,
   lineType:'h',lineCount:6,lineStyle:'solid',lineColor:'gray',
   showTitle:true,title:'ありがとう',to:true,toText:'さんへ',from:true,fromText:'より',font:'kyokasho',
-  mix:false,pic:'none',picSize:40,body:'',names:'',nameTarget:'from'};
+  palette:'one',bg:'none',mix:false,pic:'none',picSize:40,body:'',names:'',nameTarget:'from'};
 const PRESETS={
   low:{cols:1,rows:2,lineType:'grid',lineCount:5},
   mid:{cols:2,rows:2,lineType:'h',lineCount:6},
@@ -245,7 +256,8 @@ const KEY='orei-waku-maker-v1';
 let s={...DEFAULTS};
 const CHOICES={paper:Object.keys(PAPERS),orient:['portrait','landscape'],lineType:['none','h','v','grid'],
   lineStyle:['solid','dashed','dotted'],lineColor:['gray','frame','black'],font:Object.keys(FONTS),
-  pic:['none','top','bottom'],nameTarget:['to','from']};
+  pic:['none','top','bottom'],nameTarget:['to','from'],
+  palette:['one','rainbow','pastel','warm','cool'],bg:['none','tint','cream']};
 const RANGES={cols:[1,5],rows:[1,8],lineCount:[1,20],margin:[5,25],gap:[0,20],sw:[.3,1.5],picSize:[20,70]};
 const WHOLE=['cols','rows','lineCount'];
 /* 保存されていた値を1つずつ検査し、おかしな値は初期値のままにする */
@@ -271,43 +283,97 @@ function tintOf(hex,k=0.78){
   const n=parseInt(hex.slice(1),16),m=v=>Math.round(v+(255-v)*k);
   return `rgb(${m(n>>16&255)},${m(n>>8&255)},${m(n&255)})`;
 }
-const rect=(o,w,h,c,sw,rx=0,extra='')=>`<rect x="${f(o)}" y="${f(o)}" width="${f(w-2*o)}" height="${f(h-2*o)}" rx="${f(rx)}" fill="none" stroke="${c}" stroke-width="${f(sw)}" ${extra}/>`;
 
-/* ---------- 飾りの部品 ---------- */
-function flower(cx,cy,R,c,tint,rot=0){
-  const p=`M0,0 C${f(-R*.55)},${f(-R*.35)} ${f(-R*.5)},${f(-R*.95)} ${f(-R*.14)},${f(-R)} L0,${f(-R*.82)} L${f(R*.14)},${f(-R)} C${f(R*.5)},${f(-R*.95)} ${f(R*.55)},${f(-R*.35)} 0,0Z`;
-  let g='';
-  for(let i=0;i<5;i++)g+=`<path d="${p}" transform="rotate(${i*72})"/>`;
-  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${tint}" stroke="${c}" stroke-width="${f(R*.07)}" stroke-linejoin="round">${g}<circle r="${f(R*.13)}" fill="${c}" stroke="none"/></g>`;
+/* ---------- 飾りの部品（p は [線の色, ぬりの色]） ---------- */
+/* 枠の中の色。各デザインの「いちばん外側の線」が1回だけ受け取ってぬる */
+let bgFill='none';
+/* 飾りの下にしく色。枠の中に色をつけたときは、白い欠けが見えないようにしかない */
+let under='#fff';
+const takeFill=()=>{const v=bgFill;bgFill='none';return v};
+const rect=(o,w,h,c,sw,rx=0,extra='')=>`<rect x="${f(o)}" y="${f(o)}" width="${f(w-2*o)}" height="${f(h-2*o)}" rx="${f(rx)}" fill="${takeFill()}" stroke="${c}" stroke-width="${f(sw)}" ${extra}/>`;
+const PALETTES={
+  rainbow:['#e5484d','#f2912b','#d9a900','#3fa35f','#3b7dd8','#8a63c9','#e0629a'],
+  pastel:['#f08db0','#f3a968','#d8bd3c','#7fc98f','#74b0ea','#b295e6'],
+  warm:['#d64a3f','#e8762e','#e2a21c','#d9668a','#c2553a'],
+  cool:['#2f7fd0','#2fa7a0','#5b6fd6','#3f9a5f','#7b6fd0']
+};
+const RAINBOW5=['#e5484d','#f2912b','#d9a900','#3fa35f','#3b7dd8'];
+/* 飾りの色を順番に返す。1色のときはいつも同じ色 */
+function makeP(c){
+  const L=PALETTES[s.palette];
+  if(!L){const p=[c,tintOf(c)],P=()=>p;P.multi=false;return P}
+  const P=i=>{const k=L[((i%L.length)+L.length)%L.length];return [k,tintOf(k,.68)]};
+  P.multi=true;return P;
 }
-function star(cx,cy,R,c,tint,rot=0){
+function flower(cx,cy,R,p,rot=0){
+  const d=`M0,0 C${f(-R*.55)},${f(-R*.35)} ${f(-R*.5)},${f(-R*.95)} ${f(-R*.14)},${f(-R)} L0,${f(-R*.82)} L${f(R*.14)},${f(-R)} C${f(R*.5)},${f(-R*.95)} ${f(R*.55)},${f(-R*.35)} 0,0Z`;
+  let g='';
+  for(let i=0;i<5;i++)g+=`<path d="${d}" transform="rotate(${i*72})"/>`;
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${p[1]}" stroke="${p[0]}" stroke-width="${f(R*.07)}" stroke-linejoin="round">${g}<circle r="${f(R*.13)}" fill="${p[0]}" stroke="none"/></g>`;
+}
+function star(cx,cy,R,p,rot=0){
   let pts='';
   for(let i=0;i<10;i++){const r=i%2?R*.45:R,a=Math.PI/5*i-Math.PI/2;pts+=f(Math.cos(a)*r)+','+f(Math.sin(a)*r)+' '}
-  return `<polygon points="${pts}" transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${tint}" stroke="${c}" stroke-width="${f(R*.1)}" stroke-linejoin="round"/>`;
+  return `<polygon points="${pts}" transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${p[1]}" stroke="${p[0]}" stroke-width="${f(R*.1)}" stroke-linejoin="round"/>`;
 }
-function heart(cx,cy,S,c,tint,rot=0){
+function heart(cx,cy,S,p,rot=0){
   const d=`M0,${f(S*.9)} C${f(-S*1.45)},${f(-S*.1)} ${f(-S*.6)},${f(-S*1.15)} 0,${f(-S*.35)} C${f(S*.6)},${f(-S*1.15)} ${f(S*1.45)},${f(-S*.1)} 0,${f(S*.9)}Z`;
-  return `<path d="${d}" transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${tint}" stroke="${c}" stroke-width="${f(S*.1)}" stroke-linejoin="round"/>`;
+  return `<path d="${d}" transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${p[1]}" stroke="${p[0]}" stroke-width="${f(S*.1)}" stroke-linejoin="round"/>`;
 }
-
-function note(cx,cy,R,c,rot=0){
-  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})"><circle r="${f(R*1.05)}" fill="#fff"/>`
+function note(cx,cy,R,p,rot=0){
+  const c=p[0];
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})"><circle r="${f(R*1.05)}" fill="${under}"/>`
     +`<ellipse cx="${f(-R*.2)}" cy="${f(R*.55)}" rx="${f(R*.5)}" ry="${f(R*.36)}" transform="rotate(-20 ${f(-R*.2)} ${f(R*.55)})" fill="${c}"/>`
     +`<path d="M${f(R*.25)},${f(R*.5)} L${f(R*.25)},${f(-R*.9)} q${f(R*.75)},${f(R*.25)} ${f(R*.45)},${f(R*.95)}" fill="none" stroke="${c}" stroke-width="${f(R*.16)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 }
-function clover(cx,cy,S,c,tint,rot=0){
+function clover(cx,cy,S,p,rot=0){
   const h=S*.5,d=`M0,${f(h*.9)} C${f(-h*1.45)},${f(-h*.1)} ${f(-h*.6)},${f(-h*1.15)} 0,${f(-h*.35)} C${f(h*.6)},${f(-h*1.15)} ${f(h*1.45)},${f(-h*.1)} 0,${f(h*.9)}Z`;
   let g='';
   for(let i=0;i<4;i++)g+=`<path d="${d}" transform="rotate(${i*90+45}) translate(0,${f(-h*.9)})"/>`;
-  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${tint}" stroke="${c}" stroke-width="${f(S*.07)}" stroke-linejoin="round" stroke-linecap="round"><circle r="${f(S*.95)}" fill="#fff" stroke="none"/><path d="M0,0 q${f(S*.25)},${f(S*.5)} ${f(S*.05)},${f(S*1.0)}" fill="none"/>${g}</g>`;
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${p[1]}" stroke="${p[0]}" stroke-width="${f(S*.07)}" stroke-linejoin="round" stroke-linecap="round"><circle r="${f(S*.95)}" fill="${under}" stroke="none"/><path d="M0,0 q${f(S*.25)},${f(S*.5)} ${f(S*.05)},${f(S*1.0)}" fill="none"/>${g}</g>`;
 }
-function snow(cx,cy,R,c,rot=0){
+function snow(cx,cy,R,p,rot=0){
   let g='';
   for(let i=0;i<6;i++)g+=`<path d="M0,0 L0,${f(-R)} M0,${f(-R*.55)} l${f(-R*.26)},${f(-R*.26)} M0,${f(-R*.55)} l${f(R*.26)},${f(-R*.26)}" transform="rotate(${i*60})"/>`;
-  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="none" stroke="${c}" stroke-width="${f(R*.13)}" stroke-linecap="round"><circle r="${f(R*1.05)}" fill="#fff" stroke="none"/>${g}</g>`;
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="none" stroke="${p[0]}" stroke-width="${f(R*.13)}" stroke-linecap="round"><circle r="${f(R*1.05)}" fill="${under}" stroke="none"/>${g}</g>`;
+}
+function sparkle(cx,cy,R,p,rot=0){
+  const k=R*.2,d=`M0,${f(-R)} Q${f(k)},${f(-k)} ${f(R)},0 Q${f(k)},${f(k)} 0,${f(R)} Q${f(-k)},${f(k)} ${f(-R)},0 Q${f(-k)},${f(-k)} 0,${f(-R)}Z`;
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})"><circle r="${f(R*.7)}" fill="${under}"/><path d="${d}" fill="${p[1]}" stroke="${p[0]}" stroke-width="${f(R*.1)}" stroke-linejoin="round"/></g>`;
+}
+function butterfly(cx,cy,R,p,rot=0){
+  const up=`M0,0 C${f(-R*.3)},${f(-R*1.1)} ${f(-R*1.3)},${f(-R)} ${f(-R*1.1)},${f(-R*.2)} C${f(-R)},${f(R*.2)} ${f(-R*.3)},${f(R*.1)} 0,0Z`;
+  const lo=`M0,0 C${f(-R*.9)},${f(R*.1)} ${f(-R)},${f(R*.9)} ${f(-R*.4)},${f(R*.8)} C${f(-R*.1)},${f(R*.7)} 0,${f(R*.3)} 0,0Z`;
+  const wing=`<path d="${up}"/><path d="${lo}"/>`;
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" fill="${p[1]}" stroke="${p[0]}" stroke-width="${f(R*.08)}" stroke-linejoin="round" stroke-linecap="round">`
+    +`<circle r="${f(R*.9)}" fill="${under}" stroke="none"/>${wing}<g transform="scale(-1,1)">${wing}</g>`
+    +`<path d="M0,${f(-R*.3)} L0,${f(R*.5)}" stroke-width="${f(R*.16)}"/>`
+    +`<path d="M0,${f(-R*.3)} q${f(-R*.15)},${f(-R*.4)} ${f(-R*.4)},${f(-R*.5)} M0,${f(-R*.3)} q${f(R*.15)},${f(-R*.4)} ${f(R*.4)},${f(-R*.5)}" fill="none"/></g>`;
+}
+function balloon(cx,cy,R,p,rot=0){
+  return `<g transform="translate(${f(cx)},${f(cy)}) rotate(${rot})" stroke="${p[0]}" stroke-width="${f(R*.08)}" stroke-linejoin="round" stroke-linecap="round">`
+    +`<path d="M0,${f(R*1.15)} q${f(R*.35)},${f(R*.6)} 0,${f(R*1.2)}" fill="none"/>`
+    +`<ellipse rx="${f(R*.8)}" ry="${f(R)}" fill="${p[1]}"/>`
+    +`<path d="M0,${f(R)} l${f(-R*.16)},${f(R*.2)} l${f(R*.32)},0Z" fill="${p[0]}"/>`
+    +`<path d="M${f(-R*.4)},${f(-R*.45)} q${f(R*.1)},${f(-R*.25)} ${f(R*.3)},${f(-R*.3)}" fill="none" stroke="#fff" stroke-width="${f(R*.14)}"/></g>`;
+}
+function bow(cx,cy,R,p){
+  const loop=`M0,0 C${f(-R*.9)},${f(-R*.95)} ${f(-R*1.7)},${f(-R*.4)} ${f(-R*1.55)},0 C${f(-R*1.7)},${f(R*.4)} ${f(-R*.9)},${f(R*.95)} 0,0Z`;
+  const tail=`M0,0 L${f(-R*.95)},${f(R*1.35)} L${f(-R*.5)},${f(R*1.1)} L${f(-R*.25)},${f(R*1.5)}Z`;
+  const half=`<path d="${tail}"/><path d="${loop}"/>`;
+  return `<g transform="translate(${f(cx)},${f(cy)})" fill="${p[1]}" stroke="${p[0]}" stroke-width="${f(R*.09)}" stroke-linejoin="round">`
+    +`${half}<g transform="scale(-1,1)">${half}</g><circle r="${f(R*.32)}" fill="${p[0]}"/></g>`;
+}
+/* 角が内がわにへこんだ形（賞状風） */
+const concave=(o,r,w,h)=>`M${f(o+r)},${f(o)} H${f(w-o-r)} A${f(r)},${f(r)} 0 0 0 ${f(w-o)},${f(o+r)} V${f(h-o-r)} A${f(r)},${f(r)} 0 0 0 ${f(w-o-r)},${f(h-o)} H${f(o+r)} A${f(r)},${f(r)} 0 0 0 ${f(o)},${f(h-o-r)} V${f(o+r)} A${f(r)},${f(r)} 0 0 0 ${f(o+r)},${f(o)}Z`;
+/* 四角の辺にそって、等間隔の点を時計回りに返す */
+function alongEdges(o,w,h,step){
+  const pts=[],side=(x,y,dx,dy,len)=>{const n=Math.max(2,Math.round(len/step)),st=len/n;for(let i=0;i<n;i++)pts.push([x+dx*st*i,y+dy*st*i])};
+  side(o,o,1,0,w-2*o);side(w-o,o,0,1,h-2*o);side(w-o,h-o,-1,0,w-2*o);side(o,h-o,0,-1,h-2*o);
+  return pts;
 }
 
-/* ---------- 枠デザイン: (幅,高さ,色,太さ,薄い色) → {svg, inset} ---------- */
+/* ---------- 枠デザイン25種: (幅,高さ,色,太さ,薄い色,飾りの色) → {svg, inset, top?} ---------- */
 const DESIGNS={
   simple:{name:'シンプル',draw(w,h,c,sw){return{svg:rect(sw/2+.3,w,h,c,sw),inset:sw+.3}}},
   double:{name:'二重線',draw(w,h,c,sw){
@@ -317,9 +383,9 @@ const DESIGNS={
     const rx=clamp(Math.min(w,h)*.1,2,8);
     return{svg:rect(sw/2+.3,w,h,c,sw,rx),inset:sw+.3+rx*.25}}},
   stitch:{name:'ステッチ',draw(w,h,c,sw,t){
-    const b=clamp(Math.min(w,h)*.07,2.4,4.5),rx=b*1.1;
+    const b=clamp(Math.min(w,h)*.07,2.4,4.5),rx=b*1.1,bf=takeFill();
     return{svg:`<rect x=".3" y=".3" width="${f(w-.6)}" height="${f(h-.6)}" rx="${f(rx)}" fill="${t}"/>`
-      +`<rect x="${f(b)}" y="${f(b)}" width="${f(w-2*b)}" height="${f(h-2*b)}" rx="${f(rx*.5)}" fill="#fff"/>`
+      +`<rect x="${f(b)}" y="${f(b)}" width="${f(w-2*b)}" height="${f(h-2*b)}" rx="${f(rx*.5)}" fill="${bf==='none'?'#fff':bf}"/>`
       +rect(b/2,w,h,c,sw*.7,rx*.8,`stroke-dasharray="${f(1.6+sw)} ${f(1.2+sw)}" stroke-linecap="round"`),inset:b+.3}}},
   wave:{name:'なみなみ',draw(w,h,c,sw){
     const r=clamp(Math.min(w,h)*.05,1.6,3.2),o=r*1.25+sw/2;
@@ -329,69 +395,127 @@ const DESIGNS={
     for(let i=0;i<ny;i++)d+=`a${f(sy/2)},${f(sy/2)} 0 0 1 0,${f(sy)}`;
     for(let i=0;i<nx;i++)d+=`a${f(sx/2)},${f(sx/2)} 0 0 1 ${f(-sx)},0`;
     for(let i=0;i<ny;i++)d+=`a${f(sy/2)},${f(sy/2)} 0 0 1 0,${f(-sy)}`;
-    return{svg:`<path d="${d}Z" fill="none" stroke="${c}" stroke-width="${f(sw)}" stroke-linejoin="round"/>`,inset:o+sw/2}}},
-  corner:{name:'コーナー',draw(w,h,c,sw){
+    return{svg:`<path d="${d}Z" fill="${takeFill()}" stroke="${c}" stroke-width="${f(sw)}" stroke-linejoin="round"/>`,inset:o+sw/2}}},
+  corner:{name:'コーナー',draw(w,h,c,sw,t,P){
     const o=1.6+sw,L=clamp(Math.min(w,h)*.2,4,12),e=sw+.3,W=sw*2;
-    const l=(x,y,dx,dy)=>`<path d="M${f(x+dx*L)},${f(y)} L${f(x)},${f(y)} L${f(x)},${f(y+dy*L)}" fill="none" stroke="${c}" stroke-width="${f(W)}" stroke-linecap="square"/>`;
-    return{svg:rect(o+sw,w,h,c,sw*.6)+l(e,e,1,1)+l(w-e,e,-1,1)+l(e,h-e,1,-1)+l(w-e,h-e,-1,-1),inset:o+sw*1.5}}},
-  sakura:{name:'さくら',draw(w,h,c,sw,t){
+    const l=(x,y,dx,dy,i)=>`<path d="M${f(x+dx*L)},${f(y)} L${f(x)},${f(y)} L${f(x)},${f(y+dy*L)}" fill="none" stroke="${P(i)[0]}" stroke-width="${f(W)}" stroke-linecap="square"/>`;
+    return{svg:rect(o+sw,w,h,c,sw*.6)+l(e,e,1,1,0)+l(w-e,e,-1,1,1)+l(w-e,h-e,-1,-1,2)+l(e,h-e,1,-1,3),inset:o+sw*1.5}}},
+  shoujou:{name:'賞状',draw(w,h,c,sw,t,P){
+    const r=clamp(Math.min(w,h)*.07,2.5,6),o=sw+.5,o2=o+sw+1.3,q=r*.3;
+    const dot=(x,y,i)=>`<path d="M${f(x)},${f(y-q)} L${f(x+q)},${f(y)} L${f(x)},${f(y+q)} L${f(x-q)},${f(y)}Z" fill="${P(i)[0]}"/>`;
+    const k=o+r*.42;
+    return{svg:`<path d="${concave(o,r,w,h)}" fill="${takeFill()}" stroke="${c}" stroke-width="${f(sw*1.7)}" stroke-linejoin="round"/>`
+      +`<path d="${concave(o2,r,w,h)}" fill="none" stroke="${c}" stroke-width="${f(sw*.6)}" stroke-linejoin="round"/>`
+      +dot(k,k,0)+dot(w-k,k,1)+dot(w-k,h-k,2)+dot(k,h-k,3)+dot(w/2,o2,4)+dot(w/2,h-o2,5),inset:o2+sw+r*.4}}},
+  gakubuchi:{name:'がくぶち',draw(w,h,c,sw,t,P){
+    const b=clamp(Math.min(w,h)*.08,2.8,5.5),e=sw/2+.3,bf=takeFill(),k=f(sw*.6);
+    const m=(x1,y1,x2,y2)=>`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+    const gem=(x,y,i)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(b*.2)}" fill="${P(i)[0]}" stroke="none"/>`;
+    return{svg:`<rect x="${f(e)}" y="${f(e)}" width="${f(w-2*e)}" height="${f(h-2*e)}" fill="${P(0)[1]}" stroke="${c}" stroke-width="${f(sw)}"/>`
+      +`<rect x="${f(b)}" y="${f(b)}" width="${f(w-2*b)}" height="${f(h-2*b)}" fill="${bf==='none'?'#fff':bf}" stroke="${c}" stroke-width="${f(sw)}"/>`
+      +`<g stroke="${c}" stroke-width="${k}">${m(e,e,b,b)+m(w-e,e,w-b,b)+m(w-e,h-e,w-b,h-b)+m(e,h-e,b,h-b)}</g>`
+      +rect(b+.9,w,h,c,sw*.5)+gem(w/2,b/2,1)+gem(w/2,h-b/2,2)+gem(b/2,h/2,3)+gem(w-b/2,h/2,4),inset:b+1.2}}},
+  lace:{name:'レース',draw(w,h,c,sw,t,P){
+    const r=clamp(Math.min(w,h)*.035,1.3,2.6),o=r+.4;let g='';
+    alongEdges(o,w,h,r*2.7).forEach(([x,y],i)=>{const p=P(i>>1);
+      g+=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(i%2?r*.55:r)}" fill="${p[1]}" stroke="${p[0]}" stroke-width="${f(r*.14)}"/>`});
+    return{svg:rect(o+r+.7,w,h,c,sw*.8,r*.5)+g,inset:o+r+.9+sw}}},
+  check:{name:'チェック',draw(w,h,c,sw,t,P){
+    const q=clamp(Math.min(w,h)*.03,1.2,2.2),e=sw*.35+.3,nx=Math.max(6,Math.round((w-2*e)/q)),ny=Math.max(6,Math.round((h-2*e)/q));
+    const qx=(w-2*e)/nx,qy=(h-2*e)/ny,bf=takeFill();let g='';
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      if(!(i<2||i>=nx-2||j<2||j>=ny-2)||(i+j)%2)continue;
+      g+=`<rect x="${f(e+qx*i)}" y="${f(e+qy*j)}" width="${f(qx)}" height="${f(qy)}" fill="${P.multi?P((i+j)>>1)[1]:tintOf(c,.5)}"/>`;
+    }
+    return{svg:`<rect x="${f(e)}" y="${f(e)}" width="${f(w-2*e)}" height="${f(h-2*e)}" fill="#fff"/>${g}`
+      +`<rect x="${f(e+2*qx)}" y="${f(e+2*qy)}" width="${f(w-2*e-4*qx)}" height="${f(h-2*e-4*qy)}" fill="${bf==='none'?'#fff':bf}" stroke="${c}" stroke-width="${f(sw*.7)}"/>`
+      +`<rect x="${f(e)}" y="${f(e)}" width="${f(w-2*e)}" height="${f(h-2*e)}" fill="none" stroke="${c}" stroke-width="${f(sw*.7)}"/>`,inset:e+2*Math.max(qx,qy)+sw+.4}}},
+  sakura:{name:'さくら',draw(w,h,c,sw,t,P){
     const R=clamp(Math.min(w,h)*.1,2.6,7.5),o=R*1.08;
     return{svg:rect(o,w,h,c,sw,R*.5)
-      +flower(o+R*1.75,o-R*.05,R*.6,c,t,20)+flower(o+R*.1,o+R*1.7,R*.5,c,t,-10)+flower(o,o,R,c,t)
-      +flower(w-o-R*1.75,h-o+R*.05,R*.6,c,t,-15)+flower(w-o-R*.1,h-o-R*1.7,R*.5,c,t,25)+flower(w-o,h-o,R,c,t,36),
+      +flower(o+R*1.75,o-R*.05,R*.6,P(1),20)+flower(o+R*.1,o+R*1.7,R*.5,P(2),-10)+flower(o,o,R,P(0))
+      +flower(w-o-R*1.75,h-o+R*.05,R*.6,P(4),-15)+flower(w-o-R*.1,h-o-R*1.7,R*.5,P(5),25)+flower(w-o,h-o,R,P(3),36),
       inset:o+R*.75}}},
-  star:{name:'ほし',draw(w,h,c,sw,t){
-    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.05;
-    return{svg:rect(o,w,h,c,sw,0,`stroke-dasharray="${f(sw*3)} ${f(sw*2.4)}"`)
-      +star(o,o,R,c,t,-10)+star(w-o,o,R,c,t,12)+star(o,h-o,R,c,t,14)+star(w-o,h-o,R,c,t,-8)
-      +star(w/2,o,R*.6,c,t,5)+star(w/2,h-o,R*.6,c,t,-5),inset:o+R*.75}}},
-  leaf:{name:'はっぱ',draw(w,h,c,sw,t){
+  hanakazari:{name:'花かざり',draw(w,h,c,sw,t,P){
+    const R=clamp(Math.min(w,h)*.06,2,4.2),o=R*1.05,n=Math.max(3,Math.round((w-2*o)/(R*2.5))),st=(w-2*o)/n;let g='';
+    for(let i=0;i<n;i++){const x=o+st*(i+.5),k=i%2?.62:.92;
+      g+=flower(x,o,R*k,P(i),i*23)+flower(w-x,h-o,R*k,P(i+3),i*31)}
+    return{svg:rect(o,w,h,c,sw*.8,R*.5)+g,inset:o+R*.95}}},
+  leaf:{name:'はっぱ',draw(w,h,c,sw,t,P){
     const L=clamp(Math.min(w,h)*.065,2,4.6),o=L*.95+.3;
     const lp=`M0,0 Q${f(L*.5)},${f(-L*.48)} ${f(L)},0 Q${f(L*.5)},${f(L*.48)} 0,0Z`;
     let g='',k=0;
     const edge=(x,y,len,ang)=>{
       const n=Math.max(2,Math.round(len/(L*2.3))),st=len/n,rad=ang*Math.PI/180;
       for(let i=0;i<n;i++,k++){
-        const px=x+Math.cos(rad)*st*(i+.5),py=y+Math.sin(rad)*st*(i+.5);
-        g+=`<path d="${lp}" transform="translate(${f(px)},${f(py)}) rotate(${ang+(k%2?55:-55)})"/>`;
+        const px=x+Math.cos(rad)*st*(i+.5),py=y+Math.sin(rad)*st*(i+.5),p=P(k);
+        g+=`<path d="${lp}" fill="${p[1]}" stroke="${p[0]}" transform="translate(${f(px)},${f(py)}) rotate(${ang+(k%2?55:-55)})"/>`;
       }};
     edge(o,o,w-2*o,0);edge(w-o,o,h-2*o,90);edge(w-o,h-o,w-2*o,180);edge(o,h-o,h-2*o,270);
-    return{svg:rect(o,w,h,c,sw*.8,L*.6)+`<g fill="${t}" stroke="${c}" stroke-width="${f(L*.07)}" stroke-linejoin="round">${g}</g>`,inset:o+L*.9}}},
-  heart:{name:'ハート',draw(w,h,c,sw,t){
-    const S=clamp(Math.min(w,h)*.075,2.2,5.5),o=S*1.2;
-    return{svg:rect(o,w,h,c,sw,S*.6)
-      +heart(o,o,S,c,t,-18)+heart(w-o,o,S,c,t,18)+heart(o,h-o,S,c,t,-18)+heart(w-o,h-o,S,c,t,18)
-      +heart(o+S*2,o,S*.45,c,t,10)+heart(w-o-S*2,h-o,S*.45,c,t,-10),inset:o+S*.8}}},
-  note:{name:'おんぷ',draw(w,h,c,sw){
-    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.15;
-    return{svg:rect(o,w,h,c,sw,R*.4)
-      +note(o,o,R,c,-12)+note(o+R*2.1,o,R*.65,c,12)+note(w-o,h-o,R,c,12)+note(w-o-R*2.1,h-o,R*.65,c,-12),inset:o+R*.8}}},
-  clover:{name:'クローバー',draw(w,h,c,sw,t){
+    return{svg:rect(o,w,h,c,sw*.8,L*.6)+`<g stroke-width="${f(L*.07)}" stroke-linejoin="round">${g}</g>`,inset:o+L*.9}}},
+  clover:{name:'クローバー',draw(w,h,c,sw,t,P){
     const S=clamp(Math.min(w,h)*.09,2.6,6.5),o=S*1.05;
     return{svg:rect(o,w,h,c,sw,S*.4)
-      +clover(o,o,S,c,t,-20)+clover(w-o,o,S*.65,c,t,25)+clover(o,h-o,S*.65,c,t,15)+clover(w-o,h-o,S,c,t,20),inset:o+S*.8}}},
-  snow:{name:'ゆき',draw(w,h,c,sw){
+      +clover(o,o,S,P(0),-20)+clover(w-o,o,S*.65,P(1),25)+clover(o,h-o,S*.65,P(2),15)+clover(w-o,h-o,S,P(3),20),inset:o+S*.8}}},
+  butterfly:{name:'ちょう',draw(w,h,c,sw,t,P){
+    const R=clamp(Math.min(w,h)*.08,2.4,6),o=R*1.3;
+    return{svg:rect(o,w,h,c,sw,R*.4)
+      +butterfly(o,o,R,P(0),-25)+butterfly(w-o,o,R*.62,P(1),30)+butterfly(o,h-o,R*.62,P(2),-20)+butterfly(w-o,h-o,R,P(3),20),inset:o+R*.8}}},
+  star:{name:'ほし',draw(w,h,c,sw,t,P){
+    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.05;
+    return{svg:rect(o,w,h,c,sw,0,`stroke-dasharray="${f(sw*3)} ${f(sw*2.4)}"`)
+      +star(o,o,R,P(0),-10)+star(w-o,o,R,P(1),12)+star(o,h-o,R,P(2),14)+star(w-o,h-o,R,P(3),-8)
+      +star(w/2,o,R*.6,P(4),5)+star(w/2,h-o,R*.6,P(5),-5),inset:o+R*.75}}},
+  kirakira:{name:'キラキラ',draw(w,h,c,sw,t,P){
+    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.05,pp=i=>P.multi?[P(i)[0],P(i)[0]]:P(i);
+    const cl=(x,y,dx,dy,i)=>sparkle(x,y,R,pp(i),0)+sparkle(x+dx*R*2,y,R*.5,pp(i+1),20)+sparkle(x,y+dy*R*1.9,R*.4,pp(i+2),10);
+    return{svg:rect(o,w,h,c,sw,R*.3)+cl(o,o,1,1,0)+cl(w-o,o,-1,1,2)+cl(w-o,h-o,-1,-1,4)+cl(o,h-o,1,-1,6)
+      +sparkle(w/2,o,R*.45,pp(3),0)+sparkle(w/2,h-o,R*.45,pp(5),0),inset:o+R*.8}}},
+  heart:{name:'ハート',draw(w,h,c,sw,t,P){
+    const S=clamp(Math.min(w,h)*.075,2.2,5.5),o=S*1.2;
+    return{svg:rect(o,w,h,c,sw,S*.6)
+      +heart(o,o,S,P(0),-18)+heart(w-o,o,S,P(1),18)+heart(o,h-o,S,P(2),-18)+heart(w-o,h-o,S,P(3),18)
+      +heart(o+S*2,o,S*.45,P(4),10)+heart(w-o-S*2,h-o,S*.45,P(5),-10),inset:o+S*.8}}},
+  ribbon:{name:'リボン',draw(w,h,c,sw,t,P){
+    const R=clamp(Math.min(w,h)*.085,2.6,6.5),o=R*.95,dot=(x,y,i)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(R*.28)}" fill="${P(i)[0]}"/>`;
+    return{svg:rect(o,w,h,c,sw,R*.5)+dot(o,h-o,1)+dot(w-o,h-o,2)+dot(w/2,h-o,3)+bow(w/2,o,R,P(0)),inset:o+R*.45,top:o+R*1.6}}},
+  balloon:{name:'ふうせん',draw(w,h,c,sw,t,P){
+    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.25;let g='';
+    const n=Math.max(4,Math.round((w-2*o)/(R*1.6)));
+    for(let i=1;i<n;i++)g+=`<circle cx="${f(o+(w-2*o)/n*i)}" cy="${f(h-o)}" r="${f(R*.2)}" fill="${P(i)[0]}"/>`;
+    return{svg:rect(o,w,h,c,sw,R*.4)+g
+      +balloon(o+R*1.7,o-R*.2,R*.78,P(1),8)+balloon(o+R*.15,o+R*.1,R,P(0),-12)
+      +balloon(w-o-R*1.7,o-R*.2,R*.78,P(3),-8)+balloon(w-o-R*.15,o+R*.1,R,P(2),12),inset:o+R*.7,top:o+R*1.95}}},
+  note:{name:'おんぷ',draw(w,h,c,sw,t,P){
+    const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.15;
+    return{svg:rect(o,w,h,c,sw,R*.4)
+      +note(o,o,R,P(0),-12)+note(o+R*2.1,o,R*.65,P(1),12)+note(w-o,h-o,R,P(2),12)+note(w-o-R*2.1,h-o,R*.65,P(3),-12),inset:o+R*.8}}},
+  snow:{name:'ゆき',draw(w,h,c,sw,t,P){
     const R=clamp(Math.min(w,h)*.085,2.4,6),o=R*1.1;
     return{svg:rect(o,w,h,c,sw,R*.3)
-      +snow(o,o,R,c)+snow(w-o,o,R*.7,c,30)+snow(o,h-o,R*.7,c,30)+snow(w-o,h-o,R,c)
-      +snow(o+R*2.2,o,R*.45,c,15)+snow(w-o-R*2.2,h-o,R*.45,c,15),inset:o+R*.8}}},
-  pencil:{name:'えんぴつ',draw(w,h,c,sw,t){
-    const p=clamp(Math.min(w,h)*.06,2.2,4.6),o=p*.7+.3,L=Math.min(w*.55,p*11),xa=w/2-L/2,y=h-o-p/2,bx=xa+L-p*1.6,k=f(p*.08);
+      +snow(o,o,R,P(0))+snow(w-o,o,R*.7,P(1),30)+snow(o,h-o,R*.7,P(2),30)+snow(w-o,h-o,R,P(3))
+      +snow(o+R*2.2,o,R*.45,P(4),15)+snow(w-o-R*2.2,h-o,R*.45,P(5),15),inset:o+R*.8}}},
+  pencil:{name:'えんぴつ',draw(w,h,c,sw,t,P){
+    const p=clamp(Math.min(w,h)*.06,2.2,4.6),o=p*.7+.3,L=Math.min(w*.55,p*11),xa=w/2-L/2,y=h-o-p/2,bx=xa+L-p*1.6,k=f(p*.08),pc=P(0),er=P(1);
     return{svg:rect(o,w,h,c,sw,p*.4)
-      +`<rect x="${f(xa-1)}" y="${f(y-.6)}" width="${f(L+2)}" height="${f(p+1.2)}" fill="#fff"/>`
-      +`<g stroke="${c}" stroke-width="${k}" stroke-linejoin="round">`
-      +`<rect x="${f(xa)}" y="${f(y)}" width="${f(p)}" height="${f(p)}" rx="${f(p*.3)}" fill="${c}"/>`
+      +`<rect x="${f(xa-1)}" y="${f(y-.6)}" width="${f(L+2)}" height="${f(p+1.2)}" fill="${under}"/>`
+      +`<g stroke="${pc[0]}" stroke-width="${k}" stroke-linejoin="round">`
+      +`<rect x="${f(xa)}" y="${f(y)}" width="${f(p)}" height="${f(p)}" rx="${f(p*.3)}" fill="${er[0]}"/>`
       +`<rect x="${f(xa+p)}" y="${f(y)}" width="${f(p*.5)}" height="${f(p)}" fill="#fff"/>`
-      +`<rect x="${f(xa+p*1.5)}" y="${f(y)}" width="${f(L-p*3.1)}" height="${f(p)}" fill="${t}"/>`
+      +`<rect x="${f(xa+p*1.5)}" y="${f(y)}" width="${f(L-p*3.1)}" height="${f(p)}" fill="${pc[1]}"/>`
       +`<line x1="${f(xa+p*1.5)}" y1="${f(y+p/2)}" x2="${f(bx)}" y2="${f(y+p/2)}"/>`
       +`<polygon points="${f(bx)},${f(y)} ${f(bx+p*1.6)},${f(y+p/2)} ${f(bx)},${f(y+p)}" fill="#fff"/>`
-      +`<polygon points="${f(bx+p*1.04)},${f(y+p*.325)} ${f(bx+p*1.6)},${f(y+p/2)} ${f(bx+p*1.04)},${f(y+p*.675)}" fill="${c}"/></g>`,
+      +`<polygon points="${f(bx+p*1.04)},${f(y+p*.325)} ${f(bx+p*1.6)},${f(y+p/2)} ${f(bx+p*1.04)},${f(y+p*.675)}" fill="${pc[0]}"/></g>`,
       inset:o+p*.7}}},
-  flag:{name:'フラッグ',draw(w,h,c,sw,t){
+  flag:{name:'フラッグ',draw(w,h,c,sw,t,P){
     const tw=clamp(Math.min(w,h)*.09,3,7),th=tw*1.1,o=sw/2+.3,n=Math.max(3,Math.round((w-2*o)/(tw*1.15))),st=(w-2*o)/n;
     let g='';
-    for(let i=0;i<n;i++){const x=o+st*i;g+=`<polygon points="${f(x+st*.08)},${f(o)} ${f(x+st*.92)},${f(o)} ${f(x+st*.5)},${f(o+th)}" fill="${i%2?'#fff':t}"/>`}
-    return{svg:rect(o,w,h,c,sw)+`<g stroke="${c}" stroke-width="${f(sw*.7)}" stroke-linejoin="round">${g}</g>`,inset:sw+.3,top:o+th}}}
+    for(let i=0;i<n;i++){const x=o+st*i,p=P(i);g+=`<polygon points="${f(x+st*.08)},${f(o)} ${f(x+st*.92)},${f(o)} ${f(x+st*.5)},${f(o+th)}" fill="${P.multi?p[1]:(i%2?'#fff':t)}" stroke="${P.multi?p[0]:c}"/>`}
+    return{svg:rect(o,w,h,c,sw)+`<g stroke-width="${f(sw*.7)}" stroke-linejoin="round">${g}</g>`,inset:sw+.3,top:o+th}}},
+  niji:{name:'にじ',draw(w,h,c,sw,t,P){
+    const st=clamp(Math.min(w,h)*.012,.6,1.1),gp=st*1.12,rx=clamp(Math.min(w,h)*.08,2,7);let g='';
+    for(let i=0;i<5;i++){const o=.3+st/2+gp*i;g+=rect(o,w,h,P.multi?P(i)[0]:RAINBOW5[i],st,Math.max(.5,rx-gp*i))}
+    return{svg:g,inset:.3+gp*5+.4}}}
 };
 
 /* ---------- 枠1つ分（idx: 何番目の枠か、name: 差し込む名前） ---------- */
@@ -411,7 +535,10 @@ function wrapBody(maxEm,cellMode){
 function card(w,h,idx,name){
   const keys=Object.keys(DESIGNS);
   const dk=s.mix?keys[(keys.indexOf(s.design)+idx)%keys.length]:s.design;
-  const c=s.color,sw=+s.sw,d=DESIGNS[dk].draw(w,h,c,sw,tintOf(c));
+  const c=s.color,sw=+s.sw;
+  bgFill=s.bg==='tint'?tintOf(c,.9):s.bg==='cream'?'#fff6dc':'none';under=bgFill==='none'?'#fff':'none';
+  const d=DESIGNS[dk].draw(w,h,c,sw,tintOf(c),makeP(c));
+  bgFill='none';under='#fff';
   let out=d.svg;
   const mn=Math.min(w,h),pad=clamp(mn*.05,1.5,6);
   const x0=d.inset+pad,x1=w-x0,cw=x1-x0;
@@ -533,7 +660,8 @@ function render(){
     if(tooSmall)out+=`<text x="${W/2}" y="${H/2}" font-size="${f(W*.035)}" text-anchor="middle" fill="#b3261e" style="font-family:${FONTS.gothic}">枠が小さすぎて作れません</text>`;
     html+=`<svg class="page" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${out}</svg>`;
   }
-  document.getElementById('stage').innerHTML=html;
+  const stg=document.getElementById('stage'),sc=stg.scrollTop;
+  stg.innerHTML=html;stg.scrollTop=sc;
   document.getElementById('pageStyle').textContent=
     `@page{size:${W}mm ${H}mm;margin:0}@media print{.page{width:${W}mm;height:${H}mm}}`;
   document.getElementById('info').textContent=
@@ -569,7 +697,7 @@ function buildDesigns(){
   for(const [k,d] of Object.entries(DESIGNS)){
     const b=document.createElement('button');b.type='button';b.dataset.design=k;
     b.setAttribute('aria-pressed',s.design===k);
-    b.innerHTML=`<svg viewBox="-1 -1 46 32" xmlns="http://www.w3.org/2000/svg">${d.draw(44,30,s.color,.6,tintOf(s.color)).svg}</svg>${d.name}`;
+    b.innerHTML=`<svg viewBox="-1 -1 46 32" xmlns="http://www.w3.org/2000/svg">${d.draw(44,30,s.color,.6,tintOf(s.color),makeP(s.color)).svg}</svg>${d.name}`;
     b.onclick=()=>{s.design=k;update()};
     box.appendChild(b);
   }
@@ -578,7 +706,7 @@ function buildSwatches(){
   const box=document.getElementById('swatches');box.innerHTML='';
   for(const [name,hex] of COLORS){
     const b=document.createElement('button');b.type='button';b.title=name;b.setAttribute('aria-label',name);
-    b.style.background=hex;b.setAttribute('aria-pressed',s.color===hex);
+    b.style.background=hex;b.dataset.hex=hex;b.setAttribute('aria-pressed',s.color===hex);
     b.onclick=()=>{s.color=hex;update()};box.appendChild(b);
   }
   const ci=document.createElement('input');ci.type='color';ci.id='customColor';ci.value=s.color;ci.title='好きな色';ci.setAttribute('aria-label','好きな色');
@@ -605,9 +733,16 @@ function update(keepPicker){
   try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
   refresh(keepPicker);
 }
+let lastCk='';
 function refresh(keepPicker){
-  syncControls();buildDesigns();
-  if(!keepPicker)buildSwatches();
+  syncControls();
+  const ck=s.color+'|'+s.palette;
+  if(ck!==lastCk){buildDesigns();lastCk=ck}
+  document.querySelectorAll('#designs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.design===s.design));
+  if(!document.getElementById('swatches').firstChild)buildSwatches();
+  document.querySelectorAll('#swatches button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hex===s.color));
+  const ci=document.getElementById('customColor');
+  if(ci&&document.activeElement!==ci)ci.value=s.color;
   render();
 }
 document.querySelector('aside').addEventListener('input',e=>{
