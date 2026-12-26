@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'">
+<title>小数クエスト</title>
+<meta name="claude:search" content="小学3〜6年生向けの小数の学習・練習ツール。1Lます・テープ・数直線・位取りブロックで大きさをつかむ小数ラボ、数直線のズーム、位取り表、単元別の練習がある算数アプリ。">
+<style>
+:root{color-scheme:light;--ink:#1d2b4f;--sub:#4b5878;--sun:#ffd84a;--sun2:#fff3c2;--blue:#0b5cad;--blue2:#dcebfa;--org:#c9480b;--org2:#ffe3d2;--line:#c5cfe0;--bg:#fff;--ok:#0b5cad;
+ --f:"UD デジタル 教科書体 NP-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho NP-R","BIZ UDPゴシック","BIZ UDPGothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Meiryo",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font:18px/1.7 var(--f);color:var(--ink);background:var(--bg);min-height:100vh;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--org);outline-offset:2px}
+ruby rt{font-size:.5em;line-height:1.1;user-select:none}
+.nofuri rt{display:none}
+h1,h2,h3,p{margin:0}h2{font-size:28px;line-height:1.5}h3{font-size:21px}
+header{background:var(--sun);display:flex;align-items:center;gap:10px;padding:8px max(16px,calc((100vw - 1160px)/2))}
+header .ttl{flex:1;font-size:22px;font-weight:700;background:none;border:0;text-align:left;padding:4px 0;min-height:48px}
+main{max-width:1160px;margin:0 auto;padding:18px 16px 48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;min-width:56px;padding:6px 20px;border-radius:16px;border:2px solid var(--ink);background:#fff;font-weight:700;line-height:1.4}
+.btn:active{transform:translateY(2px)}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.big{min-height:72px;font-size:22px;padding:8px 28px}
+.btn[aria-pressed=true],.btn[aria-checked=true]{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.35}
+.danger{border-color:#a3201a;color:#a3201a}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.gap{margin-top:20px}.sub{color:var(--sub);font-size:16px}
+.fr{display:inline-flex;align-items:center;vertical-align:middle;gap:.12em;margin:0 .15em;line-height:1.12;font-weight:700}
+.fr .q{display:inline-flex;flex-direction:column;text-align:center}
+.fr .q>span{padding:.04em .22em;min-width:1.1em}
+.fr .q>span:first-child{border-bottom:max(2px,.08em) solid currentColor}
+.fr .wh{font-size:1.25em}
+/* ホーム */
+.grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px;margin:14px 0 20px}
+.grades .btn{font-size:22px;min-height:68px;padding:4px}
+.units{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.unit{display:flex;flex-direction:column;gap:12px;text-align:left;padding:18px;border:0;border-radius:22px;background:var(--sun2);font-weight:700;font-size:22px;line-height:1.55}
+.unit svg{width:100%;height:120px;background:#fff;border-radius:14px;padding:10px}
+.unit small{font-size:16px;font-weight:400;color:var(--sub);margin-top:auto}
+.unit.lab{background:var(--blue2)}
+.bar{height:14px;background:#e6ebf4;border-radius:9px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--blue)}
+/* 図 */
+svg{display:block;max-width:100%}
+svg text{font-family:var(--f);fill:var(--ink)}
+.fig{background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px}
+.fig svg{width:100%;height:auto;max-height:var(--fh,230px)}
+.fig+.fig{margin-top:10px}
+.tap .c{cursor:pointer}
+/* 練習 */
+.prac{display:grid;gap:16px;align-items:start}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.say{font-size:clamp(21px,3vw,27px);font-weight:700}
+.eq{font-size:clamp(32px,6vw,48px);display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;font-weight:700;line-height:1.4}
+.ans{display:inline-flex;align-items:center;gap:8px}
+.fld{width:84px;height:70px;border:3px solid var(--line);border-radius:14px;background:#fff;font-size:38px;font-weight:700;line-height:1;padding:0}
+.fld.whole{height:92px}.fld.wide{width:130px}
+.fld.on{border-color:var(--blue);background:var(--blue2);box-shadow:0 0 0 3px var(--blue2)}
+.stack{display:grid;gap:7px;justify-items:center}.stack hr{width:100px;border:0;height:4px;background:var(--ink);margin:0}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:400px;width:100%;margin:0 auto}
+.keys .btn{min-height:64px;font-size:28px;padding:0}.keys .btn.t{font-size:18px}
+.keys .go{grid-column:1/-1;font-size:24px}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.opts .btn{min-height:104px;font-size:30px;padding:10px}.opts .btn svg{width:100%;height:90px}
+.opts .btn[aria-pressed=true]{background:var(--blue2);color:var(--ink);border:5px solid var(--blue)}
+.opts.pic{grid-template-columns:1fr}.opts.pic .btn{min-height:130px}.opts.pic .btn svg{height:112px}
+.fb{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;border-radius:18px;padding:14px 18px;font-size:19px}
+.fb .mk{width:58px;height:58px}.fb.ok{background:var(--blue2)}.fb.ng{background:var(--org2)}.fb.fix,.fb.invalid{background:var(--sun2)}
+.fb>div{overflow-wrap:anywhere}.fb b{font-size:22px}
+.steps{list-style:none;margin:6px 0 0;padding:0;font-size:22px}.steps li{padding:5px 0}
+@media (min-width:820px){.prac{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}}
+/* ラボ */
+.lab{display:grid;gap:18px}
+.val{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.val .show{font-size:46px;min-width:110px;text-align:center;font-weight:700}
+.stp{display:grid;grid-template-columns:auto 60px 60px;gap:8px 10px;align-items:center}
+.stp .btn{min-height:56px;font-size:28px;padding:0}
+.a{--k:var(--blue)}.b{--k:var(--org)}
+.vs{font-size:34px;font-weight:700;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--sun2);border-radius:18px;padding:10px 16px}
+.vs small{font-size:18px}
+.tag{display:inline-block;border-radius:10px;padding:0 12px;color:#fff;background:var(--k);font-weight:700}
+.pairs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:center;--fh:125px}.pairs .fig{margin:0;padding:6px 12px}
+/* その他 */
+.icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px;max-width:760px}
+.icons .btn{padding:6px;min-height:92px}.icons .btn[aria-pressed=true]{background:var(--sun);color:var(--ink);border-width:4px}
+.icons svg{width:68px;height:68px}
+.who{width:46px;height:46px;flex:none}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.people .btn{flex-direction:column;min-height:150px;font-size:20px}.people svg{width:84px;height:84px}
+input[type=text]{font:inherit;font-size:22px;min-height:56px;border:3px solid var(--line);border-radius:14px;padding:4px 14px;width:min(100%,320px);color:var(--ink);background:#fff}
+select{font:inherit;min-height:52px;border:2px solid var(--ink);border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
+.set{padding:18px 0;border-bottom:2px solid #e6ebf4}
+.set h3{margin-bottom:8px}
+.ue{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:8px 0}
+.rec{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:2px solid #e6ebf4}
+.warn{background:var(--org2);border-radius:14px;padding:12px 16px;margin-bottom:14px}
+dialog{border:0;border-radius:24px;padding:26px;max-width:min(92vw,520px);color:var(--ink);font-size:20px}dialog::backdrop{background:rgba(29,43,79,.55)}
+@media (prefers-reduced-motion:no-preference){.move .fb .mk{animation:pop .3s}}
+@keyframes pop{from{transform:scale(.6)}to{transform:none}}
+@media (max-width:480px){.rec{grid-template-columns:1fr auto}.rec .bar{grid-column:1/-1;grid-row:2}.ue{grid-template-columns:1fr auto auto}.ue>:first-child{grid-column:1/-1}header .ttl{font-size:18px}.btn{padding:6px 14px}}
+.lv{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:17px}.lv .bar{min-width:120px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.tools .btn{min-height:64px;background:var(--blue2);border-color:var(--blue)}
+.fig.named{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;--fh:120px}.nm{font-size:22px;font-weight:700;min-width:56px;text-align:center}
+.stepc{background:var(--sun2);border-radius:20px;padding:16px 18px}.stepc .fig{margin-top:12px;--fh:280px}.stepc .fig.named{--fh:110px}
+.steps.old{color:var(--sub);font-size:19px}.steps li.sub{font-size:17px;padding-top:10px}
+.nav{justify-content:space-between}
+.tm{font-size:22px;font-weight:700;min-width:7.5em;text-align:center;flex:1}.bar+.tm{flex:none}
+.qks{display:grid;grid-template-columns:1fr 1fr;gap:18px}.qk{min-height:220px;font-size:64px}.qk.right{border:6px solid var(--blue);background:var(--blue2)}.qk.dim{opacity:.45}
+.ptb{touch-action:none;cursor:pointer;padding:12px 0}.ptb svg{max-height:none;user-select:none;-webkit-user-select:none}.big2{font-size:44px;font-weight:700}
+.tarow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:2px solid #e6ebf4}
+.news{background:var(--sun2);border-radius:20px;padding:14px 18px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;font-size:20px;font-weight:700}.news svg{width:80px;height:80px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:26px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.cal>*{text-align:center}.wd{font-size:15px;color:var(--sub)}.day{min-height:62px;font-size:15px;border-radius:12px;background:#f2f5fa;line-height:1.5}.day svg{width:34px;height:34px;margin:0 auto}.day.now{outline:3px solid var(--blue)}.cn{justify-content:space-between}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:8px}.bdg{text-align:center;line-height:1.4}.bdg svg{width:72px;height:72px;margin:0 auto 4px}.bdg b,.bdg small{display:block;font-size:16px}.bdg small{font-size:14px;color:var(--sub)}.bdg.off b{color:var(--sub)}
+.fig .c{cursor:pointer}details{margin:8px 0}summary{min-height:44px;cursor:pointer}table{border-collapse:collapse}td,th{padding:6px 16px;border-bottom:1px solid var(--line);text-align:left}
+@media (max-width:480px){.tarow{grid-template-columns:1fr}.fig.named{gap:8px;padding:8px}.nm{font-size:18px;min-width:40px}.qk{min-height:150px;font-size:46px}.day{min-height:52px}}
+.top{flex-wrap:wrap}.top .bar{min-width:60px}
+@media (min-width:820px){.stepc.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:center}.stepc.side .fig:first-child{margin-top:0}}
+/* 対戦 */
+.novs,.novs body{overflow:hidden;overscroll-behavior:none}
+#vs{--k:var(--blue);--k2:var(--blue2);position:fixed;inset:0;z-index:50;background:var(--ink);gap:5px;display:grid;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#vs.tb{grid-template-rows:1fr 1fr}#vs.lr{grid-template-columns:1fr 1fr}
+.side{position:relative;background:#fff;display:flex;flex-direction:column;gap:6px;padding:8px 14px;overflow:hidden;--k:var(--blue);--k2:var(--blue2)}
+.side.b{--k:var(--org);--k2:var(--org2)}.side.flip{transform:rotate(180deg)}
+
+.vh{display:flex;align-items:center;gap:10px;font-size:20px;min-height:36px}.vh .vt{margin-left:auto;font-weight:700}
+.pips{display:flex;gap:4px;flex-wrap:wrap}.pips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--k)}.pips i.on{background:var(--k)}
+.vbody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px}.vbody.locked{opacity:.4}
+.vm{font-size:20px;font-weight:700;text-align:center;line-height:1.4}
+.vb{font:inherit;font-weight:700;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:14px;min-height:48px;min-width:48px;padding:2px 10px;line-height:1.2}
+.vb.go{background:var(--k);border-color:var(--k);color:#fff}.vb.right{background:var(--k2);border:5px solid var(--k)}.vb.dim{opacity:.4}.vb.sel{background:var(--sun);border-width:5px}.vb.sk{font-size:15px;min-height:40px;border-color:var(--line)}
+.vqk{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;min-height:0}.vqk .vb{font-size:clamp(36px,9vh,72px)}
+.vcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;min-height:0}.vcs.n4{grid-template-columns:repeat(4,1fr)}#vs.lr .vcs{grid-template-columns:repeat(2,1fr)}.vcs .vb{font-size:clamp(22px,5vh,40px);padding:4px}.vcs svg{max-height:100%;width:100%}
+.vl{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}.vq{font-size:clamp(30px,7vh,52px);font-weight:700}.vl .go{min-width:120px;font-size:20px}
+.vln{flex:1;min-height:0;display:flex;align-items:center;cursor:pointer}.vln svg{width:100%;max-height:100%}
+.vca{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;flex:1;min-height:0}#vs.lr .vca{grid-template-columns:1fr;align-content:center}
+.vqa{min-width:0}.vqa .eq{font-size:clamp(24px,5.4vh,40px);justify-content:center;margin:4px 0}.vqa .mk{width:44px;height:44px}.vfig svg{width:100%;max-height:16vh}
+#vs .fld{width:60px;height:50px;font-size:28px;border-radius:10px}#vs .fld.whole{height:66px}#vs .fld.wide{width:100px}#vs .stack{gap:4px}#vs .stack hr{width:70px;height:3px}
+.vright{display:grid;gap:6px;justify-items:center}.vks{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;max-width:420px}.vks{max-width:520px}.vks .vb{font-size:26px;padding:0;min-height:clamp(48px,8.5vh,76px)}.vks .t{font-size:15px}.vks .go{grid-column:span 2;font-size:18px}
+.vop{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;width:100%}.vop .vb{min-height:84px;font-size:26px}
+.cnt{font-size:clamp(70px,18vh,150px);font-weight:700;text-align:center;line-height:1;color:var(--k)}
+.vres{text-align:center;display:grid;gap:8px;justify-items:center;font-size:19px;line-height:1.5}.vttl{font-size:clamp(26px,5vh,40px)}.vres .row{justify-content:center}.vres .vb{min-width:110px;font-size:18px}
+.vsx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;font:inherit;font-size:15px;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:12px;min-height:44px;padding:0 12px}#vs.lr .vsx{top:8px;transform:translateX(-50%)}#vs.lr .vh{padding-top:50px}
+.vsq{position:absolute;inset:0;z-index:4;background:rgba(29,43,79,.6);display:grid;place-items:center}.vsq>div{background:#fff;border-radius:22px;padding:22px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:20px;max-width:90vw}.vsq p{width:100%;text-align:center}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.kind{font:inherit;color:var(--ink);text-align:left;border:2px solid var(--line);background:#fff;border-radius:18px;padding:14px;display:grid;gap:4px;align-content:start;line-height:1.5}.kind b{font-size:20px}.kind span{font-size:15px;color:var(--sub)}.kind[aria-pressed=true]{border:4px solid var(--blue);background:var(--blue2)}
+.ply{border-radius:18px;padding:14px 16px;background:var(--blue2);display:grid;gap:10px}.ply.b{background:var(--org2)}.ply label{display:grid;grid-template-columns:8.5em minmax(0,1fr);align-items:center;gap:8px}
+.foot{margin-top:40px;border-top:2px solid #e6ebf4;padding-top:16px}.foot .btn{min-height:48px;font-size:16px;border-color:var(--line);font-weight:400}
+/* 先生用 */
+.tlist{display:grid;gap:10px;margin-top:10px}.tlist .btn{justify-content:flex-start;text-align:left}
+.pages{display:grid;gap:18px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.pg{border:1px solid var(--line);box-shadow:0 2px 10px rgba(29,43,79,.12)}.pg svg{width:100%;height:auto}
+#ink{position:fixed;inset:0;width:100vw;height:100vh;z-index:30;touch-action:none}
+#tool{position:fixed;right:10px;top:8px;z-index:31;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;background:#fff;border:2px solid var(--ink);border-radius:18px;padding:8px}#tool .btn{min-height:52px;font-size:17px;padding:4px 14px}#tool .dot i{width:26px;height:26px;border-radius:50%;display:block}#tool .dot[aria-pressed=true]{background:var(--sun)}
+[hidden]{display:none!important}
+.show header{display:none}.show main{max-width:none;zoom:1.3;padding:60px 20px 40px}.show .stepc .fig{--fh:340px}.show .fig{--fh:300px}
+@media (min-width:1500px){.show main{zoom:1.6}}
+@media print{@page{size:A4;margin:0}header,.noprint,#tool,#ink,dialog{display:none!important}main{padding:0;max-width:none}.pages{display:block;margin:0}.pg{border:0;box-shadow:none;break-after:page;width:210mm;height:296mm;overflow:hidden}.pg svg{width:210mm;height:297mm}}
+@media (max-width:600px){#vs .vca{grid-template-columns:1fr;gap:4px;align-content:center}.side{padding:4px 8px;gap:2px}.vks .vb{min-width:0;min-height:44px;font-size:22px}.vks{gap:5px}.vqa .eq{font-size:24px;margin:0}.vm{font-size:16px}#vs .fld{width:52px;height:40px;font-size:24px}#vs .fld.whole{height:52px}.vb.sk{min-height:34px}.vfig svg{max-height:6vh}.vop .vb{min-height:48px;font-size:22px}.vop{gap:6px}.vh{font-size:16px;min-height:30px}.vcs .vb{font-size:22px}}
+/* 開始画面とホームの絵・色 */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:12px 24px;align-items:center;background:var(--sun2);border-radius:28px;padding:18px 30px;margin-bottom:24px}
+.hero .h1{font-size:clamp(28px,4.6vw,46px);font-weight:700;line-height:1.5}.hero p+p{font-size:20px;margin-top:4px}
+.heropic{width:100%;height:auto;max-height:210px}
+.hello{display:flex;gap:16px;align-items:center;background:var(--sun2);border-radius:24px;padding:12px 20px}
+.hello>svg{width:68px;height:68px;flex:none}.hello>div{flex:1;min-width:0}.hello .nm{font-size:22px;line-height:1.5}
+.hello .bar{background:#fff}
+.tools{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+.tools .btn{flex-direction:column;gap:4px;min-height:112px;padding:10px 8px;border:0;border-radius:22px;background:var(--blue2);font-size:17px;text-align:center}
+.tools .btn svg{width:46px;height:46px;flex:none}
+.tools .btn:nth-child(1){background:var(--org2)}.tools .btn:nth-child(2),.tools .btn:nth-child(5){background:var(--sun2)}
+.tools .btn:hover,.unit:hover{outline:3px solid var(--ink);outline-offset:-3px}
+.sec{display:flex;align-items:center;gap:10px}.sec::before{content:"";width:10px;height:30px;border-radius:5px;background:var(--sun);flex:none}
+.unit small.done::before{content:"";display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--blue);margin-right:.4em}
+.people .btn{border-radius:22px}
+@media (max-width:600px){.hero{grid-template-columns:1fr;padding:14px 18px;text-align:center}.heropic{max-height:150px}.hello{padding:10px 14px}.hello>svg{width:52px;height:52px}.tools{grid-template-columns:repeat(2,1fr)}.tools .btn{min-height:96px}}
+.show .hero,.show .hello{display:none}
+/* 星・今日の目標・おすすめ・計算メモ */
+.unit .stars{display:flex;gap:3px;margin-top:auto}.unit .stars+small{margin-top:0}
+.unit .stars svg{width:26px;height:26px;background:none;padding:0;border-radius:0}
+.goal{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;flex:none}.goal svg{width:52px;height:52px;flex:none}
+.sug{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;border:3px solid var(--blue);border-radius:22px;padding:12px 18px}
+.sug>div{flex:1;min-width:200px;display:grid}.sug small{font-size:15px;color:var(--sub)}.sug b{font-size:22px;line-height:1.5}.sug span{font-size:16px}
+.memo .row{align-items:center}.memo .btn{min-height:44px;font-size:16px;margin-left:auto}
+#memo{display:block;width:100%;height:240px;margin-top:8px;border:2px dashed var(--line);border-radius:14px;background:#fff;touch-action:none;cursor:crosshair}
+@media (max-width:600px){.hello{flex-wrap:wrap}.goal{width:100%}.goal svg{width:40px;height:40px}}
+/* 開始画面：夜空のぼうけん */
+.hero{background:linear-gradient(0deg,#34446f 0 var(--gr,34px),transparent 0),radial-gradient(circle at 12% 18%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 34% 78%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 52% 30%,#ffd84a 0 2px,transparent 2.5px),radial-gradient(circle at 8% 66%,#ffd84a 0 1.5px,transparent 2px),radial-gradient(circle at 44% 10%,#fff 0 1px,transparent 1.5px),linear-gradient(180deg,#16213f,#28407a);color:#fff;grid-template-columns:minmax(0,1fr) minmax(0,440px);padding:22px 32px 0;overflow:hidden;align-items:end}
+.hero>div{align-self:center;padding-bottom:22px}
+.hero .h1{font-size:clamp(34px,5.6vw,60px);line-height:1.35;letter-spacing:.02em}.hero .h1 span{color:var(--sun);display:block}
+.hero p+p{font-size:clamp(19px,2.4vw,24px);font-weight:700;margin-top:8px}.hero .h3{font-size:17px!important;font-weight:400!important;opacity:.9}
+.heropic{max-height:290px;display:block}
+@keyframes tw{50%{opacity:.25;transform:scale(.7)}}@keyframes fl{50%{transform:translateY(-9px)}}
+@media (prefers-reduced-motion:no-preference){.move .tw{animation:tw 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.move .fl{animation:fl 4s ease-in-out infinite}}
+@media (max-width:600px){.hero{grid-template-columns:1fr;--gr:24px;padding:18px 16px 0}.hero>div{padding-bottom:6px}.heropic{max-height:210px;margin:0 auto}}
+/* タイトル画面：名前と「はじめる」だけ */
+.ttl0 header{display:none}.ttl0 main{padding-top:16px}
+.hero.big{min-height:min(calc(100vh - 64px),660px);margin-bottom:0;padding-top:28px}
+.hero.big>div{display:grid;justify-items:start;gap:28px}
+.hero.big .h1{font-size:clamp(40px,7vw,76px);font-weight:700}
+.hero.big .heropic{max-height:min(46vh,380px)}
+.start{font-size:clamp(26px,3.6vw,34px);min-height:88px;padding:10px 64px;border-radius:48px;background:var(--sun);border-color:var(--sun);color:var(--ink);box-shadow:0 6px 0 #c9a21f}
+.start:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a21f}
+@keyframes beat{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:no-preference){.move .start{animation:beat 1.8s ease-in-out infinite}.move .start:active{animation:none}}
+@media (max-width:600px){.hero.big>div{justify-items:center;gap:20px}.hero.big{align-content:space-between}.start{padding:10px 48px}}
+/* ===== 小数クエスト ===== */
+header{background:#bfe6dc}
+.dp{display:inline-block;width:.26em;height:.26em;border-radius:50%;background:currentColor;margin:0 .09em;overflow:hidden;text-indent:-9em;vertical-align:baseline;flex:none}
+.fld.dec{width:auto;min-width:150px;max-width:100%;height:76px;padding:0 18px;letter-spacing:.03em;white-space:nowrap}
+.tail{font-size:.72em}
+.keys .dp{width:.4em;height:.4em;margin:0;transform:translateY(.42em)}
+.hero{background:radial-gradient(circle at 12% 18%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 34% 70%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 52% 30%,#ffd84a 0 2px,transparent 2.5px),radial-gradient(circle at 44% 10%,#fff 0 1px,transparent 1.5px),linear-gradient(180deg,#0b2f3a,#1c6b68)}
+.opts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.opts .btn>span{white-space:nowrap}
+.fig.tbl{--fh:250px}.fig.tbl svg{max-width:440px;margin:0 auto}
+.unit svg{height:120px}
+.val .show{min-width:150px}
+.stp{grid-template-columns:auto 60px 60px}.stp>span{font-size:16px;font-weight:700}
+.zm{border-left:6px solid var(--org);padding-left:12px}
+/* 位取り表（数字が 位を うつる） */
+.pvt{max-width:680px;border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+.pvh{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:clamp(11px,2vw,15px);font-weight:700;border-bottom:2px solid var(--line)}
+.pvh>span{padding:6px 0;display:flex;align-items:center;justify-content:center}.pvh>span+span{border-left:1.5px dashed #8d99b3}
+.pvh .fr{margin:0 1px;font-size:.82em}
+.cap{font-size:14px;color:var(--sub);padding:4px 10px 0;border-top:1.5px solid #e6ebf4}
+.pvr{position:relative;height:72px;display:grid;grid-template-columns:repeat(7,1fr)}
+.pvr>i+i{border-left:1.5px dashed #8d99b3}
+.dg{position:absolute;top:0;left:calc(var(--c)*100%/7);width:calc(100%/7);height:100%;display:grid;place-items:center;font-size:clamp(28px,6vw,42px);line-height:1;transition:left .8s ease}
+.dg.z{color:#6b7896;font-weight:400;animation:zin .8s}
+@keyframes zin{from{opacity:0}}
+body:not(.move) .dg{transition:none}body:not(.move) .dg.z{animation:none}
+.pt{position:absolute;left:calc(400%/7 - 6px);bottom:13px;width:12px;height:12px;border-radius:50%;background:var(--org)}
+@media (prefers-reduced-motion:reduce){.dg{transition:none}.dg.z{animation:none}}
+/* 小数ラボ：位ごとに ＋－で 数を つくる */
+.dial{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:4px 8px;justify-items:center;align-items:center}
+.dial .btn{min-height:48px;min-width:58px;font-size:26px;padding:0}
+.dial>b{font-size:52px;line-height:1.1;font-weight:700}
+.dial>.dp{width:13px;height:13px;align-self:end;margin:0 0 12px}
+.dial>small{font-size:14px;font-weight:700;display:flex;align-items:center}
+.dial .fr{margin:0 2px}
+.opts .btn{font-size:26px;padding:10px 6px}
+/* 第2段階：筆算用紙・商と あまり・チャレンジ */
+.fig.sheet{overflow-x:auto;text-align:center;padding:10px 6px}.fig.sheet svg{max-height:none;max-width:100%;height:auto;display:inline-block;touch-action:manipulation}
+.unit .fig.sheet,.unit svg[aria-label="筆算"]{width:auto!important;max-width:100%;height:120px;margin:0 auto;display:block}
+.eq.sm{font-size:clamp(24px,4vw,32px);margin:4px 0}
+.fld.dec.qr{min-width:104px;padding:0 12px}.ans .tail{font-size:.55em}
+.fb.fix b{font-size:20px}
+.qks.four .qk{min-height:130px;font-size:44px}.qk>span{white-space:nowrap}
+@media (max-width:480px){.qks.four .qk{min-height:96px;font-size:30px}.fld.dec.qr{min-width:84px;height:64px;font-size:30px}}
+#vs .fld.q2{width:84px}#vs .fld.wide{width:120px}#vs .tail{font-size:.6em;margin:0 6px}.vcs .vb .fr{font-size:.9em}
+@media (max-width:600px){.vsx{left:68%}}
+/* ===== みがきこみ：タイトルと ホーム ===== */
+.hero.big{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.hero.big .heropic{max-height:min(64vh,540px)}
+@media (max-width:600px){.hero.big{grid-template-columns:1fr}.hero.big .heropic{max-height:42vh}}
+.band{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#0b2f3a,#1c6b68);color:#fff;border-radius:24px;padding:14px 22px;overflow:hidden}
+.band h2{flex:1}.band .heropic{width:auto;height:104px;max-height:none;flex:none;margin:-4px 0 -14px}
+@media (max-width:600px){.band .heropic{display:none}}
+.hello{background:linear-gradient(120deg,#0b2f3a,#1c6b68);color:#fff}
+.hello>svg{background:#fff;border-radius:50%;padding:5px}
+.hello .bar{background:rgba(255,255,255,.3)}.hello .bar i{background:var(--sun)}
+.units{counter-reset:q}.unit[data-act=unit]{position:relative}
+.unit[data-act=unit]::before{counter-increment:q;content:counter(q);position:absolute;left:8px;top:8px;width:36px;height:36px;border-radius:50%;background:#1c6b68;color:#fff;font-size:18px;line-height:1;display:grid;place-items:center;border:3px solid #fff;z-index:1}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<pattern id="pa" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#7db8ee"/><rect width="4" height="12" fill="#0b5cad"/></pattern>
+<pattern id="pb" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#ffc9a3"/><circle cx="7" cy="7" r="4" fill="#c9480b"/></pattern>
+<pattern id="pc" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3" fill="#e89a68"/></pattern>
+<pattern id="pab" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#0b4a8f"/><circle cx="7" cy="7" r="3" fill="#ffd84a"/></pattern>
+</defs></svg>
+<header></header>
+<main></main>
+<div id="vs" hidden></div>
+<canvas id="ink" hidden></canvas>
+<div id="tool" hidden></div>
+<div id="paper"></div>
+<dialog aria-label="かくにん"></dialog>
+<script>
+/* 小数クエスト：計算・出題・判定（画面に よらない 部分）
+   小数は { n, k } で持つ。値は n ÷ 10^k。n も k も整数で、JavaScript の小数計算は使わない。 */
+const Core = (() => {
+  const divi = (a, b) => (a - a % b) / b;
+  const p10 = k => 10 ** k;                       // k は 0〜6 の整数
+  const D = (n, k = 0) => ({ n, k });
+  const norm = x => { let { n, k } = x; while (k > 0 && n % 10 === 0) { n = divi(n, 10); k--; } return { n, k }; };
+  const up = (x, k) => ({ n: x.n * p10(k - x.k), k });
+  const add = (a, b) => { const k = Math.max(a.k, b.k); return norm(D(up(a, k).n + up(b, k).n, k)); };
+  const sub = (a, b) => { const k = Math.max(a.k, b.k); return norm(D(up(a, k).n - up(b, k).n, k)); };
+  const cmp = (a, b) => { const k = Math.max(a.k, b.k); return Math.sign(up(a, k).n - up(b, k).n); };
+  const eq = (a, b) => cmp(a, b) === 0;
+  const str = x => { const s = String(x.n).padStart(x.k + 1, '0'); return x.k ? s.slice(0, -x.k) + '.' + s.slice(-x.k) : s; };
+  const milli = x => up(x, 3).n;                  // 0.001 が いくつ分か（図に使う）
+  const parse = s => { const m = /^(\d+)(?:\.(\d+))?$/.exec(s); return m ? D(parseInt(m[1] + (m[2] || ''), 10), (m[2] || '').length) : null; };
+  const digits = (x, k) => String(up(x, k).n).padStart(k + 1, '0').split('').map(Number);   // 上の位から
+  const PLACE = ['一の位', '[1/10]の位', '[1/100]の位', '[1/1000]の位'], UNIT = [D(1), D(1, 1), D(1, 2), D(1, 3)];
+
+  const UNITS = [
+    { id: 'd3-mean', grade: 3, name: '小数の 表し方', lab: { mode: 'one', k: 'masu', v: 1300, p: 1 }, pic: { k: 'masu', v: 1300 } },
+    { id: 'd3-line', grade: 3, name: '小数と 数直線', lab: { mode: 'zoom', v: 700, p: 1 }, pic: { k: 'line', lo: 0, hi: 2000, step: 100, v: 1300 } },
+    { id: 'd3-add', grade: 3, name: '小数の たし算・ひき算', lab: { mode: 'one', k: 'masu', v: 1200, p: 1 }, pic: { k: 'calc', a: D(7, 1), b: D(5, 1), op: '+', ans: D(12, 1) } },
+    { id: 'd4-place', grade: 4, name: '小数の しくみ', lab: { mode: 'one', k: 'block', v: 1240, p: 2 }, pic: { k: 'block', v: 1240 } },
+    { id: 'd4-cmp', grade: 4, name: '小数の 大きさ比べ', lab: { mode: 'two', k: 'line', v: 300, w: 250, p: 2 }, pic: { k: 'grid', v: 250 } },
+    { id: 'd4-add', grade: 4, name: '小数の たし算・ひき算（筆算）', lab: { mode: 'table', v: 250, p: 2 }, pic: { k: 'calc', a: D(3, 1), b: D(25, 2), op: '+', ans: D(55, 2) } },
+    { id: 'd4-mul', grade: 4, name: '小数×整数', sheet: 1, lab: { mode: 'table', v: 250, p: 2 }, pic: { k: 'sheet', q: { a: D(12, 1), b: D(3), op: '*' } } },
+    { id: 'd4-div', grade: 4, name: '小数÷整数', sheet: 1, lab: { mode: 'table', v: 250, p: 2 }, pic: { k: 'sheet', q: { a: D(72, 1), b: D(3), op: '/', mode: 'exact' } } },
+    { id: 'd5-shift', grade: 5, name: '10倍・100倍・[1/10]・[1/100]', lab: { mode: 'table', v: 250, p: 2 }, pic: { k: 'pv', rows: [D(125, 2), D(125, 1)] } },
+    { id: 'd5-mul', grade: 5, name: '小数×小数', sheet: 1, lab: { mode: 'table', v: 250, p: 2 }, pic: { k: 'sheet', q: { a: D(42, 1), b: D(6, 1), op: '*' } } },
+    { id: 'd5-div', grade: 5, name: '小数÷小数', sheet: 1, lab: { mode: 'table', v: 250, p: 2 }, pic: { k: 'sheet', q: { a: D(72, 1), b: D(9, 1), op: '/', mode: 'exact' } } },
+    { id: 'd5-frac', grade: 5, name: '分数と 小数', lab: { mode: 'frac' }, pic: { k: 'line', lo: 0, hi: 1000, step: 50, v: 250 } },
+    { id: 'd6-mix', grade: 6, name: '小数と 分数の まじった 計算', lab: { mode: 'frac' }, pic: { k: 'grid', v: 750 } },
+    { id: 'd6-review', grade: 6, name: '小数の ふくしゅう', lab: { mode: 'one', k: 'block', v: 1240, p: 2 }, pic: { k: 'block', v: 1350 } },
+  ];
+  for (const u of UNITS) if (u.id === 'd3-add' || u.id === 'd4-add') u.sheet = 1;
+  const mul = (a, b) => norm(D(a.n * b.n, a.k + b.k));
+  // 商を 小数第 place 位まで（切り捨て）と、あまり。すべて 整数で 計算する
+  const divmod = (a, b, place) => { const k = Math.max(a.k, b.k + place), A = a.n * p10(k - a.k), Bq = b.n * p10(k - b.k - place), q = divi(A, Bq); return { q: D(q, place), r: D(A - q * Bq, k) }; };
+  const divExact = (a, b) => { for (let k = 0; k <= 4; k++) { const { q, r } = divmod(a, b, k); if (r.n === 0) return norm(q); } return null; };
+  const roundQ = (a, b, place) => D(divi(divmod(a, b, place + 1).q.n + 5, 10), place);
+  const f2d = (n, d) => { for (let k = 0; k <= 3; k++) if (n * p10(k) % d === 0) return D(divi(n * p10(k), d), k); return null; };
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const sig = x => String(x.n).replace(/0+$/, '');   // 0を のぞいた 数字の ならび
+  const SYM = { '+': '＋', '-': '－', '*': '×', '/': '÷' };
+
+  /* ===== 出題 ===== */
+  function gen(id, rnd = Math.random, opt = {}) {
+    const R = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = a => a[R(0, a.length - 1)];
+    const until = (f, ok) => { for (;;) { const v = f(); if (ok(v)) return v; } };
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const calc = (a, b, op, x = {}) => { const p = { type: 'calc', input: 'dec', calc: true, op, a, b, q: `${str(a)}${SYM[op]}${str(b)}＝`, say: '計算しよう。', ...x }; if (!p.ans) p.ans = op === '+' ? add(a, b) : op === '-' ? sub(a, b) : op === '*' ? mul(a, b) : divExact(a, b); return p; };
+    const nz = (lo, hi) => until(() => R(lo, hi), v => v % 10);
+    const modes = () => { const off = (opt.off || []).filter(x => x.startsWith(id + ':')).map(x => x.split(':')[1]), ms = ['exact', 'exact', 'rem', 'round'].filter(m => !off.includes(m)); return ms.length ? ms : ['exact']; };
+    const divQ = (a, b, mode, place) => mode === 'exact' ? calc(a, b, '/', { mode, say: 'わり切れるまで 計算しよう。' })
+      : mode === 'rem' ? (({ q, r }) => calc(a, b, '/', { mode, place, input: 'qr', ans: norm(q), rem: norm(r), say: `商は ${PLACE[place]}まで もとめて、あまりも 出そう。` }))(divmod(a, b, place))
+      : calc(a, b, '/', { mode, place, ans: norm(roundQ(a, b, place)), say: `商は 四捨五入して、${PLACE[place]}までの 概数で 表そう。` });
+    const size = (a, b, op) => { const big = op === '*' ? cmp(b, D(1)) > 0 : cmp(b, D(1)) < 0; return { type: op === '*' ? 'mulSize' : 'divSize', input: 'choice', a, b, op, say: `${str(a)}${SYM[op]}${str(b)} の ${op === '*' ? '積' : '商'}は、${str(a)} より 大きいですか、小さいですか。`, options: [{ t: '大きい' }, { t: '小さい' }, { t: '同じ' }], ans: big ? 0 : 1 }; };
+    const G = {
+      'd3-mean'() {
+        const t = R(0, 8), n = until(() => R(1, 29), v => v % 10), x = D(n, 1);
+        if (t === 0) return { type: 'read', input: 'dec', say: '水の かさは 何Lですか。', tail: 'L', fig: { k: 'masu', v: n * 100 }, ans: x };
+        if (t === 1) return { type: 'read', input: 'dec', say: 'テープの 長さは 何mですか。', tail: 'm', fig: { k: 'tape', v: n * 100, u: 'm' }, ans: x };
+        if (t === 2 || t === 3) { const c = R(0, 5) ? until(() => R(2, 39), v => v % 10) : pick([10, 20, 30]); return { type: 'times', input: 'dec', say: `0.1の ${c}こ分は いくつですか。`, cnt: c, pl: 1, ans: norm(D(c, 1)) }; }
+        if (t === 4) { const c = R(0, 5) ? until(() => R(2, 39), v => v % 10) : pick([10, 20, 30]); return { type: 'count', input: 'int', say: `${str(norm(D(c, 1)))} は 0.1の 何こ分ですか。`, tail: 'こ分', cnt: c, pl: 1, ans: c }; }
+        if (t === 5) { const a = R(1, 9), b = R(1, 9); return { type: 'compose', input: 'dec', say: `1を ${a}こと、0.1を ${b}こ 合わせた 数は いくつですか。`, parts: [a, b], ans: D(a * 10 + b, 1) }; }
+        if (t === 6) { const c = until(() => R(1, 19), v => v % 10); return { type: 'paint', input: 'paint', say: `${str(D(c, 1))}m だけ 色を ぬろう。`, fig: { k: 'tape', v: 0, m: 2, u: 'm' }, ans: c }; }
+        if (t === 7) { const a = R(0, 9), b = R(1, 9); return { type: 'conv', input: 'dec', say: a ? `${a}cm${b}mmは 何cmですか。` : `${b}mmは 何cmですか。`, tail: 'cm', by: ['1mm', '0.1cm'], ans: D(a * 10 + b, 1) }; }
+        const a = R(0, 2), b = R(1, 9); return { type: 'conv', input: 'dec', say: a ? `${a}L${b}dLは 何Lですか。` : `${b}dLは 何Lですか。`, tail: 'L', by: ['1dL', '0.1L'], ans: D(a * 10 + b, 1) };
+      },
+      'd3-line'() {
+        const t = R(0, 7), m = R(1, 3), n = until(() => R(1, m * 10 - 1), v => v % 10), line = { k: 'line', lo: 0, hi: m * 1000, step: 100 };
+        if (t <= 1) return { type: 'readTick', input: 'dec', say: '▼の めもりが 表す 小数は いくつですか。', fig: { ...line, v: n * 100, ask: true }, ans: D(n, 1) };
+        if (t <= 3) return { type: 'place', input: 'tick', say: `${str(D(n, 1))} の めもりを タップしよう。`, fig: line, ans: n };
+        if (t <= 5) {
+          const a = R(1, 29), b = until(() => R(1, 29), v => v !== a && (a % 10 || v % 10)), o = [norm(D(a, 1)), norm(D(b, 1))], small = t === 5;
+          return { type: 'cmp', input: 'choice', say: small ? '小さいのは どちらですか。' : '大きいのは どちらですか。', small, options: o.map(v => ({ t: str(v) })), sides: o, ans: (a > b) !== small ? 0 : 1 };
+        }
+        const big = R(0, 1), c = R(big ? 0 : 1, 29), x = norm(D(c, 1));
+        return { type: 'step', input: 'dec', say: `${str(x)} より 0.1 ${big ? '大きい' : '小さい'} 数は いくつですか。`, from: x, d: D(1, 1), big, ans: big ? add(x, D(1, 1)) : sub(x, D(1, 1)) };
+      },
+      'd3-add'() {
+        const t = R(0, 9);
+        if (t <= 4) {   // たし算。和は 10より 小さい
+          const s = R(0, 3);
+          if (s === 0) { const a = R(1, 8), b = R(1, 9 - a); return calc(D(a, 1), D(b, 1), '+'); }                // 0.2＋0.5
+          if (s === 1) { const a = R(2, 9), b = R(10 - a, 9); return calc(D(a, 1), D(b, 1), '+'); }               // 0.7＋0.5（くり上がり・和が1も）
+          if (s === 2) { const a = until(() => R(11, 59), v => v % 10), b = until(() => R(1, 39), v => v % 10); return calc(D(a, 1), D(b, 1), '+'); }
+          const a = R(1, 6), b = until(() => R(1, 29), v => v % 10); return R(0, 1) ? calc(D(a), D(b, 1), '+') : calc(D(b, 1), D(a), '+');
+        }
+        const s = R(0, 3);
+        if (s === 0) { const a = R(2, 9), b = R(1, a - 1); return calc(D(a, 1), D(b, 1), '-'); }                   // 0.8－0.3
+        if (s === 1) { const a = until(() => R(11, 59), v => v % 10 && v % 10 < 9), b = until(() => R(1, a - 1), v => v % 10 > a % 10); return calc(D(a, 1), D(b, 1), '-'); }   // 1.2－0.5（くり下がり）
+        if (s === 2) { const a = R(1, 5), b = until(() => R(1, a * 10 - 1), v => v % 10); return calc(D(a), D(b, 1), '-'); }                                       // 1－0.3
+        const a = until(() => R(11, 79), v => v % 10), b = until(() => R(1, a - 1), v => v % 10); return calc(D(a, 1), D(b, 1), '-');
+      },
+      'd4-place'() {
+        const t = R(0, 9);
+        if (t === 0) { const k = pick([2, 2, 3]), c = until(() => R(2, k === 2 ? 399 : 999), v => v % 10); return { type: 'count', input: 'int', say: `${str(D(c, k))} は ${str(UNIT[k])}の 何こ分ですか。`, tail: 'こ分', cnt: c, pl: k, ans: c }; }
+        if (t === 1) { const k = pick([2, 2, 3]), c = R(0, 4) ? R(2, k === 2 ? 399 : 999) : pick([10, 100, 30, 200]); return { type: 'times', input: 'dec', say: `${str(UNIT[k])}の ${c}こ分は いくつですか。`, cnt: c, pl: k, ans: norm(D(c, k)) }; }
+        if (t === 2) {
+          const k = pick([2, 3]), ds = until(() => Array.from({ length: k + 1 }, () => R(0, 9)), a => a[k] && a.filter(Boolean).length >= 2);
+          return { type: 'compose', input: 'dec', say: ds.map((d, i) => d ? `${str(UNIT[i])}を ${d}こ` : '').filter(Boolean).join('、') + ' 合わせた 数は いくつですか。', parts: ds, ans: D(Number(ds.join('')), k) };
+        }
+        if (t === 3 || t === 4) {
+          const ds = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4), x = D(Number(ds.join('')), 3), i = R(1, 3);
+          if (t === 3) return { type: 'digit', input: 'int', say: `${str(x)} の ${PLACE[i]}の 数字は 何ですか。`, tail: '', x, at: i, ans: ds[i] };
+          return { type: 'placeName', input: 'choice', say: `${str(x)} の ${ds[i]} は、何の位の 数字ですか。`, x, at: i, options: PLACE.map(p => ({ t: p })), ans: i };
+        }
+        if (t === 5) { const v = until(() => R(101, 299), n => n % 10 && divi(n, 10) % 10); return { type: 'read', input: 'dec', say: 'ブロックが 表す 数は いくつですか。', fig: { k: 'block', v: v * 10 }, ans: D(v, 2) }; }
+        if (t === 6) { const v = until(() => R(1, 99), n => n % 10); return { type: 'read', input: 'dec', say: '色の ついた ところは いくつですか。大きい 正方形が 1です。', fig: { k: 'grid', v: v * 10 }, ans: D(v, 2) }; }
+        if (t === 7 || t === 8) {
+          const [a, b, k] = pick([['cm', 'm', 2], ['g', 'kg', 3], ['mL', 'L', 3], ['m', 'km', 3]]), c = until(() => R(0, 2) ? R(k === 2 ? 101 : 1001, k === 2 ? 399 : 3999) : R(3, k === 2 ? 99 : 999), v => v % 10);
+          return { type: 'conv', input: 'dec', say: `${c}${a}は 何${b}ですか。`, tail: b, by: ['1' + a, str(UNIT[k]) + b], ans: D(c, k) };
+        }
+        const k = pick([2, 2, 3]), big = R(0, 1), c = R(big ? 1 : 2, k === 2 ? 399 : 999), x = norm(D(c, k));
+        return { type: 'step', input: 'dec', say: `${str(x)} より ${str(UNIT[k])} ${big ? '大きい' : '小さい'} 数は いくつですか。`, from: x, d: UNIT[k], big, ans: big ? add(x, UNIT[k]) : sub(x, UNIT[k]) };
+      },
+      'd4-cmp'() {
+        const t = R(0, 9);
+        const pair = () => {   // けたの 数が ちがう 2つの 小数。けたが 多いほうが 小さい 組を 多めに
+          const s = R(0, 5);
+          if (s === 0) { const a = R(2, 9), b = R(11, a * 10 - 1); return [D(a, 1), D(b, 2)]; }                    // 0.3 と 0.25
+          if (s === 1) { const w = R(1, 5), a = R(1, 9), b = R(1, 9); return [D(w * 10 + a, 1), D(w * 100 + b, 2)]; }   // 1.2 と 1.08
+          if (s === 2) { const a = R(1, 9); return [D(1, 1), D(a, 2)]; }                                            // 0.1 と 0.09
+          if (s === 3) { const w = R(1, 9), b = until(() => R(1, 99), v => v % 10); return [D(w), D((w - 1) * 100 + b, 2)]; }   // 2 と 1.99
+          if (s === 4) { const a = R(11, 99), b = until(() => R(101, 999), v => v % 10 && divi(v, 10) !== a); return [D(a, 2), D(b, 3)]; }
+          const a = until(() => R(11, 599), v => v % 10), b = until(() => R(11, 599), v => v % 10 && v !== a); return [D(a, 2), D(b, 2)];
+        };
+        if (t === 9) { const a = R(1, 59), k = R(1, 2); const o = shuffle([D(a, 1), D(a * p10(k), 1 + k)]); return { type: 'cmp', input: 'choice', say: '大きいのは どちらですか。', options: [...o.map(v => ({ t: str(v) })), { t: '同じ 大きさ' }], sides: o, ans: 2 }; }
+        if (t === 7 || t === 8) {
+          const o = until(() => { const [a, b] = pair(); return shuffle([a, b, pair()[R(0, 1)]]); }, v => cmp(v[0], v[1]) && cmp(v[0], v[2]) && cmp(v[1], v[2]));
+          return { type: 'cmp3', input: 'choice', say: 'いちばん 大きい 数は どれですか。', options: o.map(v => ({ t: str(v) })), sides: o, ans: [0, 1, 2].find(i => o.every(v => cmp(o[i], v) >= 0)) };
+        }
+        const o = shuffle(pair()), c = cmp(o[0], o[1]);
+        if (t >= 5) return { type: 'sign', input: 'choice', say: '□に あてはまる しるしは どれですか。', q: `${str(o[0])} □ ${str(o[1])}`, options: [{ t: '＞' }, { t: '＜' }, { t: '＝' }], sides: o, ans: c > 0 ? 0 : 1 };
+        const small = t === 4;
+        return { type: 'cmp', input: 'choice', say: small ? '小さいのは どちらですか。' : '大きいのは どちらですか。', small, options: [...o.map(v => ({ t: str(v) })), { t: '同じ 大きさ' }], sides: o, ans: (c > 0) !== small ? 0 : 1 };
+      },
+      'd4-add'() {
+        const t = R(0, 9), num = (k, lo, hi) => D(until(() => R(lo, hi), v => v % 10), k);
+        if (t <= 4) {
+          const s = R(0, 4);
+          if (s === 0) return calc(num(2, 11, 999), num(2, 11, 999), '+');                  // 2.45＋3.65
+          if (s === 1) { const a = num(1, 1, 99), b = num(2, 1, 999); return R(0, 1) ? calc(a, b, '+') : calc(b, a, '+'); }   // 0.3＋0.25
+          if (s === 2) { const a = D(R(1, 12)), b = num(2, 1, 999); return R(0, 1) ? calc(a, b, '+') : calc(b, a, '+'); }     // 4＋1.25
+          if (s === 3) { const a = num(3, 1, 1999), b = num(pick([1, 2]), 1, 99); return R(0, 1) ? calc(a, b, '+') : calc(b, a, '+'); }
+          const a = until(() => R(11, 989), v => v % 10), b = until(() => R(1, 999), v => (a + v) % 10 === 0); return calc(D(a, 2), D(b, 2), '+');   // 和の 最後が 0
+        }
+        const s = R(0, 4), big = (a, b) => cmp(a, b) > 0 ? [a, b] : [b, a];
+        if (s === 0) { const [a, b] = until(() => big(num(2, 11, 999), num(2, 11, 999)), v => cmp(v[0], v[1])); return calc(a, b, '-'); }
+        if (s === 1) { const b = num(2, 1, 599), a = until(() => num(1, 1, 99), v => cmp(v, b) > 0); return calc(a, b, '-'); }       // 2.4－1.35
+        if (s === 2) { const k = pick([1, 2, 2]), b = num(k, 1, k === 1 ? 99 : 599), a = until(() => D(R(1, 12)), v => cmp(v, b) > 0); return calc(a, b, '-'); }   // 4－1.25
+        if (s === 3) { const a = num(2, 101, 999), b = until(() => num(1, 1, 99), v => cmp(a, v) > 0); return calc(a, b, '-'); }      // 3.45－1.2
+        const [a, b] = until(() => big(num(3, 101, 1999), num(pick([2, 3]), 1, 999)), v => cmp(v[0], v[1])); return calc(a, b, '-');
+      },
+      'd4-mul'() {
+        const k = pick([1, 1, 2]), a = D(nz(2, k === 1 ? 199 : 999), k), b = D(R(0, 3) ? R(2, 9) : nz(11, 39));
+        return calc(a, b, '*');
+      },
+      'd4-div'() {
+        const mode = pick(modes());
+        if (mode === 'exact') { const [a, b] = until(() => { const q = D(nz(2, 999), pick([1, 1, 2, 3])), b = D(pick([2, 3, 4, 5, 6, 7, 8, 9, 12, 15])); return [mul(q, b), b, q]; }, v => v[0].k <= 2 && v[0].n <= 999 && (v[2].k < 3 || v[0].k <= 1) && v[0].k + (v[0].n > 0) > 0 && (v[0].k > 0 || v[2].k > 0)); return divQ(a, b, mode); }
+        if (mode === 'rem') { const place = pick([0, 0, 1]), [a, b] = until(() => [D(nz(11, 999), pick([1, 1, 2])), D(pick([2, 3, 4, 5, 6, 7, 8, 9, 9, 12, 13, 15, 21]))], ([a, b]) => { const { q, r } = divmod(a, b, place); return q.n >= 1 && q.n <= 999 && r.n > 0; }); return divQ(a, b, mode, place); }
+        const place = pick([0, 1, 1, 2]), [a, b] = until(() => { const k = pick([0, 1, 1, 2]); return [D(k ? nz(11, 999) : R(2, 99), k), D(pick([3, 6, 7, 9, 11, 13]))]; }, ([a, b]) => a.k <= place + 1 && divmod(a, b, place + 1).r.n > 0 && roundQ(a, b, place).n >= 1 && (!place || roundQ(a, b, place).n % 10) && divmod(a, b, place + 1).q.n <= 9999);
+        return divQ(a, b, mode, place);
+      },
+      'd5-shift'() {
+        const s = R(0, 3), [x, m, dir] = until(() => { const k = R(0, 2); return [D(k ? nz(1, 999) : R(1, 999), k), pick([10, 100, 1000]), pick([1, -1])]; }, ([x, m, dir]) => { const lg = String(m).length - 1; return dir > 0 ? x.n * m < 10000 * p10(x.k) : x.k + lg <= 3; });
+        const lg = String(m).length - 1, ans = dir > 0 ? norm(D(x.n * m, x.k)) : norm(D(x.n, x.k + lg)), nm = dir > 0 ? `${m}倍` : `[1/${m}]`, base = { type: 'shift', x, m, lg, dir, ans };
+        if (s === 3) { const os = [[10, 1], [100, 1], [10, -1], [100, -1], [1000, 1], [1000, -1]].filter(o => o[0] <= 100 || o[0] === m).slice(0, m === 1000 ? 6 : 4), list = m === 1000 ? os.filter(o => o[0] !== 10) : os; return { ...base, input: 'choice', say: `${str(ans)} は、${str(x)} を どう した 数ですか。`, options: list.map(o => ({ t: o[1] > 0 ? `${o[0]}倍` : `[1/${o[0]}]` })), ans: list.findIndex(o => o[0] === m && o[1] === dir), val: ans }; }
+        if (s === 2) return { ...base, input: 'dec', q: `${str(x)}${dir > 0 ? '×' : '÷'}${m}＝`, say: '計算しよう。' };
+        return { ...base, input: 'dec', say: `${str(x)} を ${nm}${dir > 0 ? ' した' : 'に した'} 数を 書こう。` };
+      },
+      'd5-mul'() {
+        if (R(0, 6) === 0) return size(D(nz(12, 39), 1), D(pick([2, 3, 4, 5, 6, 7, 8, 9, 12, 14, 15, 18]), 1), '*');
+        const [a, b] = until(() => { const ka = pick([0, 1, 1, 1, 2]), kb = pick([1, 1, 1, 2]); return [D(nz(2, ka === 2 ? 199 : 99), ka), D(nz(2, 99), kb)]; }, ([a, b]) => a.k + b.k <= 3 && !(b.k === 2 && b.n > 9 && a.k === 0 && a.n > 30));
+        return calc(a, b, '*');
+      },
+      'd5-div'() {
+        if (R(0, 6) === 0) { const b = D(pick([2, 3, 4, 5, 6, 7, 8, 12, 15]), 1), q = R(2, 9); return size(mul(D(q), b), b, '/'); }
+        const mode = pick(modes()), dv = () => D(nz(2, 99), pick([1, 1, 1, 2]));
+        if (mode === 'exact') { const [a, b] = until(() => { const q = D(R(0, 2) ? nz(2, 199) : R(2, 60), pick([0, 0, 1, 2])), b = dv(); return [mul(q, b), b, norm(q)]; }, v => v[0].k <= 3 && v[0].n <= 9999 && v[0].n > 1 && v[2].k <= 2 && String(v[2].n).length <= 3); return divQ(a, b, mode); }
+        if (mode === 'rem') { const [a, b] = until(() => { const k = pick([0, 1, 1, 2]); return [D(k ? nz(11, 999) : R(2, 60), k), dv()]; }, ([a, b]) => { const { q, r } = divmod(a, b, 0); return q.n >= 1 && q.n <= 99 && r.n > 0 && a.k <= 2 && a.k - b.k <= 1; }); return divQ(a, b, mode, 0); }
+        const place = pick([0, 1, 1, 2]), [a, b] = until(() => { const k = pick([0, 1, 1, 2]); return [D(k ? nz(11, 999) : R(2, 60), k), dv()]; }, ([a, b]) => a.k - b.k <= place + 1 && divmod(a, b, place + 1).r.n > 0 && roundQ(a, b, place).n >= 1 && (!place || roundQ(a, b, place).n % 10) && divmod(a, b, place + 1).q.n <= 9999);
+        return divQ(a, b, mode, place);
+      },
+      'd5-frac'() {
+        const s = R(0, 19), d = pick([2, 4, 5, 8, 10, 10, 20, 25, 50, 100]), n = until(() => R(1, d <= 10 ? 2 * d - 1 : d - 1), v => gcd(v, d) === 1), v = f2d(n, d);
+        if (s < 8) return { type: 'f2d', input: 'dec', fr: [n, d], say: `[${n}/${d}] を 小数で 表そう。`, ans: v };
+        if (s < 11) return { type: 'f2d', input: 'dec', fr: [n, d], q: `${n}÷${d}＝`, say: '商を 小数で 表そう。', ans: v };
+        if (s < 15) { const x = D(nz(1, 999), pick([1, 2, 2, 3])), den = p10(x.k); return { type: 'd2f', input: 'int', x, den, say: `${str(x)} を、分母が ${den}の 分数で 表そう。分子は いくつですか。`, ans: x.n }; }
+        const w = until(() => { const t = up(v, 3).n + pick([0, 50, -50, 100, -100, 150, -150, 200, -200, 250, -250]); return t > 0 ? norm(D(t, 3)) : null; }, x => x), f = R(0, 1), vals = f ? [w, v] : [v, w], c = cmp(vals[0], vals[1]);
+        return { type: 'cmpFD', input: 'choice', fr: [n, d], vals, say: '大きいのは どちらですか。', options: [...(f ? [{ t: str(w) }, { t: `[${n}/${d}]` }] : [{ t: `[${n}/${d}]` }, { t: str(w) }]), { t: '同じ 大きさ' }], ans: c > 0 ? 0 : c < 0 ? 1 : 2 };
+      },
+      'd6-mix'() {
+        return until(() => {
+          const d = pick([2, 4, 5, 5, 8, 10, 20, 25]), n = until(() => R(1, d <= 5 ? 2 * d - 1 : d - 1), v => gcd(v, d) === 1), fv = f2d(n, d), x = D(nz(1, 99), pick([1, 1, 2])), fpos = R(0, 1), op = pick(['+', '-', '*', '/']);
+          const a = fpos ? x : fv, b = fpos ? fv : x, t = v => v === fv ? `[${n}/${d}]` : str(v);
+          const ans = op === '+' ? add(a, b) : op === '-' ? (cmp(a, b) > 0 ? sub(a, b) : null) : op === '*' ? mul(a, b) : divExact(a, b);
+          return ans && { type: 'mix', input: 'dec', op, a, b, fr: [n, d], fpos, ans, q: `${t(a)}${SYM[op]}${t(b)}＝`, say: '計算しよう。答えは 小数で 書こう。' };
+        }, p => p && p.ans.k <= 3 && p.ans.n > 0 && p.ans.n <= 99999);
+      },
+      'd6-review'() { const src = pick(UNITS.filter(u => u.grade < 6)).id, p = gen(src, rnd, opt); p.src = src; return p; },
+    };
+    const p = G[id](); p.unit = id; p.key = id + '|' + (p.q || p.say) + (p.fig ? '|' + JSON.stringify(p.fig) : '');
+    return p;
+  }
+  function genSet(id, n, rnd = Math.random, opt = {}) {   // なるべく 同じ 問題を 出さない
+    const out = [], seen = new Set();
+    for (let i = 0; out.length < n && i < n * 40; i++) { const p = gen(id, rnd, opt); if (opt.only === 'sheet' && !p.calc) { i -= i < n * 400 ? .9 : 0; continue; } if (seen.has(p.key) && i < n * 30) continue; if (out.length && out[out.length - 1].key === p.key) continue; if (i < n * 30 && !p.calc && out.length > 1 && out[out.length - 1].type === p.type && out[out.length - 2].type === p.type) continue; seen.add(p.key); out.push(p); }
+    return out;
+  }
+
+  /* ===== 判定 ===== status: ok / ng / fix（知らせて直させる）/ invalid */
+  const colAdd = (a, b, k, f) => { const x = digits(a, k), y = digits(b, k); while (x.length < y.length) x.unshift(0); while (y.length < x.length) y.unshift(0); return D(Number(x.map((d, i) => f(d, y[i])).join('')), k); };
+  function diagnose(p, x) {   // まちがいの 種類
+    if (p.type === 'shift') { const o = p.dir > 0 ? D(p.x.n, p.x.k + p.lg) : D(p.x.n * p.m, p.x.k); return eq(x, o) ? 'shiftDir' : sig(x) === sig(p.ans) ? 'shiftCount' : 'shift'; }
+    if (p.type === 'f2d') { const [n, d] = p.fr, t = str(x), inv = f2d(d, n); return t === `${n}.${d}` || t === `0.${n}${d}` ? 'fdJoin' : inv && eq(x, inv) ? 'fdInv' : 'f2d'; }
+    if (!p.calc) return p.type;
+    const { a, b, op, ans } = p, k = Math.max(a.k, b.k), plus = op === '+';
+    if (op === '*') return sig(x) === sig(ans) ? (cmp(b, D(1)) < 0 && cmp(x, a) > 0 ? 'smallMul' : 'mulPoint') : eq(x, add(a, b)) ? 'opp' : 'calc';
+    if (op === '/') {
+      if (p.mode === 'round') { if (eq(x, divmod(a, b, p.place).q)) return 'trunc'; for (const pl of [p.place - 1, p.place + 1, p.place + 2]) if (pl >= 0 && (eq(x, roundQ(a, b, pl)) || eq(x, divmod(a, b, pl).q))) return 'roundPlace'; }
+      return sig(x) === sig(ans) ? (cmp(b, D(1)) < 0 && cmp(x, a) < 0 ? 'smallDiv' : 'divPoint') : eq(x, mul(a, b)) ? 'opp' : 'calc';
+    }
+    if (a.k !== b.k) { const r = plus ? a.n + b.n : Math.abs(a.n - b.n); if (eq(x, D(r, k))) return 'rightAlign'; }
+    if (k > 0) {   // 整数の 部分と 小数の 部分を べつべつに 計算
+      const A = up(a, k).n, B = up(b, k).n, m = p10(k), I = plus ? divi(A, m) + divi(B, m) : divi(A, m) - divi(B, m), F = plus ? A % m + B % m : Math.abs(A % m - B % m);
+      if (plus && a.k === b.k && F >= m && x.k === k + 1 && x.n === I * m * 10 + F) return 'partJoin';
+    }
+    if (eq(x, plus ? sub(a, b) : add(a, b))) return 'opp';
+    if (plus && eq(x, colAdd(a, b, k, (c, d) => (c + d) % 10))) return 'noCarry';
+    if (!plus && eq(x, colAdd(a, b, k, (c, d) => Math.abs(c - d)))) return 'noBorrow';
+    if (norm(x).n === ans.n) return 'point';
+    if (!plus && (eq(x, add(ans, D(1, 0))) || eq(x, add(ans, D(1, 1))))) return 'noBorrow';
+    return 'calc';
+  }
+  function judge(p, inp, set = {}) {
+    const res = (status, code, msg = '') => ({ status, code, msg });
+    if (p.input === 'choice') {
+      if (inp.pick == null) return res('invalid', 'empty', '答えを えらんでね。');
+      if (inp.pick === p.ans) return res('ok', 'ok');
+      const s = p.sides, c = s && s[inp.pick], r = s && s[p.ans];   // けたが 多いほうを 大きいと 考えた
+      return { ...res('ng', c && r && !p.small && c.k > r.k ? 'cmpLen' : p.small && c && r && c.k < r.k ? 'cmpLen' : p.type === 'mulSize' ? 'smallMul' : p.type === 'divSize' ? 'smallDiv' : p.type === 'shift' ? 'shiftDir' : p.type), x: inp.pick };
+    }
+    if (p.input === 'paint') return !inp.on || !inp.on.length ? res('invalid', 'empty', '図を タップして 色を ぬってね。') : inp.on.length === p.ans ? res('ok', 'ok') : res('ng', 'paint');
+    if (p.input === 'tick') return inp.tick == null ? res('invalid', 'empty', '数直線の めもりを タップしてね。') : inp.tick === p.ans ? res('ok', 'ok') : res('ng', 'place');
+    const s = inp.n || '', form = t => /^\.\d+$/.test(t) ? res('fix', 'noLead', `一の位の 0を 書こう。「${t}」ではなく「0${t}」と 書くよ。`) : /^\d+\.$/.test(t) ? res('fix', 'tailDot', '小数点の あとの 数字が ないよ。いらない 小数点は 消そう。') : !parse(t) ? res('invalid', 'decForm', '小数は「0.1」のように 書こう。') : null;
+    if (p.input === 'qr') {
+      const t = inp.r || '';
+      if (!s) return res('invalid', 'empty', '商を 入れてね。'); if (!t) return res('invalid', 'empty', 'あまりを 入れてね。');
+      const bad = form(s) || form(t); if (bad) return bad;
+      const xq = parse(s), xr = parse(t);
+      if (!eq(xq, p.ans)) return { ...res('ng', norm(xq).k > p.place ? 'qPlace' : sig(xq) === sig(p.ans) ? 'divPoint' : 'calc'), x: xq, xr };
+      if (!eq(xr, p.rem)) return { ...res('ng', sig(xr) === sig(p.rem) ? 'remPoint' : cmp(xr, p.b) >= 0 ? 'remBig' : 'rem'), x: xq, xr };
+      if (xq.k > p.ans.k || xr.k > p.rem.k) { const m = '大きさは 合って いるよ。小数点より 下の 最後の 0は 消して 書こう。'; return set.zero === 'ng' ? { ...res('ng', 'tailZero', m), x: xq } : res('fix', 'tailZero', m); }
+      return res('ok', 'ok');
+    }
+    if (!s) return res('invalid', 'empty', '数を 入れてね。');
+    if (p.input === 'int') return !/^\d+$/.test(s) ? res('invalid', 'intForm', '小数点の ない 数で 答えよう。') : Number(s) === p.ans ? res('ok', 'ok') : { ...res('ng', p.type), x: D(Number(s)) };
+    if (/^\.\d+$/.test(s)) return res('fix', 'noLead', `一の位の 0を 書こう。「${s}」ではなく「0${s}」と 書くよ。`);
+    if (/^\d+\.$/.test(s)) return res('fix', 'tailDot', '小数点の あとの 数字が ないよ。いらない 小数点は 消そう。');
+    const x = parse(s);
+    if (!x) return res('invalid', 'decForm', '小数は「0.1」のように 書こう。');
+    if (!eq(x, p.ans)) return { ...res('ng', diagnose(p, x)), x };
+    if (x.k > p.ans.k) { const m = `大きさは 合って いるよ。小数点より 下の 最後の 0は 消して、${str(p.ans)} と 書こう。`; return set.zero === 'ng' ? { ...res('ng', 'tailZero', m), x } : res('fix', 'tailZero', m); }
+    return res('ok', 'ok');
+  }
+
+  /* ===== ヒント ===== */
+  const opName = p => ({ '+': 'たし算', '-': 'ひき算', '*': 'かけ算', '/': 'わり算' })[p.op];
+  const g3 = p => p.calc && p.a.k <= 1 && p.b.k <= 1;
+  function hint(p, code) {
+    const H = {
+      tailZero: `大きさは 合って いるよ。小数点より 下の 最後の 0は 消して 書こう。`,
+      rightAlign: '右はしで そろえて いないかな。位を そろえて、小数点が たてに ならぶように 書こう。',
+      partJoin: '0.1が いくつ分かで 考えよう。0.1が 10こ あつまると 1に なるよ。',
+      opp: `この 式は ${p.calc ? opName(p) : ''}だよ。式の しるしを もう一度 見よう。`,
+      noCarry: 'くり上がりを わすれて いないかな。上の位に 1 くり上げよう。',
+      noBorrow: 'くり下がりは だいじょうぶかな。ひけない ときは、上の位から 1 くり下げよう。',
+      point: '数字は 合って いるよ。小数点の 位置を たしかめよう。答えの 小数点は、上の 小数点に そろえて うつよ。',
+      calc: p.op === '*' ? '小数点が ない ものと 考えて 整数の かけ算を してから、積に 小数点を うとう。' : p.op === '/' ? (p.b.k ? 'わる数が 整数に なるように、わる数と わられる数の 小数点を 同じだけ 右へ うつしてから 計算しよう。' : '整数の わり算と 同じように 計算して、商の 小数点を わられる数の 小数点に そろえよう。') : g3(p) ? '0.1が いくつ分かで 考えよう。' : '位を そろえて 書いてから、整数の ときと 同じように 計算しよう。',
+      mulPoint: p.op !== '*' ? '' : p.b.k ? `数字は 合って いるよ。小数点より 下の けた数は、${str(p.a)}が ${p.a.k}けた、${str(p.b)}が ${p.b.k}けた。積の 小数点は、右から ${p.a.k + p.b.k}けた 数えて うつよ。` : `数字は 合って いるよ。かけられる数の 小数点より 下の けた数は ${p.a.k}けた。積も 右から ${p.a.k}けた 数えて、小数点を うとう。`,
+      smallMul: 'かける数が 1より 小さい とき、積は かけられる数より 小さく なるよ。1より 大きい ときは 大きく なるよ。',
+      smallDiv: 'わる数が 1より 小さい とき、商は わられる数より 大きく なるよ。1より 大きい ときは 小さく なるよ。',
+      divPoint: p.op !== '/' ? '' : p.b.k ? '数字は 合って いるよ。わる数と わられる数の 小数点を 同じだけ 右へ うつして、商の 小数点は うつした 小数点に そろえよう。' : '数字は 合って いるよ。商の 小数点は、わられる数の 小数点に そろえて うつよ。',
+      remPoint: p.op !== '/' ? '' : p.b.k ? 'あまりの 数字は 合って いるよ。あまりの 小数点は、うつす 前の、わられる数の もとの 小数点に そろえよう。' : 'あまりの 数字は 合って いるよ。あまりの 小数点は、わられる数の 小数点に そろえよう。',
+      remBig: 'あまりが わる数より 大きいよ。商を もっと 大きく できるよ。',
+      rem: 'たしかめを しよう。わる数×商＋あまり が、わられる数に なるよ。',
+      qPlace: p.place == null ? '' : `商は ${PLACE[p.place]}まで だよ。そこで 計算を やめて、あまりを 出そう。`,
+      trunc: p.place == null ? '' : `切り捨てに なって いるよ。${PLACE[p.place + 1]}の 数字を 見て、四捨五入しよう。`,
+      roundPlace: p.place == null ? '' : `${PLACE[p.place]}までの 概数だよ。${PLACE[p.place + 1]}まで 計算して、その 位を 四捨五入しよう。`,
+      shiftDir: '10倍、100倍に すると 数は 大きく、[1/10]、[1/100]に すると 小さく なるよ。',
+      shiftCount: '10で 1けた、100で 2けた、1000で 3けた、位が うつるよ。位取り表で たしかめよう。',
+      shift: '位取り表で、数字が 位を いくつ うつるか 考えよう。',
+      f2d: p.fr ? `[${p.fr[0]}/${p.fr[1]}]は、${p.fr[0]}÷${p.fr[1]}の 商と 同じ 大きさだよ。わり算を して みよう。` : '',
+      fdJoin: p.fr ? `分子と 分母を ならべても 小数には ならないよ。${p.fr[0]}÷${p.fr[1]}を 計算しよう。` : '',
+      fdInv: p.fr ? `分子÷分母だよ。${p.fr[0]}÷${p.fr[1]}を 計算しよう。` : '',
+      d2f: p.x ? `${str(UNIT[p.x.k])}が いくつ分かを 考えよう。` : '',
+      cmpFD: '分数を 小数に 直して くらべよう。数直線で たしかめよう。',
+      mix: '分数を 小数に 直してから 計算しよう。',
+      cmpLen: 'けたが 多いほうが 大きいとは かぎらないよ。上の位から じゅんに くらべよう。',
+      cmp: '数直線で たしかめよう。右に ある 数ほど 大きいよ。', cmp3: '上の位から じゅんに くらべよう。', sign: '大きいほうに 口が ひらく しるしだよ。上の位から じゅんに くらべよう。',
+      read: p.fig && p.fig.k === 'block' ? '大きい 正方形が 1、ぼうが 0.1、小さい 正方形が 0.01だよ。' : p.fig && p.fig.k === 'grid' ? '小さい ます 1つが 0.01、1れつが 0.1だよ。' : '1つ分を 10等分した 1めもりが 0.1だよ。めもりを 数えよう。',
+      readTick: '1を 10等分した 1めもりが 0.1だよ。0から めもりを 数えよう。', place: '1めもりは 0.1だよ。0から じゅんに 数えよう。',
+      times: p.pl ? `${str(UNIT[p.pl])}が 10こで ${str(UNIT[p.pl - 1])}に なるよ。` : '', count: p.pl ? `${str(UNIT[p.pl])}が 10こで ${str(UNIT[p.pl - 1])}だよ。位ごとに 分けて 数えよう。` : '',
+      compose: '位取り表に 数字を 入れて みよう。ない 位には 0を 書くよ。', digit: '小数点の すぐ 右が [1/10]の位、その 右が [1/100]の位だよ。', placeName: '小数点の すぐ 右が [1/10]の位、その 右が [1/100]の位、その 右が [1/1000]の位だよ。',
+      conv: p.by ? `${p.by[0]}は ${p.by[1]}だよ。` : '', step: p.d ? `${str(p.d)}の 位の 数字を 1 ${p.big ? 'ふやそう' : 'へらそう'}。9の 次や 0の 前は、上の位も かわるよ。` : '',
+      paint: '1つ分を 10等分した 1ますが 0.1だよ。',
+    };
+    return H[code] || 'もう一度 たしかめて みよう。';
+  }
+  const lineFor = (vals, v2) => {   // 数たちが 入る 数直線
+    const ms = vals.map(milli), hi = Math.max(1000, ...ms.map(v => (divi(v, 1000) + (v % 1000 ? 1 : 0)) * 1000)), fine = hi <= 1000 && ms.some(v => v % 100);
+    return { k: 'line', lo: 0, hi, step: fine ? 10 : 100, v: ms[0], v2: v2 == null ? ms[1] : v2, names: vals.map(str) };
+  };
+  function hintFigs(p, code) {
+    if (p.op === '*' || p.op === '/') {
+      if (p.calc && code === null) return [{ k: 'sheet', q: { a: p.a, b: p.b, op: p.op, mode: p.mode, place: p.place } }];
+      if (p.op === '*' && (p.calc || p.type === 'mulSize') && cmp(p.a, D(4)) <= 0 && p.a.k + p.b.k <= 3) { const A = milli(p.a), P = milli(mul(p.a, p.b)); const m = Math.ceil(Math.max(A, P) / 1000); return P <= 5000 ? [{ k: 'tape', m, v: A, lab: str(p.a) }, { k: 'tape', m, v: P, s: 'b', lab: '積' }] : []; }
+      return [];
+    }
+    if (p.type === 'shift') { const big = cmp(p.x, p.val || p.ans) > 0 ? p.x : p.val || p.ans, sm = big === p.x ? p.val || p.ans : p.x; return [{ k: 'pv', rows: code === null || p.val ? [p.x, p.val || p.ans] : [p.x], head: true, K: Math.max(p.x.k, sm.k), I: String(divi(big.n, p10(big.k))).length }]; }
+    if (p.type === 'f2d') return code === null ? [lineFor([p.ans])] : [];
+    if (p.type === 'd2f') return [{ k: 'pv', rows: [p.x], head: true }];
+    if (p.type === 'cmpFD') return [lineFor(p.vals)];
+    if (p.type === 'mix') return [];
+    if (p.calc) {
+      if (g3(p)) { const A = milli(p.a), B = milli(p.b); return p.op === '+' ? [{ k: 'tape', m: Math.max(1, Math.ceil((A + B) / 1000)), segs: [[A, 'a'], [B, 'b']] }] : [{ k: 'tape', m: Math.max(1, Math.ceil(A / 1000)), segs: [[A - B, 'a'], [B, 'x']] }]; }
+      return [{ k: 'calc', a: p.a, b: p.b, op: p.op, head: true }];
+    }
+    if (p.sides) return p.sides.length === 2 ? [lineFor(p.sides)] : p.sides.map((v, i) => ({ ...lineFor([v], -1), lab: str(v) }));
+    const fin = code === null, size = x => ({ K: x.k, I: String(divi(x.n, p10(x.k))).length });
+    if (p.type === 'paint' || p.type === 'place') return fin ? [{ ...p.fig, v: p.ans * 100 }] : [];
+    if (p.type === 'times' || p.type === 'count') return p.pl === 1 && p.cnt <= 30 ? [{ k: 'tape', m: Math.max(1, Math.ceil(p.cnt / 10)), v: p.cnt * 100 }] : fin || p.type === 'count' ? [{ k: 'pv', rows: [D(p.cnt, p.pl)], head: true }] : [{ k: 'pv', rows: [], head: true, ...size(D(p.cnt, p.pl)) }];
+    if (p.type === 'compose' || p.type === 'conv') return [{ k: 'pv', rows: fin ? [p.ans] : [], head: true, ...size(p.ans) }];
+    if (p.type === 'digit' || p.type === 'placeName') return [fin ? { k: 'pv', rows: [p.x], head: true, mark: p.at } : { k: 'pv', rows: [p.x], head: true }];
+    if (p.type === 'step') return p.from.k <= 1 && p.d.k === 1 ? [fin ? lineFor([p.from, p.ans]) : lineFor([p.from], -1)] : [{ k: 'pv', rows: fin ? [p.from, p.ans] : [p.from], head: true, ...size(p.ans) }];
+    return [];
+  }
+  /* とちゅうの 式・答えの あとの 説明 */
+  function explain(p) {
+    if (p.type === 'f2d') { const [n, d] = p.fr; return [{ t: '分数は、分子÷分母の 商と 同じ 大きさだよ。', q: [`[${n}/${d}]＝${n}÷${d}`], figs: [] }, { t: 'わり算を しよう。', q: [`${n}÷${d}＝${str(p.ans)}`], figs: [], fin: true }]; }
+    if (p.type === 'mix') { const [n, d] = p.fr; return [{ t: '分数を 小数に 直そう。', q: [`[${n}/${d}]＝${n}÷${d}＝${str(f2d(n, d))}`], figs: [] }, { t: '小数どうしで 計算しよう。', q: [`${str(p.a)}${SYM[p.op]}${str(p.b)}＝${str(p.ans)}`], figs: [], fin: true }]; }
+    if (p.type === 'shift' && p.input === 'dec') return [{ t: p.dir > 0 ? `${p.m}倍 すると、位が ${p.lg}けた 上がるよ。小数点は 右へ ${p.lg}けた うつるよ。` : `[1/${p.m}]に すると、位が ${p.lg}けた 下がるよ。小数点は 左へ ${p.lg}けた うつるよ。`, q: [`${str(p.x)} → ${str(p.ans)}`], figs: [], fin: true }];
+    if (!p.calc) return [];
+    if (p.op === '*') {
+      const { a, b, ans } = p, P = a.n * b.n, K = a.k + b.k, raw = D(P, K), st = [{ t: '小数点が ない ものと 考えて、整数の かけ算を しよう。', q: [`${a.n}×${b.n}＝${P}`], figs: [] },
+        { t: b.k ? `小数点より 下の けた数は、${str(a)}が ${a.k}けた、${str(b)}が ${b.k}けた。合わせて ${K}けただよ。` : `かけられる数の 小数点より 下の けた数は ${K}けただよ。`, q: [], figs: [] },
+        { t: `積の 右から ${K}けた 数えて、小数点を うとう。`, q: [`${str(a)}×${str(b)}＝${str(raw)}`], figs: [], fin: true }];
+      if (raw.k !== ans.k) st.push({ t: '小数点より 下の 最後の 0は 消そう。', q: [`${str(raw)} → ${str(ans)}`], figs: [], fin: true });
+      return st;
+    }
+    if (p.op === '/') {
+      const { a, b, ans, mode, place } = p, st = []; let A2 = a, B2 = b;
+      if (b.k) { A2 = norm(D(a.n * p10(Math.max(0, b.k - a.k)), Math.max(0, a.k - b.k))); B2 = D(b.n); st.push({ t: `わる数が 整数に なるように、わる数と わられる数の 小数点を、同じだけ 右へ ${b.k}けた うつそう。`, q: [`${str(a)}÷${str(b)}＝${str(A2)}÷${str(B2)}`], figs: [] }); }
+      if (mode === 'rem') st.push({ t: `商を ${PLACE[place]}まで もとめよう。あまりの 小数点は、わられる数の${b.k ? ' もとの' : ''} 小数点に そろえるよ。`, q: [`${str(a)}÷${str(b)}＝${str(ans)} あまり ${str(p.rem)}`], figs: [], fin: true }, { t: 'たしかめを しよう。', q: [`${str(b)}×${str(ans)}＋${str(p.rem)}＝${str(a)}`], figs: [], fin: true });
+      else if (mode === 'round') { const Q = divmod(a, b, place + 1).q; st.push({ t: `${PLACE[place + 1]}まで 計算しよう。`, q: [`${str(A2)}÷${str(B2)}＝${str(Q)}…`], figs: [], fin: true }, { t: `${PLACE[place + 1]}の 数字を 四捨五入しよう。`, q: [`${str(Q)}… → 約 ${str(ans)}`], figs: [], fin: true }); }
+      else st.push({ t: `商の 小数点は、わられる数の${b.k ? ' うつした' : ''} 小数点に そろえて うつよ。わり切れるまで 計算しよう。`, q: [`${str(A2)}÷${str(B2)}＝${str(ans)}`], figs: [], fin: true });
+      return st;
+    }
+    const { a, b, op, ans } = p, plus = op === '+', sym = plus ? '＋' : '－', k = Math.max(a.k, b.k), raw = D(plus ? up(a, k).n + up(b, k).n : up(a, k).n - up(b, k).n, k);
+    if (g3(p)) {
+      const A = up(a, 1).n, B = up(b, 1).n, r = plus ? A + B : A - B;
+      return [{ t: '0.1が いくつ分かで 考えよう。', q: [`${str(a)} は 0.1が ${A}こ、${str(b)} は 0.1が ${B}こ`], figs: [] },
+        { t: plus ? '合わせると 何こ分かな。' : 'ひくと 何こ分 のこるかな。', q: [`${A}${sym}${B}＝${r}（こ分）`], figs: [] },
+        { t: `0.1が ${r}こ分の 数が 答えだよ。`, q: [`${str(a)}${sym}${str(b)}＝${str(ans)}`], figs: [], fin: true }];
+    }
+    const st = [{ t: '位を そろえて 書こう。小数点が たてに ならぶよ。', q: [], figs: [{ k: 'calc', a, b, op, head: true }] }];
+    if (a.k !== b.k) st.push({ t: `けたが たりない ところは 0が あると 考えよう。`, q: [`${str(a.k < k ? up(a, k) : a)}${sym}${str(b.k < k ? up(b, k) : b)}`], figs: [] });
+    st.push({ t: '整数の ときと 同じように、右の 位から 計算しよう。', q: [`${up(a, k).n}${sym}${up(b, k).n}＝${raw.n}`], figs: [] });
+    st.push({ t: '上の 小数点に そろえて、答えの 小数点を うとう。', q: [`${str(a)}${sym}${str(b)}＝${str(raw)}`], figs: [{ k: 'calc', a, b, op, head: true, ans: raw }], fin: true });
+    if (raw.k !== ans.k) st.push({ t: '小数点より 下の 最後の 0は 消そう。', q: [`${str(raw)} → ${str(ans)}`], figs: [], fin: true });
+    return st;
+  }
+  const answerText = p => p.input === 'qr' ? `${str(p.ans)} あまり ${str(p.rem)}` : p.input === 'dec' ? str(p.ans) + (p.tail || '') : p.input === 'int' ? p.ans + (p.tail || '') : p.input === 'choice' ? p.options[p.ans].t : p.input === 'tick' ? '' : '';
+
+  /* ===== 筆算：1ますずつの 手順 =====
+     ます (r,c)。小数点は g（列 g の 左の さかい）。at＝その 手順が すむと 見える（-1 は はじめから） */
+  function sheet(p) {
+    const cells = [], pts = [], lines = [], syms = [], steps = [], heads = [];
+    const cell = (r, c, ch, at = -1, x = {}) => cells.push({ r, c, ch: String(ch), at, ...x });
+    const dig = (r, c, d, ask, say) => { steps.push({ kind: 'digit', r, c, d: +d, ask, say }); cell(r, c, d, steps.length - 1); };
+    const point = (r, g, cands, ask, say, bad = {}) => { steps.push({ kind: 'point', r, g, cands, ask, say, bad }); pts.push({ r, g, at: steps.length - 1 }); };
+    const range = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push(i); return o; };
+    const plName = pl => pl >= 0 ? ['一の位', '十の位', '百の位', '千の位', '一万の位'][pl] : PLACE[-pl];
+    const { a, b, op } = p, tap = 'うつ 場所を タップしてね。', zero = ['あいて いる 位に 0を 書こう。', '小数点の 左と、数字の ない 位には 0を 書くよ。'];
+    let end, out, br = null;
+    const fin = raw => raw.k && raw.n % 10 === 0 ? `小数点より 下の 最後の 0は 消して、答えは ${str(norm(raw))}。` : `答えは ${str(raw)}。`;
+    if (op === '+' || op === '-') {
+      const plus = op === '+', k = Math.max(a.k, b.k), A = up(a, k).n, B = up(b, k).n, Rv = plus ? A + B : A - B, rs = String(Rv).padStart(k + 1, '0');
+      const L = Math.max(rs.length, String(A).length, String(B).length, k + 1), col = j => L - j;   // j＝右から 数えた けた
+      const put = (r, x) => { const s = String(x.n).padStart(x.k + 1, '0'); [...s].forEach((ch, i) => cell(r, col(s.length - 1 - i + (k - x.k)), ch)); if (x.k) pts.push({ r, g: L - k + 1, at: -1 }); };
+      put(0, a); put(1, b); syms.push({ r: 1, c: 0, ch: SYM[op] }); lines.push({ r: 1, c0: 0, c1: L, at: -1 });
+      for (let j = 0; j < L; j++) heads.push({ c: col(j), pl: j - k });
+      let cy = 0; const top = Math.max(String(A).length, String(B).length);
+      for (let j = 0; j < rs.length; j++) {
+        const x = divi(A, p10(j)) % 10, y = divi(B, p10(j)) % 10, d = +rs[rs.length - 1 - j], nm = plName(j - k); let say;
+        if (plus) { const s = x + y + cy; say = j >= top ? `くり上がった 1を ${nm}に 書こう。` : `${nm}：${x}＋${y}${cy ? '＋1（くり上がり）' : ''}＝${s}。${s >= 10 ? `${s % 10}を 書いて、上の位に 1 くり上げよう。` : `${s}を 書こう。`}`; cy = s >= 10 ? 1 : 0; }
+        else { const t = x - cy; if (t < y) { say = `${nm}：${cy ? '上の位に 1 かして いるよ。' : ''}このままでは ひけないから、上の位から 1 くり下げて、${t + 10}－${y}＝${t + 10 - y}。`; cy = 1; } else { say = `${nm}：${cy ? `くり下げたので ${x}は ${t}。` : ''}${t}－${y}＝${t - y}。`; cy = 0; } }
+        dig(2, col(j), d, `${nm}を 計算しよう。`, say);
+      }
+      if (k) point(2, L - k + 1, range(L - rs.length + 2, L), '答えの 小数点を うとう。' + tap, '答えの 小数点は、上の 小数点に そろえて うつよ。');
+      end = fin(D(Rv, k)); out = [{ r: 2, as: 'ans' }];
+    } else if (op === '*') {
+      const sa = String(a.n).padStart(a.k + 1, '0'), sb = String(b.n).padStart(b.k + 1, '0'), bs = String(b.n), P = a.n * b.n, ps = String(P), K = a.k + b.k, n = Math.max(ps.length, K + 1);
+      const two = bs.length > 1, parts = [...bs].reverse().map(d => a.n * d), L = Math.max(n, sa.length, sb.length, ...parts.map((v, i) => String(v).length + i));
+      const put = (r, s, kk) => { [...s].forEach((ch, i) => cell(r, L - (s.length - 1 - i), ch)); if (kk) pts.push({ r, g: L - kk + 1, at: -1 }); };
+      put(0, sa, a.k); put(1, sb, b.k); syms.push({ r: 1, c: 0, ch: '×' }); lines.push({ r: 1, c0: 0, c1: L, at: -1 });
+      const ar = two ? 2 + parts.length : 2;
+      parts.forEach((v, i) => { const d = bs[bs.length - 1 - i]; [...String(v)].reverse().forEach((ch, j) => dig(2 + i, L - i - j, ch, `${a.n}×${d} を 計算しよう。右の けたから 書くよ。${i ? '1けた 左に ずらして 書こう。' : ''}`, `${a.n}×${d}＝${v}。${i ? '1けた 左に ずらして 書くよ。' : ''}`)); });
+      if (two) { lines.push({ r: 1 + parts.length, c0: 0, c1: L, at: steps.length - 1 }); [...ps].reverse().forEach((ch, j) => dig(ar, L - j, ch, 'たてに たそう。右の けたから 書くよ。', `${parts.map((v, i) => v * p10(i)).join('＋')}＝${P}。`)); }
+      if (K) {
+        const gp = L - K + 1, cl = L - ps.length + 1;
+        point(ar, gp, range(Math.min(gp, cl), L), '積の 小数点を うとう。' + tap, b.k ? `小数点より 下の けた数は、${str(a)}が ${a.k}けた、${str(b)}が ${b.k}けた。合わせて ${K}けただから、積の 右から ${K}けた 数えて うつよ。` : `かけられる数の 小数点より 下の けた数は ${K}けた。積も 右から ${K}けた 数えて うつよ。`);
+        for (let c = cl - 1; c >= gp - 1; c--) dig(ar, c, 0, zero[0], zero[1]);
+      }
+      end = fin(D(P, K)); out = [{ r: ar, as: 'ans' }];
+    } else {
+      const mode = p.mode || 'exact', place = p.place || 0, kb = b.k, Bn = b.n, sb = String(b.n).padStart(kb + 1, '0'), sa = String(a.n).padStart(a.k + 1, '0');
+      const dd = sa + '0'.repeat(Math.max(0, kb - a.k)), ka2 = Math.max(0, a.k - kb), u = dd.length - 1 - ka2, uo = sa.length - 1 - a.k, c0 = sb.length + 1, col = j => c0 + j, last = dd.length - 1;
+      [...sb].forEach((ch, i) => cell(1, i, ch)); br = { c: c0 };
+      if (kb) {
+        const g0 = col(uo + 1), gc = col(uo + 1 + kb);
+        steps.push({ kind: 'point', r: 1, g: gc, cands: range(col(1), col(dd.length)), ask: `わる数 ${str(b)}を 整数に するには、小数点を 右へ ${kb}けた うつすよ。わられる数の 小数点も 同じだけ うつそう。うつす 場所を タップしてね。`, say: `わる数と わられる数に 同じ 数を かけても、商は かわらないよ。どちらも 小数点を 右へ ${kb}けた うつそう。`, bad: { [g0]: 'そこは もとの 場所だよ。わる数と 同じだけ、右へ うつそう。' } });
+        pts.push({ r: 1, g: sb.length - kb, at: -1, old: 0 }); if (a.k) pts.push({ r: 1, g: g0, at: -1, old: 0 }); pts.push({ r: 1, g: gc, at: 0, moved: 1 });
+      } else if (a.k) pts.push({ r: 1, g: col(uo + 1), at: -1 });
+      [...dd].forEach((ch, i) => i < sa.length ? cell(1, col(i), ch) : cell(1, col(i), ch, 0, { ghost: 1 }));
+      const maxJ = mode === 'exact' ? u + 4 : u + place + (mode === 'round' ? 1 : 0), goOn = (j, rem) => j + 1 <= maxJ && !(mode === 'exact' && j + 1 >= dd.length && rem === 0);
+      let rem = 0, started = false, wrote = false, row = 1, next = 2;
+      for (let j = 0; j === 0 || goOn(j - 1, rem); j++) {
+        const ext = j >= dd.length, dj = ext ? 0 : +dd[j];
+        if (j === u + 1) point(0, col(u + 1), range(col(1), col(Math.max(dd.length, u + 1))), '商の 小数点を うとう。' + tap, kb || a.k ? `商の 小数点は、わられる数の ${kb ? 'うつした ' : ''}小数点に そろえて うつよ。` : '商の 小数点は、わられる数の 一の位の すぐ 右に そろえて うつよ。');
+        if (started) dig(row, col(j), dj, ext ? '0を おろして、計算を 続けよう。' : `${dj}を おろそう。`, ext ? 'わり切れない ときは、0を おろして 計算を 続けるよ。' : `わられる数の 次の 数字 ${dj}を おろすよ。`);
+        else if (ext) cell(1, col(j), 0, steps.length - 1, { dim: 1 });
+        const cur = rem * 10 + dj, q = divi(cur, Bn);
+        if (j >= u || wrote || q > 0) { dig(0, col(j), q, `${cur}÷${Bn} を 考えて、商を たてよう。`, q ? `${cur}の 中に ${Bn}は ${q}こ 入るよ。${q}を たてよう。` : `${cur}は ${Bn}より 小さいから、商は 0。0を 書こう。`); wrote = true; }
+        if (q > 0) {
+          const pr = q * Bn, s = String(pr); [...s].forEach((ch, i) => dig(next, col(j) - (s.length - 1 - i), ch, `${Bn}×${q} を 計算して、下に 書こう。`, `${Bn}×${q}＝${pr}。`));
+          lines.push({ r: next, c0: col(j) - Math.max(s.length, String(cur).length), c1: col(j), at: steps.length - 1 });
+          rem = cur - pr; const tail = mode === 'rem' && j === maxJ && j < last;
+          if (rem > 0 || !(goOn(j, rem) || tail)) { const t = String(rem); [...t].forEach((ch, i) => dig(next + 1, col(j) - (t.length - 1 - i), ch, `${cur}－${pr} を 計算しよう。`, `${cur}－${pr}＝${rem}。`)); }
+          row = next + 1; next += 2; started = true;
+        } else rem = cur;
+      }
+      out = [{ r: 0, as: 'q' }];
+      if (mode === 'rem') {
+        for (let j = maxJ + 1; j < dd.length; j++) dig(row, col(j), +dd[j], `${dd[j]}を おろそう。`, `商は ${PLACE[place]}まで。のこりの 数字を おろして、あまりに するよ。`);
+        const go = col(uo + 1), cs = Math.min(...cells.filter(c => c.r === row).map(c => c.c));
+        if (uo + 1 <= dd.length - 1) {
+          point(row, go, range(Math.min(go, cs + 1), col(dd.length)), 'あまりの 小数点を うとう。' + tap, `あまりの 小数点は、わられる数の ${kb ? 'もとの ' : ''}小数点に そろえるよ。`, kb ? { [col(u + 1)]: 'そこは うつした あとの 小数点の 場所だよ。あまりは、わられる数の もとの 小数点に そろえよう。' } : {});
+          for (let c = cs - 1; c >= go - 1; c--) dig(row, c, 0, zero[0], zero[1]);
+        }
+        out.push({ r: row, as: 'r' }); { const dm = divmod(a, b, place); end = `答えは ${str(norm(dm.q))} あまり ${str(norm(dm.r))}。`; }
+      } else if (mode === 'round') {
+        const lo = divmod(a, b, place).q, hi = D(lo.n + 1, place), d = divmod(a, b, place + 1).q.n % 10;
+        steps.push({ kind: 'pick', opts: [str(norm(lo)), str(norm(hi))], ans: d >= 5 ? 1 : 0, ask: `商を 四捨五入して、${PLACE[place]}までの 概数に しよう。どちらかな。`, say: `${PLACE[place + 1]}の 数字は ${d}。${d >= 5 ? '5以上だから 切り上げるよ。' : '4以下だから 切り捨てるよ。'}` });
+        end = `答えは 約 ${str(norm(roundQ(a, b, place)))}。`;
+      } else end = `答えは ${str(divExact(a, b))}。`;
+    }
+    return { W: Math.max(...cells.map(c => c.c)) + 1, H: Math.max(...cells.map(c => c.r)) + 1, cells, pts, lines, syms, steps, heads, br, end, out, op };
+  }
+
+  /* 同じ 数さがし：6まいの うち、同じ 大きさの 数は 2まいだけ（hit）。v＝1/1000の いくつ分 */
+  function genCards(grade, rnd = Math.random) {
+    const R = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = a => a[R(0, a.length - 1)], g2 = (a, b) => b ? g2(b, a % b) : a;
+    const reps = v => {
+      const r = [{ t: str(norm(D(v, 3))), f: 'd' }];
+      if (v % 100 === 0) { r.push({ t: `0.1が ${divi(v, 100)}こ`, f: 'u' }); if (v < 1000 && grade <= 4) r.push({ t: `[${divi(v, 100)}/10]`, f: 'f' }); }
+      else if (grade >= 4 && v % 10 === 0) r.push({ t: `0.01が ${divi(v, 10)}こ`, f: 'u' });
+      if (grade >= 5 && v < 1000) for (const d of [2, 4, 5, 8, 10, 20, 25]) { const n = v * d; if (n % 1000 === 0 && g2(divi(n, 1000), d) === 1) r.push({ t: `[${divi(n, 1000)}/${d}]`, f: 'f' }); }
+      return r;
+    };
+    const pool = () => grade <= 3 ? R(1, 29) * 100 : grade === 4 ? (rnd() < .5 ? R(1, 29) * 100 : R(1, 199) * 10) : rnd() < .75 ? pick([500, 250, 750, 200, 400, 600, 800, 125, 375, 625, 875, 100, 300, 700, 900, 50, 150, 350, 40, 80, 120]) : R(1, 199) * 10;
+    for (;;) {
+      const v = pool(), rs = reps(v); if (rs.length < 2) continue;
+      const fs = rs.filter(x => x.f === 'f'), a = grade >= 5 && fs.length ? rs[0] : pick(rs), rest = grade >= 5 && fs.length ? fs : rs.filter(x => x.f !== a.f), b = pick(rest.length ? rest : rs.filter(x => x !== a));
+      const near = [v * 10, v % 10 === 0 ? divi(v, 10) : 0, v + 100, v > 100 ? v - 100 : 0, v + 10, v > 10 ? v - 10 : 0], fm = /^\[(\d+)\/(\d+)\]$/.exec(a.f === 'f' ? a.t : b.f === 'f' ? b.t : '');
+      if (fm) near.push(+fm[1] * 1000 + +fm[2] * 100, +fm[2] * 1000 + +fm[1] * 100, +fm[1] * 100 + +fm[2] * 10);   // 1/2 を 1.2 や 2.1 と 考える
+      const vs = []; for (let i = 0; vs.length < 4 && i < 200; i++) { const x = i < 12 && rnd() < .7 ? pick(near) : pool(); if (x > 0 && x <= 9990 && x !== v && !vs.includes(x) && (grade > 3 || x % 100 === 0) && (grade > 4 || x % 10 === 0)) vs.push(x); }
+      if (vs.length < 4) continue;
+      const cards = [{ ...a, v, hit: true }, { ...b, v, hit: true }, ...vs.map(x => ({ ...pick(reps(x)), v: x, hit: false }))];
+      if (new Set(cards.map(c => c.t)).size < 6) continue;
+      for (let i = 5; i > 0; i--) { const j = R(0, i); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+      return cards.map(c => ({ t: c.t, v: c.v, hit: c.hit }));
+    }
+  }
+  return { genCards, sheet, mul, divmod, divExact, roundQ, f2d, sig, SYM, UNITS, PLACE, UNIT, D, norm, up, add, sub, cmp, eq, str, parse, milli, digits, divi, gen, genSet, judge, diagnose, hint, hintFigs, explain, answerText };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+</script>
+<script>
+{
+const C = Core, $ = s => document.querySelector(s), main = $('main');
+/* ===== 文字：自動でふりがなをつけ、[1/10] を分数の形に、小数点を大きくする ===== */
+const YOMI = '用紙ようし 手順てじゅん 積せき 四捨五入ししゃごにゅう 概数がいすう 約やく 場所ばしょ 問題文もんだいぶん 毎回まいかい 切り上げきりあげ 切り捨てきりすて 分数ぶんすう 分母ぶんぼ 分子ぶんし 真分数しんぶんすう 仮分数かぶんすう 帯分数たいぶんすう 小数しょうすう 整数せいすう 数直線すうちょくせん 約分やくぶん 通分つうぶん 計算けいさん 問題もんだい 練習れんしゅう 学年がくねん 単元たんげん 記録きろく 設定せってい 先生せんせい 正解せいかい 図ず 式しき 答こた 大きおお 小さちい 同じおな 等しひと 等分とうぶん 長方形ちょうほうけい 長さなが 円えん 色いろ 数え方かぞえかた 数えかぞ 数かず 全部ぜんぶ 何分の一なんぶんのいち 何こなん 何Lなん 何mなん 何年なんねん 分け方わけかた 分けわ 分かわ 表し方あらわしかた 表しあらわ 表すあらわ 表せあらわ 方ほう 線せん 上うえ 下した 使つか 書か 入い 出だ 見み 考かんが 直なお 合あ 変か 細かこま 消け 一度いちど 人ひと 名前なまえ 氏名しめい 新しあたら 選えら 回かい 問もん 年ねん 今いま 前まえ 次つぎ 音おと 動うご 絵え 重かさ 残のこ 端末たんまつ 保存ほぞん 順番じゅんばん 教科書きょうかしょ 指定してい 形かたち 不正解ふせいかい 知し 場合ばあい 習なら 初はじ 目め 決き 左ひだり 右みぎ 区切くぎ 位置いち 本当ほんとう 元もと 戻もど 終お 続つづ 始はじ 画面がめん 他ほか 間まちが 共有きょうゆう 個人こじん 情報じょうほう 気き 分ぶん 帯おび 生い 学校がっこう 自分じぶん 言葉ことば 低学年ていがくねん 番ばん 力ちから 位くらい 切き 別べつ 指ゆび 時間じかん 日にち 算ざん 何問なんもん 中ちゅう 作つく 最小公倍数さいしょうこうばいすう 最大公約数さいだいこうやくすう 逆数ぎゃくすう 商しょう 横よこ 四角しかく 比くら 両方りょうほう 反対はんたい 水みず 秒びょう 点てん 月がつ 名人めいじん 理由りゆう 百ひゃく 一いち 進すす 五百ごひゃく 強つよ 以上いじょう 向む 外はず 家か 近ちか 思おも 星ほし 対戦たいせん 印刷いんさつ 勝か 負ま 早はや 先さき 相手あいて 協力きょうりょく 目標もくひょう 制限せいげん 置お 種類しゅるい 用よう 板ばん 解と 取と 組く 時間内じかんない 得意とくい 多おお 休やす 黒板こくばん 電子でんし 提示ていじ 解答かいとう 引ひ 表示ひょうじ 学まな 小数点しょうすうてん 位取り表くらいどりひょう 筆算ひっさん 第一位だいいちい 第二位だいにい 第三位だいさんい 一の位いちのくらい 十の位じゅうのくらい 百の位ひゃくのくらい 千の位せんのくらい 倍ばい 数字すうじ 最後さいご 単位たんい 正方形せいほうけい 口くち 板いた 山やま 道みち';
+const DIC = {}; for (const w of YOMI.split(' ')) { const m = /^([^\u3040-\u309f]*[\u4e00-\u9fff][^\u3040-\u309f]*(?:[\u3040-\u309f]*[\u4e00-\u9fff])?)(.+)$/.exec(w); DIC[m[1]] = m[2]; }
+// 送りがな・数え方がつくものは、漢字だけにふりがなをふる
+Object.assign(DIC, { '大き': ['大', 'おお'], '小さ': ['小', 'ちい'], '同じ': ['同', 'おな'], '等し': ['等', 'ひと'], '長さ': ['長', 'なが'], '何こ': ['何', 'なん'], '何L': ['何', 'なん'], '何m': ['何', 'なん'], '数え': ['数', 'かぞ'], '分け': ['分', 'わ'], '分か': ['分', 'わ'], '表し': ['表', 'あらわ'], '表す': ['表', 'あらわ'], '表せ': ['表', 'あらわ'], '表そ': ['表', 'あらわ'], '新し': ['新', 'あたら'], '細か': ['細', 'こま'], '何分の一': ['何分の一', 'なんぶんのいち'], '下ろ': ['下', 'お'], '1人': ['1人', 'ひとり'], '2人': ['2人', 'ふたり'], '人': '', '何ポ': ['何', 'なん'] });
+DIC['人'] = 'にん';
+for (const k of ['大', '小', '同', '等', '長', '何', '表', '新', '細']) delete DIC[k];
+Object.assign(DIC, { '位取り': ['位取', 'くらいど'], '何の': ['何', 'なん'], '何で': ['何', 'なん'], '何c': ['何', 'なん'], '何k': ['何', 'なん'], '下が': ['下', 'さ'], '下げ': ['下', 'さ'], '上が': ['上', 'あ'], '上げ': ['上', 'あ'] });
+const RE = new RegExp(Object.keys(DIC).sort((a, b) => b.length - a.length).join('|'), 'g');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const furi = s => esc(s).replace(RE, k => { const v = DIC[k]; return Array.isArray(v) ? `<ruby>${v[0]}<rt>${v[1]}</rt></ruby>${k.slice(v[0].length)}` : `<ruby>${k}<rt>${v}</rt></ruby>`; }).replace(/(\d)\.(?=\d)/g, '$1<b class="dp">.</b>');
+const frac = (w, n, d) => `<span class="fr" role="img" aria-label="${w ? w + 'と' : ''}${esc(d)}分の${esc(n)}">${w ? `<span class="wh">${w}</span>` : ''}<span class="q"><span>${esc(n)}</span><span>${esc(d)}</span></span></span>`;
+const T = s => String(s).split(/(\[[^\]]+\/[^\]]+\])/).map(x => { const m = /^\[(?:(\d+)_)?([^\/]+)\/([^\]]+)\]$/.exec(x); return m ? frac(m[1], m[2], m[3]) : furi(x); }).join('');
+
+/* ===== 保存（この端末の中だけ） ===== */
+const KEY = 'shosu-quest-v1';
+let canSave = true, DB = { v: 1, people: [], cur: null, set: {} };
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1 && Array.isArray(d.people)) DB = d; localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { canSave = false; }
+// 前の版の記録に、新しい項目を足す（前の記録はそのまま残す）
+for (const p of DB.people) { p.total ??= Object.values(p.rec).reduce((a, r) => a + r.first, 0); p.best ??= {}; p.badges ??= {}; p.hist ??= []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { canSave = false; } };
+const DEF = { furi: 'auto', sound: true, move: true, zero: 'fix', band: true, units: null, goal: '10', divOff: '' };
+const gopt = x => ({ off: String(set('divOff') || '').split(',').filter(Boolean), ...x });
+const set = k => k in DB.set ? DB.set[k] : DEF[k];
+const me = () => DB.people.find(p => p.id === DB.cur);
+function units() {   // 学年と順番は設定で変えられる
+  const own = Array.isArray(set('units')) ? set('units') : [], out = [];
+  for (const o of own) { const u = C.UNITS.find(x => x.id === o.id); if (u) out.push({ ...u, grade: o.grade }); }
+  for (const u of C.UNITS) if (!out.some(x => x.id === u.id)) out.push({ ...u });
+  return out;
+}
+const unit = id => units().find(u => u.id === id);
+const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+
+/* ===== 音 ===== */
+let ac;
+function beep(notes) {
+  if (!set('sound')) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    notes.forEach((hz, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .11; o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .22); });
+  } catch (e) { /* 音が出ない端末でも続ける */ }
+}
+
+/* ===== アイコン（オリジナル） ===== */
+const ANI = [['ねこ', '#f6b04a', 'tri'], ['くま', '#a8734a', 'round'], ['うさぎ', '#f5d5dc', 'long'], ['かえる', '#7dbb5c', 'eye'], ['パンダ', '#fff', 'dark'], ['ペンギン', '#4a6fa8', 'none'], ['ひよこ', '#ffe066', 'none'], ['きつね', '#e8833a', 'tri']];
+function animal(i) {
+  const [nm, c, e] = ANI[i] || ANI[0], S = 'stroke="#1d2b4f" stroke-width="3"', dk = e === 'dark' ? '#1d2b4f' : c;
+  const ear = { tri: `<path d="M20 42 22 12 46 26ZM80 42 78 12 54 26Z" fill="${c}" ${S} stroke-linejoin="round"/>`, round: `<circle cx="25" cy="28" r="13" fill="${c}" ${S}/><circle cx="75" cy="28" r="13" fill="${c}" ${S}/>`, dark: `<circle cx="25" cy="28" r="13" fill="${dk}"/><circle cx="75" cy="28" r="13" fill="${dk}"/>`, long: `<ellipse cx="36" cy="20" rx="9" ry="18" fill="${c}" ${S}/><ellipse cx="64" cy="20" rx="9" ry="18" fill="${c}" ${S}/>`, eye: `<circle cx="30" cy="27" r="14" fill="#fff" ${S}/><circle cx="70" cy="27" r="14" fill="#fff" ${S}/>`, none: '' }[e];
+  const eyes = e === 'eye' ? '<circle cx="30" cy="27" r="5"/><circle cx="70" cy="27" r="5"/>' : (e === 'dark' ? '<ellipse cx="36" cy="54" rx="10" ry="12"/><ellipse cx="64" cy="54" rx="10" ry="12"/><circle cx="37" cy="54" r="4" fill="#fff"/><circle cx="63" cy="54" r="4" fill="#fff"/>' : '<circle cx="36" cy="54" r="5"/><circle cx="64" cy="54" r="5"/>');
+  const beak = i === 5 || i === 6 ? '<path d="M42 62H58L50 73Z" fill="#e8833a"/>' : '<path d="M40 68q5 7 10 0q5 7 10 0" fill="none" stroke="#1d2b4f" stroke-width="3" stroke-linecap="round"/>';
+  return `<svg class="who" viewBox="0 0 100 100" role="img" aria-label="${nm}">${ear}<circle cx="50" cy="57" r="36" fill="${c}" ${S}/>${i === 5 ? '<ellipse cx="50" cy="66" rx="25" ry="25" fill="#fff"/>' : ''}${eyes}${beak}</svg>`;
+}
+
+/* ===== 図 ===== 大きさは「0.001が いくつ分か」の 整数（v）で 受けとる。小数の 計算は しない */
+const FILL = { a: 'url(#pa)', b: 'url(#pb)', x: '#fff' }, SK = 'stroke="#1d2b4f"', BAND = ['#fff3c2', '#dcebfa', '#ffe3d2', '#e3f1dc'];
+const sNum = t => String(t).replace(/(\d)\.(?=\d)/g, '$1<tspan font-weight="900">.</tspan>');
+const sText = (x, y, t, z = 20, a = 'middle') => `<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}">${sNum(t)}</text>`;
+const sFrac = (x, y, n, d, z = 20) => sText(x, y, n, z) + `<line x1="${x - z * .9}" x2="${x + z * .9}" y1="${y + z * .28}" y2="${y + z * .28}" stroke="#1d2b4f" stroke-width="1.5"/>` + sText(x, y + z * 1.2, d, z);
+const ms = v => C.str(C.norm(C.D(v, 3)));
+function figTape(g, tap) {
+  const d = g.d || 10, tot = g.segs ? g.segs.reduce((a, s) => a + s[0], 0) : g.v || 0, m = g.m || Math.max(1, Math.ceil(tot / 1000)), w = 640 / m, top = 34, h = 74, X = t => 10 + 640 * t / (m * 1000);
+  let s = '';
+  const band = (t0, t1, st) => { s += `<rect x="${X(t0)}" y="${top}" width="${X(t1) - X(t0)}" height="${h}" fill="${FILL[st]}"/>`; if (st === 'x') for (let c = t0; c < t1; c += 100) { const a = X(c) + 4, b = X(Math.min(t1, c + 100)) - 4; s += `<path d="M${a} ${top + 6}L${b} ${top + h - 6}M${b} ${top + 6}L${a} ${top + h - 6}" stroke="#c9480b" stroke-width="3"/>`; } };
+  if (g.on) g.on.forEach(i => band(i * 100, i * 100 + 100, 'a'));
+  else if (g.segs) { let t = 0; for (const [n, st] of g.segs) { band(t, t + n, st); t += n; } }
+  else if (g.v) band(0, g.v, g.s || 'a');
+  if (g.fine && m === 1 && d === 10) for (let i = 1; i < 100; i++) if (i % 10) s += `<line x1="${X(i * 10)}" x2="${X(i * 10)}" y1="${top}" y2="${top + h}" stroke="#8d99b3" stroke-width="1"/>`;
+  for (let i = 1; i < m * d; i++) if (i % d) s += `<line x1="${X(i * 1000 / d)}" x2="${X(i * 1000 / d)}" y1="${top}" y2="${top + h}" ${SK} stroke-width="2"/>`;
+  for (let j = 0; j < m; j++) { const x = 10 + j * w; s += `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="none" ${SK} stroke-width="5"/><path d="M${x + 3} 28V20H${x + w - 3}V28" fill="none" stroke="#4b5878" stroke-width="2"/><rect x="${x + w / 2 - 34}" y="6" width="68" height="24" fill="#fff"/>` + sText(x + w / 2, 26, '1' + (g.u || ''), 20); }
+  if (tap) for (let i = 0; i < m * 10; i++) s += `<rect x="${X(i * 100)}" y="${top}" width="${w / 10}" height="${h}" fill="transparent" class="c" data-act="cell" data-i="${i}"/>`;
+  return [s, 660, top + h + 8];
+}
+function figMasu(g, tap) {
+  const v = g.v || 0, m = g.m || Math.max(1, Math.ceil(v / 1000)), w = 120, h = 180, top = 34, gap = 46; let s = '';
+  for (let j = 0; j < m; j++) {
+    const x = 16 + j * (w + gap), f = Math.min(1000, Math.max(0, v - j * 1000)), fh = h * f / 1000;
+    if (f) s += `<rect x="${x}" y="${top + h - fh}" width="${w}" height="${fh}" fill="${FILL[g.s || 'a']}"/>`;
+    for (let i = 1; i < 10; i++) s += `<line x1="${x}" x2="${x + w}" y1="${top + h * i / 10}" y2="${top + h * i / 10}" ${SK} stroke-width="${i === 5 ? 3 : 1.5}"/>`;
+    s += `<path d="M${x} ${top - 6}V${top + h}H${x + w}V${top - 6}" fill="none" ${SK} stroke-width="5" stroke-linejoin="round"/><path d="M${x - 8} ${top}H${x + w + 8}" stroke="#4b5878" stroke-width="2" stroke-dasharray="5 4"/>` + sText(x + w / 2, 22, '1L', 20);
+    if (tap) for (let i = 0; i < 10; i++) s += `<rect x="${x}" y="${top + h - h * (i + 1) / 10}" width="${w}" height="${h / 10}" fill="transparent" class="c" data-act="cell" data-i="${j * 10 + i}"/>`;
+  }
+  return [s, 32 + m * w + (m - 1) * gap, top + h + 8];
+}
+function figLine(g, tap) {
+  const { lo, hi, step } = g, n = (hi - lo) / step, X = t => 40 + 600 * (t - lo) / (hi - lo), few = n <= 10, ax = 74; let s = '';
+  if (g.win) s += `<rect x="${X(g.win[0])}" y="${ax - 24}" width="${X(g.win[1]) - X(g.win[0])}" height="48" rx="6" fill="#fff3c2" stroke="#c9480b" stroke-width="2.5" stroke-dasharray="7 4"/>`;
+  if (g.v != null && g.v > lo && !g.ask && !g.nobar && g.v2 == null) s += `<rect x="40" y="${ax - 12}" width="${X(Math.min(g.v, hi)) - 40}" height="12" fill="${FILL.a}"/>`;
+  s += `<line x1="40" x2="640" y1="${ax}" y2="${ax}" ${SK} stroke-width="4"/>`;
+  for (let i = 0; i <= n; i++) {
+    const t = lo + i * step, x = X(t), big = few || t % (step * 10) === 0, mid = !big && t % (step * 5) === 0, r = big ? 18 : mid ? 14 : 9;
+    s += `<line x1="${x}" x2="${x}" y1="${ax - r}" y2="${ax + r}" ${SK} stroke-width="${big ? 4 : 2}"/>`;
+    if (big) s += sText(x, ax + 44, ms(t), ms(t).length > 2 ? 17 : 24);
+    if (tap === 'seg' && i < n) s += `<rect x="${x}" y="${ax - 34}" width="${600 / n}" height="92" fill="transparent" class="c" data-act="zin" data-v="${i}"/>`;
+    else if (tap && tap !== 'seg') s += `<rect x="${x - 300 / n}" y="0" width="${600 / n}" height="130" fill="transparent" class="c" data-act="cell" data-i="${i}"/>`;
+  }
+  const mk = (v, nm, b) => { if (v == null || v < lo || v > hi) return ''; const x = X(v), tx = Math.min(630, Math.max(50, x)); return (b ? `<path d="M${x} 24V${ax - 30}" stroke="#c9480b" stroke-width="2"/><path d="M${x} ${ax - 12}l-10 -16h20z" fill="#fff" stroke="#c9480b" stroke-width="3" stroke-linejoin="round"/>` : `<path d="M${x} ${ax - 12}l-11 -17h22z" fill="#0b5cad"/>`) + (nm ? sText(tx, b ? 19 : 40, nm, nm === '？' ? 26 : 18) : ''); };
+  s += mk(g.v, g.ask ? '？' : g.names && g.names[0]) + mk(g.v2, g.names && g.names[1], 1);
+  return [s, 680, 130];
+}
+function figGrid(g) {
+  const v = g.v || 0, m = Math.max(1, Math.ceil(v / 1000)), u = 19, top = 6; let s = '';
+  for (let j = 0; j < m; j++) {
+    const x0 = 10 + j * 220, c = Math.min(100, C.divi(Math.max(0, v - j * 1000), 10));
+    for (let i = 0; i < c; i++) s += `<rect x="${x0 + C.divi(i, 10) * u}" y="${top + (i % 10) * u}" width="${u}" height="${u}" fill="${FILL[g.s || 'a']}"/>`;
+    for (let i = 1; i < 10; i++) s += `<line x1="${x0 + i * u}" x2="${x0 + i * u}" y1="${top}" y2="${top + 190}" ${SK} stroke-width="2"/><line x1="${x0}" x2="${x0 + 190}" y1="${top + i * u}" y2="${top + i * u}" stroke="#6b7896" stroke-width="1"/>`;
+    s += `<rect x="${x0}" y="${top}" width="190" height="190" fill="none" ${SK} stroke-width="5"/>`;
+  }
+  return [s, 20 + m * 190 + (m - 1) * 30, 202];
+}
+function figBlock(g) {   // 1＝大きい 正方形、0.1＝ぼう、0.01＝小さい 正方形、0.001＝うすい 板
+  const v = g.v || 0, n = [C.divi(v, 1000), C.divi(v % 1000, 100), C.divi(v % 100, 10), v % 10], u = 9, base = 100, lab = []; let s = '', x = 12;
+  const grp = (i, w, f) => { if (!n[i] && !g.cnt) return; const x0 = x; f(); const mid = x0 + Math.max(w, x - x0) / 2; x = x0 + Math.max(g.cnt ? 96 : 56, w, x - x0) + 18; lab.push([Math.max(mid, x0 + (g.cnt ? 48 : 28)), i]); };
+  grp(0, 90, () => { for (let k = 0; k < n[0]; k++) { s += `<rect x="${x}" y="${base - 90}" width="90" height="90" fill="#7db8ee" ${SK} stroke-width="2.5"/>`; for (let i = 1; i < 10; i++) s += `<path d="M${x + i * u} ${base - 90}v90M${x} ${base - i * u}h90" stroke="#1d2b4f" stroke-width=".7"/>`; x += 98; } if (n[0]) x -= 8; });
+  grp(1, 9, () => { for (let k = 0; k < n[1]; k++) { s += `<rect x="${x}" y="${base - 90}" width="${u}" height="90" fill="#ffc9a3" ${SK} stroke-width="2"/>`; for (let i = 1; i < 10; i++) s += `<path d="M${x} ${base - i * u}h${u}" stroke="#1d2b4f" stroke-width=".7"/>`; x += 14; } if (n[1]) x -= 5; });
+  grp(2, 9, () => { for (let k = 0; k < n[2]; k++) s += `<rect x="${x + C.divi(k, 5) * 13}" y="${base - u - (k % 5) * 13}" width="${u}" height="${u}" fill="#ffd84a" ${SK} stroke-width="2"/>`; if (n[2]) x += (C.divi(n[2] - 1, 5) + 1) * 13 - 4; });
+  grp(3, 9, () => { for (let k = 0; k < n[3]; k++) s += `<rect x="${x}" y="${base - 3 - k * 6}" width="${u + 3}" height="3" fill="#1d2b4f"/>`; if (n[3]) x += 12; });
+  for (const [cx, i] of lab) s += sText(cx, base + 26, C.str(C.UNIT[i]) + (g.cnt ? `が ${n[i]}こ` : ''), 16);
+  return [s, Math.max(x, 120), base + 36];
+}
+function figTable(g) {   // 位取り表・筆算。小数点は 一の位と 1/10の位の さかいに ならぶ
+  const calc = g.k === 'calc', rows = calc ? [g.a, g.b] : g.rows, all = g.ans ? [...rows, g.ans] : rows, K = Math.max(1, g.K || 0, ...all.map(r => r.k)), I = Math.max(1, g.I || 0, ...all.map(r => String(C.divi(r.n, 10 ** r.k)).length));
+  const cw = 58, rh = 54, x0 = calc ? 52 : 10, hd = g.head ? 60 : 4, fu = !document.body.classList.contains('nofuri'), band = set('band'), H = hd + (rows.length + (calc ? 1 : 0)) * rh + (calc ? 12 : 0) + 6, cx = pl => x0 + (I - 1 - pl) * cw; let s = '';
+  for (let pl = I - 1; pl >= -K; pl--) {
+    const x = cx(pl);
+    if (band) s += `<rect x="${x}" y="2" width="${cw}" height="${H - 4}" fill="${pl > 0 ? '#eef1f6' : BAND[-pl]}"/>`;
+    if (pl < I - 1) s += `<line x1="${x}" x2="${x}" y1="2" y2="${H - 2}" stroke="#8d99b3" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    if (g.head) s += (pl >= 0 ? sText(x + cw / 2, 28, ['一', '十', '百', '千'][pl], 21) : sFrac(x + cw / 2, 15, 1, 10 ** -pl, pl < -2 ? 11 : 12)) + sText(x + cw / 2, 50, fu ? 'のくらい' : 'の位', fu ? 12 : 14);
+    if (g.mark === -pl) s += `<rect x="${x + 2}" y="${hd}" width="${cw - 4}" height="${H - hd - 4}" rx="8" fill="none" stroke="#c9480b" stroke-width="4"/>`;
+  }
+  if (g.head) s += `<line x1="${x0}" x2="${x0 + (I + K) * cw}" y1="${hd - 4}" y2="${hd - 4}" stroke="#8d99b3" stroke-width="1.5"/>`;
+  all.forEach((r, i) => {
+    const isAns = g.ans && i === all.length - 1, y = hd + i * rh + (isAns ? 12 : 0), ds = String(r.n).padStart(r.k + 1, '0');
+    [...ds].forEach((d, j) => { s += `<text x="${cx(ds.length - 1 - j - r.k) + cw / 2}" y="${y + 40}" font-size="36" text-anchor="middle" font-weight="700">${d}</text>`; });
+    if (r.k) s += `<circle cx="${cx(-1)}" cy="${y + 40}" r="5.5" fill="${isAns ? '#c9480b' : '#1d2b4f'}"/>`;
+  });
+  if (calc) { const y = hd + 2 * rh + 6; s += sText(26, hd + rh + 40, g.op === '+' ? '＋' : '－', 30) + `<line x1="6" x2="${x0 + (I + K) * cw + 4}" y1="${y}" y2="${y}" ${SK} stroke-width="4"/>`; }
+  return [s, x0 + (I + K) * cw + 10, H];
+}
+function figSheet(sh, si = 1e9, o = {}) {   // 筆算用紙。si＝すんだ 手順の 数
+  const cw = 46, rh = 54, hd = o.head && sh.heads.length ? 58 : 8, x0 = 8, W = x0 * 2 + sh.W * cw, H = hd + sh.H * rh + 8, X = c => x0 + c * cw, Y = r => hd + r * rh, st = sh.steps[si], fu = !document.body.classList.contains('nofuri');
+  let s = '';
+  for (const h of sh.heads) {
+    if (set('band')) s += `<rect x="${X(h.c)}" y="2" width="${cw}" height="${H - 4}" fill="${h.pl > 0 ? '#eef1f6' : BAND[-h.pl] || '#eef1f6'}"/>`;
+    s += `<line x1="${X(h.c)}" x2="${X(h.c)}" y1="2" y2="${H - 2}" stroke="#8d99b3" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    if (hd > 8) s += (h.pl >= 0 ? sText(X(h.c) + cw / 2, 27, ['一', '十', '百', '千', '万'][h.pl], 19) : sFrac(X(h.c) + cw / 2, 15, 1, 10 ** -h.pl, h.pl < -2 ? 10 : 12)) + sText(X(h.c) + cw / 2, 49, fu ? 'のくらい' : 'の位', fu ? 10 : 13);
+  }
+  if (sh.br) { const x = X(sh.br.c) - cw / 2, y = Y(1); s += `<path d="M${x - 6} ${y + rh - 4}q14 -${rh / 2 - 4} 0 -${rh - 8}H${W - 6}" fill="none" ${SK} stroke-width="3.5" stroke-linecap="round"/>`; }
+  for (const l of sh.lines) if (l.at < si) s += `<line x1="${X(l.c0) + 4}" x2="${X(l.c1) + cw - 2}" y1="${Y(l.r) + rh - 1}" y2="${Y(l.r) + rh - 1}" ${SK} stroke-width="3.5" stroke-linecap="round"/>`;
+  for (const m of sh.syms) s += sText(X(m.c) + cw / 2, Y(m.r) + 40, m.ch, 28);
+  for (const c of sh.cells) {
+    if (c.at < si) s += `<text x="${X(c.c) + cw / 2}" y="${Y(c.r) + 41}" font-size="36" text-anchor="middle" font-weight="700"${c.dim || c.ghost ? ' fill="#6b7896"' : ''}>${c.ch}</text>`;
+    else if (c.ghost && st && st.kind === 'point' && c.at === si) s += `<rect x="${X(c.c) + 5}" y="${Y(c.r) + 8}" width="${cw - 10}" height="${rh - 14}" rx="7" fill="none" stroke="#a9b4c8" stroke-width="2" stroke-dasharray="4 4"/>`;
+  }
+  for (const p of sh.pts) if (p.at < si) {
+    const x = X(p.g), y = Y(p.r) + 42, old = p.old != null && si > p.old;
+    s += `<circle cx="${x}" cy="${y}" r="${old ? 4 : 5.5}" fill="${old ? '#a9b4c8' : p.moved ? '#c9480b' : '#1d2b4f'}"/>` + (old ? `<path d="M${x - 8} ${y + 8}L${x + 8} ${y - 8}" stroke="#c9480b" stroke-width="2.5"/>` : '');
+  }
+  const m = o.mark;   // いま 書いた ところ（しくみの 画面）
+  if (m && m.kind === 'digit') s += `<rect x="${X(m.c) + 3}" y="${Y(m.r) + 5}" width="${cw - 6}" height="${rh - 9}" rx="8" fill="none" stroke="#c9480b" stroke-width="3.5"/>`;
+  if (m && m.kind === 'point') s += `<circle cx="${X(m.g)}" cy="${Y(m.r) + 42}" r="12" fill="none" stroke="#c9480b" stroke-width="3.5"/>`;
+  if (st && o.tap) {
+    const b = o.bad;
+    if (st.kind === 'digit') s += `<rect x="${X(st.c) + 3}" y="${Y(st.r) + 5}" width="${cw - 6}" height="${rh - 9}" rx="8" fill="${b ? '#ffe3d2' : '#dcebfa'}" stroke="${b ? '#c9480b' : '#0b5cad'}" stroke-width="3.5"/>` + (b && b.ch != null ? `<text x="${X(st.c) + cw / 2}" y="${Y(st.r) + 41}" font-size="34" text-anchor="middle" font-weight="700" fill="#c9480b">${esc(b.ch)}</text><path d="M${X(st.c) + 9} ${Y(st.r) + 11}l${cw - 18} ${rh - 21}m0 -${rh - 21}l-${cw - 18} ${rh - 21}" stroke="#c9480b" stroke-width="2.5" opacity=".55"/>` : sText(X(st.c) + cw / 2, Y(st.r) + 39, '？', 24));
+    if (st.kind === 'point') for (const g of st.cands) { const x = X(g), y = Y(st.r) + 42, bad = b && b.g === g; s += `<g class="c" data-act="gap" data-v="${g}" role="button" aria-label="小数点を うつ 場所"><circle cx="${x}" cy="${y - 14}" r="22" fill="transparent"/><circle cx="${x}" cy="${y}" r="8.5" fill="${bad ? '#ffe3d2' : 'none'}" stroke="${bad ? '#c9480b' : '#0b5cad'}" stroke-width="3" stroke-dasharray="${bad ? '' : '4 3'}"/>${bad ? `<path d="M${x - 5} ${y - 5}l10 10m0 -10l-10 10" stroke="#c9480b" stroke-width="2.5"/>` : ''}</g>`; }
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:${Math.round(W * (o.z || 1.1))}px"${o.tap ? ' class="tap"' : ''} role="${o.tap ? 'group' : 'img'}" aria-label="筆算">${s}</svg>`;
+}
+function fig(g, tap) {
+  if (g.k === 'sheet') return figSheet(C.sheet(g.q), 1e9, { z: g.z });
+  const [s, W, H] = ({ tape: figTape, masu: figMasu, line: figLine, grid: figGrid, block: figBlock, pv: figTable, calc: figTable })[g.k](g, tap);
+  return `<svg viewBox="0 0 ${W} ${H}"${tap ? ' class="tap"' : ''} aria-label="ず" role="${tap ? 'group' : 'img'}">${s}</svg>`;
+}
+const figBox = (g, tap) => `<div class="fig${g.lab ? ' named' : ''}${g.k === 'pv' || g.k === 'calc' ? ' tbl' : g.k === 'sheet' ? ' sheet' : ''}">${g.lab ? `<span class="nm">${T(g.lab)}</span>` : ''}${fig(g, tap)}</div>`;
+const dec = s => esc(s).replace('.', '<b class="dp">.</b>');
+
+/* ===== 画面 ===== */
+let view = 'start', grade = 3, S = null, L = null, form = null, X = null, tick = null, cal = null, gu = null, SH = false;
+const B = (act, label, o = {}) => `<button class="btn ${o.c || ''}" data-act="${act}"${o.v != null ? ` data-v="${esc(o.v)}"` : ''}${o.on != null ? ` aria-pressed="${!!o.on}"` : ''}${o.dis ? ' disabled' : ''}${o.al ? ` aria-label="${o.al}"` : ''}>${o.raw ? label : `<span>${T(label)}</span>`}</button>`;
+const NAVY = '#1d2b4f', HERO = (() => {   // 開始画面の絵：山と、0から 1までの 道（1めもりが 0.1）
+  const SUN = '#ffd84a', spark = (x, y, r, d) => `<path class="tw" style="animation-delay:${d}s" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${SUN}"/>`;
+  const num = (x, y, t, z, c = NAVY) => `<text x="${x}" y="${y}" font-size="${z}" font-weight="700" text-anchor="middle" style="fill:${c}">${sNum(t)}</text>`;
+  const bub = (x, y, t, dl) => `<g class="fl" style="animation-delay:${dl}s"><circle cx="${x}" cy="${y}" r="27" fill="#fff" stroke="${SUN}" stroke-width="4"/>${num(x, y + 7, t, 20)}</g>`;
+  const P = i => 46 + 29 * i;
+  const posts = Array.from({ length: 11 }, (_, i) => `<rect x="${P(i) - (i % 5 ? 2 : 3.5)}" y="${i % 5 ? 192 : 184}" width="${i % 5 ? 4 : 7}" height="${i % 5 ? 22 : 30}" rx="2" fill="#fff"/>`).join('');
+  const planks = Array.from({ length: 10 }, (_, i) => `<rect x="${P(i) + 4}" y="199" width="21" height="10" rx="3" fill="${i < 7 ? SUN : '#8cc4ba'}" stroke="${NAVY}" stroke-width="1.5"/>`).join('');
+  return `<svg class="heropic" viewBox="0 0 420 262" role="img" aria-label="山と、0から 1までの 道の 絵">${[[24, 34, 8, 0], [150, 24, 6, .8], [236, 40, 7, 1.4], [400, 30, 6, .3], [330, 104, 5, 1.9], [20, 132, 6, 1.1]].map(a => spark(...a)).join('')}
+    <path d="M30 222L112 110L160 176L214 92L300 222Z" fill="#2f8480"/><path d="M214 92l-25 40 15-8 11 12 12-12 14 9z" fill="#fff"/><path d="M112 110l-19 26 11-5 8 8 9-8 9 4z" fill="#fff"/>
+    <path d="M0 262Q10 214 56 214H372Q410 214 420 262Z" fill="#0c3238"/>${planks}${posts}
+    ${num(P(0), 240, '0', 17, '#fff')}${num(P(5), 240, '0.5', 17, '#fff')}${num(P(10), 240, '1', 17, '#fff')}
+    <path d="M${P(10)} 186V128" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M${P(10) + 2} 130l34 11l-34 11z" fill="${SUN}" stroke="${NAVY}" stroke-width="1.5" stroke-linejoin="round"/>
+    <g class="fl"><path d="M${P(7)} 190l-11 -15l11 -15l11 15z" fill="#fff" stroke="${SUN}" stroke-width="4" stroke-linejoin="round"/></g>
+    <rect x="368" y="186" width="42" height="28" rx="4" fill="#c9480b" stroke="${NAVY}" stroke-width="2.5"/><path d="M368 197h42" stroke="${NAVY}" stroke-width="2.5"/><rect x="384" y="192" width="10" height="11" rx="2" fill="${SUN}" stroke="${NAVY}" stroke-width="2"/>
+    ${bub(64, 76, '0.5', 0)}${bub(296, 56, '0.25', 1.2)}${bub(384, 122, '1.2', .6)}</svg>`;
+})();
+const IC = (b) => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
+const ICON = {
+  review: IC('<path d="M38 17a15 15 0 1 0 2 11"/><path d="M39 6v11H28"/>'),
+  lab: IC('<rect x="13" y="22" width="22" height="18" fill="url(#pa)" stroke="none"/><path d="M13 7v33h22V7"/><path d="M13 14h7M13 22h22M13 30h7"/>'),
+  chal: IC('<circle cx="24" cy="28" r="15" fill="#ffd84a"/><path d="M19 5h10M24 5v8M24 28l7-7"/>'),
+  vs: IC('<circle cx="15" cy="24" r="11" fill="url(#pa)"/><circle cx="33" cy="24" r="11" fill="url(#pb)"/>'),
+  rec: IC('<path d="M5 42h38"/><rect x="9" y="27" width="8" height="15" fill="#fff"/><rect x="20" y="18" width="8" height="24" fill="url(#pa)"/><rect x="31" y="8" width="8" height="34" fill="#ffd84a"/>'),
+};
+const goalN = () => [5, 10, 20].includes(+set('goal')) ? +set('goal') : 10;   // 1日の目標（問）。設定で変えられる
+const starN = r => !r ? 0 : r.seen >= 20 && r.first * 10 >= r.seen * 9 ? 3 : r.seen >= 10 && r.first * 10 >= r.seen * 7 ? 2 : r.seen >= 5 ? 1 : 0;   // 正解率は整数で比べる
+const stars = n => `<span class="stars" role="img" aria-label="星 ${n}つ">${[0, 1, 2].map(i => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" fill="${i < n ? '#ffd84a' : '#fff'}" stroke="${NAVY}" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join('')}</span>`;
+const goalRing = n => { const GOAL = goalN(), c = 2 * Math.PI * 19, k = Math.min(n, GOAL) / GOAL; return `<span class="goal" role="img" aria-label="きょうは ${n}問。目標は ${GOAL}問"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#fff" stroke="#e6ebf4" stroke-width="7"/><circle cx="24" cy="24" r="19" fill="none" stroke="#0b5cad" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c * k} ${c}" transform="rotate(-90 24 24)"/>${n >= GOAL ? `<path d="M15 24l6 6 12-13" fill="none" stroke="${NAVY}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg><span>${T(n >= GOAL ? `きょうの 目標 たっせい！（${n}問）` : `きょう ${n}／${GOAL}問`)}</span></span>`; };
+function suggest(p, us) {   // つぎに やると よいもの。記録から 決める
+  if (p.wrong.length >= 5) return { act: 'review', name: 'ふくしゅう', why: `にがてが ${p.wrong.length}問 たまって いるよ。3回 続けて 正解すると へるよ。` };
+  const st = us.map(u => starN(p.rec[u.id])), i0 = us.findIndex(u => !p.rec[u.id]), lo = Math.min(...st), i1 = st.indexOf(lo);
+  if (!us.length) return null;
+  if (i0 >= 0) return { act: 'unit', v: us[i0].id, name: us[i0].name, why: 'まだ やって いない 単元だよ。' };
+  if (lo < 3) return { act: 'unit', v: us[i1].id, name: us[i1].name, why: lo < 2 ? 'もう すこし 練習すると、星が ふえるよ。' : 'あと すこしで 星3つ！' };
+  return null;
+}
+const tool = (act, label) => B(act, ICON[act] + `<span>${T(label)}</span>`, { raw: 1 });
+let opened = false;   // 開いたときはタイトルだけ。「はじめる」でキャラ選びへ
+const hero = () => `<div class="hero big"><div><h1 class="h1">${T('小数')}<span>クエスト</span></h1><button class="btn start" data-act="open">はじめる</button></div>${HERO}</div>`;
+function draw(top) {
+  const f = set('furi'), g = view === 'prac' ? unit(S.list[S.i].unit).grade : grade;
+  document.body.className = (f === 'on' || (f === 'auto' && g <= 3) ? '' : 'nofuri ') + (set('move') ? 'move' : '') + (SH ? ' show' : '') + (view === 'start' && !opened ? ' ttl0' : '');
+  const p = me();
+  $('header').innerHTML = `<button class="ttl" data-act="home">${T('小数クエスト')}</button>` + (p && view !== 'start' ? `<button class="btn" data-act="people" aria-label="つかう人をかえる">${animal(p.icon)}</button>` : '') + (view === 'set' || !p ? '' : B('set', '設定'));
+  main.innerHTML = (canSave ? '' : `<p class="warn">${T('この 端末では 記録を 保存できません。ページを とじると 記録は 消えます。')}</p>`) + VIEW[view]();
+  if (top) scrollTo(0, 0);
+  showTime(); memoPaint(); slide(); inkSync(top);
+}
+function slide() {   // 位取り表：数字が 位を うつる 動き
+  const es = [...document.querySelectorAll('.dg[data-c]')]; if (!es.length) return;
+  if (L && L.t) L.t.prev = L.t.s;
+  requestAnimationFrame(() => requestAnimationFrame(() => es.forEach(e => e.style.setProperty('--c', e.dataset.c))));
+}
+const go = v => { view = v; if (!['prac', 'quick'].includes(v)) stopTick(); draw(true); };
+const stopTick = () => { clearInterval(tick); tick = null; };
+const rate = (p, id) => { const r = p && p.rec[id]; return r && r.seen ? Math.round(100 * r.first / r.seen) : null; };
+const back = B('home', 'もどる');
+
+const VIEW = {
+  start() {
+    if (!opened) return hero();
+    if (form) return `<div class="band"><h2>${T('クエストに 出る キャラを 決めよう')}</h2>${HERO}</div><div class="icons gap">${ANI.map((a, i) => B('icon', animal(i), { raw: 1, v: i, on: form.icon === i, al: a[0] })).join('')}</div>
+      <h3 class="gap">${T('ニックネーム（なくても いいよ）')}</h3><p class="sub">${T('本当の 名前は 書かないでね。')}</p><input type="text" id="nick" maxlength="8" autocomplete="off" aria-label="ニックネーム" value="${esc(form.name)}">
+      <div class="row gap">${B('make', 'はじめる', { c: 'pri big' })}${DB.people.length ? B('cancelMake', 'もどる') : ''}</div>${DB.people.length ? '' : `<div class="foot">${B('teacher', '先生用（てんじ・印刷）')}</div>`}`;
+    return `<div class="band"><h2>${T('クエストに 出る キャラを 決めよう')}</h2>${HERO}</div><div class="people gap">${DB.people.map(p => B('who', animal(p.icon) + `<span>${esc(p.name) || T(ANI[p.icon][0])}</span>`, { raw: 1, v: p.id })).join('')}${B('newP', '＋ 新しく 作る')}</div><div class="foot">${B('teacher', '先生用（てんじ・印刷）')}</div>`;
+  },
+  home() {
+    const p = me(), us = units().filter(u => u.grade === grade), s = p.sess && (p.sess.mode === 'review' || unit(p.sess.unit)) ? p.sess : null, lv = level(p.total);
+    const sg = s ? null : suggest(p, us);
+    const card = u => { const r = p.rec[u.id]; return `<button class="unit" data-act="unit" data-v="${u.id}">${fig(u.pic)}<span>${T(u.name)}</span>${stars(starN(r))}<small${r ? ' class="done"' : ''}>${T(r ? `これまでに ${r.seen}問` : 'まだ やって いないよ')}</small></button>`; };
+    const gs = [...new Set(units().map(u => u.grade))].sort();
+    return `<div class="hello">${animal(p.icon)}<div><b class="nm">${p.name ? esc(p.name) : T(ANI[p.icon][0])}</b><div class="lv"><b>${T(`レベル${lv.n}　${lv.name}`)}</b><span class="bar"><i style="width:${lv.pct}%"></i></span><span>${T(`あと ${lv.rest}問 正解で レベルアップ`)}</span></div></div>${goalRing(p.days[today()] || 0)}</div>
+      ${s ? `<div class="vs gap"><small>${T(`${s.mode === 'review' ? 'ふくしゅう' : unit(s.unit).name} の とちゅうだよ（${s.i + 1}問目）`)}</small>${B('resume', '続きから', { c: 'pri' })}</div>` : ''}${sg ? `<div class="sug gap"><div><small>${T('つぎの おすすめ')}</small><b>${T(sg.name)}</b><span>${T(sg.why)}</span></div><button class="btn pri" data-act="${sg.act}"${sg.v ? ` data-v="${sg.v}"` : ''}>${T('やって みる')}</button></div>` : ''}
+      <div class="tools gap">${tool('review', p.wrong.length ? `ふくしゅう（にがて ${p.wrong.length}問）` : 'ふくしゅう')}${tool('chal', 'チャレンジ')}${tool('vs', 'ふたりで 対戦')}${tool('lab', '小数ラボ')}${tool('rec', '記録')}</div>
+      <h2 class="gap sec"><span>${T('学年を 選ぼう')}</span></h2><div class="grades">${gs.map(g => B('grade', g + '年', { v: g, on: g === grade })).join('')}</div>
+      <div class="units">${us.map(card).join('')}</div><p class="sub gap">${T('星は、たくさん 練習して 1回で 正解できると ふえるよ。')}</p><div class="foot">${B('teacher', '先生用（てんじ・印刷）')}</div>`;
+  },
+  unit() {
+    const u = unit(S.unit);
+    return `<div class="top">${back}<h2>${T(u.name)}</h2></div>
+      <div class="units"><button class="unit lab" data-act="ulab">${fig(u.pic)}<span>${T('図で つかむ')}</span><small>${T('小数ラボで たしかめよう')}</small></button>
+      <div class="unit"><span>${T('練習する')}</span><small style="margin:0">${T('時間は 気に しなくて いいよ。何問 やる？')}</small><div class="row">${[5, 10, 20, 50].map(n => B('go', n + '問', { v: n, c: 'pri big' })).join('')}</div></div>
+      ${u.sheet ? `<div class="unit"><span>${T('筆算モード')}</span><small style="margin:0">${T('筆算用紙に、1ますずつ 数字を 入れて とくよ。小数点も 自分で うつよ。')}</small><div class="row">${[5, 10].map(n => B('hs', n + '問', { v: n, c: 'pri big' })).join('')}</div></div>
+      <button class="unit lab" data-act="how">${fig({ ...u.pic, k: 'sheet', q: u.pic.q || { a: u.pic.a, b: u.pic.b, op: u.pic.op } })}<span>${T('筆算の しくみ')}</span><small>${T('手順を 1だんかいずつ 見よう')}</small></button>` : ''}</div>`;
+  },
+  prac() {
+    if (S.hs) return pracSheet();
+    const p = S.list[S.i], fb = S.fb, done = fb && (fb.status === 'ok' || S.shown), timed = S.mode === 'time';
+    const ex = C.explain(p), paint = p.input === 'paint', tk = p.input === 'tick', qr = p.input === 'qr', keys = p.input === 'dec' || p.input === 'int' || qr, fld = (k, nm) => `<button class="fld dec${qr ? ' qr' : ''}${!done && (S.inp.f || 'n') === k ? ' on' : ''}" data-act="foc" data-v="${k}" aria-label="${nm}">${dec(S.inp[k] || '')}</button>`;
+    const a = qr ? `<span class="ans">${fld('n', '商')}<span class="tail">${T('あまり')}</span>${fld('r', 'あまり')}</span>` : keys ? `<span class="ans">${fld('n', '答え')}${p.tail ? `<span class="tail">${T(p.tail)}</span>` : ''}</span>` : '';
+    const g = p.fig && (paint ? { ...p.fig, on: S.inp.on || [] } : tk ? { ...p.fig, nobar: 1, v: S.inp.tick == null ? null : p.fig.lo + S.inp.tick * p.fig.step, names: ['ここ'] } : p.type === 'readTick' ? { ...p.fig, ask: true } : p.fig);
+    const steps = !done && S.st ? `<div class="stepc gap"><ul class="steps">${ex.slice(0, S.st).map(e => `<li class="sub">${T(e.t)}</li>` + (e.fin ? '' : e.q.map(q => `<li>${T(q)}</li>`).join(''))).join('')}</ul>${ex[S.st - 1].fin ? '' : ex[S.st - 1].figs.map(x => figBox(x)).join('')}</div>` : '';
+    const left = `<p class="say">${T(p.say)}</p>${g ? `<div class="gap">${figBox(g, (paint || tk) && !done)}</div>` : ''}${p.q || a ? `<div class="eq">${p.q ? `<span>${T(p.q)}</span>` : ''}${a}</div>` : ''}${S.help && !fb ? C.hintFigs(p, 'help').map(x => figBox(x)).join('') : ''}${steps}${fb ? feedback(p, fb, done) : ''}${MEMO.open && !done ? `<div class="memo gap"><div class="row"><b>${T('計算メモ')}</b><span class="sub">${T('指や ペンで 書けるよ')}</span>${B('memoclr', 'メモを 消す')}</div><canvas id="memo"></canvas></div>` : ''}`;
+    let right = '';
+    if (done && timed) right = '';
+    else if (done) right = B('next', S.i + 1 < S.list.length ? '次の 問題へ' : 'けっかを 見る', { c: 'pri big' });
+    else if (p.input === 'choice') right = `<div class="opts">${p.options.map((o, i) => `<button class="btn" data-act="pick" data-v="${i}" aria-pressed="${S.inp.pick === i}"><span>${T(o.t)}</span></button>`).join('')}</div><div class="gap row">${B('ans', 'これに 決める', { c: 'pri big' })}</div>`;
+    else if (paint || tk) right = `<div class="row">${B('ans', '答える', { c: 'pri big' })}${paint ? B('clr', '全部 消す') : ''}</div>`;
+    else right = `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => B('key', String(k), { v: k })).join('')}${B('key', '<b class="dp">.</b>', { raw: 1, v: '.', al: '小数点', dis: p.input === 'int' })}${B('key', '0', { v: 0 })}${B('del', '消す', { c: 't' })}${B('ans', '答える', { c: 'pri go' })}</div>`;
+    const hb = timed || done ? [] : [!fb && !S.help && C.hintFigs(p, 'help').length ? B('help', '図で 考える') : '', S.st < ex.length ? B('step1', S.st ? 'とちゅうの 式（次へ）' : 'とちゅうの 式') : ''].filter(Boolean);
+    if (!done && keys) hb.push(B('memo', MEMO.open ? 'メモを しまう' : '計算メモ'));
+    if (hb.length) right += `<div class="gap row" style="justify-content:center">${hb.join('')}</div>`;
+    if (fb && fb.status === 'ng' && !done && S.tries >= 2) right += `<div class="gap row" style="justify-content:center">${timed ? B('skip', 'とばす（＋10秒）') : B('tell', '答えと 考え方を 見る')}</div>`;
+    return `<div class="top">${B('quit', 'やめる')}<div class="bar" role="img" aria-label="${S.list.length}問中 ${S.i + 1}問目"><i style="width:${100 * S.i / S.list.length}%"></i></div>${timed ? '<span class="tm" id="tm"></span>' : ''}<span>${T(`${S.i + 1}／${S.list.length}問`)}</span></div><div class="prac"><div>${left}</div><div>${right}</div></div>`;
+  },
+  how() {
+    const sh = HW.sh, i = HW.i, st = i ? sh.steps[i - 1] : null, end = i >= sh.steps.length, u = unit(HW.unit);
+    return `<div class="top">${B('howunit', 'もどる')}<h2>${T('筆算の しくみ')}</h2></div><p class="sub">${T(u.name)}</p>
+      <div class="prac"><div><p class="say">${T(HW.p.say)}</p><div class="eq"><span>${T(HW.p.q.replace(/＝$/, ''))}</span></div><div class="fig sheet gap">${figSheet(sh, i, { head: true, mark: st, z: 1.25 })}</div></div>
+      <div><div class="stepc"><b>${T(i ? `手順 ${i}／${sh.steps.length}` : 'はじめに')}</b><p class="say gap">${T(!i ? '「つぎへ」を おして、手順を 1だんかいずつ 見て いこう。' : st.kind === 'pick' ? `${st.say} 答えは ${st.opts[st.ans]}。` : st.say)}</p>${end ? `<p class="say gap">${T(sh.end)}</p>` : ''}</div>
+      <div class="row gap">${B('hownext', 'つぎへ', { c: 'pri big', dis: end })}${B('howback', '1つ もどる', { dis: !i })}${B('howtop', 'はじめから', { dis: !i })}</div><div class="row gap">${B('hownew', 'べつの 数で 見る')}</div></div></div>`;
+  },
+  chal() {
+    const b = me().best, us = units().filter(u => u.grade === grade), gs = [...new Set(units().map(u => u.grade))].sort(), card = (act, v, k, name, text, unitName) => `<div class="unit"><span>${T(name)}</span><small style="margin:0">${T(text)}</small><small>${T(b[k + ':' + grade] ? `ベスト ${b[k + ':' + grade]}${unitName}` : 'まだ 記録が ないよ')}</small>${B(act, 'スタート', { c: 'pri big', v })}</div>`;
+    return `<div class="top">${back}<h2>${T('チャレンジ')}</h2></div><p class="sub">${T('くらべるのは 前の 自分だけだよ。')}</p><div class="grades">${gs.map(g => B('grade', g + '年', { v: g, on: g === grade })).join('')}</div>
+      <div class="units">${card('quick', 'quick', 'quick', '大きさ比べ チャレンジ', '大きい ほうの 数を 60秒で いくつ 選べるかな。', '問')}${card('point', '', 'point', '数直線 ぴったり チャレンジ', '小数の 位置を 数直線で タップしよう。10問 あるよ。', '点')}${grade >= 4 ? card('quick', 'ten', 'ten', '10倍・[1/10] チャレンジ', '10倍、100倍、[1/10]、[1/100]に した 数を 60秒で いくつ 選べるかな。', '問') : ''}</div>
+      <h3 class="gap">タイムアタック</h3><p class="sub">${T('ボタンを おすと、すぐに 時間を はかりはじめるよ。')}</p>
+      ${us.map(u => `<div class="tarow"><span>${T(u.name)}</span><div class="row">${[5, 10, 20].map(n => B('time', `${n}問${b[`time:${u.id}:${n}`] ? `（${sec(b[`time:${u.id}:${n}`])}秒）` : ''}`, { v: u.id + ':' + n })).join('')}</div></div>`).join('')}`;
+  },
+  quick() {
+    const q = X.cur;
+    return `<div class="top">${B('xquit', 'やめる')}<span class="tm" id="tm"></span><span>${T(`${X.ok}問 正解`)}</span></div><p class="say">${T(q.say)}</p><div class="qks gap${q.t.length > 2 ? ' four' : ''}">${q.t.map((t, i) => `<button class="btn qk${X.lock ? (i === q.ans ? ' right' : ' dim') : ''}" data-act="qpick" data-v="${i}"><span>${T(t)}</span></button>`).join('')}</div>${X.lock ? `<div class="gap">${q.figs.map(x => figBox(x)).join('')}</div>` : ''}`;
+  },
+  point() {
+    const q = X.list[X.i], done = X.done, at = v => 40 + 600 * v, n = q.m * (q.v % 100 ? 100 : 10);
+    const mk = (x, c, t, up) => `<g><path d="M${x} ${up ? 52 : 60}l-11 ${up ? -18 : 18}h22z" fill="${c}"/>${t ? sText(x, up ? 26 : 102, t, 18) : ''}</g>`;
+    return `<div class="top">${B('xquit', 'やめる')}<div class="bar"><i style="width:${X.i * 10}%"></i></div><span>${T(`${X.i + 1}／10問`)}</span></div><p class="say">${T('この 小数は どこかな？ 数直線を タップしよう。')}</p><div class="eq"><span>${T(ms(q.v))}</span></div>
+      <div class="fig ptb"><svg viewBox="0 0 680 130" id="pt" role="img" aria-label="数直線"><line x1="40" x2="640" y1="56" y2="56" stroke="#1d2b4f" stroke-width="4"/>${done ? Array.from({ length: n + 1 }, (_, i) => `<line x1="${at(i / n)}" x2="${at(i / n)}" y1="${i % 10 || n === q.m * 10 ? 48 : 44}" y2="${i % 10 || n === q.m * 10 ? 64 : 68}" stroke="#1d2b4f" stroke-width="${n > 100 ? 1 : 2}"/>`).join('') : ''}${Array.from({ length: q.m + 1 }, (_, i) => `<line x1="${at(i / q.m)}" x2="${at(i / q.m)}" y1="40" y2="72" stroke="#1d2b4f" stroke-width="4"/>${sText(at(i / q.m), 124, i, 24)}`).join('')}<g id="mk">${X.pos != null ? mk(at(X.pos), '#c9480b', 'きみ', 1) : ''}</g>${done ? mk(at(q.v / (q.m * 1000)), '#0b5cad', 'せいかい', 0) : ''}</svg></div>
+      ${done ? `<div class="fb ok gap"><span class="big2">${X.pts[X.i]}</span><b>${T(X.pts[X.i] >= 97 ? '点！ ぴったり！' : X.pts[X.i] >= 80 ? '点！ とても 近いよ。' : '点。1を 10等分した めもりを 思いうかべて みよう。')}</b></div>` : ''}
+      <div class="row gap">${done ? B('pnext', X.i < 9 ? '次の 問題へ' : 'けっかを 見る', { c: 'pri big' }) : B('pset', 'ここに 決める', { c: 'pri big', dis: X.pos == null })}</div>`;
+  },
+  xres() {
+    return `<h2>${T('おつかれさま！')}</h2><div class="vs gap"><small>${T(X.name)}</small> ${X.score}<small>${T(X.unitName)}</small></div><p class="say gap">${T(X.msg)}</p>${news(X.news)}
+      ${X.miss && X.miss.length ? `<h3 class="gap">${T('図で たしかめよう')}</h3>${X.miss.slice(0, 3).map(q => `<p class="sub gap">${T(q.say + '　' + q.t.join(' ・ ') + '　→　' + q.t[q.ans])}</p>${q.figs.map(x => figBox(x)).join('')}`).join('')}` : ''}
+      <div class="row gap">${B(X.kind, 'もう一度', { c: 'pri big', v: X.v })}${B('chal', 'チャレンジへ')}${B('home', 'ホームへ')}</div>`;
+  },
+  result() {
+    const n = S.list.length, ok = S.res.filter(r => r === 1).length, again = S.res.filter(r => r === 2).length, miss = n - ok, r = Math.round(100 * ok / n), rv = S.mode === 'review', left = me().wrong.length;
+    const praise = rv ? (S.cleared ? `にがてを ${S.cleared}問 こくふくしたよ！` : `にがてに もう一度 向き合えたね。3回 続けて 正解すると、にがてから 外れるよ。`) : ok === n ? '全部 1回で 正解！ しっかり 分かって いるね。' : S.before != null && r > S.before ? `前の 自分より 1回で 正解が ふえたよ（${S.before}％ → ${r}％）。` : again ? `まちがえても あきらめずに、${again}問 自分で 直せたね。` : `${n}問 さいごまで やりきったね。`;
+    return `<h2>${T('おつかれさま！')}</h2><div class="vs gap"><small>${T(`${n}問中`)}</small> ${ok}<small>${T('問 1回で 正解')}</small></div><p class="say gap">${T(praise)}</p>${news(S.news)}
+      <div class="row gap">${rv ? (left ? B('review', `ふくしゅうを 続ける（のこり ${left}問）`, { c: 'pri big' }) : '') : miss ? B('retry', `まちがえた ${miss}問を もう一度`, { c: 'pri big' }) : B('go', 'もう一度 やる', { v: n, c: 'pri big' })}${rv ? '' : B('unit', '単元に もどる', { v: S.unit })}${B('home', 'ホームへ')}</div>`;
+  },
+  lab() {
+    const two = L.mode === 'two', m = Math.max(1, Math.ceil(Math.max(L.v, two ? L.w : 0) / 1000));
+    const modes = `<div class="row">${[['one', '1つを 見る'], ['two', '2つを くらべる'], ['zoom', '数直線 ズーム'], ['table', '位取り表'], ['frac', '分数と 小数']].map(([v, t]) => B('mode', t, { v, on: L.mode === v })).join('')}</div>`;
+    const kinds = `<div class="row">${[['masu', '1Lます'], ['tape', 'テープ'], ['line', '数直線'], ['block', 'ブロック']].map(([v, t]) => B('kind', t, { v, on: L.k === v })).join('')}</div>`;
+    const fine = `<div class="row"><span class="sub">${T('細かさ')}</span>${[1, 2, 3].map(i => B('fine', C.str(C.UNIT[i]) + ' まで', { v: i, on: L.p === i })).join('')}</div>`;
+    const ctl = (s, c, nm) => { const v = L[s], d = [C.divi(v, 1000), C.divi(v % 1000, 100), C.divi(v % 100, 10), v % 10]; return `<div class="val ${c}">${nm ? `<span class="tag">${nm}</span>` : ''}<div class="dial" role="group" aria-label="${ms(v)}">${d.slice(0, L.p + 1).map((x, i) => `${i === 1 ? '<span></span><b class="dp"></b><span></span><span></span>' : ''}${B('dstep', '＋', { v: `${s}:${i}:+`, al: C.str(C.UNIT[i]) + ' ふやす', dis: v + 10 ** (3 - i) > 3000 })}<b>${x}</b>${B('dstep', '－', { v: `${s}:${i}:-`, al: C.str(C.UNIT[i]) + ' へらす', dis: v < 10 ** (3 - i) })}<small>${T(C.PLACE[i])}</small>`).join('')}</div></div>`; };
+    const gf = (v, s) => L.k === 'line' ? { k: 'line', lo: 0, hi: m * 1000, step: labStep(), v } : L.k === 'block' ? { k: 'block', v, cnt: 1 } : { k: L.k, v, m, s, fine: L.p > 1 };
+    const words = v => { const n = [C.divi(v, 1000), C.divi(v % 1000, 100), C.divi(v % 100, 10), v % 10], u = v % 10 ? 3 : v % 100 ? 2 : 1; return !v ? '0だよ。＋を おして 数を つくろう。' : `${ms(v)} は、${n.map((c, i) => c ? `${C.str(C.UNIT[i])}が ${c}こ` : '').filter(Boolean).join('、')}。${C.str(C.UNIT[u])}の ${C.divi(v, 10 ** (3 - u))}こ分だよ。`; };
+    let body = '';
+    if (L.mode === 'one') body = `${kinds}${fine}${ctl('v', 'a')}<div>${figBox(gf(L.v, 'a'), L.p === 1 && L.k !== 'block')}</div><p class="say">${T(words(L.v))}</p>${L.p === 1 && L.k !== 'block' ? `<p class="sub">${T('図を タップしても 変えられるよ。')}</p>` : ''}`;
+    else if (two) {
+      const c = Math.sign(L.v - L.w), a = ms(L.v), b = ms(L.w);
+      body = `${kinds}${fine}<div class="row" style="gap:20px 48px">${ctl('v', 'a', 'ア')}${ctl('w', 'b', 'イ')}</div>${L.k === 'line' ? figBox({ k: 'line', lo: 0, hi: m * 1000, step: labStep(), v: L.v, v2: L.w, names: ['ア', 'イ'] }) : `<div class="pairs"><span class="tag a">ア</span>${figBox(gf(L.v, 'a'))}<span class="tag b">イ</span>${figBox(gf(L.w, 'b'))}</div>`}
+        <div class="vs"><span>${T(a)} ${c > 0 ? '＞' : c < 0 ? '＜' : '＝'} ${T(b)}</span><small>${T(c > 0 ? 'アの ほうが 大きい' : c < 0 ? 'イの ほうが 大きい' : '同じ 大きさ')}</small></div><p class="sub">${T('けたが 多くても 大きいとは かぎらないよ。上の位から じゅんに くらべよう。')}</p>
+        <div class="row">${[[300, 250], [100, 90], [1200, 1080], [2000, 1990], [600, 580]].map(q => B('pair', `${ms(q[0])} と ${ms(q[1])}`, { v: q.join(',') })).join('')}</div>`;
+    } else if (L.mode === 'zoom') {
+      const Z = L.z, span = [3000, 1000, 100, 10][Z.lv], st = Z.lv ? span / 10 : 1000, ps = [0, 3000, 1000, 100][Z.lv], plo = Z.lv < 2 ? 0 : Z.lo - Z.lo % ps;
+      body = `${fine}${ctl('v', 'a')}${Z.lv ? figBox({ k: 'line', lo: plo, hi: plo + ps, step: ps === 3000 ? 1000 : ps / 10, win: [Z.lo, Z.lo + span], v: L.v, nobar: 1 }) : ''}
+        <div class="zm">${Z.lv ? `<p class="sub">${T(`${ms(Z.lo)} から ${ms(Z.lo + span)} までを 大きく して 見て いるよ。1めもりは ${ms(st)}。`)}</p>` : ''}${figBox({ k: 'line', lo: Z.lo, hi: Z.lo + span, step: st, v: L.v, nobar: 1, names: [ms(L.v)] }, Z.lv < 3 ? 'seg' : null)}</div>
+        <div class="row">${B('zmove', '◀', { v: -1, al: '左へ', dis: !Z.lv || Z.lo <= 0 })}${B('zout', 'ひとつ もどす', { dis: !Z.lv })}${B('zmove', '▶', { v: 1, al: '右へ', dis: !Z.lv || Z.lo + span >= 3000 })}</div>
+        <p class="say">${T(Z.lv < 3 ? 'めもりと めもりの あいだを タップすると、そこを 大きく するよ。' : '0.01を 10等分した 1めもりが 0.001だよ。')}</p>`;
+    } else if (L.mode === 'table') {
+      const t = L.t, ds = String(t.n), n = ds.length, col = pl => 3 - pl, band = set('band'), okS = s => -t.k0 + s >= -3 && n - 1 - t.k0 + s <= 3;
+      const val = s => t.k0 - s >= 0 ? C.str(C.D(t.n, t.k0 - s)) : C.str(C.D(t.n * 10 ** (s - t.k0), 0));
+      const cells = Array.from({ length: 7 }, (_, i) => `<i${band ? ` style="background:${i < 3 ? '#eef1f6' : BAND[i - 3]}"` : ''}></i>`).join('');
+      const row = (s, from) => { let h = ''; [...ds].forEach((d, i) => { const pl = n - 1 - i - t.k0; h += `<b class="dg"${from == null ? ` style="--c:${col(pl + s)}"` : ` style="--c:${col(pl + from)}" data-c="${col(pl + s)}"`}>${d}</b>`; });
+        const lo = -t.k0 + s, hi = n - 1 - t.k0 + s; for (let pl = 0; pl < lo; pl++) h += `<b class="dg z" style="--c:${col(pl)}">0</b>`; if (hi < 0) for (let pl = 0; pl > hi; pl--) h += `<b class="dg z" style="--c:${col(pl)}">0</b>`;
+        return `<div class="pvr">${cells}${h}<span class="pt"></span></div>`; };
+      const e = t.s, tx = !e ? 'ボタンを おして、数字が うつる ようすを 見よう。' : e > 0 ? `${val(0)} を ${10 ** e}倍 すると ${val(e)}。数字は 左へ ${e}けた うつるよ。小数点の 位置は かわらないよ。` : `${val(0)} を [1/${10 ** -e}] に すると ${val(e)}。数字は 右へ ${-e}けた うつるよ。小数点の 位置は かわらないよ。`;
+      body = `<div class="row">${[[25, 1], [3, 1], [125, 2], [36, 0], [408, 2], [7, 0]].map(q => B('tnum', C.str(C.D(...q)), { v: q.join(','), on: t.n === q[0] && t.k0 === q[1] })).join('')}</div>
+        <div class="pvt"><div class="pvh">${['千の位', '百の位', '十の位', '一の位', '[1/10]の位', '[1/100]の位', '[1/1000]の位'].map(x => `<span>${T(x)}</span>`).join('')}</div><p class="cap">${T('もとの 数')}</p>${row(0)}<p class="cap">${T(!e ? 'うつした 数' : e > 0 ? `${10 ** e}倍した 数` : `[1/${10 ** -e}]に した 数`)}</p>${row(e, t.prev)}</div>
+        <div class="row">${[[1, '10倍'], [2, '100倍'], [-1, '[1/10]'], [-2, '[1/100]']].map(([d, x]) => B('tmul', x, { v: d, c: 'big', dis: !okS(e + d) })).join('')}${B('tzero', 'もとに もどす', { dis: !e })}</div><p class="say">${T(tx)}</p>`;
+    } else {
+      const [fn, fd] = FR[L.f], v = 1000 * fn / fd, u = v % 100 ? 2 : 1;
+      body = `<div class="row">${FR.map((q, i) => `<button class="btn" data-act="fr" data-v="${i}" aria-pressed="${i === L.f}">${frac(0, q[0], q[1])}</button>`).join('')}</div>
+        ${figBox({ k: 'tape', d: fd, v, m: 1, lab: `[${fn}/${fd}]` })}${figBox({ k: 'tape', v, m: 1, s: 'b', fine: u === 2, lab: ms(v) })}${figBox({ k: 'line', lo: 0, hi: 1000, step: u === 2 ? 10 : 100, v, names: [ms(v)] })}
+        <div class="vs"><span>${frac(0, fn, fd)} ＝ ${T(ms(v))}</span></div><p class="say">${T(`1を ${fd}こに 等分した ${fn}こ分と、${C.str(C.UNIT[u])}の ${C.divi(v, 10 ** (3 - u))}こ分は、同じ 大きさだよ。`)}</p>`;
+    }
+    return `<div class="top">${B('labback', 'もどる')}<h2>${T('小数ラボ')}</h2></div><div class="lab">${modes}${body}</div>`;
+  },
+  rec() {
+    const p = me(), lv = level(p.total), hs = units().filter(u => p.hist.some(h => h.u === u.id)); if (!hs.some(u => u.id === gu)) gu = hs.length ? hs[0].id : null;
+    return `<div class="top">${back}${animal(p.icon)}<h2>${esc(p.name)} ${T('記録')}</h2></div>
+      <div class="lv"><b>${T(`レベル${lv.n}　${lv.name}`)}</b><span class="bar"><i style="width:${lv.pct}%"></i></span><span>${T(`これまでに ${p.total}問 正解`)}</span></div>
+      <div class="two gap"><section><h3>${T('練習した 日')}</h3>${calendar(p)}</section><section><h3>バッジ</h3><div class="badges">${BADGE.map(b => `<div class="bdg${p.badges[b[0]] ? '' : ' off'}">${medal(b[3], !!p.badges[b[0]])}<b>${T(b[1])}</b><small>${T(b[2])}</small></div>`).join('')}</div></section></div>
+      <h3 class="gap">${T('できるように なった グラフ')}</h3>${hs.length ? `<p class="sub">${T('1回で 正解した わりあい（％）だよ。点を タップすると くわしく 見られるよ。')}</p><div class="row" style="margin:10px 0">${hs.map(u => B('gu', u.grade + '年 ' + u.name, { v: u.id, on: u.id === gu })).join('')}</div>${graph(p, gu)}` : `<p class="sub">${T('練習を さいごまで やると、ここに グラフが 出るよ。')}</p>`}
+      <h3 class="gap">${T('単元ごとの 正解')}</h3>${units().map(u => { const r = p.rec[u.id], x = rate(p, u.id); return `<div class="rec"><span>${T(u.grade + '年　' + u.name)}</span><span class="bar"><i style="width:${x || 0}%"></i></span><span>${r ? T(`${r.seen}問中 ${r.first}問`) : T('まだ')}</span></div>`; }).join('')}<p class="sub gap">${T('1回で 正解した 問題の 数だよ。')}</p>`;
+  },
+  set() {
+    const R = (k, os) => `<div class="row">${os.map(([v, t]) => B('opt', t, { v: k + ':' + v, on: String(set(k)) === v })).join('')}</div>`, us = units();
+    return `<div class="top">${back}<h2>${T('設定')}</h2></div>
+      <div class="set"><h3>ふりがな</h3>${R('furi', [['auto', '学年に 合わせる（3年は つける）'], ['on', 'つける'], ['off', 'つけない']])}</div>
+      <div class="set"><h3>${T('1にちの 目標')}</h3>${R('goal', [['5', '5問'], ['10', '10問'], ['20', '20問']])}</div>
+      <div class="set"><h3>${T('音')}</h3>${R('sound', [['true', '出す'], ['false', '出さない']])}</div>
+      <div class="set"><h3>${T('動き')}</h3>${R('move', [['true', 'つける'], ['false', 'つけない']])}</div>
+      <div class="set"><h3>${T('位ごとの 色分け')}</h3><p class="sub">${T('位取り表や 筆算の 図で、位ごとに うすい 色を つけるよ。')}</p>${R('band', [['true', 'つける'], ['false', 'つけない（線だけ）']])}</div>
+      <div class="set"><h3>${T('小数点より 下の 最後の 0（2.50 など）を 消して いない 答え')}</h3>${R('zero', [['fix', '知らせて 直させる'], ['ng', '不正解に する']])}<p class="sub gap">${T('一の位の 0が ない 答え（.5 など）は、いつも 知らせて 直させます。')}</p></div>
+      <div class="set"><h3>${T('わり算の 問題の 種類')}</h3><p class="sub">${T('どの 種類かは、問題文で 毎回 知らせます。')}</p>${[['d4-div', '小数÷整数'], ['d5-div', '小数÷小数']].map(([id, nm]) => `<div class="row gap"><span style="min-width:6.5em">${T(nm)}</span>${[['exact', 'わり切れるまで'], ['rem', '商と あまり'], ['round', '四捨五入で 概数']].map(([m, t]) => B('divt', t, { v: id + ':' + m, on: !gopt().off.includes(id + ':' + m) })).join('')}</div>`).join('')}</div>
+      <div class="set"><h3>${T('単元の 学年と 順番')}</h3>${us.map((u, i) => `<div class="ue"><span>${T(u.name)}</span><select data-ug="${u.id}" aria-label="学年">${[3, 4, 5, 6].map(g => `<option value="${g}"${g === u.grade ? ' selected' : ''}>${g}年</option>`).join('')}</select>${B('mv', '↑', { v: i + ':-1', dis: !i, al: 'まえへ' })}${B('mv', '↓', { v: i + ':1', dis: i === us.length - 1, al: 'あとへ' })}</div>`).join('')}${B('ureset', '元に 戻す')}</div>
+      <div class="set"><h3>${T('記録を 消す')}</h3><p class="sub">${T('この 端末に ある 全部の ひとの 記録と 設定を 消します。')}</p><div class="gap">${B('wipe', '全部の 記録を 消す', { c: 'danger' })}</div></div>`;
+  },
+};
+const FR = [[1, 10], [3, 10], [7, 10], [1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [1, 8]];
+const labStep = () => L.p === 1 || Math.max(L.v, L.mode === 'two' ? L.w : 0) > 1000 ? 100 : 10;
+const stepList = (es, txt) => `<ul class="steps">${es.map(e => (txt ? `<li class="sub">${T(e.t)}</li>` : '') + e.q.map(q => `<li>${T(q)}</li>`).join('')).join('')}</ul>`;
+
+/* ===== レベル・バッジ・カレンダー・グラフ ===== */
+const NAMES = ['たびだちの たまご', '0.1の たんけん家', 'めもりの みちあんない', '小数点の ばんにん', '位取りの まほうつかい', '数直線の かりうど', 'ひっさんの けんし', '小数の けんじゃ', '小数の ゆうしゃ', '小数の でんせつ'];
+function level(t) { let n = 1; while (5 * n * (n + 1) <= t) n++; const a = 5 * n * (n - 1), b = 5 * n * (n + 1); return { n, name: NAMES[Math.min(n, NAMES.length) - 1], rest: b - t, pct: Math.round(100 * (t - a) / (b - a)) }; }
+const BADGE = [   // [id, 名前, 条件の説明, 絵の番号, 条件]
+  ['first', 'ぼうけんの はじまり', '1問 正解する', 1, p => p.total >= 1], ['d3', 'みっかの たび', '3日 練習する', 3, p => Object.keys(p.days).length >= 3], ['d10', 'とおかの ながたび', '10日 練習する', 5, p => Object.keys(p.days).length >= 10],
+  ['c100', '100問の とうげ', '100問 正解する', 4, p => p.total >= 100], ['c500', '500問の いただき', '500問 正解する', 8, p => p.total >= 500], ['all', 'かんぺきの かんむり', '10問 以上を 全部 1回で 正解', 6, p => p.hist.some(h => h.n >= 10 && h.ok === h.n)],
+  ['fix', 'あきらめない こころ', 'まちがいを 20問 自分で 直す', 2, p => (p.fixed || 0) >= 20], ['clear', 'にがて たいじ', 'にがてを 5問 こくふくする', 7, p => (p.cleared || 0) >= 5], ['up', 'のびる つばさ', '前より 20％ 以上 のびる', 3, p => !!p.grew],
+  ['time', 'はやての くつ', 'タイムアタックの ベストを ぬりかえる', 4, p => !!p.faster], ['quick', 'みぬく ひとみ', '大きさ比べで 30問 正解', 2, p => Object.entries(p.best).some(([k, v]) => k.startsWith('quick') && v >= 30)], ['point', 'ねらいうちの 名人', '数直線で 900点 以上', 9, p => Object.entries(p.best).some(([k, v]) => k.startsWith('point') && v >= 900)],
+];
+const medal = (n, on) => { const d = Math.max(2, n), P = a => `${(50 + 30 * Math.sin(2 * Math.PI * a)).toFixed(2)} ${(44 - 30 * Math.cos(2 * Math.PI * a)).toFixed(2)}`; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 66 24 98l16-8 10 8 10-8 16 8-8-32z" fill="${on ? '#c9480b' : '#d5dbe7'}"/><circle cx="50" cy="44" r="38" fill="${on ? '#ffd84a' : '#eef1f6'}" stroke="${on ? '#1d2b4f' : '#a9b4c8'}" stroke-width="4"/>${Array.from({ length: d }, (_, i) => `<path d="M50 44L${P(i / d)}A30 30 0 0 1 ${P((i + 1) / d)}Z" fill="${on && i < Math.max(1, d - 1) ? '#0b5cad' : '#fff'}" stroke="${on ? '#1d2b4f' : '#a9b4c8'}" stroke-width="2.5"/>`).join('')}</svg>`; };
+function award(lv0) {   // 新しいバッジとレベルアップを返す
+  const p = me(), out = [], lv = level(p.total); if (lv0 && lv.n > lv0) out.push(`レベル${lv.n} 「${lv.name}」に なったよ！`);
+  for (const b of BADGE) if (!p.badges[b[0]] && b[4](p)) { p.badges[b[0]] = today(); out.push(`バッジ「${b[1]}」を もらったよ！`); }
+  return out;
+}
+const news = a => a && a.length ? `<div class="news gap">${medal(4, true)}<div>${a.map(x => `<p>${T(x)}</p>`).join('')}</div></div>` : '';
+function calendar(p) {
+  const n = new Date(), [y, m] = cal || [n.getFullYear(), n.getMonth()], first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), z = v => String(v).padStart(2, '0'), cnt = Object.keys(p.days).filter(k => k.startsWith(`${y}-${z(m + 1)}`)).length;
+  let c = '日月火水木金土'.split('').map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(first);
+  for (let d = 1; d <= days; d++) { const k = `${y}-${z(m + 1)}-${z(d)}`, on = p.days[k]; c += `<span class="day${k === today() ? ' now' : ''}"${on ? ` aria-label="${d}日 練習した"` : ''}>${d}${on ? '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#ffd84a" stroke="#c9480b" stroke-width="3"/><path d="M20 20V8A12 12 0 1 1 8 20Z" fill="#c9480b"/></svg>' : ''}</span>`; }
+  return `<div class="row cn">${B('calm', '◀', { v: -1, al: 'まえの月' })}<b>${y}年 ${m + 1}月</b>${B('calm', '▶', { v: 1, al: 'つぎの月', dis: y === n.getFullYear() && m === n.getMonth() })}</div><div class="cal">${c}</div><p>${T(`この 月は ${cnt}日 練習したよ。`).replace('がつ', 'つき')}</p>`;
+}
+function graph(p, id) {   // 1つの単元の、1回ごとの正解率（折れ線）
+  const h = p.hist.filter(x => x.u === id).slice(-12), W = 720, H = 250, R = x => Math.round(100 * x.ok / x.n), px = i => h.length === 1 ? 380 : 70 + 610 * i / (h.length - 1), py = v => 205 - 1.7 * v, a = R(h[0]), b = R(h[h.length - 1]);
+  const md = x => { const q = x.t.split('-'); return `${+q[1]}/${+q[2]}`; };
+  return `<div class="fig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="1回で正解した割合の変化">${[0, 50, 100].map(v => `<line x1="60" x2="700" y1="${py(v)}" y2="${py(v)}" stroke="#dde3ee" stroke-width="1.5"/>` + `<text x="50" y="${py(v) + 6}" font-size="16" text-anchor="end" style="fill:#4b5878">${v}</text>`).join('')}
+    <polyline points="${h.map((x, i) => px(i) + ',' + py(R(x))).join(' ')}" fill="none" stroke="#0b5cad" stroke-width="3" stroke-linejoin="round"/>${h.map((x, i) => `<g class="c" data-act="gp" data-v="${esc(`${md(x)}　${x.n}問中 ${x.ok}問（${R(x)}％）`)}"><rect x="${px(i) - 26}" y="20" width="52" height="200" fill="transparent"/><circle cx="${px(i)}" cy="${py(R(x))}" r="8" fill="#0b5cad" stroke="#fff" stroke-width="2"/><title>${md(x)} ${R(x)}%</title></g>`).join('')}
+    ${sText(px(0), 238, md(h[0]), 16)}${h.length > 1 ? sText(px(h.length - 1), 238, md(h[h.length - 1]), 16) + sText(px(h.length - 1), py(b) - 16, b + '%', 20) : ''}${sText(px(0), py(a) - 16, a + '%', 20)}</svg><p id="gt" class="sub" style="text-align:center">&nbsp;</p></div>
+    <p class="say">${T(h.length < 2 ? 'もう一度 やると、前の 自分と くらべられるよ。' : b > a ? `はじめは ${a}％、今は ${b}％。できる ことが ふえたね！` : b === 100 ? 'いつも しっかり できて いるね！' : `これまでに ${h.reduce((s, x) => s + x.n, 0)}問 取り組んだね。まちがえた 問題は ふくしゅうで 強く なろう。`)}</p>
+    <details><summary>${T('数で 見る')}</summary><table><tr><th>${T('日')}</th><th>${T('問題')}</th><th>${T('1回で 正解')}</th></tr>${h.map(x => `<tr><td>${md(x)}</td><td>${x.n}</td><td>${x.ok}（${R(x)}％）</td></tr>`).join('')}</table></details>`;
+}
+const sec = ms => { const t = Math.round(ms / 100); return C.divi(t, 10) + '.' + t % 10; };
+
+const MARK = { ok: '<circle cx="50" cy="50" r="38" fill="none" stroke="#0b5cad" stroke-width="12"/>', ng: '<path d="M18 18 82 82M82 18 18 82" stroke="#c9480b" stroke-width="13" stroke-linecap="round"/>', fix: '<path d="M50 14 90 84H10Z" fill="none" stroke="#1d2b4f" stroke-width="10" stroke-linejoin="round"/>' };
+function feedback(p, r, done) {
+  const st = r.status, told = S.shown, st2 = done && S.mode !== 'time' ? C.explain(p).filter(e => !e.why) : [];
+  const ttl = told ? `答えは ${C.answerText(p) || '下の 図'} だよ` : st === 'ok' ? (S.tries ? '正解！ 自分で 直せたね。' : '正解！') : st === 'ng' ? 'おしい！ もう一度 考えて みよう。' : st === 'fix' ? 'もう すこし！' : 'たしかめよう';
+  const msg = told ? '考え方を 見て、次に いかそう。' : st === 'ng' ? (r.code === 'reduce' ? r.msg : C.hint(p, r.code, r.x)) : r.msg;
+  const figs = (st === 'ng' && r.code !== 'reduce') || (done && p.calc && S.mode !== 'time') || told ? C.hintFigs(p, told || done ? null : r.code, r.x) : [];
+  return `<div class="fb ${told ? 'fix' : st} gap" role="status">${st === 'invalid' || told ? '<span></span>' : `<svg class="mk" viewBox="0 0 100 100" role="img" aria-label="${{ ok: 'まる', ng: 'ばつ', fix: 'さんかく' }[st]}">${MARK[st]}</svg>`}<div><b>${T(ttl)}</b>${msg ? `<div>${T(msg)}</div>` : ''}</div></div>
+    ${told && p.input === 'choice' && p.options[p.ans].fig ? figBox(p.options[p.ans].fig) : ''}${figs.length ? `<div class="gap">${figs.map(x => figBox(x)).join('')}</div>` : ''}${st2.length ? stepList(st2, told) : ''}`;
+}
+
+/* ===== 練習の進行 ===== */
+const MEMO = { open: false, strokes: [], cur: null };
+function memoPaint() {
+  const c = $('#memo'); if (!c) return; const r = devicePixelRatio || 1, x = c.getContext('2d'); c.width = c.clientWidth * r; c.height = c.clientHeight * r;
+  x.setTransform(r, 0, 0, r, 0, 0); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#1d2b4f'; x.lineWidth = 3;
+  for (const s of MEMO.strokes) { x.beginPath(); s.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (s.length === 1) x.lineTo(s[0][0] + .1, s[0][1]); x.stroke(); }
+}
+{
+  const at = e => { const b = $('#memo').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  document.addEventListener('pointerdown', e => { if (e.target.id !== 'memo') return; e.preventDefault(); MEMO.cur = { id: e.pointerId, s: [at(e)] }; MEMO.strokes.push(MEMO.cur.s); memoPaint(); });
+  document.addEventListener('pointermove', e => { if (MEMO.cur && MEMO.cur.id === e.pointerId && $('#memo')) { MEMO.cur.s.push(at(e)); memoPaint(); } });
+  for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => { if (MEMO.cur && MEMO.cur.id === e.pointerId) MEMO.cur = null; });
+  addEventListener('resize', memoPaint);
+}
+const freshQ = () => { MEMO.strokes = []; MEMO.cur = null; S.inp = {}; S.tries = 0; S.st = 0; S.fb = null; S.help = false; S.shown = false; S.stale = false; S.repl = false; if (S.hs) { S.sh = C.sheet(S.list[S.i]); S.si = 0; S.miss = 0; S.stry = 0; S.smsg = null; S.bad = null; } };
+function begin(id, list, mode = 'unit', hs = false) {
+  const p = me(); S = { mode, hs, unit: id, list, i: 0, res: [], cleared: 0, before: p.last[id] ?? null, lv0: level(p.total).n }; freshQ();
+  if (mode === 'time') { S.t0 = Date.now(); S.pen = 0; stopTick(); tick = setInterval(showTime, 100); } else keep(S.i);
+  go('prac'); showTime();
+}
+const keep = i => { me().sess = i < S.list.length ? { mode: S.mode, hs: S.hs, unit: S.unit, list: S.list, i, res: S.res, before: S.before, cleared: S.cleared, lv0: S.lv0 } : null; save(); };
+function showTime() {
+  const e = $('#tm'); if (!e) return;
+  if (view === 'prac') e.textContent = sec(Date.now() - S.t0 + S.pen) + ' びょう';
+  if (view === 'quick') { const l = X.end - Date.now(); e.textContent = 'あと ' + Math.max(0, Math.ceil(l / 1000)) + ' びょう'; if (l <= 0) quickEnd(); }
+}
+/* にがてリスト：3回続けて1回で正解したら外れる */
+function track(p, good) {
+  const m = me(), w = m.wrong.find(x => x.key === p.key);
+  if (good && w) { w.c = (w.c || 0) + 1; if (w.c >= 3) { m.wrong = m.wrong.filter(x => x !== w); m.cleared = (m.cleared || 0) + 1; S.cleared++; } }
+  if (!good) { if (w) w.c = 0; else { m.wrong.push({ ...p, c: 0 }); if (m.wrong.length > 200) m.wrong.shift(); } }
+}
+function finish() {
+  const p = me(), n = S.list.length, ok = S.res.filter(r => r === 1).length, r = Math.round(100 * ok / n); stopTick();
+  if (S.mode === 'time') {
+    const ms = Date.now() - S.t0 + S.pen, k = `time:${S.unit}:${n}`, b = p.best[k]; if (!b || ms < b) p.best[k] = ms; if (b && ms < b) p.faster = 1;
+    X = { kind: 'time', v: S.unit + ':' + n, name: `${unit(S.unit).name}　${n}問`, score: sec(ms), unitName: '秒', msg: !b ? 'はじめての 記録だよ。次は この 記録に ちょうせんしよう。' : ms < b ? `ベスト こうしん！ 前より ${sec(b - ms)}秒 はやく なったよ。` : `さいごまで とけたね。ベストは ${sec(b)}秒だよ。`, news: award(S.lv0) };
+    save(); return go('xres');
+  }
+  if (S.mode === 'unit' && n >= 5) { p.hist.push({ t: today(), u: S.unit, ok, n }); if (p.hist.length > 400) p.hist.shift(); if (S.before != null && r - S.before >= 20) p.grew = 1; if (n >= 10) p.last[S.unit] = r; }
+  S.news = award(S.lv0); p.sess = null; save(); go('result');
+}
+function submit() {
+  const p = S.list[S.i]; if (S.hs) return; if (S.fb && (S.fb.status === 'ok' || S.shown)) return;
+  const r = C.judge(p, S.inp, { zero: set('zero') }); S.fb = r;
+  if (r.status === 'ng') { S.tries++; S.stale = true; if (S.tries === 1) { track(p, false); save(); } beep([330, 294]); }
+  if (r.status === 'ok') { score(S.tries ? 2 : 1); beep([660, 880]); }
+  draw(); if (r.status === 'ok' && S.mode === 'time') { showTime(); const s0 = S, i0 = S.i; if (S.i + 1 >= S.list.length) return finish(); setTimeout(() => { if (S === s0 && S.i === i0 && view === 'prac') ACT.next(); }, 500); return; }
+  showTime(); const f = $('.fb'); if (f && f.scrollIntoView && f.getBoundingClientRect().bottom > innerHeight) f.scrollIntoView({ block: 'nearest' });
+}
+let HW = null;
+function pracSheet() {
+  const p = S.list[S.i], sh = S.sh, st = sh.steps[S.si], done = S.si >= sh.steps.length, m = S.smsg, mk = k => `<svg class="mk" viewBox="0 0 100 100" role="img" aria-label="${k === 'ok' ? 'まる' : 'ばつ'}">${MARK[k]}</svg>`;
+  const left = MSG => `<p class="say">${T(p.say)}</p><div class="eq sm"><span>${T(p.q.replace(/＝$/, ''))}</span></div>${MSG}<div class="fig sheet gap">${figSheet(sh, S.si, { tap: !done, bad: S.bad, head: true })}</div>`;
+  const msg = done ? `<div class="fb ok" role="status">${mk('ok')}<div><b>${T(S.miss ? 'さいごまで できたね！' : '正解！ 全部 1回で できたね。')}</b><div>${T(sh.end)}</div></div></div>`
+    : `<div class="fb ${m && m.ng ? 'ng' : 'fix'}" role="status">${m && m.ng ? mk('ng') : '<span></span>'}<div><b>${T(m && m.ng ? 'おしい！ ここを もう一度。' : st.ask)}</b>${m ? `<div>${T(m.t)}</div>` : ''}</div></div>`;
+  let right;
+  if (done) right = B('next', S.i + 1 < S.list.length ? '次の 問題へ' : 'けっかを 見る', { c: 'pri big' });
+  else if (st.kind === 'pick') right = `<div class="opts">${st.opts.map((t, i) => `<button class="btn" data-act="hpick" data-v="${i}"><span>${T(t)}</span></button>`).join('')}</div>`;
+  else right = `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => B('key', String(k), { v: k })).join('')}${B('key', '<b class="dp">.</b>', { raw: 1, v: '.', al: '小数点' })}${B('key', '0', { v: 0 })}<span></span></div>`;
+  if (!done && S.stry >= 2) right += `<div class="gap row" style="justify-content:center">${B('hshow', st.kind === 'digit' ? 'この ますを 教えて' : 'ここを 教えて')}</div>`;
+  return `<div class="top">${B('quit', 'やめる')}<div class="bar" role="img" aria-label="${S.list.length}問中 ${S.i + 1}問目"><i style="width:${100 * S.i / S.list.length}%"></i></div><span>${T(`${S.i + 1}／${S.list.length}問`)}</span></div><div class="prac"><div>${left(msg)}</div><div>${right}</div></div>`;
+}
+function hsMiss(t, bad) { S.miss++; S.stry++; if (S.miss === 1) { track(S.list[S.i], false); save(); } S.smsg = { t, ng: true }; S.bad = bad || {}; beep([330, 294]); draw(); }
+function hsOk(told) {   // told＝教えて もらった とき（1回で 正解には ならない）
+  if (told && !S.miss) { S.miss = 1; track(S.list[S.i], false); }
+  S.si++; S.stry = 0; S.bad = null; S.smsg = told ? { t: told, ng: false } : null;
+  if (S.si >= S.sh.steps.length) { S.fb = { status: 'ok' }; score(S.miss ? 2 : 1); beep([660, 880]); } else beep([700]);
+  draw();
+}
+function hsKey(k) {
+  const st = S.sh.steps[S.si]; if (!st || st.kind === 'pick') return;
+  if (st.kind === 'point') { S.smsg = { t: k === '.' ? '小数点を うつ 場所を、筆算用紙の 上で タップしてね。' : '今は 小数点を うつ ところだよ。うつ 場所を タップしてね。', ng: false }; return draw(); }
+  if (k === '.') { S.smsg = { t: '今は 数字を 入れる ところだよ。小数点は、あとで うつよ。', ng: false }; return draw(); }
+  +k === st.d ? hsOk() : hsMiss(st.ask, { ch: k });
+}
+/* チャレンジの 出題 */
+function quickQ(kind, g) {
+  if (kind === 'ten') {
+    for (;;) { const p = C.gen('d5-shift'); if (p.input !== 'dec' || (g === 4 && p.m > 100)) continue; const o = p.dir > 0 ? C.D(p.x.n, p.x.k + p.lg) : C.D(p.x.n * p.m, p.x.k), w = [p.ans, C.norm(o), C.norm(C.D(p.ans.n * 10, p.ans.k)), C.norm(C.D(p.ans.n, p.ans.k + 1))].map(C.str).filter((t, i, a) => a.indexOf(t) === i && t.length <= 7 && (t.split('.')[1] || '').length <= 3);
+      if (w.length < 3) continue; const t = w.map((x, i) => [Math.random(), x, i]).sort((a, b) => a[0] - b[0]); return { say: p.q ? p.q.replace(/＝$/, '') + ' は どれ？' : p.say.replace('書こう。', '選ぼう。'), t: t.map(x => x[1]), ans: t.findIndex(x => x[2] === 0), key: p.key, figs: C.hintFigs(p, null) }; }
+  }
+  for (;;) {
+    const fd = g >= 5 && Math.random() < .35, p = C.gen(fd ? 'd5-frac' : g === 3 ? 'd3-line' : 'd4-cmp'); if (p.ans > 1 || p.small || (p.type !== 'cmp' && p.type !== 'cmpFD')) continue;
+    return { say: '大きいのは どちら？', t: p.options.slice(0, 2).map(o => o.t), ans: p.ans, key: p.key, figs: C.hintFigs(p, null) };
+  }
+}
+function pointQ(g) { const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); if (g === 3) return { v: R(1, 19) * 100, m: 2 }; const fine = Math.random() < .6, v = fine ? R(1, 199) * 10 : R(1, 29) * 100; return { v, m: v > 2000 ? 3 : v > 1000 ? 2 : 1 }; }
+function quickEnd() {
+  stopTick(); const p = me(), sub = X.sub, k = sub + ':' + X.g, b = p.best[k] || 0, t = today(); if (X.ok > b) p.best[k] = X.ok; if (X.ok) p.days[t] = (p.days[t] || 0) + X.ok;
+  X = { kind: 'quick', v: sub, name: '60秒で', score: X.ok, unitName: '問 正解', miss: X.miss, msg: !X.ok ? 'あわてなくて だいじょうぶ。図を 思いうかべて 選んで みよう。' : !b ? 'はじめての 記録だよ。次は この 記録に ちょうせんしよう。' : X.ok > b ? `ベスト こうしん！ 前より ${X.ok - b}問 ふえたよ。` : `よく 見て 選べたね。ベストは ${b}問だよ。`, news: award() }; save(); go('xres');
+}
+function pointEnd() {
+  const p = me(), k = 'point:' + X.g, b = p.best[k] || 0, sum = X.pts.reduce((a, v) => a + v, 0), t = today(); if (sum > b) p.best[k] = sum; p.days[t] = (p.days[t] || 0) + 10;
+  X = { kind: 'point', name: '10問で', score: sum, unitName: '点', msg: !b ? 'はじめての 記録だよ。次は この 記録に ちょうせんしよう。' : sum > b ? `ベスト こうしん！ 前より ${sum - b}点 ふえたよ。` : `めもりを そうぞうして 考えられたね。ベストは ${b}点だよ。`, news: award() }; save(); go('xres');
+}
+let dragging = false;
+function movePt(e) { const svg = $('#pt'); if (!svg || view !== 'point' || X.done) return; const b = svg.getBoundingClientRect(), x = Math.min(1, Math.max(0, ((e.clientX - b.left) / b.width * 680 - 40) / 600)), first = X.pos == null; X.pos = x; if (first) draw(); else $('#mk').innerHTML = `<path d="M${40 + 600 * x} 52l-11 -18h22z" fill="#c9480b"/>` + sText(40 + 600 * x, 26, 'きみ', 18); }
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.ptb')) { dragging = true; movePt(e); } });
+document.addEventListener('pointermove', e => { if (dragging) movePt(e); });
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { dragging = false; });
+function score(v) {   // 1=1回で正解 2=直して正解 0=答えを見た。ヒントを使っても記録は下がらない
+  const m = me(), t = today(); S.res[S.i] = v; m.days[t] = (m.days[t] || 0) + 1;
+  if (S.mode === 'unit') { const r = m.rec[S.unit] = m.rec[S.unit] || { seen: 0, first: 0 }; r.seen++; if (v === 1) r.first++; }
+  if (v) m.total++; if (v === 2) m.fixed = (m.fixed || 0) + 1; if (v === 1) track(S.list[S.i], true);
+  if (S.mode === 'time') save(); else keep(S.i + 1);
+}
+function type(k) {
+  const p = S.list[S.i]; if (S.hs) return hsKey(String(k)); if (!['int', 'dec', 'qr'].includes(p.input) || (S.fb && (S.fb.status === 'ok' || S.shown))) return;
+  const f = p.input === 'qr' && S.inp.f === 'r' ? 'r' : 'n';
+  if (S.stale) { if (p.input === 'qr') S.inp[f] = ''; else S.inp = {}; S.stale = false; }
+  const v = S.repl ? '' : S.inp[f] || ''; S.repl = false;
+  if (k === '.' && (p.input === 'int' || v.includes('.'))) return;
+  if (v.length >= 7) return;
+  S.inp[f] = v === '0' && k !== '.' ? String(k) : v + k; if (S.fb && S.fb.status !== 'ng') S.fb = null; draw();
+}
+function confirmBox(text, yes, act, no = 'やめる') { const d = $('dialog'); d.innerHTML = `<p>${T(text)}</p><div class="row gap">${B('dlgno', no)}${B(act, yes, { c: 'danger' })}</div>`; if (!d.open) d.showModal(); }
+const say = t => { const d = $('dialog'); d.innerHTML = `<p>${T(t)}</p><div class="row gap">${B('dlgno', 'わかった', { c: 'pri' })}</div>`; if (!d.open) d.showModal(); };
+const labFor = (l, from) => { L = { mode: l.mode, k: l.k || 'masu', v: l.v ?? 1300, w: l.w ?? 800, p: l.p || 1, z: { lv: l.mode === 'zoom' ? 1 : 0, lo: 0 }, t: { n: 25, k0: 1, s: 0, prev: 0 }, f: 0, from }; go('lab'); };
+
+const ACT = {
+  home() { if (!me()) return go('start'); if (view === 'prac') return ACT.quit(); if (X) X = null; go('home'); },
+  people() { if (view === 'prac') return ACT.quit(); form = null; go('start'); },
+  set() { if (view === 'prac') return ACT.quit(); if (!me()) return; go('set'); },
+  open() { opened = true; if (!DB.people.length) form = { icon: 0, name: '' }; draw(true); },
+  newP() { form = { icon: 0, name: '' }; draw(true); }, cancelMake() { form = null; draw(true); },
+  icon(v) { form.name = $('#nick').value; form.icon = +v; draw(); },
+  make() { const p = { id: 'p' + Date.now().toString(36), name: $('#nick').value.trim().slice(0, 8), icon: form.icon, rec: {}, days: {}, wrong: [], last: {}, sess: null, total: 0, best: {}, badges: {}, hist: [], grade }; DB.people.push(p); DB.cur = p.id; form = null; save(); go('home'); },
+  who(v) { DB.cur = v; grade = me().grade || 3; S = null; save(); go('home'); },
+  grade(v) { grade = +v; me().grade = grade; save(); draw(); },
+  unit(v) { S = { unit: v }; go('unit'); }, ulab() { labFor(unit(S.unit).lab, 'unit'); }, lab() { labFor({ mode: 'one', k: 'masu', v: 1300, p: grade <= 3 ? 1 : 2 }, 'home'); }, labback() { go(L.from); },
+  rec() { go('rec'); },
+  go(v) { begin(S.unit, C.genSet(S.unit, +v, Math.random, gopt())); },
+  hs(v) { begin(S.unit, C.genSet(S.unit, +v, Math.random, gopt({ only: 'sheet' })), 'unit', true); },
+  gap(v) { const st = S && S.hs && S.sh.steps[S.si]; if (!st || st.kind !== 'point' || view !== 'prac') return; +v === st.g ? hsOk() : hsMiss(st.bad[v] || st.say, { g: +v }); },
+  hpick(v) { const st = S && S.hs && S.sh.steps[S.si]; if (!st || st.kind !== 'pick') return; +v === st.ans ? hsOk() : hsMiss(st.say, null); },
+  hshow() { const st = S.sh.steps[S.si]; if (!st) return; hsOk(st.say); },
+  how() { const u = S.unit; HW = { unit: u, i: 0 }; ACT.hownew(); },
+  hownew() { let p; do p = C.gen(HW.unit, Math.random, gopt()); while (!p.calc); HW.p = p; HW.sh = C.sheet(p); HW.i = 0; go('how'); },
+  hownext() { if (HW.i < HW.sh.steps.length) { HW.i++; beep([700]); draw(); } }, howback() { if (HW.i) { HW.i--; draw(); } }, howtop() { HW.i = 0; draw(); }, howunit() { S = { unit: HW.unit }; go('unit'); },
+  chal() { go('chal'); }, time(v) { const [u, n] = v.split(':'); begin(u, C.genSet(u, +n, Math.random, gopt()), 'time'); }, skip() { S.pen += 10000; S.res[S.i] = 0; if (S.i + 1 >= S.list.length) return finish(); ACT.next(); },
+  quick(v) { const kind = v === 'ten' ? 'ten' : 'quick'; X = { kind: 'quick', v: kind, sub: kind, g: grade, ok: 0, miss: [], cur: quickQ(kind, grade), end: Date.now() + 60000 }; stopTick(); tick = setInterval(showTime, 200); go('quick'); showTime(); },
+  qpick(v) {
+    if (X.lock) return; const q = X.cur, next = () => { const k = q.key; do X.cur = quickQ(X.sub, X.g); while (X.cur.key === k); X.lock = false; draw(); showTime(); };
+    if (+v === q.ans) { X.ok++; beep([660, 880]); next(); } else { X.lock = true; X.miss.push(q); beep([330, 294]); const x0 = X; draw(); showTime(); setTimeout(() => { if (X === x0 && view === 'quick') next(); }, 2500); }
+  },
+  point() { const l = []; while (l.length < 10) { const q = pointQ(grade); if (!l.some(x => x.v === q.v)) l.push(q); } X = { kind: 'point', g: grade, i: 0, list: l, pos: null, done: false, pts: [] }; go('point'); },
+  pset() { const q = X.list[X.i]; X.pts[X.i] = Math.max(0, 100 - Math.round(250 * Math.abs(X.pos - q.v / (q.m * 1000)))); X.done = true; beep(X.pts[X.i] >= 80 ? [660, 880] : [520]); draw(); },
+  pnext() { if (X.i >= 9) return pointEnd(); X.i++; X.pos = null; X.done = false; draw(true); },
+  xquit() { stopTick(); go('chal'); },
+  divt(v) { const off = gopt().off, [id] = v.split(':'), on = ['exact', 'rem', 'round'].filter(m => !off.includes(id + ':' + m)); if (off.includes(v)) DB.set.divOff = off.filter(x => x !== v).join(','); else if (on.length > 1) DB.set.divOff = [...off, v].join(','); else return say('わり算の 種類は、1つ 以上 えらんで ください。'); save(); draw(); },
+  retry() { begin(S.unit, S.list.filter((p, i) => S.res[i] !== 1)); },
+  review() {
+    const w = me().wrong; if (!w.length) return say('にがての 問題は ないよ。まちがえた 問題が あると、ここに たまるよ。');
+    const a = w.map(p => [p.c || 0, Math.random(), p]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 10).map(x => { const { c, ...p } = x[2]; return p; }); begin(null, a, 'review');
+  },
+  step1() { if (S.st < C.explain(S.list[S.i]).length) S.st++; draw(); },
+  calm(v) { const n = new Date(), [y, m] = cal || [n.getFullYear(), n.getMonth()], d = new Date(y, m + +v, 1); cal = [d.getFullYear(), d.getMonth()]; draw(); }, gu(v) { gu = v; draw(); }, gp(v) { $('#gt').innerHTML = T(v); },
+  resume() { const s = me().sess; S = { mode: 'unit', cleared: 0, lv0: level(me().total).n, ...s, res: s.res.slice() }; freshQ(); go('prac'); },
+  quit() { confirmBox(S.mode === 'time' ? 'タイムアタックを やめますか？' : '練習を やめますか？ 続きは 次に できるよ。', 'やめる', 'quit2', '続ける'); }, quit2() { $('dialog').close(); go('home'); }, dlgno() { $('dialog').close(); },
+  foc(v) { if (S.fb && (S.fb.status === 'ok' || S.shown)) return; S.repl = !!S.fb && S.list[S.i].input === 'qr' && !!S.inp[v]; S.stale = false; S.inp.f = v; draw(); },
+  memo() { MEMO.open = !MEMO.open; draw(); }, memoclr() { MEMO.strokes = []; draw(); },
+  key(v) { type(v); }, del() { if (S.fb && (S.fb.status === 'ok' || S.shown)) return; if (S.hs) return; S.stale = S.repl = false; { const f = S.list[S.i].input === 'qr' && S.inp.f === 'r' ? 'r' : 'n'; S.inp[f] = (S.inp[f] || '').slice(0, -1); } if (S.fb && S.fb.status !== 'ng') S.fb = null; draw(); },
+  pick(v) { S.inp.pick = +v; S.fb = null; draw(); }, clr() { S.inp.on = []; S.fb = null; draw(); },
+  ans: submit, help() { S.help = true; draw(); }, tell() { S.shown = true; score(0); draw(); },
+  next() { if (S.i + 1 < S.list.length) { S.i++; freshQ(); draw(true); showTime(); } else finish(); },
+  cell(v) {
+    const i = +v;
+    if (view === 'prac') { if (S.fb && (S.fb.status === 'ok' || S.shown)) return; if (S.list[S.i].input === 'tick') S.inp.tick = i; else { const o = S.inp.on || []; S.inp.on = o.includes(i) ? o.filter(x => x !== i) : [...o, i]; } S.fb = null; return draw(); }
+    if (L.k === 'line') L.v = i * labStep(); else L.v = L.v === (i + 1) * 100 ? i * 100 : (i + 1) * 100;
+    draw();
+  },
+  /* 小数ラボ */
+  mode(v) { L.mode = v; if (v === 'zoom' && !L.z.lv) L.z = { lv: 1, lo: 0 }; draw(); }, kind(v) { L.k = v; draw(); },
+  fine(v) { L.p = +v; const u = 10 ** (3 - L.p); L.v -= L.v % u; L.w -= L.w % u; draw(); },
+  dstep(v) { const [s, i, o] = v.split(':'), n = L[s] + (o === '+' ? 1 : -1) * 10 ** (3 - i); if (n >= 0 && n <= 3000) L[s] = n; draw(); },
+  pair(v) { [L.v, L.w] = v.split(',').map(Number); if (L.v % 100 || L.w % 100) L.p = Math.max(L.p, 2); draw(); },
+  zin(v) { const Z = L.z, span = [3000, 1000, 100, 10][Z.lv], st = Z.lv ? span / 10 : 1000; L.z = { lv: Z.lv + 1, lo: Z.lo + v * st }; draw(); },
+  zout() { const Z = L.z, ps = [0, 3000, 1000, 100][Z.lv]; L.z = { lv: Z.lv - 1, lo: Z.lv <= 1 ? 0 : Z.lo - Z.lo % ps }; draw(); },
+  zmove(v) { const Z = L.z, span = [3000, 1000, 100, 10][Z.lv], lo = Z.lo + v * span; if (lo >= 0 && lo + span <= 3000) Z.lo = lo; draw(); },
+  tnum(v) { const [n, k0] = v.split(',').map(Number); L.t = { n, k0, s: 0, prev: 0 }; draw(); },
+  tmul(v) { L.t.prev = L.t.s; L.t.s += +v; if (!set('move')) L.t.prev = L.t.s; draw(); if (L.t.s !== L.t.prev) beep([520]); },
+  tzero() { L.t.prev = L.t.s; L.t.s = 0; if (!set('move')) L.t.prev = 0; draw(); },
+  fr(v) { L.f = +v; draw(); },
+  opt(v) { const [k, x] = v.split(':'); DB.set[k] = x === 'true' ? true : x === 'false' ? false : x; save(); draw(); if (k === 'sound') beep([660]); },
+  mv(v) { const [i, d] = v.split(':').map(Number), us = units().map(u => ({ id: u.id, grade: u.grade })); [us[i], us[i + d]] = [us[i + d], us[i]]; DB.set.units = us; save(); draw(); },
+  ureset() { delete DB.set.units; save(); draw(); },
+  wipe() { confirmBox('この 端末の 記録を 全部 消しますか？', '消す', 'wipe2'); },
+  wipe2() { confirmBox('本当に 消しますか？ 消した 記録は 元に 戻せません。', '本当に 消す', 'wipe3'); },
+  wipe3() { try { localStorage.removeItem(KEY); } catch (e) { /* 保存できない端末 */ } DB = { v: 1, people: [], cur: null, set: {} }; S = null; form = { icon: 0, name: '' }; $('dialog').close(); go('start'); },
+};
+/* ===== 対戦モード（1台を2人で使う） =====
+   2人の入力は pointerdown で受け、どちらの画面のボタンかを data-side で分ける。
+   指ごとに pointerId で管理するので、同時にタップしてもまざらない。対戦の結果は個人の記録には入れない。 */
+const VSK = [['quick', '大きさ比べ 早おし', '大きい ほうの 数を 先に タップした ほうに 1ポイント'], ['race', '計算レース', '決めた 数の 問題を 先に 正解した ほうの 勝ち'], ['line', '数直線 ぴったり対戦', '小数の 位置に より 近い ほうに 1ポイント'], ['cards', '同じ 数さがし', '大きさが 同じ 2まいの カードを 先に 見つけた ほうに 1ポイント'], ['coop', '協力モード', '2人で 力を 合わせて、時間内に 目標の 数の 問題を 解こう']];
+const VSD = { kind: 'quick', lay: 'tb', lock: 2, time: 0, goal: 10, ctime: 180, p: [{ g: 3, u: '', t: 5 }, { g: 3, u: '', t: 5 }] };
+const SIDE = [['あお', 'a'], ['オレンジ', 'b']];
+let V = null; const drags = new Map();
+const vcfg = () => { const c = DB.vs || (DB.vs = JSON.parse(JSON.stringify(VSD))); return c; };
+const vunits = p => { const all = units().filter(u => u.grade === p.g), one = all.filter(u => u.id === p.u); return (one.length ? one : all).map(u => u.id); };
+
+VIEW.vs = () => {
+  const c = vcfg(), O = (k, os) => `<div class="row">${os.map(([v, t]) => B('vset', t, { v: k + ':' + v, on: String(c[k]) === String(v) })).join('')}</div>`, calcK = c.kind === 'race' || c.kind === 'coop', gs = [...new Set(units().map(u => u.grade))].sort();
+  const ply = i => { const p = c.p[i], sel = (k, os) => `<select data-vp="${i}:${k}" aria-label="${SIDE[i][0]}">${os.map(([v, t]) => `<option value="${v}"${String(p[k]) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    return `<div class="ply ${SIDE[i][1]}"><h3><span class="tag">${SIDE[i][0]}</span></h3><label><span>${T('学年')}</span>${sel('g', gs.map(g => [g, g + '年']))}</label>${calcK ? `<label><span>${T('単元')}</span>${sel('u', [['', 'おまかせ'], ...units().filter(u => u.grade === p.g).map(u => [u.id, u.name])])}</label>` : ''}${c.kind === 'coop' ? '' : `<label><span>${T(c.kind === 'race' ? '何問で 勝ち' : '何ポイントで 勝ち')}</span>${sel('t', [3, 5, 7, 10, 15].map(n => [n, n]))}</label>`}</div>`; };
+  return `<div class="top">${back}<h2>${T('ふたりで 対戦')}</h2></div><div class="kinds">${VSK.map(([v, t, d]) => `<button class="kind" data-act="vset" data-v="kind:${v}" aria-pressed="${c.kind === v}"><b>${T(t)}</b><span>${T(d)}</span></button>`).join('')}</div>
+    <div class="two gap">${ply(0)}${ply(1)}</div><p class="sub gap">${T(c.kind === 'coop' ? '2人の 学年は べつべつに 選べるよ。' : '2人の 学年や 勝ちに なる 数は べつべつに 選べるよ。得意な ほうは 数を 多く しよう。')}</p>
+    <div class="set"><h3>${T('画面の 分け方')}</h3>${O('lay', [['tb', '上と 下（向かい合って）'], ['lr', '左と 右（ならんで）']])}</div>
+    ${c.kind === 'coop' ? `<div class="set"><h3>${T('2人 合わせて 何問')}</h3>${O('goal', [[6, '6問'], [10, '10問'], [20, '20問'], [30, '30問']])}</div>` : ''}
+    <div class="set"><h3>${T('制限時間')}</h3>${c.kind === 'coop' ? O('ctime', [[60, '1分'], [120, '2分'], [180, '3分'], [300, '5分']]) : O('time', [[0, 'なし'], [60, '1分'], [120, '2分'], [180, '3分']])}</div>
+    ${c.kind === 'line' ? '' : `<div class="set"><h3>${T('まちがえた とき')}</h3>${O('lock', [[0, 'すぐに やり直せる'], [2, '2秒 休み'], [3, '3秒 休み'], [5, '5秒 休み']])}</div>`}
+    <div class="row gap">${B('vsgo', '対戦を はじめる', { c: 'pri big' })}</div>`;
+};
+Object.assign(ACT, {
+  vs() { go('vs'); },
+  vset(v) { const [k, x] = v.split(':'); vcfg()[k] = isNaN(x) ? x : +x; save(); draw(); },
+  vsgo() { vsStart(); },
+});
+document.addEventListener('change', e => { const d = e.target.dataset.vp; if (!d) return; const [i, k] = d.split(':'), p = vcfg().p[i]; p[k] = k === 'u' ? e.target.value : +e.target.value; if (k === 'g') p.u = ''; save(); draw(); });
+
+const now = () => Date.now();
+function vsStart() {
+  const cfg = JSON.parse(JSON.stringify(vcfg())); if (innerWidth < 600) cfg.lay = 'tb';   // せまい画面では左右に分けない
+  const lim = cfg.kind === 'coop' ? cfg.ctime : cfg.time;
+  V = { cfg, st: 'count', n: 3, lim, p: cfg.p.map((p, i) => ({ i, g: p.g, t: p.t, units: vunits(p), score: 0, miss: 0, run: 0, best: 0, until: 0, msg: '', inp: {} })) };
+  document.documentElement.classList.add('novs'); const el = $('#vs'); el.hidden = false; el.className = cfg.lay;
+  el.innerHTML = (cfg.lay === 'tb' ? [1, 0] : [0, 1]).map(i => `<section class="side ${SIDE[i][1]}${cfg.lay === 'tb' && i === 1 ? ' flip' : ''}" data-side="${i}"></section>`).join('') + `<button class="vsx" data-v2="quit">やめる</button><div class="vsq" hidden></div>`;
+  vsAll(); clearInterval(V.tick); V.tick = setInterval(vsTick, 100); V.next = now() + 800;
+}
+function vsClose() { if (V) clearInterval(V.tick); V = null; drags.clear(); $('#vs').hidden = true; $('#vs').innerHTML = ''; document.documentElement.classList.remove('novs'); go('vs'); }
+function vsTick() {
+  const n = now(); if (!V || V.pause) return;
+  if (V.st === 'count') { if (n >= V.next) { V.n--; V.next = n + 800; if (!V.n) { V.st = 'play'; if (V.lim) V.end = n + V.lim * 1000; vsRound(); } vsAll(); } return; }
+  if (V.st !== 'play') return;
+  if (V.after && n >= V.after) { V.after = 0; const w = V.win; if (w != null) return vsEnd(w); vsRound(); return vsAll(); }
+  for (const p of V.p) { if (p.until && n >= p.until) { p.until = 0; p.msg = ''; p.sel = null; vsDraw(p.i); } if (p.nextq && n >= p.nextq) { p.nextq = 0; vsNewQ(p); vsDraw(p.i); } }
+  if (V.dead && n >= V.dead) { V.p.forEach(p => { p.set = true; }); return vsReveal(); }
+  if (V.lim && n >= V.end) { if (V.cfg.kind === 'coop') return vsEnd(-2); const [a, b] = V.p, d = a.score * b.t - b.score * a.t; return vsEnd(d > 0 ? 0 : d < 0 ? 1 : -1); }
+  for (const e of document.querySelectorAll('#vs .vt')) e.textContent = V.dead ? `あと ${Math.ceil((V.dead - n) / 1000)}` : V.lim ? `のこり ${Math.ceil((V.end - n) / 1000)}` : '';
+}
+/* 新しい問題。学年が同じなら2人に同じ問題、ちがえばそれぞれの学年の問題を出す */
+function vsNewQ(p) {
+  const last = p.q && p.q.key; let q;
+  for (let i = 0; i < 80; i++) { q = C.gen(p.units[Math.floor(Math.random() * p.units.length)], Math.random, gopt()); if (['dec', 'int', 'qr', 'choice'].includes(q.input) && q.key !== last) break; q = null; }
+  if (!q) do q = C.gen('d3-add'); while (q.key === last);
+  p.q = q; p.inp = {}; p.msg = ''; p.good = false; p.stale = false;
+}
+function vsRound() {
+  const k = V.cfg.kind, [a, b] = V.p, make = { quick: g => quickQ('quick', g), line: pointQ, cards: C.genCards }[k];
+  for (const p of V.p) { p.msg = ''; p.sel = null; p.pos = null; p.set = false; p.pt = null; p.until = 0; }
+  V.show = false; V.dead = 0;
+  if (!make) return V.p.forEach(vsNewQ);
+  const mk = (g, old) => { for (let i = 0; ; i++) { const q = make(g); if (i > 20 || JSON.stringify(q) !== JSON.stringify(old)) return q; } };
+  a.q = mk(a.g, a.q); b.q = a.g === b.g ? a.q : mk(b.g, b.q);
+}
+const vsAll = () => V.p.forEach(p => vsDraw(p.i));
+const Q = (act, html, c = '', v = '') => `<button class="vb ${c}" data-v2="${act}" data-x="${v}">${html}</button>`;
+function vsDraw(i) {
+  const s = $(`#vs [data-side="${i}"]`), p = V.p[i], k = V.cfg.kind; if (!s) return;
+  const head = `<div class="vh"><b class="tag">${SIDE[i][0]}</b>${k === 'coop' ? `<span class="pips">${T(`2人で ${V.p[0].score + V.p[1].score}／${V.cfg.goal}問`)}</span>` : p.t > 7 ? `<b>${p.score}／${p.t}</b>` : `<span class="pips" role="img" aria-label="${p.score}ポイント">${Array.from({ length: p.t }, (_, j) => `<i${j < p.score ? ' class="on"' : ''}></i>`).join('')}</span><b>${p.score}</b>`}<span class="vt"></span></div>`;
+  let body = '';
+  if (V.st === 'count') body = `<div class="cnt">${V.n}</div><p class="vm">${T(VSK.find(x => x[0] === k)[2])}</p>`;
+  else if (V.st === 'end') body = vsResult(p);
+  else if (k === 'quick') body = `<p class="vm">${T(p.msg || '大きいのは どちら？')}</p><div class="vqk">${p.q.t.map((t, j) => Q('pick', T(t), V.after ? (j === p.q.ans ? 'right' : 'dim') : '', j)).join('')}</div>`;
+  else if (k === 'cards') body = `<p class="vm">${T(p.msg || '同じ 大きさの 2まいは どれ？')}</p><div class="vcs n${p.q.length}">${p.q.map((c, j) => Q('card', T(c.t), V.after ? (c.hit ? 'right' : 'dim') : p.sel === j ? 'sel' : '', j)).join('')}</div>`;
+  else if (k === 'line') body = vsLine(p);
+  else body = vsCalc(p);
+  s.innerHTML = head + `<div class="vbody${p.until ? ' locked' : ''}">${body}</div>`;
+}
+function vsLine(p) {
+  const q = p.q, at = v => 40 + 600 * v, n = q.m * (q.v % 100 ? 100 : 10), big = j => !(j % 10) || n === q.m * 10, mk = (x, c, t, up) => `<path d="M${x} ${up ? 52 : 60}l-11 ${up ? -18 : 18}h22z" fill="${c}"/>${sText(x, up ? 26 : 100, t, 18)}`;
+  return `<div class="vl"><span class="vq">${T(ms(q.v))}</span><p class="vm">${T(p.msg || (p.set ? '相手を まって いるよ' : 'ここだと 思う ところを タップ！'))}</p>${p.set || V.show ? '' : Q('set', T('決める'), 'go')}</div>
+    <div class="vln" data-v2="line"><svg viewBox="0 0 680 130"><line x1="40" x2="640" y1="56" y2="56" stroke="#1d2b4f" stroke-width="4"/>${V.show ? Array.from({ length: n + 1 }, (_, j) => `<line x1="${at(j / n)}" x2="${at(j / n)}" y1="${big(j) ? 46 : 50}" y2="${big(j) ? 66 : 62}" stroke="#1d2b4f" stroke-width="${n > 100 ? 1 : 2}"/>`).join('') : ''}${Array.from({ length: q.m + 1 }, (_, j) => `<line x1="${at(j / q.m)}" x2="${at(j / q.m)}" y1="40" y2="72" stroke="#1d2b4f" stroke-width="4"/>${sText(at(j / q.m), 124, j, 24)}`).join('')}<g class="mk">${p.pos != null ? mk(at(p.pos), p.i ? '#c9480b' : '#0b5cad', SIDE[p.i][0], 1) : ''}</g>${V.show ? mk(at(q.v / (q.m * 1000)), '#1d2b4f', 'せいかい', 0) : ''}</svg></div>`;
+}
+function vsCalc(p) {
+  const q = p.q, qr = q.input === 'qr', F = (k, c = '') => `<button class="fld dec ${c} ${(p.inp.f || 'n') === k ? 'on' : ''}" data-v2="foc" data-x="${k}">${dec(p.inp[k] || '')}</button>`;
+  const a = q.input === 'choice' ? '' : qr ? `<span class="ans">${F('n', 'q2')}<span class="tail">${T('あまり')}</span>${F('r', 'q2')}</span>` : `<span class="ans">${F('n', 'wide')}${q.tail ? `<span class="tail">${T(q.tail)}</span>` : ''}</span>`;
+  const left = `<div class="vqa"><p class="vm">${T(p.msg || q.say)}</p>${q.fig ? `<div class="vfig">${fig(q.type === 'readTick' ? { ...q.fig, ask: true } : q.fig)}</div>` : ''}<div class="eq">${p.good ? '<svg class="mk" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#0b5cad" stroke-width="12"/></svg>' : ''}${q.q ? `<span>${T(q.q)}</span>` : ''}${a}</div></div>`;
+  const keys = q.input === 'choice' ? `<div class="vop">${q.options.map((o, j) => Q('opt', T(o.t), '', j)).join('')}</div>` : `<div class="vks">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => Q('key', n, '', n)).join('')}${Q('key', '<b class="dp">.</b>', q.input === 'int' ? 'dim' : '', '.')}${Q('del', T('消す'), 't')}${Q('ans', T('答える'), 'go')}</div>`;
+  return `<div class="vca">${left}<div class="vright">${keys}${Q('skip', 'とばす', 'sk')}</div></div>`;
+}
+function vsMiss(p, msg) { p.miss++; p.run = 0; p.msg = msg; beep([300]); if (V.cfg.lock) p.until = now() + V.cfg.lock * 1000; else p.sel = null; vsDraw(p.i); }
+function vsPoint(p, msg, other) {   // 1ポイント。次の問題へ
+  p.score++; p.run++; p.best = Math.max(p.best, p.run); p.msg = msg; const o = V.p[1 - p.i]; o.msg = other; o.until = 0; p.until = 0; beep([660, 880]);
+  V.win = p.score >= p.t ? p.i : null; V.after = now() + 1500; vsAll();
+}
+function vsReveal() {
+  V.dead = 0; V.show = true; const d = V.p.map(p => p.pos == null ? 9 : Math.abs(p.pos - p.q.v / (p.q.m * 1000))), diff = d[0] - d[1], tie = Math.abs(diff) < .004;
+  V.p.forEach((p, i) => { const win = p.pos != null && (tie || (i ? diff > 0 : diff < 0)); if (win) { p.score++; p.run++; p.best = Math.max(p.best, p.run); } else p.run = 0; p.set = true; if (p.pos != null) p.near = Math.min(p.near ?? 9, d[i]); p.msg = p.pos == null ? '時間に なったよ' : win ? (tie ? 'ほぼ 同じ！ 2人とも 1ポイント' : 'より 近い！ 1ポイント') : d[i] < .05 ? 'おしい！ とても 近いよ' : 'めもりを 思いうかべて みよう'; });
+  const w = V.p.filter(p => p.score >= p.t).map(p => p.i); V.win = w.length === 2 ? -1 : w.length ? w[0] : null; V.after = now() + 3000; beep([660, 880]); vsAll();
+}
+function vsAct(p, act, x) {
+  if (V.st === 'end') return;
+  if (V.st !== 'play' || V.pause || V.after || p.until || p.nextq) return;
+  if (act === 'pick') return +x === p.q.ans ? vsPoint(p, '正解！ 1ポイント', '次の 問題で がんばろう') : vsMiss(p, 'もう一度 見て みよう');
+  if (act === 'card') { const j = +x; if (p.sel === j) p.sel = null; else if (p.sel == null) p.sel = j; else return p.q[j].hit && p.q[p.sel].hit ? vsPoint(p, '見つけた！ 1ポイント', '次の カードで がんばろう') : vsMiss(p, '大きさが ちがうよ'); return vsDraw(p.i); }
+  if (act === 'set') { if (p.pos == null || p.set) return; p.set = true; if (V.p.every(z => z.set)) return vsReveal(); V.dead = now() + 10000; return vsDraw(p.i); }
+  const q = p.q; if (!q || !q.input) return;
+  const f = q.input === 'qr' && p.inp.f === 'r' ? 'r' : 'n';
+  if (act === 'foc') { p.inp.f = x; }
+  if (act === 'del') { p.inp[f] = (p.inp[f] || '').slice(0, -1); p.stale = false; }
+  if (act === 'key') {
+    if (p.stale) { p.inp[f] = ''; p.stale = false; }
+    const v = p.inp[f] || ''; p.msg = '';
+    if (x === '.' ? q.input !== 'int' && v && !v.includes('.') : v.length < 6) p.inp[f] = v === '0' && x !== '.' ? x : v + x;
+  }
+  if (act === 'skip') { p.run = 0; vsNewQ(p); }
+  if (act === 'ans' || act === 'opt') {
+    const r = C.judge(q, act === 'opt' ? { pick: +x } : p.inp, { zero: set('zero') });
+    if (r.status === 'ng') { p.stale = true; return vsMiss(p, ['mulPoint', 'divPoint', 'point', 'remPoint'].includes(r.code) ? '小数点の 位置を たしかめよう' : r.code === 'rightAlign' ? '位を そろえて 計算しよう' : 'おしい！ もう一度 考えよう'); }
+    if (r.status !== 'ok') p.msg = r.msg; else {
+      p.score++; p.run++; p.best = Math.max(p.best, p.run); p.good = true; beep([660, 880]);
+      if (V.cfg.kind === 'coop') { if (V.p[0].score + V.p[1].score >= V.cfg.goal) return vsEnd(2); vsDraw(1 - p.i); } else if (p.score >= p.t) return vsEnd(p.i);
+      p.msg = '正解！'; p.nextq = now() + 500;
+    }
+  }
+  vsDraw(p.i);
+}
+function vsEnd(w) { V.st = 'end'; V.win = w; V.after = V.dead = 0; V.p.forEach(p => { p.until = p.nextq = 0; }); V.left = V.lim ? Math.max(0, Math.ceil((V.end - now()) / 1000)) : 0; beep([523, 659, 784]); vsAll(); }   // w: 0,1=勝った人 -1=引き分け 2=協力成功 -2=協力おしい
+function vsResult(p) {
+  const w = V.win, coop = Math.abs(w) === 2, n = V.p[0].score + V.p[1].score, good = [];
+  if (p.score) good.push(V.cfg.kind === 'line' ? `${p.score}回 相手と 同じか、より 近かったね。` : `${p.score}問 正解したね。`);
+  if (p.near != null && p.near < .03) good.push('ぴったりに 近い ところを タップできたね。');
+  if (p.best >= 3) good.push(`${p.best}回 続けて 決めたよ！`);
+  if (!p.miss && p.score && V.cfg.kind !== 'line') good.push('1回も まちがえなかったね。'); else if (p.miss && p.score) good.push('まちがえても、また ちょうせんできたね。');
+  if (!good.length) good.push('さいごまで あきらめずに 考えたね。');
+  const ttl = w === 2 ? '目標 たっせい！' : w === -2 ? `あと ${V.cfg.goal - n}問！ よく がんばったね` : w === -1 ? 'ひきわけ！ いい しょうぶ！' : w === p.i ? '勝ち！ おめでとう！' : 'ナイス ファイト！';
+  return `<div class="vres"><b class="vttl">${T(ttl)}</b>${coop ? `<p>${T(`2人で ${n}問 正解${w === 2 && V.left ? `。のこり ${V.left}秒` : ''}`)}</p>` : ''}<p>${good.slice(0, 2).map(T).join('<br>')}</p><div class="row">${Q('again', T('もう一度'), 'go')}${Q('close', 'おわる')}</div></div>`;
+}
+function vsMove(e, i) {
+  const p = V && V.p[i], b = $(`#vs [data-side="${i}"] .vln svg`); if (!p || !b || V.st !== 'play' || p.set || V.show || V.pause) return;
+  const r = b.getBoundingClientRect(), raw = (e.clientX - r.left) / r.width, flip = V.cfg.lay === 'tb' && i === 1;   // 逆向きの画面では左右も逆になる
+  p.pos = Math.min(1, Math.max(0, ((flip ? 1 - raw : raw) * 680 - 40) / 600)); const x = 40 + 600 * p.pos;
+  b.querySelector('.mk').innerHTML = `<path d="M${x} 52l-11 -18h22z" fill="${i ? '#c9480b' : '#0b5cad'}"/>` + sText(x, 26, SIDE[i][0], 18);
+}
+{
+  const el = $('#vs');
+  const press = e => {
+    const b = e.target.closest('[data-v2]'); if (!b || !V) return; const act = b.dataset.v2, s = b.closest('[data-side]');
+    if (act === 'quit') { V.pause = now(); const q = $('.vsq'); q.hidden = false; q.innerHTML = `<div><p>${T('対戦を やめますか？')}</p>${Q('close', 'やめる')}${Q('go', T('続ける'), 'go')}</div>`; return; }
+    if (act === 'go') { const d = now() - V.pause; V.pause = 0; for (const k of ['end', 'next', 'after', 'dead']) if (V[k]) V[k] += d; V.p.forEach(p => { if (p.until) p.until += d; if (p.nextq) p.nextq += d; }); $('.vsq').hidden = true; return; }
+    if (act === 'close') return vsClose(); if (act === 'again') { clearInterval(V.tick); return vsStart(); }
+    const i = +s.dataset.side; if (act === 'line') { if (e.pointerId != null) drags.set(e.pointerId, i); return vsMove(e, i); }
+    vsAct(V.p[i], act, b.dataset.x);
+  };
+  el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); press(e); });
+  el.addEventListener('click', e => { if (e.detail === 0) press(e); });   // キーボード操作
+  document.addEventListener('pointermove', e => { if (drags.has(e.pointerId)) vsMove(e, drags.get(e.pointerId)); });
+  for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => drags.delete(e.pointerId));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+/* ===== 先生用：提示モード（大きく表示・ペン）と印刷 ===== */
+let TG = 3, PR = { kind: 'sheet', unit: '', n: 10, grid: 'off' }, PG = null, dl = null, busy = false;
+if (self.claude && self.claude.use) self.claude.use('downloads').then(d => { dl = d; if (view === 'paper') draw(); }, () => {});
+const tunits = () => units().filter(u => u.grade === TG);
+
+VIEW.teacher = () => {
+  const gs = [...new Set(units().map(u => u.grade))].sort(), us = tunits(), O = (k, os) => `<div class="row">${os.map(([v, t]) => B('pset2', t, { v: k + ':' + v, on: String(PR[k]) === String(v) })).join('')}</div>`;
+  if (!us.some(u => u.id === PR.unit)) PR.unit = us.length ? us[0].id : '';
+  const cu = unit(PR.unit);
+  return `<div class="top">${back}<h2>${T('先生用')}</h2></div><div class="grades">${gs.map(g => B('tg', g + '年', { v: g, on: g === TG })).join('')}</div>
+    <div class="two"><section><h3>${T('電子黒板に うつす（提示モード）')}</h3><p class="sub">${T('図と 筆算を 大きく 表示します。1だんかいずつ 進められ、ペンで 書きこめます。')}</p><div class="tlist">${B('showlab', '小数ラボ', { c: 'pri' })}${us.filter(u => u.sheet).map(u => B('showhow', `筆算の しくみ：${u.name}`, { v: u.id })).join('')}</div></section>
+    <section><h3>${T('印刷する')}</h3><p class="sub">${T('A4の プリントを 作ります。')}</p>${O('kind', [['sheet', '練習プリントと 解答'], ['work', '数直線・位取り表の ワークシート'], ['cards', '小数カード']])}
+    ${PR.kind === 'sheet' ? `<div class="gap"><select data-pu aria-label="単元">${us.map(u => `<option value="${u.id}"${u.id === PR.unit ? ' selected' : ''}>${esc(u.name.replace(/ /g, ''))}</option>`).join('')}</select></div><div class="gap">${O('n', [[10, '10問'], [20, '20問']])}</div>${cu && cu.sheet ? `<div class="gap">${O('grid', [['off', 'ふつうの 用紙'], ['on', '筆算用の マス目つき']])}</div>` : ''}` : `<p class="sub gap">${PR.kind === 'cards' ? '切り取って、大きさ比べや神経衰弱に使えます。同じ大きさのカードが2まいずつあります。' : '数直線のめもりを読む問題と、位取り表に数を書く問題です。'}</p>`}
+    <div class="row gap">${B('pmake', 'プリントを 作る', { c: 'pri big' })}</div></section></div>`;
+};
+VIEW.paper = () => `<div class="top noprint">${B('teacher', 'もどる')}<h2>${T('印刷')}</h2></div><div class="row noprint">${dl ? B('pdf', busy ? '作っています…' : 'PDFで 保存する', { c: 'pri big', dis: busy }) : ''}${self.claude ? '' : B('print', '印刷する', { c: 'pri big' })}${B('pmake', 'べつの 問題で 作り直す')}</div>
+  <p class="sub noprint" id="pmsg">${dl ? 'PDFを保存してから、A4・倍率100%で印刷してください。' : self.claude ? 'この画面では保存の準備ができていません。少し待つか、HTMLファイルをPCで開いて印刷してください。' : 'A4・倍率100%・余白なしで印刷してください。'}</p><div class="pages">${PG.map(p => `<div class="pg">${p}</div>`).join('')}</div>`;
+
+/* ---- A4のページをSVGで組む（単位はmm）。PDFにするときは画像に変える ---- */
+const FONT = '"UD デジタル 教科書体 NP-R","UD デジタル 教科書体 NK-R","BIZ UDPゴシック","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Meiryo",sans-serif';
+const DEFS = () => $('body > svg defs').innerHTML;
+const page = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family='${FONT}'><defs>${DEFS()}</defs><rect width="210" height="297" fill="#fff"/>${body}</svg>`;
+const cw = (s, z) => [...String(s)].reduce((a, ch) => a + (ch === ' ' ? .35 : /[ -~]/.test(ch) ? .58 : 1), 0) * z;
+const toks = s => String(s).split(/(\[[^\]]+\/[^\]]+\])/).filter(Boolean).flatMap(x => { const m = /^\[(?:(\d+)_)?([^\/]+)\/([^\]]+)\]$/.exec(x); return m ? [{ w: m[1], n: m[2], d: m[3] }] : [...x].map(ch => ({ ch })); });
+const tw = (t, z) => t.ch ? cw(t.ch, z) : (t.w ? cw(t.w, z * 1.15) + z * .1 : 0) + Math.max(cw(t.n, z), cw(t.d, z)) + z * .7;
+function wrap(s, z, max) {   // 空白のところで折り返す（ことばの途中では切らない）
+  const words = [[]]; for (const t of toks(s)) { if (t.ch === ' ' || t.ch === '　') words.push([]); else words[words.length - 1].push(t); }
+  const out = [[]]; let w = 0, sp = cw(' ', z);
+  for (const wd of words) { if (!wd.length) continue; const x = wd.reduce((a, t) => a + tw(t, z), 0), cur = out[out.length - 1];
+    if (cur.length && w + sp + x > max) { out.push([...wd]); w = x; } else { if (cur.length) { cur.push({ ch: ' ' }); w += sp; } cur.push(...wd); w += x; } }
+  return out;
+}
+const st = (x, y, s, z, a = 'start', b) => `<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}"${b ? ' font-weight="700"' : ''}>${esc(s)}</text>`;
+function lineS(ts, x, y, z) {   // 1行をかく。分数は横線の上下に数字を置く
+  let s = '', run = '', rx = x; const flush = () => { if (run) s += st(rx, y, run, z); run = ''; };
+  for (const t of ts) {
+    if (t.ch) { if (!run) rx = x; run += t.ch; x += cw(t.ch, z); continue; }
+    flush(); if (t.w) { s += st(x, y + z * .1, t.w, z * 1.15); x += cw(t.w, z * 1.15) + z * .1; }
+    const w = Math.max(cw(t.n, z), cw(t.d, z)) + z * .3; s += st(x + w / 2 + z * .2, y - z * .62, t.n, z, 'middle') + `<line x1="${x + z * .2}" x2="${x + z * .2 + w}" y1="${y - z * .32}" y2="${y - z * .32}" stroke="#000" stroke-width="${z * .07}"/>` + st(x + w / 2 + z * .2, y + z * .62, t.d, z, 'middle'); x += w + z * .4;
+  }
+  flush(); return s;
+}
+const hasF = ts => ts.some(t => !t.ch), lh = (ts, z) => z * (hasF(ts) ? 2.9 : 1.6);
+const para = (s, x, y, z, max) => { let out = ''; for (const l of wrap(s, z, max)) { const h = lh(l, z); out += lineS(l, x, y + h / 2 + z * .35, z); y += h; } return [out, y]; };
+const figIn = (g, x, y, w, h, tap) => fig(g, tap).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMinYMid meet" `);
+const head = (title, sub) => st(14, 20, title, 6.4, 'start', 1) + (sub ? st(14, 28, sub, 4) : '') + st(120, 20, '年', 4) + st(134, 20, '組', 4) + st(142, 20, '名前', 4) + `<line x1="152" x2="196" y1="21.5" y2="21.5" stroke="#000" stroke-width=".3"/>` + `<line x1="14" x2="196" y1="32" y2="32" stroke="#000" stroke-width=".5"/>`;
+const foot = (i, n) => n > 1 ? st(105, 290, `${i}／${n}`, 3.4, 'middle') : '';
+const ABC = 'アイウエオ', blank = (xr, y, w = 22, unit = '') => st(xr - w - cw(unit, 4.4) - 1.5, y, '答え', 4.4, 'end') + `<line x1="${xr - w - cw(unit, 4.4)}" x2="${xr - cw(unit, 4.4)}" y1="${y + 1.2}" y2="${y + 1.2}" stroke="#000" stroke-width=".3"/>` + (unit ? st(xr, y, unit, 4.4, 'end') : '');
+
+const gridS = (x, y, cols, rows, c) => `<g stroke="#8a93a6" stroke-width=".2" fill="none">${Array.from({ length: cols + 1 }, (_, i) => `<line x1="${x + i * c}" x2="${x + i * c}" y1="${y}" y2="${y + rows * c}"/>`).join('')}${Array.from({ length: rows + 1 }, (_, i) => `<line x1="${x}" x2="${x + cols * c}" y1="${y + i * c}" y2="${y + i * c}"/>`).join('')}</g>`;
+const top2 = t => st(14, 20, t, 6.4, 'start', 1) + `<line x1="14" x2="196" y1="32" y2="32" stroke="#000" stroke-width=".5"/>`;
+function sheetPages(u, n, grid) {
+  const list = C.genSet(u.id, n, Math.random, gopt(grid ? { only: 'sheet' } : {})), name = u.name.replace(/ /g, ''), W = 86, blocks = list.map((p, i) => {
+    let s = '', y = 0; const plain = p.say === '計算しよう。', z = 4.4, add = r => { s += r[0]; y = r[1]; }, say = p.input === 'tick' ? p.say.replace('タップしよう', '↓で しめそう') : p.say;
+    if (grid) {
+      const rows = p.op === '/' ? 8 : p.op === '*' ? 6 : 4;
+      if (!plain) add(para(say, 11, y, 3.8, W - 11));
+      add(para(p.q.replace(/＝$/, ''), 11, y + (plain ? 0 : 1), 6.2, W - 11)); y += 2; s += gridS(11, y, 10, rows, 7); y += rows * 7;
+      return { s: st(0, plain ? 9.2 : 5.2, `(${i + 1})`, z) + s, h: y + 8 };
+    }
+    if (!plain) add(para(say, 11, y, z, W - 11));
+    if (p.fig) { const tall = p.fig.k === 'masu' || p.fig.k === 'grid'; s += figIn(p.type === 'readTick' ? { ...p.fig, ask: true } : p.fig, 11, y + 1, W - 12, tall ? 26 : 15); y += tall ? 29 : 18; }
+    if (p.options) add(para(p.options.map((o, j) => `${ABC[j]} ${o.t}`).join(' ／ '), 11, y + 1, z, W - 11));
+    if (p.q) add(para(p.q, 11, y + (plain ? 0 : 1), 6.2, W - 11));
+    if (p.input === 'choice') { s += blank(W - 2, y + 7, 12); y += 9; } else if (!p.q && (p.input === 'dec' || p.input === 'int')) { s += blank(W - 2, y + 11, 22, p.tail || ''); y += 13; }
+    return { s: st(0, plain ? 9.2 : 5.9, `(${i + 1})`, z) + s, h: plain ? (n <= 10 ? 44 : 24) : y + (p.q && !p.options ? (n <= 10 ? 26 : 12) : 7) };
+  });
+  const pages = [[]]; let col = 0, y = 38;
+  for (const b of blocks) { if (y + b.h > 284) { if (col === 0) col = 1; else { pages.push([]); col = 0; } y = 38; } pages[pages.length - 1].push(`<g transform="translate(${14 + col * 96} ${y})">${b.s}</g>`); y += b.h; }
+  const ansT = p => p.input === 'choice' ? `${ABC[p.ans]}　${p.options[p.ans].t}` : p.input === 'paint' ? p.say.replace(/ だけ.*$/, '') + ' ぬる' : p.input === 'tick' ? p.say.replace(/ の めもり.*$/, '') + ' の めもり' : C.answerText(p);
+  const total = pages.length + 1, cols = grid ? (n > 10 ? 3 : 2) : 2, per = Math.ceil(n / cols), cwid = 182 / cols, slot = Math.min(grid ? 62 : 24, 244 / per);
+  const ans = list.map((p, i) => { const c = Math.floor(i / per), x = 14 + c * cwid, y0 = 40 + (i % per) * slot; return lineS(toks(`(${i + 1}) ${ansT(p)}`), x, y0 + 5, grid ? 4 : 4.6) + (grid ? figIn({ k: 'sheet', q: p }, x + 4, y0 + 8, cwid - 10, slot - 11) : ''); }).join('');
+  return [...pages.map((b, i) => page(head(name, `${u.grade}年　${grid ? '筆算プリント' : '練習プリント'}`) + `<line x1="105" x2="105" y1="36" y2="284" stroke="#999" stroke-width=".3" stroke-dasharray="1.5 1.5"/>` + b.join('') + foot(i + 1, total))), page(top2(`${name}　解答`) + ans + foot(total, total))];
+}
+function cardPages(g) {
+  const cards = [], seen = [];
+  for (let i = 0; cards.length < 24 && i < 4000; i++) { const pr = C.genCards(g).filter(c => c.hit); if (seen.includes(pr[0].v)) continue; seen.push(pr[0].v); cards.push(...pr); }
+  for (let i = 0; i < cards.length; i += 12) { const part = cards.slice(i, i + 12); for (let j = part.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [part[j], part[k]] = [part[k], part[j]]; } cards.splice(i, part.length, ...part); }
+  const out = []; for (let i = 0; i < cards.length; i += 12) out.push(page(st(105, 11, `小数カード（${g}年）　点線で切り取りましょう`, 3.6, 'middle') + cards.slice(i, i + 12).map((c, j) => { const x = 12 + (j % 3) * 62, y = 16.5 + Math.floor(j / 3) * 66, ts = toks(c.t), w1 = ts.reduce((a, t) => a + tw(t, 1), 0), z = Math.min(hasF(ts) ? 15 : 17, 42 / w1);
+    return `<rect x="${x}" y="${y}" width="62" height="66" fill="none" stroke="#000" stroke-width=".3" stroke-dasharray="2 1.5"/>` + lineS(ts, x + 31 - w1 * z / 2, y + 33 + z * .35, z); }).join('')));
+  return out;
+}
+function workPages(g) {
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), ans = [[], []];
+  let b = head('数直線と 位取り表の ワークシート', `${g}年`), y = 38;
+  b += st(14, y + 5, '1　ア、イの めもりが 表す 小数を 書きましょう。', 4.6, 'start', 1); y += 12;
+  const steps = g <= 3 ? [100, 100, 100] : g === 4 ? [100, 10, 10] : [10, 10, 1];
+  steps.forEach((step, i) => {
+    const n = step === 100 ? (g <= 3 ? 30 : 20) : 20, lo = step === 100 ? 0 : step === 10 ? R(0, 27) * 100 : R(10, 280) * 10, X = j => 24 + 160 * j / n, yy = y + 14;
+    const cand = Array.from({ length: n - 1 }, (_, j) => j + 1).filter(j => j % 10), i1 = R(0, cand.length - 3), p1 = cand[i1], p2 = cand[R(i1 + 2, cand.length - 1)];
+    b += st(14, yy + 1, `(${i + 1})`, 4.6) + `<line x1="24" x2="184" y1="${yy}" y2="${yy}" stroke="#000" stroke-width=".6"/>` + Array.from({ length: n + 1 }, (_, j) => `<line x1="${X(j)}" x2="${X(j)}" y1="${yy - (j % 10 ? j % 5 ? 2 : 2.8 : 3.8)}" y2="${yy + (j % 10 ? j % 5 ? 2 : 2.8 : 3.8)}" stroke="#000" stroke-width="${j % 10 ? .35 : .6}"/>` + (j % 10 ? '' : st(X(j), yy + 9.5, ms(lo + j * step), 4.4, 'middle'))).join('')
+      + [p1, p2].map((v, j) => `<path d="M${X(v)} ${yy - 4.4}l-1.6 -3.4h3.2z"/>` + st(X(v), yy - 9.4, ABC[j], 4.4, 'middle')).join('') + [0, 1].map(j => st(24 + j * 50, yy + 21, ABC[j], 4.6) + `<line x1="${31 + j * 50}" x2="${59 + j * 50}" y1="${yy + 22.2}" y2="${yy + 22.2}" stroke="#000" stroke-width=".3"/>`).join('');
+    ans[0].push(`(${i + 1}) ア ${ms(lo + p1 * step)}　イ ${ms(lo + p2 * step)}`); y += 35;
+  });
+  y += 4; b += st(14, y + 5, `2　つぎの 数を 位取り表に 書きましょう。`, 4.6, 'start', 1); y += 10;
+  const colsN = g <= 3 ? ['十', '一', '[1/10]'] : ['十', '一', '[1/10]', '[1/100]', '[1/1000]'], x0 = 74, cw0 = 20, hh = 15, rh = 12;
+  b += colsN.map((c, j) => { const ts = toks(c), z = 3, w = ts.reduce((a, t) => a + tw(t, z), 0), cx = x0 + j * cw0 + cw0 / 2; return (hasF(ts) ? lineS(ts, cx - w / 2, y + 6, 3) : st(cx, y + 7.2, c, 5, 'middle')) + st(cx, y + 13, 'の位', 3.2, 'middle'); }).join('');
+  const rowsT = [];
+  for (let i = 0; i < 4; i++) {
+    const k = g <= 3 ? 1 : i % 2 ? 3 : 2; let v, t, res;
+    if (g >= 5 && i >= 2) { const up = i === 2; do v = R(11, 999) * (up ? 1 : 10); while (v % 10 === 0 && up); if (!up) v = R(11, 999) * 10; res = up ? v * 10 : C.divi(v, 10); t = `${ms(v)} の ${up ? '10倍' : '[1/10]'}`; }
+    else { do v = R(101, 9999); while (v % 10 === 0); v -= v % (10 ** (3 - k)); if (v % (10 ** (4 - k)) === 0) v += 10 ** (3 - k); res = v; t = ms(v); }
+    rowsT.push([t, res]);
+  }
+  rowsT.forEach(([t, res], i) => { const yy = y + hh + i * rh; b += lineS(toks(`(${i + 1}) ${t}`), 14, yy + 8, 4.6) + `<circle cx="${x0 + 2 * cw0}" cy="${yy + rh - 1.6}" r=".9"/>`; ans[1].push(`(${i + 1}) ${ms(res)}`); });
+  b += `<g stroke="#000" fill="none"><rect x="${x0}" y="${y}" width="${colsN.length * cw0}" height="${hh + 4 * rh}" stroke-width=".5"/><line x1="${x0}" x2="${x0 + colsN.length * cw0}" y1="${y + hh}" y2="${y + hh}" stroke-width=".5"/>${colsN.slice(1).map((_, j) => `<line x1="${x0 + (j + 1) * cw0}" x2="${x0 + (j + 1) * cw0}" y1="${y}" y2="${y + hh + 4 * rh}" stroke-width=".3"${j === 1 ? '' : ' stroke-dasharray="1.5 1.2"'}/>`).join('')}${[1, 2, 3].map(j => `<line x1="${x0}" x2="${x0 + colsN.length * cw0}" y1="${y + hh + j * rh}" y2="${y + hh + j * rh}" stroke-width=".3"/>`).join('')}</g>`;
+  const a = top2('ワークシート　解答') + ans.map((l, k) => st(14, 44 + k * 76, String(k + 1), 4.6, 'start', 1) + l.map((t, i) => lineS(toks(t), 22, 54 + k * 76 + i * 14, 4.6)).join('')).join('');
+  return [page(b + foot(1, 2)), page(a + foot(2, 2))];
+}
+/* ---- PDF：各ページを画像にして1つのPDFにまとめる（ライブラリは使わない） ---- */
+async function makePdf(pages) {
+  const enc = s => Uint8Array.from(s, ch => ch.charCodeAt(0)), parts = [], offs = []; let len = 0; const put = x => { const b = typeof x === 'string' ? enc(x) : x; parts.push(b); len += b.length; }, obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+  put('%PDF-1.4\n'); const N = pages.length, Wp = 1654, Hp = 2339;
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>')); obj(2, () => put(`<< /Type /Pages /Count ${N} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`));
+  for (let i = 0; i < N; i++) {
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pages[i].replace('<svg ', `<svg width="${Wp}" height="${Hp}" `)); await img.decode();
+    const cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp; const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, Wp, Hp); cx.drawImage(img, 0, 0, Wp, Hp);
+    const jpg = Uint8Array.from(atob(cv.toDataURL('image/jpeg', .92).split(',')[1]), ch => ch.charCodeAt(0)), a = 3 + i * 3, con = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(a, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${a + 2} 0 R >> >> /Contents ${a + 1} 0 R >>`));
+    obj(a + 1, () => put(`<< /Length ${con.length} >>\nstream\n${con}\nendstream`));
+    obj(a + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${Wp} /Height ${Hp} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); put(jpg); put('\nendstream'); });
+  }
+  const x0 = len, cnt = 3 + N * 3; put(`xref\n0 ${cnt}\n0000000000 65535 f \n` + Array.from({ length: cnt - 1 }, (_, i) => String(offs[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${cnt} /Root 1 0 R >>\nstartxref\n${x0}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+/* ---- ペン ---- */
+const INK = { on: false, color: '#c9480b', strokes: [], cur: null };
+const cvs = $('#ink'), ctx = cvs.getContext('2d');
+function inkPaint() {
+  const r = devicePixelRatio || 1; if (cvs.width !== Math.round(innerWidth * r) || cvs.height !== Math.round(innerHeight * r)) { cvs.width = Math.round(innerWidth * r); cvs.height = Math.round(innerHeight * r); }
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight); ctx.lineCap = ctx.lineJoin = 'round';
+  for (const s of INK.strokes) { ctx.strokeStyle = s.c; ctx.lineWidth = s.w; ctx.beginPath(); s.p.forEach(([x, y], i) => i ? ctx.lineTo(x, y - scrollY) : ctx.moveTo(x, y - scrollY)); if (s.p.length === 1) ctx.lineTo(s.p[0][0] + .1, s.p[0][1] - scrollY); ctx.stroke(); }
+}
+function inkSync(top) {
+  const t = $('#tool'); t.hidden = cvs.hidden = !SH; if (!SH) return; if (top) INK.strokes = [];
+  cvs.style.pointerEvents = INK.on ? 'auto' : 'none';
+  t.innerHTML = `<button class="btn" data-act="ink" data-v="pen" aria-pressed="${INK.on}">ペン</button>${INK.on ? [['#c9480b', 'だいだい'], ['#0b5cad', 'あお'], ['#1d2b4f', 'くろ']].map(([c, n]) => `<button class="btn dot" data-act="ink" data-v="${c}" aria-pressed="${INK.color === c}" aria-label="${n}"><i style="background:${c}"></i></button>`).join('') + `<button class="btn" data-act="ink" data-v="undo">1つ もどす</button><button class="btn" data-act="ink" data-v="clear">ぜんぶ けす</button>` : ''}<button class="btn pri" data-act="showend">おわる</button>`;
+  inkPaint();
+}
+cvs.addEventListener('pointerdown', e => { if (!INK.on) return; e.preventDefault(); try { cvs.setPointerCapture(e.pointerId); } catch (x) {} INK.cur = { id: e.pointerId, c: INK.color, w: 5, p: [[e.clientX, e.clientY + scrollY]] }; INK.strokes.push(INK.cur); inkPaint(); });
+cvs.addEventListener('pointermove', e => { if (INK.cur && INK.cur.id === e.pointerId) { INK.cur.p.push([e.clientX, e.clientY + scrollY]); inkPaint(); } });
+for (const k of ['pointerup', 'pointercancel']) cvs.addEventListener(k, e => { if (INK.cur && INK.cur.id === e.pointerId) INK.cur = null; });
+addEventListener('scroll', () => { if (SH) inkPaint(); }, { passive: true }); addEventListener('resize', () => { if (SH) inkPaint(); });
+
+{
+  const back0 = { labback: ACT.labback, home: ACT.home, howunit: ACT.howunit };
+  const leave = () => { SH = false; INK.on = false; INK.strokes = []; go('teacher'); };
+  Object.assign(ACT, {
+    teacher() { if (view === 'prac') return ACT.quit(); SH = false; PG = null; go('teacher'); }, tg(v) { TG = +v; draw(); },
+    pset2(v) { const [k, x] = v.split(':'); PR[k] = isNaN(x) ? x : +x; draw(); },
+    showlab() { SH = true; labFor({ mode: 'one', k: 'masu', v: 1300, p: TG <= 3 ? 1 : 2 }, 'teacher'); }, showhow(v) { SH = true; grade = TG; HW = { unit: v, i: 0 }; ACT.hownew(); }, showend: leave,
+    labback() { SH ? leave() : back0.labback(); }, home() { SH ? leave() : back0.home(); }, howunit() { SH ? leave() : back0.howunit(); },
+    ink(v) { if (v === 'pen') INK.on = !INK.on; else if (v === 'undo') INK.strokes.pop(); else if (v === 'clear') INK.strokes = []; else INK.color = v; inkSync(); },
+    pmake() { const u = unit(PR.unit), grid = PR.grid === 'on' && u.sheet; PG = PR.kind === 'sheet' ? sheetPages(u, PR.n, grid) : PR.kind === 'cards' ? cardPages(TG) : workPages(TG); PG.name = PR.kind === 'sheet' ? `shosu-${u.id}${grid ? '-hissan' : ''}` : `shosu-${PR.kind}-${TG}nen`; go('paper'); },
+    print() { try { window.print(); } catch (e) { $('#pmsg').textContent = 'この画面からは印刷できません。'; } },
+    async pdf() {
+      if (busy) return; busy = true; draw(); let m = 'PDFを保存しました。A4・倍率100%で印刷してください。';
+      try { await dl.save({ filename: PG.name + '.pdf', data: await makePdf(PG) }); } catch (e) { m = e && e.code === 'declined' ? '保存をとりやめました。' : 'PDFを保存できませんでした。HTMLファイルをPCで開くと、そのまま印刷できます。'; }
+      busy = false; if (view === 'paper') { draw(); $('#pmsg').textContent = m; }
+    },
+  });
+}
+document.addEventListener('change', e => { if ('pu' in e.target.dataset) { PR.unit = e.target.value; draw(); } });
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset.v ?? b.dataset.i); });
+document.addEventListener('change', e => { const id = e.target.dataset.ug; if (id) { DB.set.units = units().map(u => ({ id: u.id, grade: u.id === id ? +e.target.value : u.grade })); save(); draw(); } });
+document.addEventListener('keydown', e => {   // PCのキーボードでも入力できる
+  if (view !== 'prac' || $('dialog').open || e.ctrlKey || e.metaKey) return;
+  if (/^[0-9.]$/.test(e.key)) type(e.key); else if (e.key === 'Backspace') ACT.del();
+  else if (e.key === 'Enter' && !(document.activeElement && document.activeElement.dataset.act)) { S.fb && (S.fb.status === 'ok' || S.shown) ? S.mode !== 'time' && ACT.next() : submit(); }
+});
+if (!DB.people.length) form = { icon: 0, name: '' }; else if (me()) grade = me().grade || 3;
+draw();
+}
+
+</script>
+</body>
+</html>
