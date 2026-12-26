@@ -202,6 +202,8 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
 .sheet .fr span:first-child{flex:none;width:28%;border-right:.25mm solid #666}
 .sheet .pair{flex:3 1 calc(1.3em + 3.2mm + var(--x,0mm) + var(--n,2)*var(--lh));display:flex;gap:3mm}
 .sheet .pair>.sec{flex:1 1 0}
+/* 行数を決めた欄は、同じページに行数を決めていない欄があれば広げない（余りはそちらに回す） */
+.sheet .page:has(>.sec:not(.ex),>.pair:not(.ex))>.ex{flex-grow:0!important}
 /* 行の高さを固定したとき：欄をちぢめず、行数を決めた欄は広げない（入りきらない分は次のページへ送る） */
 .sheet.fx .lines{min-height:calc(var(--ln,1)*var(--lh))}
 .sheet.fx .page>.sec,.sheet.fx .page>.pair{flex-shrink:0}
@@ -355,7 +357,7 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
             <option value="side">めあての横にならべる</option>
           </select>
         </label>
-        <p class="hint">見出しの右の「小・中・大」を「1行」〜「8行」に変えると、その行数ちょうどの罫線になります。行の高さは、用紙に入るように自動で調節されます。</p>
+        <p class="hint">見出しの右の「小・中・大」を「1行」〜「8行」に変えると、その行数ちょうどの欄になります。行の高さは、用紙に入るように自動で調節されます（「自己評価の表」は変わりません）。</p>
         <label class="chk"><input type="checkbox" id="hints" data-k="hints">見出しの下にヒント・例文を入れる</label>
         <p class="hint">「なりたい自分」「学習のめあて」「生活のめあて」の例を子どもに見せたいときは、<button class="mini" type="button" id="exBtn2">例を見せる</button> を押してください（学年ごとに約20こ。教室のテレビに映したり、一覧を印刷したりできます）。</p>
         <label class="chk gl"><input type="checkbox" id="monthly" data-k="monthly">月ごとの点検らんをつける（めあての下に ◎○△ を書くマス）</label>
@@ -681,11 +683,12 @@ function body(style,size,item){
   if(style==='check')return checkBody();
   if(style==='draw'||style==='blank')return '<div class="draw"></div>';
   if(style==='grid')return '<div class="grid" data-n="'+n+'"></div>';
+  var exact=!!(item&&item.ln>0);
   if(style==='photo')return '<div class="cols"><div class="col">'+lines(n)+'</div><div class="phb"><span>'+esc(w.photo)+'</span></div></div>';
-  if(style==='pic')return '<div class="cols"><div class="col pc"></div><div class="col">'+lines(n+1)+'</div></div>';
+  if(style==='pic')return '<div class="cols"><div class="col pc"></div><div class="col">'+lines(exact?n:n+1)+'</div></div>';
   if(style==='choose'){
     var words=String(item&&item.text||'').split(/[、,，\n]/).map(function(t){return t.trim()}).filter(Boolean).slice(0,16);
-    return '<div class="chs">'+words.map(function(t){return '<span class="chip">'+esc(t)+'</span>'}).join('')+'</div>'+lines(1);
+    return '<div class="chs">'+words.map(function(t){return '<span class="chip">'+esc(t)+'</span>'}).join('')+'</div>'+lines(exact?n:1);
   }
   if(style==='split2')return '<div class="cols"><div class="col"><h4>'+esc(w.subA)+'</h4>'+lines(n)+'</div><div class="col"><h4>'+esc(w.subB)+'</h4>'+lines(n)+'</div></div>';
   if(style==='friends'){
@@ -705,7 +708,7 @@ function boxes(a,vertical){
   }).join('')+'</div>';
 }
 function goalBody(g,vertical){
-  var w=W(),n=rows(g),m=Math.max(1,n-1),st=g.style||'lines',goal='★ '+esc(w.gsub);
+  var w=W(),n=rows(g),m=g.ln>0?n:Math.max(1,n-1),st=g.style||'lines',goal='★ '+esc(w.gsub);
   if(st==='flow')return boxes([[esc(w.now),vertical?m:n],[goal,n,' gl']],vertical);
   if(st==='stair'){
     if(vertical)return boxes([[goal,m,' gl'],[esc(w.steps),n]],true);
@@ -720,7 +723,7 @@ function goalBody(g,vertical){
 // o: {size, style, rate, auto}
 // 見出しと罫線のほかに欄の中で高さを使うもの（補助見出し・ヒント・写す行）を --x に足しておく
 function secStyle(o){
-  var n=o.style==='pic'?rows(o)+1:o.style==='draw'?0:rows(o);
+  var n=o.style==='pic'?rows(o)+(o.ln>0?0:1):o.style==='draw'?0:rows(o);
   var s='flex-grow:'+grow(o)+';--n:'+n,x=[];
   if(o.style==='draw')x.push(o.ln>0?o.ln+'*var(--lh)':[25,40,60][o.size-1]+'mm');
   if(o.style==='grid')x.push('2mm');
@@ -728,9 +731,9 @@ function secStyle(o){
   if(o.monthly)x.push('10.8mm');
   if(o.rate&&!o.narrow&&state.level==='low'&&state.rateStyle!=='sym')x.push('.7em');
   if(o.style==='split2'||o.style==='steps')x.push('1.2em','.9mm');
-  if(o.style==='stepsV')x.push('1.2em','.9mm',Math.max(1,rows(o)-1)+'*var(--lh)');
+  if(o.style==='stepsV')x.push('1.2em','.9mm',(o.ln>0?rows(o):Math.max(1,rows(o)-1))+'*var(--lh)');
   if(o.style==='boxH')x.push('1.3em','6mm');
-  if(o.style==='boxV')x.push('2.6em','13.5mm',Math.max(1,rows(o)-1)+'*var(--lh)');
+  if(o.style==='boxV')x.push('2.6em','13.5mm',(o.ln>0?rows(o):Math.max(1,rows(o)-1))+'*var(--lh)');
   if(o.style==='stair')x.push('1.6em','18mm');
   if(o.hint)x.push('1.15em','.5mm');
   if(o.copy)x.push('var(--lh)');
@@ -824,9 +827,8 @@ function build(){
 function paginate(){
   var moved=false,movable=function(p){return [].filter.call(p.children,function(c){return /^(sec|pair|cm)( |$)/.test(c.className)})};
   [].slice.call(sheet.children).forEach(function(first){
-    var cur=first,guard=0,ttl=first.querySelector('.hd h1');
-    ttl=ttl?ttl.textContent:'';
-    while(cur&&guard++<3){
+    var cur=first,guard=0,ttls=[].map.call(first.children,function(p){var t=p.querySelector('.hd h1');return t?t.textContent:''});
+    while(cur&&guard++<8){
       var nxt=null;
       [].forEach.call(cur.children,function(p,pi){
         var out=[],k;
@@ -834,7 +836,7 @@ function paginate(){
         if(!out.length)return;
         if(!nxt){nxt=cur.cloneNode(false);[].forEach.call(cur.children,function(){var e=document.createElement('div');e.className='page';nxt.appendChild(e)})}
         var np=nxt.children[pi];
-        np.innerHTML='<header class="hd"><h1>'+esc(ttl)+'（つづき）</h1></header>';
+        np.innerHTML='<header class="hd"><h1>'+esc(ttls[pi]||ttls[0]||'')+'（つづき）</h1></header>';
         out.forEach(function(c){np.appendChild(c)});
       });
       if(nxt){cur.parentNode.insertBefore(nxt,cur.nextSibling);moved=true}
@@ -853,7 +855,9 @@ function fillLines(){
   });
   // マス目は、欄に入るだけの正方形を並べる
   sheet.querySelectorAll('.grid').forEach(function(el){
-    var r=Math.max(1,Math.floor((el.clientHeight-6)/lhPx)),c=Math.max(1,Math.floor((el.clientWidth-8)/lhPx));
+    var r=Math.max(1,Math.floor((el.clientHeight-6)/lhPx)),c;
+    if(el.closest('.ex'))r=Math.min(r,+el.dataset.n);
+    c=Math.max(1,Math.floor((el.clientWidth-8)/lhPx));
     if(r<+el.dataset.n)fewer=true;
     el.style.gridTemplateColumns='repeat('+c+','+state.lh+'mm)';
     el.innerHTML=new Array(r*c+1).join('<i></i>');
@@ -1063,7 +1067,7 @@ function onInput(e){
     state[el.dataset.k]=v;
     // 行の高さを自分で変えたら、その高さに固定する
     if(el.dataset.k==='lh'&&prev!==v){state.lhFix=true;$('lhFix').checked=true}
-    if(el.dataset.k==='level'){applyLevel(prev);refresh(true);return}
+    if(el.dataset.k==='level'){applyLevel(prev);state.lhFix=false;refresh(true);return}
     if(el.dataset.k==='term'){relabel(true);refresh(true);return}
     if(el.dataset.k==='zoom'){fit();save();return}
     refresh(normalize(el.dataset.k));
@@ -1131,7 +1135,7 @@ function applyPreset(name){
   if(p.yearEnd&&!yearEnd()){termBefore=state.term;state.term='1年間'}
   else if(!p.yearEnd&&name!=='yearstart'&&termBefore&&state.term==='1年間')state.term=termBefore;
   if(!p.yearEnd)termBefore='';
-  state.paper=p.paper;state.orient=p.orient;state.mode=p.mode;state.arrange=p.arrange;state.lhFix=false;
+  state.paper=p.paper;state.orient=p.orient;state.mode=p.mode;state.arrange=p.arrange;if(state.lhFix){state.lhFix=false;state.lh=W().lh}
   (p.g||[]).forEach(function(id){if(BASE.indexOf(id)<0&&!has('goals',id))state.goals.push(makeItem('goals',id))});
   state.goals.forEach(function(g){
     var isBase=BASE.indexOf(g.id)>=0;
@@ -1282,7 +1286,7 @@ function exportHTML(){
     '<link href="'+FONT_URL+'" rel="stylesheet"><style>@page{size:'+d[0]+'mm '+d[1]+'mm;margin:0}html,body{margin:0;background:#fff}'+
     '@media screen{body{background:#d9dedb;padding:16px}.sheets{margin:0 auto}.sheet{box-shadow:0 2px 14px rgba(0,0,0,.25)}.tip{font:14px/1.6 sans-serif;text-align:center;margin:0 0 12px;color:#222}}'+
     '@media print{.tip{display:none}}'+$('sheetCss').textContent+'</style></head><body>'+
-    '<p class="tip">Ctrl + P で印刷できます。用紙は '+esc(state.paper)+(state.orient==='l'?'（よこ）':'（たて）')+'、余白「なし」、倍率 100% にしてください。'+(sheet.children.length>1?'2ページあるので、両面印刷（'+(state.orient==='l'?'短辺':'長辺')+'とじ）を選んでください。':'')+'</p>'+
+    '<p class="tip">Ctrl + P で印刷できます。用紙は '+esc(state.paper)+(state.orient==='l'?'（よこ）':'（たて）')+'、余白「なし」、倍率 100% にしてください。'+(sheet.children.length>1?sheet.children.length+'ページあるので、両面印刷（'+(state.orient==='l'?'短辺':'長辺')+'とじ）を選んでください。':'')+'</p>'+
     c.outerHTML+'<script>document.fonts.ready.then(function(){setTimeout(function(){window.print()},400)})<\/script></body></html>';
 }
 if(inArtifact){
