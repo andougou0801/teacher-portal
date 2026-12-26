@@ -202,6 +202,10 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
 .sheet .fr span:first-child{flex:none;width:28%;border-right:.25mm solid #666}
 .sheet .pair{flex:3 1 calc(1.3em + 3.2mm + var(--x,0mm) + var(--n,2)*var(--lh));display:flex;gap:3mm}
 .sheet .pair>.sec{flex:1 1 0}
+/* 行の高さを固定したとき：欄をちぢめず、行数を決めた欄は広げない（入りきらない分は次のページへ送る） */
+.sheet.fx .lines{min-height:calc(var(--ln,1)*var(--lh))}
+.sheet.fx .page>.sec,.sheet.fx .page>.pair{flex-shrink:0}
+.sheet.fx .page>.sec.ex,.sheet.fx .page>.pair.ex{flex-grow:0!important}
 .sheet .ph{flex:none;display:flex;gap:3mm;font-size:.92em;font-weight:700;color:var(--acc)}
 .sheet .ph span{flex:1;text-align:center}
 .sheet .cm{flex:2 1 auto;display:flex;gap:3mm}
@@ -351,6 +355,7 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
             <option value="side">めあての横にならべる</option>
           </select>
         </label>
+        <p class="hint">見出しの右の「小・中・大」を「1行」〜「8行」に変えると、その行数ちょうどの罫線になります。行の高さは、用紙に入るように自動で調節されます。</p>
         <label class="chk"><input type="checkbox" id="hints" data-k="hints">見出しの下にヒント・例文を入れる</label>
         <p class="hint">「なりたい自分」「学習のめあて」「生活のめあて」の例を子どもに見せたいときは、<button class="mini" type="button" id="exBtn2">例を見せる</button> を押してください（学年ごとに約20こ。教室のテレビに映したり、一覧を印刷したりできます）。</p>
         <label class="chk gl"><input type="checkbox" id="monthly" data-k="monthly">月ごとの点検らんをつける（めあての下に ◎○△ を書くマス）</label>
@@ -443,6 +448,8 @@ input[type=text],select,textarea,button,.seg,.filebtn{border-color:var(--edge)}
             <select id="accent" data-k="accent"><option value="#1a1a1a">黒（白黒印刷向け）</option><option value="#1f4e8c">あお</option><option value="#1e6b4a">みどり</option><option value="#b05a00">だいだい</option><option value="#b03a6b">もも</option></select>
           </label>
         </div>
+        <label class="chk"><input type="checkbox" id="lhFix" data-k="lhFix">行の高さを固定する</label>
+        <p class="hint">ふだんは、用紙に入るように行の高さを自動で調節します。「行の高さ」を自分で変えると固定になり、1ページに入りきらない項目は次のページ（裏面）に送られます（知らせが出るだけで、そのまま印刷できます）。</p>
       </div>
     </details>
 
@@ -529,7 +536,7 @@ var WORDS={
 function defaults(){
   return {
     paper:'A4',orient:'p',mode:'goal',arrange:'pair',term:'1学期',title:'',classText:'',level:'mid',dateLine:true,
-    lh:12,rule:'solid',font:'kyokasho',accent:'#1a1a1a',rating:true,steps:false,stepsForm:'below',zoom:'page',hints:true,copyGoal:true,rateStyle:'sym',checkScale:'3',checkText:'',checkCat:false,
+    lh:12,rule:'solid',font:'kyokasho',accent:'#1a1a1a',rating:true,steps:false,stepsForm:'below',zoom:'page',hints:true,copyGoal:true,rateStyle:'sym',checkScale:'3',checkText:'',checkCat:false,lhFix:false,
     event:'',monthly:false,months:'',
     targets:[{id:'school',label:'学校目標',on:true,text:''},{id:'grade',label:'学年目標',on:false,text:''},{id:'class',label:'学級目標',on:true,text:''},{id:'event',label:'',on:false,text:''}],
     goals:[{id:'self',label:'',rlabel:'',on:true,size:2},{id:'study',label:'',rlabel:'',on:true,size:2},{id:'life',label:'',rlabel:'',on:true,size:2}],
@@ -665,11 +672,12 @@ function dims(){var p=PAPER[state.paper]||PAPER.A4;return state.orient==='l'?[p[
 // 欄の大きさ 小・中・大 = 書ける行数 1・2・3 行ぶんを先に確保し、余った高さを配分する
 var FS={low:'14pt',mid:'12pt',high:'11pt'};
 var BL='<span class="bl"></span>';
-function rows(size){return [1,2,3][size-1]||2}
-function grow(size){return [2,3,4.5][size-1]||3}
-function lines(n,share){return '<div class="lines" data-n="'+n+'"'+(share?' style="flex-grow:'+(n-.99)+'"':'')+'></div>'}
+// x は 項目（{size, ln}）か、大きさの数字。ln が入っていれば、その行数ちょうどにする
+function rows(x){if(x&&typeof x==='object'){if(x.ln>0)return x.ln;x=x.size}return [1,2,3][x-1]||2}
+function grow(x){if(x&&typeof x==='object'){if(x.ln>0)return 1.5+x.ln;x=x.size}return [2,3,4.5][x-1]||3}
+function lines(n,share){return '<div class="lines" data-n="'+n+'" style="--ln:'+n+(share?';flex-grow:'+(n-.99):'')+'"></div>'}
 function body(style,size,item){
-  var w=W(),n=rows(size);
+  var w=W(),n=rows(item||size);
   if(style==='check')return checkBody();
   if(style==='draw'||style==='blank')return '<div class="draw"></div>';
   if(style==='grid')return '<div class="grid" data-n="'+n+'"></div>';
@@ -681,7 +689,7 @@ function body(style,size,item){
   }
   if(style==='split2')return '<div class="cols"><div class="col"><h4>'+esc(w.subA)+'</h4>'+lines(n)+'</div><div class="col"><h4>'+esc(w.subB)+'</h4>'+lines(n)+'</div></div>';
   if(style==='friends'){
-    var k=[3,4,5][size-1]||4,h='<div class="ft"><div class="fr fh"><span>'+esc(w.fname)+'</span><span>'+esc(w.found)+'</span></div>';
+    var k=(item&&item.ln>0)?item.ln:([3,4,5][size-1]||4),h='<div class="ft"><div class="fr fh"><span>'+esc(w.fname)+'</span><span>'+esc(w.found)+'</span></div>';
     for(var i=0;i<k;i++)h+='<div class="fr"><span></span><span></span></div>';
     return h+'</div>';
   }
@@ -697,7 +705,7 @@ function boxes(a,vertical){
   }).join('')+'</div>';
 }
 function goalBody(g,vertical){
-  var w=W(),n=rows(g.size),m=Math.max(1,n-1),st=g.style||'lines',goal='★ '+esc(w.gsub);
+  var w=W(),n=rows(g),m=Math.max(1,n-1),st=g.style||'lines',goal='★ '+esc(w.gsub);
   if(st==='flow')return boxes([[esc(w.now),vertical?m:n],[goal,n,' gl']],vertical);
   if(st==='stair'){
     if(vertical)return boxes([[goal,m,' gl'],[esc(w.steps),n]],true);
@@ -712,17 +720,17 @@ function goalBody(g,vertical){
 // o: {size, style, rate, auto}
 // 見出しと罫線のほかに欄の中で高さを使うもの（補助見出し・ヒント・写す行）を --x に足しておく
 function secStyle(o){
-  var n=o.style==='pic'?rows(o.size)+1:o.style==='draw'?0:rows(o.size);
-  var s='flex-grow:'+grow(o.size)+';--n:'+n,x=[];
-  if(o.style==='draw')x.push([25,40,60][o.size-1]+'mm');
+  var n=o.style==='pic'?rows(o)+1:o.style==='draw'?0:rows(o);
+  var s='flex-grow:'+grow(o)+';--n:'+n,x=[];
+  if(o.style==='draw')x.push(o.ln>0?o.ln+'*var(--lh)':[25,40,60][o.size-1]+'mm');
   if(o.style==='grid')x.push('2mm');
   if(o.style==='photo')x.push('max(0mm, 94mm - '+n+'*var(--lh))');
   if(o.monthly)x.push('10.8mm');
   if(o.rate&&!o.narrow&&state.level==='low'&&state.rateStyle!=='sym')x.push('.7em');
   if(o.style==='split2'||o.style==='steps')x.push('1.2em','.9mm');
-  if(o.style==='stepsV')x.push('1.2em','.9mm',Math.max(1,rows(o.size)-1)+'*var(--lh)');
+  if(o.style==='stepsV')x.push('1.2em','.9mm',Math.max(1,rows(o)-1)+'*var(--lh)');
   if(o.style==='boxH')x.push('1.3em','6mm');
-  if(o.style==='boxV')x.push('2.6em','13.5mm',Math.max(1,rows(o.size)-1)+'*var(--lh)');
+  if(o.style==='boxV')x.push('2.6em','13.5mm',Math.max(1,rows(o)-1)+'*var(--lh)');
   if(o.style==='stair')x.push('1.6em','18mm');
   if(o.hint)x.push('1.15em','.5mm');
   if(o.copy)x.push('var(--lh)');
@@ -768,7 +776,7 @@ function gStyle(g,narrow){
   return state.stepsForm==='arrow'?'boxV':(state.stepsForm==='side'&&!narrow)?'steps':'stepsV';
 }
 function sec(label,inner,o){
-  return '<section class="sec" style="'+secStyle(o)+'"><div class="sech"><h3 class="lab">'+esc(labelText(label))+'</h3>'+(o.rate?rateHTML(!o.narrow):'')+'</div>'+
+  return '<section class="sec'+(o.ln>0?' ex':'')+'" style="'+secStyle(o)+'"><div class="sech"><h3 class="lab">'+esc(labelText(label))+'</h3>'+(o.rate?rateHTML(!o.narrow):'')+'</div>'+
     (o.hint?'<p class="hp">'+esc(o.hint)+'</p>':'')+(o.copy?'<div class="cp"><span>'+esc(W().copy)+'</span></div>':'')+inner+(o.monthly?monthsHTML():'')+'</section>';
 }
 function dateHTML(){var w=W();return '（'+BL+w.gatsu+BL+w.nichi+'）'}
@@ -788,10 +796,10 @@ function targets(){
 }
 function build(){
   var w=W(),G=state.goals.filter(function(x){return x.on}),R=state.reviews.filter(function(x){return x.on}),C=state.comments.filter(function(x){return x.on});
-  var goalSecs=G.map(function(g){return sec(g.label,goalBody(g,false),{size:g.size,style:gStyle(g,false),hint:hintOf(g),monthly:state.monthly})}).join('');
+  var goalSecs=G.map(function(g){return sec(g.label,goalBody(g,false),{size:g.size,ln:g.ln,style:gStyle(g,false),hint:hintOf(g),monthly:state.monthly})}).join('');
   var copy=state.mode==='review'&&state.copyGoal;
-  var goalRev=G.map(function(g){return sec(g.rlabel||g.label,lines(rows(g.size)),{size:g.size,rate:state.rating,copy:copy})}).join('');
-  var revSecs=R.map(function(r){return sec(r.label,body(r.style,r.size,r),{size:r.size,style:r.style,hint:hintOf(r)})}).join('');
+  var goalRev=G.map(function(g){return sec(g.rlabel||g.label,lines(rows(g)),{size:g.size,ln:g.ln,rate:state.rating,copy:copy})}).join('');
+  var revSecs=R.map(function(r){return sec(r.label,body(r.style,r.size,r),{size:r.size,ln:r.ln,style:r.style,hint:hintOf(r)})}).join('');
   var cm=C.length?'<div class="cm">'+C.map(function(c){return sec(c.label,'<div class="blank"></div>',{size:2,auto:true})}).join('')+'</div>':'';
   var title=state.title.trim();
   var page=function(h){return '<div class="page">'+h+'</div>'};
@@ -807,16 +815,40 @@ function build(){
   if(state.arrange==='stack')return [page(header(title||autoTitle('both'),true,true)+targets()+goalSecs+goalRev+revSecs+cm)];
   var d=state.dateLine?dateHTML():'';
   var pairs=G.map(function(g){
-    return '<div class="pair" style="'+secStyle({size:g.size,style:gStyle(g,true)})+'">'+sec(g.label,goalBody(g,true),{size:g.size})+sec(g.rlabel||g.label,lines(rows(g.size)),{size:g.size,rate:state.rating,narrow:true})+'</div>';
+    return '<div class="pair'+(g.ln>0?' ex':'')+'" style="'+secStyle({size:g.size,ln:g.ln,style:gStyle(g,true)})+'">'+sec(g.label,goalBody(g,true),{size:g.size,ln:g.ln})+sec(g.rlabel||g.label,lines(rows(g)),{size:g.size,ln:g.ln,rate:state.rating,narrow:true})+'</div>';
   }).join('');
   return [page(header(title||autoTitle('both'),true,false)+targets()+(G.length?'<div class="ph"><span>'+w.start+d+'</span><span>'+w.end+d+'</span></div>':'')+pairs+revSecs+cm)];
 }
 // 罫線を、実際の欄の高さに入る本数だけ等間隔で引く。入りきらない・行が減った場合は知らせる。
+// 行の高さを固定しているとき、用紙に入りきらない項目を次のページ（裏面）へ送る。送ったら true
+function paginate(){
+  var moved=false,movable=function(p){return [].filter.call(p.children,function(c){return /^(sec|pair|cm)( |$)/.test(c.className)})};
+  [].slice.call(sheet.children).forEach(function(first){
+    var cur=first,guard=0,ttl=first.querySelector('.hd h1');
+    ttl=ttl?ttl.textContent:'';
+    while(cur&&guard++<3){
+      var nxt=null;
+      [].forEach.call(cur.children,function(p,pi){
+        var out=[],k;
+        while(p.scrollHeight>p.clientHeight+2&&(k=movable(p)).length>1){k=k.pop();out.unshift(k);p.removeChild(k)}
+        if(!out.length)return;
+        if(!nxt){nxt=cur.cloneNode(false);[].forEach.call(cur.children,function(){var e=document.createElement('div');e.className='page';nxt.appendChild(e)})}
+        var np=nxt.children[pi];
+        np.innerHTML='<header class="hd"><h1>'+esc(ttl)+'（つづき）</h1></header>';
+        out.forEach(function(c){np.appendChild(c)});
+      });
+      if(nxt){cur.parentNode.insertBefore(nxt,cur.nextSibling);moved=true}
+      cur=nxt;
+    }
+  });
+  return moved;
+}
 function fillLines(){
-  var lhPx=state.lh*96/25.4,fewer=false,over=false;
+  var lhPx=state.lh*96/25.4,fewer=false,over=false,tight=0,moved=state.lhFix&&paginate();
   sheet.querySelectorAll('.lines').forEach(function(el){
-    var n=Math.max(1,Math.floor((el.clientHeight+1)/lhPx));
-    if(n<+el.dataset.n)fewer=true;
+    var want=+el.dataset.n,ex=!!el.closest('.ex'),n=ex?want:Math.max(1,Math.floor((el.clientHeight+1)/lhPx));
+    if(ex){var pitch=el.clientHeight/want;if(pitch<lhPx*.7&&(!tight||pitch<tight))tight=pitch}
+    else if(n<want)fewer=true;
     el.innerHTML=state.rule==='none'?'':new Array(n+1).join('<i></i>');
   });
   // マス目は、欄に入るだけの正方形を並べる
@@ -831,8 +863,10 @@ function fillLines(){
   });
   var warn=$('warn');
   if(over)warn.innerHTML='<b>用紙に入りきっていません。</b>このまま印刷すると、はみ出した部分が切れます。のせる項目を減らすか、欄の大きさ・行の高さを小さくしてください。';
+  else if(moved)warn.innerHTML='<b>1ページを超えます。</b>行の高さを固定しているため、入りきらない項目を次のページ（裏面）に送りました（全部で '+sheet.children.length+'ページ）。このまま両面で印刷できます。1ページに収めたいときは、行数や行の高さを小さくするか、「行の高さを固定する」のチェックを外してください。';
+  else if(tight)warn.innerHTML='<b>行がせまくなっています（いちばんせまい行で 約'+Math.round(tight*25.4/96)+'mm）。</b>用紙に入るように、行の高さを自動でせまくしました。書きにくいときは、行数か項目を減らしてください。';
   else if(fewer)warn.innerHTML='<b>設定より行が少ない欄があります。</b>項目が多いため、書く欄がせまくなっています。項目を減らすか、行の高さを小さくすると広がります。';
-  warn.hidden=!(over||fewer);
+  warn.hidden=!(over||moved||tight||fewer);
   warn.classList.toggle('over',over);
 }
 function renderSheet(){
@@ -842,7 +876,7 @@ function renderSheet(){
   sheet.style.setProperty('--fs',FS[state.level]||FS.mid);
   sheet.style.setProperty('--rule',state.rule==='dashed'?'dashed':'solid');
   sheet.style.fontFamily=FONTS[state.font]||FONTS.kyokasho;
-  sheet.innerHTML=build().map(function(s){return '<div class="sheet lv-'+state.level+'">'+s+'</div>'}).join('');
+  sheet.innerHTML=build().map(function(s){return '<div class="sheet lv-'+state.level+(state.lhFix?' fx':'')+'">'+s+'</div>'}).join('');
   fillLines();
   $('pageCss').textContent='@page{size:'+d[0]+'mm '+d[1]+'mm;margin:0}';
   $('title').placeholder=autoTitle(state.mode==='both'&&state.arrange!=='pair'&&state.arrange!=='stack'?'goal':state.mode);
@@ -881,8 +915,8 @@ function normalize(changed){
 
 /* ---------- 設定パネル ---------- */
 function sizeSel(l,it,i){
-  return '<select class="sz" id="'+l+'-'+it.id+'-size" data-l="'+l+'" data-i="'+i+'" data-f="size" data-num aria-label="欄の大きさ">'+
-    [[1,'小'],[2,'中'],[3,'大']].map(function(o){return '<option value="'+o[0]+'"'+(it.size===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
+  return '<select class="sz" id="'+l+'-'+it.id+'-size" data-l="'+l+'" data-i="'+i+'" data-f="size" data-num aria-label="欄の大きさ・行数">'+
+    [[1,'小'],[2,'中'],[3,'大'],[11,'1行'],[12,'2行'],[13,'3行'],[14,'4行'],[15,'5行'],[16,'6行'],[17,'7行'],[18,'8行']].map(function(o){return '<option value="'+o[0]+'"'+((it.ln>0?10+it.ln:it.size)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
 }
 function moveBtns(l,it,i,n){
   var custom=BASE.indexOf(it.id)<0;
@@ -925,7 +959,7 @@ function updateSummaries(){
   setSum('sum-targets',names(state.targets));
   setSum('sum-comments',names(state.comments));
   setSum('sum-title',state.title.trim()||state.event.trim()||'自動');
-  setSum('sum-look','行の高さ '+state.lh+'mm');
+  setSum('sum-look','行の高さ '+state.lh+'mm'+(state.lhFix?'（固定）':'（自動）'));
   setSum('sum-save',saves.length?saves.length+'件':'');
   setSum('sum-start',saves.length?'保存した型 '+saves.length+'件':'');
 }
@@ -977,7 +1011,7 @@ function cleanList(a,def){
     while(seen[id])id+='-'+i;
     seen[id]=1;
     return {id:id,label:String(x.label||'').slice(0,80),rlabel:String(x.rlabel||'').slice(0,80),
-      text:String(x.text||'').slice(0,200),hint:String(x.hint||'').slice(0,120),on:!!x.on,size:[1,2,3].indexOf(+x.size)>=0?+x.size:2,style:String(x.style||'lines').replace(/^blank$/,'draw')};
+      text:String(x.text||'').slice(0,200),hint:String(x.hint||'').slice(0,120),on:!!x.on,size:[1,2,3].indexOf(+x.size)>=0?+x.size:2,ln:(+x.ln>=1&&+x.ln<=8)?Math.floor(+x.ln):0,style:String(x.style||'lines').replace(/^blank$/,'draw')};
   });
 }
 function clean(saved){
@@ -1018,6 +1052,8 @@ function onInput(e){
   else v=('num' in el.dataset)?Number(el.value):el.value;
   if(el.dataset.l){
     var it=state[el.dataset.l][+el.dataset.i],f=el.dataset.f,was=it[f];
+    // 欄の大きさ：11〜18 は「1行〜8行」（行数ちょうど）。小・中・大に戻したら、行数の指定を外す
+    if(f==='size'){if(v>10)it.ln=v-10;else{it.ln=0;it.size=v}refresh(false);return}
     it[f]=v;
     if(f==='style'&&was!==v){if(v==='choose'&&!it.text)it.text=chooseText(it.id);refresh(true);return}
     refresh(false);return;
@@ -1025,6 +1061,8 @@ function onInput(e){
   if(el.dataset.k){
     var prev=state[el.dataset.k];
     state[el.dataset.k]=v;
+    // 行の高さを自分で変えたら、その高さに固定する
+    if(el.dataset.k==='lh'&&prev!==v){state.lhFix=true;$('lhFix').checked=true}
     if(el.dataset.k==='level'){applyLevel(prev);refresh(true);return}
     if(el.dataset.k==='term'){relabel(true);refresh(true);return}
     if(el.dataset.k==='zoom'){fit();save();return}
@@ -1093,13 +1131,13 @@ function applyPreset(name){
   if(p.yearEnd&&!yearEnd()){termBefore=state.term;state.term='1年間'}
   else if(!p.yearEnd&&name!=='yearstart'&&termBefore&&state.term==='1年間')state.term=termBefore;
   if(!p.yearEnd)termBefore='';
-  state.paper=p.paper;state.orient=p.orient;state.mode=p.mode;state.arrange=p.arrange;
+  state.paper=p.paper;state.orient=p.orient;state.mode=p.mode;state.arrange=p.arrange;state.lhFix=false;
   (p.g||[]).forEach(function(id){if(BASE.indexOf(id)<0&&!has('goals',id))state.goals.push(makeItem('goals',id))});
   state.goals.forEach(function(g){
     var isBase=BASE.indexOf(g.id)>=0;
     if(!isBase&&CAND.goals.indexOf(g.id)<0)return;
     g.on=p.g?p.g.indexOf(g.id)>=0:isBase;
-    g.size=sz[g.id]||2;
+    g.size=sz[g.id]||2;g.ln=0;
     g.style=st[g.id]||GSTYLE[g.id]||'lines';
     if(g.style==='choose'&&!g.text)g.text=chooseText(g.id);
   });
@@ -1110,7 +1148,7 @@ function applyPreset(name){
     state.reviews.forEach(function(r){
       var inl=p.rev.indexOf(r.id)>=0;
       var cd=CAND.reviews[r.id];
-      if(BASE.indexOf(r.id)>=0||cd){r.on=inl;r.size=sz[r.id]||(cd&&cd.size)||(r.id==='friends'?1:2)}
+      if(BASE.indexOf(r.id)>=0||cd){r.on=inl;r.ln=0;r.size=sz[r.id]||(cd&&cd.size)||(r.id==='friends'?1:2)}
     });
     if(p.ord)order(state.reviews,p.rev);
   }
