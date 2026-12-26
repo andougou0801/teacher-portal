@@ -278,6 +278,29 @@
       border-bottom: 2px solid #000;
       min-width: 1.2em;
     }
+    /* 空らんを □ にしたとき。問題の数字と同じ大きさで答えを書いても入るように、
+       高さは 1.4em（数字の高さは およそ 0.75em）、幅は けた数に合わせる（anaHabaKousin）。
+       line-height を高さと同じにして、中の空白の字の並びの線（ベースライン）で式にそろえると、
+       四角のまん中が 数字のまん中に来る（vertical-align で下げると、四角だけ下にずれる） */
+    .ana-hako {
+      border: 1.5px solid #000;
+      min-width: var(--ana-haba-hako, 1.5em);
+      height: 1.4em;
+      line-height: 1.4em;
+      box-sizing: border-box;
+      vertical-align: baseline;
+      margin: 0 0.12em;
+    }
+    /* 答えが分数のときは、分数をそのまま書ける高さにする */
+    .ana-hako-takai {
+      min-width: var(--ana-haba-hako-bunsuu, 2em);
+      height: 2.8em;
+      line-height: 2.8em;
+    }
+    /* 空らんに 何も かかない（場所だけ あける） */
+    .ana-nashi {
+      min-width: var(--ana-haba, 1.6em);
+    }
     .hissan-mondai {
       display: flex;
       align-items: flex-start;
@@ -580,9 +603,10 @@
         <option value="2" selected>2列</option>
         <option value="3">3列</option>
         <option value="4">4列</option>
+        <option value="omakase">おまかせ（文字がいちばん大きくなる列数）</option>
       </select>
     </label>
-    <div class="setsumei">※ 列数を増やすほど1ページに多くの問題を並べられます。1ページに収まらないときは、収まる大きさまで文字を自動で小さくします。</div>
+    <div class="setsumei">※ 列数を増やすほど1ページに多くの問題を並べられます。文字の大きさは、1ページに収まるいちばん大きい大きさに自動で決まります（下の「文字の大きさを自動で決める」）。</div>
 
     <label id="keisan-shurui-label">計算の種類（複数選べます）：</label>
     <div class="checkbox-row" id="keisan-shurui-row">
@@ -750,7 +774,17 @@
         <option value="random">ランダム</option>
       </select>
     </label>
-    <label>文字の大きさ：<input type="range" id="fontsize" min="14" max="50" value="20" oninput="fontSizeUpdate()"> <span id="fontsize-hyouji">20</span>px</label>
+    <label id="ana-katachi-label">空欄の形：
+      <select id="ana-katachi" onchange="hyouji()">
+        <option value="sen" selected>下線（＿＿）</option>
+        <option value="hako">四角（□）</option>
+        <option value="nashi">何もなし（空白）</option>
+      </select>
+    </label>
+    <div class="setsumei">※「四角（□）」は、問題の数字と同じ大きさで答えを書いても入る大きさにします。筆算（縦書き）の空欄は、これまでどおりマス目です。</div>
+    <label><input type="checkbox" id="jidou-ookisa" checked onchange="hyouji()"> 文字の大きさを自動で決める（1ページに収まる、いちばん大きい文字にする）</label>
+    <label>文字の大きさ：<input type="range" id="fontsize" min="14" max="72" value="20" oninput="fontSizeUpdate()"> <span id="fontsize-hyouji">20</span>px</label>
+    <div class="setsumei">※ スライダーを動かすと自動は外れて、自分で決めた大きさになります。もう一度チェックを入れると自動にもどります。</div>
     <label><input type="checkbox" id="kotae-hyouji" onchange="hyouji()"> 答えを表示する</label>
     <label id="hissan-label"><input type="checkbox" id="hissan-hyouji" onchange="hissanKirikae()"> 筆算（縦書き）で表示する</label>
     <div class="setsumei" id="hissan-setsumei">※たし算・ひき算・かけ算は、整数でも小数でも筆算になります。わり算は整数どうしのときだけ筆算になります。分数の問題と、小数のわり算は横書きのままです。2けた以上をかけるかけ算には、途中の計算を書く場所を空けます。3つ以上の数の式は、たし算だけのときに筆算になります。</div>
@@ -780,7 +814,7 @@
   </div>
 
   <div class="fontsize-bar">
-    <label>文字の大きさ：<input type="range" id="fontsize2" min="14" max="50" value="20" oninput="fontSizeUpdate2()"> <span id="fontsize2-hyouji">20</span>px</label>
+    <label>文字の大きさ：<input type="range" id="fontsize2" min="14" max="72" value="20" oninput="fontSizeUpdate2()"> <span id="fontsize2-hyouji">20</span>px</label> <span id="fontsize2-jidou" style="font-size:13px;color:#2d6cdf;font-weight:bold;"></span>
   </div>
 
   <script>
@@ -4370,7 +4404,32 @@
       hyouji();
     }
 
-    function anaSpan() {
+    /** 空らんの形（sen：下線／hako：□／nashi：何もなし） */
+    function anaKatachi() {
+      let el = document.getElementById("ana-katachi");
+      return el ? el.value : "sen";
+    }
+
+    // いま作っている問題が、分数の出てくる問題か。
+    // 分数の問題では、答えが整数（1/2＋1/2＝1）でも □ を分数用の高さにする。
+    // 答えによって□の大きさを変えると、「この答えは整数」と分かるヒントになってしまう
+    let anaTakaiIma = false;
+
+    /** 問題の中に、分数の形の数が1つでもあるか */
+    function mondaiNiBunsuu(mondai) {
+      return [mondai.a, mondai.b, mondai.kotae].concat(mondai.kou || []).some(bunsuuNoKatachiKa);
+    }
+
+    /** 空らん1つ。takai は、分数を書く空らんのとき（□を2段ぶんの高さにする） */
+    function anaSpan(takai) {
+      let katachi = anaKatachi();
+      takai = takai || anaTakaiIma;
+      if (katachi === "hako") {
+        return "<span class='ana ana-hako" + (takai ? " ana-hako-takai" : "") + "'>&nbsp;</span>";
+      }
+      if (katachi === "nashi") {
+        return "<span class='ana ana-nashi'>&nbsp;</span>";
+      }
       return "<span class='ana ana-sen'>&nbsp;</span>";
     }
 
@@ -4408,7 +4467,7 @@
         // 3本ならび、ずれて見えて書きにくいため、ほかの数と同じ1本の下線にする。
         // 数を表示するときは、これまでどおり分数のまま出す。
         if (isAna && bunsuuNoKatachiKa(value)) {
-          return anaSpan();
+          return anaSpan(true);
         }
         return bunsuuSpan(value.whole, value.num, value.den, isAna);
       }
@@ -4472,8 +4531,32 @@
       });
       let habaEm = Math.max(1.6, ketaSaidai.v * 0.7 + 0.9);
       document.documentElement.style.setProperty("--ana-haba", habaEm + "em");
-      return { habaEm: habaEm, keta: ketaSaidai.v };
+      // □の幅。印刷の数字は1つ およそ0.55em。手で書くと少し広がるので、1けた0.75em＋左右のあき0.5em
+      let hakoEm = Math.max(1.5, Math.round((ketaSaidai.v * 0.75 + 0.5) * 100) / 100);
+      // 分数を書く□は、分子・分母のけた数と、帯分数の整数のけた数で決める
+      let bunKeta = 0;
+      let seisuuKeta = 0;
+      let bunsuuShiraberu = function (v) {
+        if (bunsuuNoKatachiKa(v)) {
+          bunKeta = Math.max(bunKeta, String(v.num).length, String(v.den).length);
+          if (v.whole !== 0) {
+            seisuuKeta = Math.max(seisuuKeta, String(v.whole).length);
+          }
+        }
+      };
+      genzaiNoMondai.forEach(function (mondai) {
+        [mondai.a, mondai.b, mondai.kotae].concat(mondai.kou || []).forEach(bunsuuShiraberu);
+      });
+      let hakoBunsuuEm = Math.max(hakoEm,
+        Math.round((bunKeta * 0.75 + 0.5 + (seisuuKeta > 0 ? seisuuKeta * 0.75 + 0.25 : 0)) * 100) / 100);
+      document.documentElement.style.setProperty("--ana-haba-hako", hakoEm + "em");
+      document.documentElement.style.setProperty("--ana-haba-hako-bunsuu", hakoBunsuuEm + "em");
+      anaHabaIma = { habaEm: habaEm, keta: ketaSaidai.v, hakoEm: hakoEm, hakoBunsuuEm: hakoBunsuuEm };
+      return anaHabaIma;
     }
+
+    // いまの紙の、空らんの幅（Wordに書き出すときにも使う）
+    let anaHabaIma = { habaEm: 1.6, keta: 1, hakoEm: 1.5, hakoBunsuuEm: 2 };
 
     /** たし算・ひき算・かけ算の筆算にできるか（整数か小数どうし。分数はできない） */
     function hissanTaishou(mondai) {
@@ -4781,8 +4864,29 @@
     }
 
     function hyouji() {
-      let habaJouhou = anaHabaKousin();
       let kotaeHyouji = document.getElementById("kotae-hyouji").checked;
+      if (kotaeHyouji && jidouOokisaKa() && genzaiNoMondai.length > 0) {
+        // 答えの紙は、問題の紙と同じ文字の大きさ・同じならびにする。
+        // 答えを出すと空らんが数字に変わって幅が変わるので、そのまま自動で決めると、
+        // 問題の紙と答えの紙で 文字の大きさが ちがってしまう。
+        // 先に問題の紙として大きさを決めてから、その大きさのまま答えを出す
+        hyoujiNakami(false, null);
+        hyoujiNakami(true, {
+          size: Number(document.getElementById("fontsize").value),
+          aida: document.getElementById("mondai").style.rowGap,
+          shirase: document.getElementById("jidou-shirase").textContent
+        });
+        return;
+      }
+      hyoujiNakami(kotaeHyouji, null);
+    }
+
+    /**
+     * 紙に問題をならべる。
+     * soroeru があるときは、大きさを決めなおさずに、その大きさ・行のあいだで出す（答えの紙用）
+     */
+    function hyoujiNakami(kotaeHyouji, soroeru) {
+      let habaJouhou = anaHabaKousin();
       let hissanCheckbox = document.getElementById("hissan-hyouji");
       let hissanMode = hissanCheckbox ? hissanCheckbox.checked : false;
       let hissanHaba = hissanKetaSaidai();
@@ -4804,6 +4908,7 @@
         let aIsAna = (mondai.anaBasho === "a" && !kotaeHyouji);
         let bIsAna = (mondai.anaBasho === "b" && !kotaeHyouji);
         let kotaeIsAna = (mondai.anaBasho === "kotae" && !kotaeHyouji);
+        anaTakaiIma = mondaiNiBunsuu(mondai);
 
         if (hissanMode && (hissanTaishou(mondai) || fukusuuHissanTaishou(mondai))) {
           mondaiHTML += hissanHTMLTsukuru(mondai, i, aIsAna, bIsAna, kotaeIsAna, hissanHaba, kotaeHyouji);
@@ -4854,12 +4959,62 @@
         }
       }
 
+      anaTakaiIma = false;
       let mondaiWaku = document.getElementById("mondai");
       mondaiWaku.innerHTML = mondaiHTML;
 
-      retsuTekiyou(Number(document.getElementById("retsuu").value) || 2);
+      retsuTekiyou(retsuuIma());
 
+      if (soroeru) {
+        fontSizeTekiyou(soroeru.size);
+        mondaiWaku.style.rowGap = soroeru.aida;
+        jidouFudaKousin();
+        shitaYoyuu = 0;
+        let h = hamidashiKakunin();
+        if (!h.tate && !h.yoko) {
+          jidouShirase(soroeru.shirase);
+          return;
+        }
+        // 答えを出すと入らなくなった（分数の答えで行が高くなる、など）。
+        // 行のあいだを つめて、問題の紙と同じ大きさ（むりなら、それより小さい大きさ）で入れる。
+        // 問題の紙より大きくは しない
+        gyouAidaModosu();
+        let slider = document.getElementById("fontsize");
+        shitaYoyuu = JIDOU_SHITA_YOYUU;
+        let osamaru = osamaruSaidaiSize(Number(slider.min), soroeru.size);
+        if (osamaru === null) {
+          // 下の余白をのこすと入らない。余白なしで、いちばん小さい大きさなら入るか
+          shitaYoyuu = 0;
+          osamaru = osamaruSaidaiSize(Number(slider.min), Number(slider.min));
+        }
+        if (osamaru !== null) {
+          fontSizeTekiyou(osamaru);
+          gyouHirogeru(osamaru);
+          shitaYoyuu = 0;
+          hamidashiKakunin();
+          jidouShirase(osamaru === soroeru.size ? soroeru.shirase
+            : "ℹ 答えを出すと1ページに収まらないため、文字の大きさを " + soroeru.size + "px から " + osamaru + "px に小さくしました。");
+          return;
+        }
+        // いちばん小さくしても入らない。いつもの案内を出す
+        shitaYoyuu = 0;
+      }
       pageNiOsameru();
+    }
+
+    // 列数が「おまかせ」のときに、自動で決めた列数
+    let omakaseRetsu = 2;
+
+    function retsuOmakaseKa() {
+      return document.getElementById("retsuu").value === "omakase";
+    }
+
+    /** いまの列数（「おまかせ」のときは、自動で決めた列数） */
+    function retsuuIma() {
+      if (retsuOmakaseKa()) {
+        return omakaseRetsu;
+      }
+      return Number(document.getElementById("retsuu").value) || 2;
     }
 
     /** 問題を何列にならべるかを紙に反映する */
@@ -4873,6 +5028,25 @@
       mondaiWaku.style.gridTemplateRows = "repeat(" + gyouSuu + ", auto)";
       // 列が多いときは、列のあいだをせまくする（30pxのままだと4列がどうしても入らない）
       mondaiWaku.style.setProperty("--retsu-aida", retsuu >= 4 ? "12px" : retsuu === 3 ? "20px" : "30px");
+    }
+
+    // 問題の下はしと「分・秒／点」のらんの あいだに、かならず のこす高さ（px）。
+    // 自動で大きさを決めるときは、ぎりぎり（あき0）まで大きくすると、
+    // プリンターによる わずかな ちがいで らんに重なるので、少し のこす
+    let shitaYoyuu = 0;
+    const JIDOU_SHITA_YOYUU = 8;
+
+    /** 紙の枠を、印刷と同じ寸法（中身170mm×257mm）にする。もどすための、もとの指定を返す */
+    function insatsuSunpouNiSuru(frame) {
+      let motoNoCss = frame.style.cssText;
+      frame.style.width = "210mm";
+      frame.style.aspectRatio = "auto";
+      frame.style.height = "257mm";
+      frame.style.overflow = "visible";
+      frame.style.padding = "0 20mm";
+      frame.style.margin = "0";
+      frame.style.boxSizing = "border-box";
+      return motoNoCss;
     }
 
     /**
@@ -4894,23 +5068,17 @@
       // 幅も印刷と同じにする。width:auto にするとブラウザの窓幅で測ることになり、
       // 窓が広いときは見落とし、せまいときは出すぎる。
       // 印刷はA4たて（210mm）に @page margin:20mm なので、中身は170mm×257mm
-      let motoNoCss = frame.style.cssText;
-      frame.style.width = "210mm";
-      frame.style.aspectRatio = "auto";
-      frame.style.height = "257mm";
-      frame.style.overflow = "visible";
-      frame.style.padding = "0 20mm";
-      frame.style.margin = "0";
-      frame.style.boxSizing = "border-box";
+      let motoNoCss = insatsuSunpouNiSuru(frame);
       kekka.tate = printArea.scrollHeight > printArea.clientHeight + 2;
-      kekka.yoko = printArea.scrollWidth > printArea.clientWidth + 1;
+      // 自動で大きさを決めるときは、右はしも ぎりぎりまで大きくするので、1pxのゆるみを見こまない
+      kekka.yoko = printArea.scrollWidth > printArea.clientWidth + (shitaYoyuu > 0 ? 0 : 1);
       // 下の「分・秒／点」のらんは紙の下に固定してあり、高さの計算に入らない。
       // そのため、問題がこのらんに重なっていても、紙の中には収まっているので
       // 見落としていた（40問・20pxで12px重なる、など）。問題の下はしと直接くらべる
       let mondaiWaku = document.getElementById("mondai");
       let footer = printArea.querySelector(".page-footer");
       if (mondaiWaku && footer && mondaiWaku.children.length > 0) {
-        if (mondaiWaku.getBoundingClientRect().bottom > footer.getBoundingClientRect().top + 1) {
+        if (mondaiWaku.getBoundingClientRect().bottom > footer.getBoundingClientRect().top + 1 - shitaYoyuu) {
           kekka.tate = true;
         }
       }
@@ -4982,39 +5150,203 @@
       let slider = document.getElementById("fontsize");
       let saishou = Number(slider.min);
       let kibou = Number(kibouFontSize);
+      gyouAidaModosu();
+      jidouFudaKousin();
+      shitaYoyuu = 0;
+      let jidou = jidouOokisaKa() && genzaiNoMondai.length > 0;
+      if (retsuOmakaseKa() && genzaiNoMondai.length > 0) {
+        // 列数おまかせ：1〜4列をためして、文字がいちばん大きくなる列数にする
+        // （文字の大きさを自分で決めているときは、その大きさまでで いちばん大きく入る列数）
+        shitaYoyuu = jidou ? JIDOU_SHITA_YOYUU : 0;
+        omakaseRetsuKimeru(saishou, jidou ? Number(slider.max) : kibou);
+        shitaYoyuu = 0;
+      }
+      if (jidou) {
+        jidouDeOsameru(saishou, Number(slider.max));
+        return;
+      }
       fontSizeTekiyou(kibou);
       jidouShirase("");
       let hamidashi = hamidashiKakunin();
       if (genzaiNoMondai.length === 0 || !(hamidashi.tate || hamidashi.yoko) || kibou <= saishou) {
+        jidouShirase(omakaseMoji());
         return;
       }
       let mitsuketa = osamaruSaidaiSize(saishou, kibou - 1);
       if (mitsuketa === null) {
-        // いちばん小さくしても入らない。ほかの列数なら入るかを調べて、入る列数を知らせる
-        let genzaiRetsu = Number(document.getElementById("retsuu").value) || 2;
-        let osusume = [];
-        [1, 2, 3, 4].forEach(function (retsu) {
-          if (retsu === genzaiRetsu) {
-            return;
-          }
-          retsuTekiyou(retsu);
-          if (osamaruSaidaiSize(saishou, kibou) !== null) {
-            osusume.push(retsu + "列");
-          }
-        });
-        retsuTekiyou(genzaiRetsu);
-        fontSizeTekiyou(saishou);
-        hamidashiKakunin();
-        if (osusume.length > 0) {
-          let warning = document.getElementById("overflow-warning");
-          warning.textContent += " ➡ 列数を「" + osusume.join("」か「") + "」にすると、この問題数のまま1ページに収まります。";
-        }
+        hairanaiAnnai(saishou, kibou);
         return;
       }
       fontSizeTekiyou(mitsuketa);
       hamidashiKakunin();
       jidouShirase("ℹ 1ページに収まるように、文字の大きさを " + kibou + "px から " + mitsuketa
-        + "px に自動で小さくしました。大きくしたいときは、問題数を減らすか列数を変えてください。");
+        + "px に自動で小さくしました。大きくしたいときは、問題数を減らすか列数を変えてください。" + omakaseMoji());
+    }
+
+    /** 列数おまかせ：文字がいちばん大きくなる列数を決めて、紙に反映する（同じなら列の少ないほう） */
+    function omakaseRetsuKimeru(saishou, ue) {
+      let yoi = null;
+      let tamesu = function () {
+        [1, 2, 3, 4].forEach(function (retsu) {
+          retsuTekiyou(retsu);
+          let size = osamaruSaidaiSize(saishou, ue);
+          if (size !== null && (yoi === null || size > yoi.size)) {
+            yoi = { retsu: retsu, size: size };
+          }
+        });
+      };
+      tamesu();
+      if (yoi === null && shitaYoyuu > 0) {
+        // 下の余白をのこすと どの列数でも入らない。余白なしなら入る列数をさがす
+        shitaYoyuu = 0;
+        tamesu();
+      }
+      // どの列数でも入らないときは、2列にしておく（このあと「入りません」の案内が出る）
+      omakaseRetsu = yoi !== null ? yoi.retsu : 2;
+      retsuTekiyou(omakaseRetsu);
+    }
+
+    /** 列数がおまかせのときに、お知らせに足す文 */
+    function omakaseMoji() {
+      if (!retsuOmakaseKa() || genzaiNoMondai.length === 0) {
+        return "";
+      }
+      return "ℹ 列数は、おまかせで「" + omakaseRetsu + "列」にしました。";
+    }
+
+    /** いちばん小さくしても入らないとき。ほかの列数なら入るかを調べて、入る列数を知らせる */
+    function hairanaiAnnai(saishou, ue) {
+      let genzaiRetsu = retsuuIma();
+      let osusume = [];
+      [1, 2, 3, 4].forEach(function (retsu) {
+        if (retsu === genzaiRetsu) {
+          return;
+        }
+        retsuTekiyou(retsu);
+        if (osamaruSaidaiSize(saishou, ue) !== null) {
+          osusume.push(retsu + "列");
+        }
+      });
+      retsuTekiyou(genzaiRetsu);
+      fontSizeTekiyou(saishou);
+      hamidashiKakunin();
+      if (osusume.length > 0) {
+        let warning = document.getElementById("overflow-warning");
+        warning.textContent += " ➡ 列数を「" + osusume.join("」か「") + "」にすると、この問題数のまま1ページに収まります。";
+      }
+    }
+
+    /** 「文字の大きさを自動で決める」に チェックが入っているか */
+    function jidouOokisaKa() {
+      let el = document.getElementById("jidou-ookisa");
+      return !!(el && el.checked);
+    }
+
+    /** 下のスライダーの横に、自動で決めた大きさであることを出す */
+    function jidouFudaKousin() {
+      let el = document.getElementById("fontsize2-jidou");
+      if (el) {
+        el.textContent = jidouOokisaKa() ? "（自動）" : "";
+      }
+    }
+
+    /** スライダーを自分で動かしたら、自動をやめる */
+    function jidouYameru() {
+      let el = document.getElementById("jidou-ookisa");
+      if (el) {
+        el.checked = false;
+      }
+      gyouAidaModosu();
+      jidouFudaKousin();
+    }
+
+    /** 行のあいだを、もとの決まった広さにもどす */
+    function gyouAidaModosu() {
+      document.getElementById("mondai").style.rowGap = "";
+    }
+
+    /**
+     * 自動：1ページに収まる、いちばん大きい文字にする。
+     * 行のあいだを いちばんせまい広さ（8px）にして大きさを決めてから、
+     * 下にあまった所を 行のあいだに分けて、紙の下が がらあきに ならないようにする。
+     */
+    function jidouDeOsameru(saishou, saidai) {
+      jidouShirase("");
+      shitaYoyuu = JIDOU_SHITA_YOYUU;
+      let mitsuketa = osamaruSaidaiSize(saishou, saidai);
+      if (mitsuketa === null) {
+        // 余白をのこすと入らない。余白なしなら入るかを、これまでと同じ調べ方でたしかめる
+        shitaYoyuu = 0;
+        mitsuketa = osamaruSaidaiSize(saishou, saishou);
+        if (mitsuketa === null) {
+          hairanaiAnnai(saishou, saidai);
+          return;
+        }
+      }
+      // 列数を変えると もっと大きくできるなら、それも知らせる
+      let genzaiRetsu = retsuuIma();
+      let yoi = null;
+      if (mitsuketa < saidai && !retsuOmakaseKa()) {
+        [1, 2, 3, 4].forEach(function (retsu) {
+          if (retsu === genzaiRetsu) {
+            return;
+          }
+          retsuTekiyou(retsu);
+          let size = osamaruSaidaiSize(mitsuketa + 1, saidai);
+          if (size !== null && (yoi === null || size > yoi.size)) {
+            yoi = { retsu: retsu, size: size };
+          }
+        });
+        retsuTekiyou(genzaiRetsu);
+      }
+      fontSizeTekiyou(mitsuketa);
+      gyouHirogeru(mitsuketa);
+      shitaYoyuu = 0;
+      hamidashiKakunin();
+      let moji = "ℹ 自動：1ページに収まるいちばん大きい文字（" + mitsuketa + "px）にしました。";
+      if (yoi !== null && yoi.size >= mitsuketa + 3) {
+        moji += "列数を「" + yoi.retsu + "列」にすると、" + yoi.size + "px まで大きくできます（列数を「おまかせ」にすると、自動でそうなります）。";
+      }
+      jidouShirase(moji + omakaseMoji());
+    }
+
+    /**
+     * 下にあまった高さを、行のあいだに同じずつ分ける。
+     * 行が少ないときに はなれすぎないよう、行と行の へだたりは 45mm（170px）までにする
+     * （文字が大きくて それより広くなるときは、あいだを 文字の2.5倍まで）
+     */
+    function gyouHirogeru(mojiSize) {
+      let mondaiWaku = document.getElementById("mondai");
+      let frame = document.getElementById("a4-frame");
+      let footer = document.querySelector("#print-area .page-footer");
+      let retsuu = retsuuIma();
+      let gyouSuu = Math.ceil(genzaiNoMondai.length / retsuu);
+      if (!frame || !footer || gyouSuu < 2) {
+        return;
+      }
+      const KIHON = 8;     // CSSで決めている、もとの行のあいだ
+      const YOYUU = 12;    // 下の「分・秒／点」のらんとの あいだに のこす高さ
+      const HEDATARI = 170; // 行と行の へだたりの上限（45mm）
+      let moto = insatsuSunpouNiSuru(frame);
+      let waku = mondaiWaku.getBoundingClientRect();
+      let amari = footer.getBoundingClientRect().top - waku.bottom - YOYUU;
+      frame.style.cssText = moto;
+      if (!(amari > 0)) {
+        return;
+      }
+      let gyouTakasa = (waku.height - KIHON * (gyouSuu - 1)) / gyouSuu;
+      let jougen = Math.max(mojiSize * 2.5, HEDATARI - gyouTakasa);
+      let aida = Math.floor(Math.min(KIHON + amari / (gyouSuu - 1), jougen));
+      // 端数で1pxはみ出すことがあるので、はみ出さなくなるまで少しずつ もどす
+      for (let kai = 0; kai < 12 && aida > KIHON; kai++) {
+        mondaiWaku.style.rowGap = aida + "px";
+        let h = hamidashiKakunin();
+        if (!h.tate && !h.yoko) {
+          return;
+        }
+        aida -= 1;
+      }
+      gyouAidaModosu();
     }
 
     /** shita〜ue の中で、1ページに収まるいちばん大きい文字の大きさ。どれも収まらなければ null */
@@ -5056,6 +5388,7 @@
     /** 上のスライダーを動かしたとき。使う人が決めた大きさとして覚える */
     function fontSizeUpdate() {
       kibouFontSize = Number(document.getElementById("fontsize").value);
+      jidouYameru();
       fontSizeTekiyou(kibouFontSize);
       jidouShirase("");
       hamidashiKakunin();
@@ -5064,6 +5397,7 @@
     /** 下のスライダーを動かしたとき */
     function fontSizeUpdate2() {
       kibouFontSize = Number(document.getElementById("fontsize2").value);
+      jidouYameru();
       fontSizeTekiyou(kibouFontSize);
       jidouShirase("");
       hamidashiKakunin();
@@ -5108,15 +5442,34 @@
       return "<span style='display:inline-block;border-bottom:2px solid #000;width:" + haba + "em;margin:0 3px;'>&nbsp;</span>";
     }
 
+    /** Word用：式の中の空らん。形（下線・□・何もなし）は画面と同じにする */
+    function wordAnaHTML(haba, takai) {
+      let katachi = anaKatachi();
+      if (katachi === "sen") {
+        return wordSenHTML(haba);
+      }
+      takai = takai || anaTakaiIma;
+      if (katachi === "hako") {
+        haba = takai ? anaHabaIma.hakoBunsuuEm : anaHabaIma.hakoEm;
+      }
+      // Wordは width を見ないことがあるので、空白の字でも幅を作っておく
+      let kuuhaku = new Array(Math.max(2, Math.floor(haba / 0.35)) + 1).join("&nbsp;");
+      if (katachi === "hako") {
+        return "<span style='display:inline-block;border:1.5px solid #000;width:" + haba + "em;height:" + (takai ? 2.8 : 1.4)
+          + "em;margin:0 3px;vertical-align:middle;overflow:hidden;'>" + kuuhaku + "</span>";
+      }
+      return "<span style='display:inline-block;width:" + haba + "em;margin:0 3px;overflow:hidden;'>" + kuuhaku + "</span>";
+    }
+
     function wordAtaiHyouji(value, isAna, haba) {
       if (typeof value === "object" && value !== null && "remainder" in value) {
         if (isAna) {
-          return wordSenHTML(haba) + " あまり " + wordSenHTML(haba);
+          return wordAnaHTML(haba, false) + " あまり " + wordAnaHTML(haba, false);
         }
         return value.quotient + " あまり " + value.remainder;
       }
       if (isAna) {
-        return wordSenHTML(haba);
+        return wordAnaHTML(haba, bunsuuNoKatachiKa(value));
       }
       if (typeof value === "object" && value !== null && "den" in value) {
         let moji = "";
@@ -5252,7 +5605,7 @@
         return "<span style='font-size:" + fontSize + "px;'>"
           + maruSuuji(i + 1, genzaiNoMondai.length) + "　"
           + mondai.a.atai + " " + mondai.a.tani + " = "
-          + (kotaeIsAna ? wordSenHTML(ataiHaba) : mondai.kotae.atai)
+          + (kotaeIsAna ? wordAnaHTML(ataiHaba, false) : mondai.kotae.atai)
           + " " + mondai.kotae.tani
           + "</span>";
       }
@@ -5305,7 +5658,7 @@
 
     function wordMondaiHTMLTsukuru() {
       let kotaeHyouji = document.getElementById("kotae-hyouji").checked;
-      let retsuu = Number(document.getElementById("retsuu").value) || 2;
+      let retsuu = retsuuIma();
       let gyouSuu = Math.ceil(genzaiNoMondai.length / retsuu);
       let fontSize = document.getElementById("fontsize").value;
       let habaParcent = Math.floor(100 / retsuu);
@@ -5322,6 +5675,7 @@
           let index = retsu * gyouSuu + gyou;
           let padding = (retsu === retsuu - 1) ? "6px 0" : "6px 20px 6px 0";
           if (index < genzaiNoMondai.length) {
+            anaTakaiIma = mondaiNiBunsuu(genzaiNoMondai[index]);
             html += "<td style='width:" + habaParcent + "%; vertical-align:middle; padding:" + padding + ";'>"
               + wordMondaiMoji(genzaiNoMondai[index], index, kotaeHyouji, fontSize, ataiHaba, hissanMode, hissanHaba)
               + "</td>";
@@ -5332,6 +5686,7 @@
         html += "</tr>";
       }
       html += "</table>";
+      anaTakaiIma = false;
 
       return html;
     }
