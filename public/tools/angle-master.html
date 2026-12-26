@@ -578,7 +578,28 @@
   .sn-kazu b { min-width: 0 !important; font-size: 14px; }
   .sn-kazu output { min-width: 3.4em; text-align: center; font-weight: 800; font-size: 17px; }
   /* いんさつ（確認プリント・方眼紙・展開図）。紙の 中身は 182mm × 267mm */
-  #insatsu { display: none; color: #000; background: #fff; }
+  /* ==== プリント 共通部品（紙の プレビューと いんさつ） ==== */
+  #pvGamen{display:none;}
+  body.pv-open > *:not(#pvGamen):not(#sgToast){display:none !important;}
+  body.pv-open #pvGamen{display:block;min-height:100vh;background:#dfe5ee;color:#222;padding-bottom:40px;text-align:left;}
+  .pv-bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:#fff;border-bottom:2px solid #c5d0e2;padding:10px 12px;}
+  .pv-bar button{border:2px solid #c5d0e2;background:#fff;color:#3b4660;border-radius:12px;font-family:inherit;font-size:15px;font-weight:800;padding:10px 16px;min-height:48px;cursor:pointer;}
+  .pv-bar button.pv-omo{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-size:17px;padding:10px 24px;}
+  .pv-bar button:focus-visible{outline:3px solid #f0a020;outline-offset:2px;}
+  .pv-bar p{flex-basis:100%;margin:0;text-align:center;font-size:12.5px;line-height:1.6;color:#4a556b;font-weight:700;}
+  .pv-naka{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:16px 10px;}
+  .pv-kami{width:calc(210mm * var(--pv-s,1));height:calc(297mm * var(--pv-s,1));background:#fff;box-shadow:0 2px 10px rgba(30,45,80,.28);overflow:hidden;flex:none;}
+  .pv-uchi{width:210mm;height:297mm;box-sizing:border-box;padding:14mm;transform:scale(var(--pv-s,1));transform-origin:0 0;color:#000;}
+  @media print{
+    body.pv-open{background:#fff !important;padding:0 !important;margin:0 !important;}
+    body.pv-open #pvGamen{background:none;padding:0;min-height:0;}
+    .pv-bar, body.pv-open #sgToast{display:none !important;}
+    .pv-naka{display:block;padding:0;}
+    .pv-kami{width:auto;height:auto;box-shadow:none;overflow:visible;break-after:page;page-break-after:always;}
+    .pv-kami:last-child{break-after:auto;page-break-after:auto;}
+    .pv-uchi{width:182mm;height:auto;padding:0;transform:none;}
+    #pvGamen, #pvGamen *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
   .pr-page { width: 182mm; height: 266mm; overflow: hidden; box-sizing: border-box; break-after: page; page-break-after: always; }
   .pr-page:last-child { break-after: auto; page-break-after: auto; }
   .pr-atama { display: flex; justify-content: space-between; align-items: flex-end; height: 11mm; box-sizing: border-box; padding-bottom: 1.5mm; border-bottom: 0.5mm solid #000; font-size: 12pt; }
@@ -599,16 +620,14 @@
   .pr-monosashi { display: flex; align-items: center; gap: 3mm; font-size: 7.5pt; margin-top: 2mm; }
   .pr-monosashi svg { flex: none; }
   @media print {
-    body.print-zk { background: #fff; }
-    body.print-zk > *:not(#insatsu) { display: none !important; }
-    body.print-zk #insatsu { display: block; }
-    #insatsu, #insatsu * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .pr-page { break-after: auto; page-break-after: auto; }
   }
   .pz-sousa .btn { flex: 1 1 44%; padding: 8px 6px; }
   .pz-sousa .btn.pz-ura { flex-basis: 100%; }
   .act-yoko .narabi .btn > span { white-space: nowrap; }
   /* 答えの 紙は、長い ときは 次の 紙へ つづける */
   .pr-page.pr-kotae-page { height: auto; min-height: 60mm; overflow: visible; }
+  .pr-kotae-list[hidden] { display: none; }
   .pr-kotae-list li span { font-size: 9pt; line-height: 1.5; }
   .pr-kotae-list li b { flex-basis: 46mm; }
   .pr-mon svg text { font-weight: 700; }
@@ -636,7 +655,6 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="battle" class="kakusu"></div>
 <div id="cert"></div>
-<div id="insatsu"></div>
 <script>
 /* =====================================================================
    ==== 算数ツール 共通部品（ここから） ====
@@ -3310,6 +3328,7 @@ const TANGEN = [
 ];
 
 function gamen(id) {
+  PV.close();
   document.querySelectorAll(".sc, .zenmen").forEach(el => el.classList.toggle("on", el.id === id));
   window.scrollTo(0, 0);
 }
@@ -3394,7 +3413,7 @@ function homeGamen(kara) {
     + F("{問題|もんだい}に {正|せい}かいしたり、{活動|かつどう}を やりとげたり すると、{星|ほし}が ふえます。") + "</p></div>";
   s += '<div class="card"><div id="chousen">' + chousenHTML(h) + '</div><h2 class="midashi">' + F("{学年|がくねん}を えらぼう") + '</h2><div class="gakunen-tab" role="tablist">';
   for (let g = 1; g <= 6; g++) { s += '<button class="btn' + (S.gakunen === g ? " on" : "") + '" data-act="gakunen" data-g="' + g + '" role="tab" aria-selected="' + (S.gakunen === g) + '">' + g + F("{年|ねん}") + "</button>"; }
-  s += '</div><div id="tangen-list">' + tangenListHTML(h) + "</div>" + kirokuHTML(h) + '<p class="sensei-iriguchi"><button class="btn chiisai" data-act="s" data-o="sn" data-f="hiraku"><span>👩‍🏫 ' + F("{先生|せんせい}{用|よう}（いんさつ・{電子黒板|でんしこくばん}）") + "</span></button></p></div></div>";
+  s += '</div><div id="tangen-list">' + tangenListHTML(h) + "</div>" + kirokuHTML(h) + '<p class="sensei-iriguchi"><button class="btn" data-act="s" data-o="sn" data-f="hiraku"><span>🖨 ' + F("プリントを {作|つく}る（{先生|せんせい}{用|よう}）") + "</span></button></p></div></div>";
   $("sc-home").innerHTML = s;
   gamen("sc-home");
   ueKoushin();
@@ -3488,7 +3507,7 @@ function setteiGamen() {
   s += '<div class="settei-gyou"><b>' + F("{音|おと}") + "</b>" + kiri("oto", "ならす", "ならさない") + '<span class="chuu">' + F("ほかの {算数|さんすう}ツールと {同|おな}じ せっていです。") + "</span></div>";
   s += '<div class="settei-gyou"><b>' + F("{動|うご}きの はやさ") + "</b>" + [[0.5, "ゆっくり"], [1, "ふつう"], [2, "はやい"]].map(v => '<button class="btn' + (st.hayasa === v[0] ? " on" : "") + '" data-act="settei-hayasa" data-v="' + v[0] + '" aria-pressed="' + (st.hayasa === v[0]) + '">' + v[1] + "</button>").join("") + "</div>";
   s += '<div class="settei-gyou"><b>' + F("{動|うご}きを へらす") + "</b>" + kiri("herasu", "へらす", "へらさない") + '<span class="chuu">' + F("へらすと、{図|ず}が すぐに つぎの {形|かたち}に かわります。") + "</span></div>";
-  s += '<div class="settei-gyou"><b>' + F("{先生|せんせい}{用|よう}") + '</b><button class="btn" data-act="s" data-o="sn" data-f="hiraku"><span>👩‍🏫 ' + F("いんさつ・{電子黒板|でんしこくばん}") + "</span></button></div>";
+  s += '<div class="settei-gyou"><b>' + F("{先生|せんせい}{用|よう}") + '</b><button class="btn" data-act="s" data-o="sn" data-f="hiraku"><span>👩‍🏫 ' + F("プリント・{電子黒板|でんしこくばん}") + "</span></button></div>";
   if (T) { s += '<div class="settei-gyou"><b>' + F("{記録|きろく}") + '</b><button class="btn" data-act="kiroku">📊 ' + F("きろくを {見|み}る・ほかの たんまつへ うつす・{消|け}す") + "</button></div>"; }
   s += '<p class="chuu" style="margin-top:10px">' + F("この ツールは、インターネットに {何|なに}も {送|おく}りません。{記録|きろく}は この たんまつの {中|なか}だけに あります。") + "</p>";
   s += '<p style="margin-top:12px"><button class="btn omo" data-act="settei-tojiru">← ' + F("もどる") + "</button></p></div>";
@@ -7954,12 +7973,81 @@ function prTenkaiHTML(o) {
   return '<div class="pr-page"><div class="pr-chuu"><b>' + z.mei + "の 展開図</b>　実線（――）で 切り、点線（- - -）で 山おりに します。" + (o.nori ? "のりしろに のりを つけて 組み立てます。" : "テープで とめて 組み立てます。") + "</div>" + z.svg + prMonosashi() + "</div>";
 }
 
+/* ==== プリント 共通部品（紙の プレビューと いんさつ）====
+   PV.open({ make:紙のHTMLを 作る関数, after:紙を 出したあとの 手直し, remake:作り直せるか, back:もどる先 })
+   紙は 1まいずつ <div class="pv-kami"><div class="pv-uchi">…</div></div> で わたす。
+   ひらいている あいだは body に pv-open が つく。画面の「印刷する」でも、ブラウザの 印刷でも、紙だけが 出る。 */
+const PV = (function(){
+  var el = null, naka = null, o = null;
+  function tsukuru(){
+    el = document.createElement('div');
+    el.id = 'pvGamen';
+    el.innerHTML = '<div class="pv-bar"><button type="button" data-pv="back">← もどる</button>' +
+      '<button type="button" class="pv-omo" data-pv="print">🖨 印刷する</button>' +
+      '<button type="button" data-pv="remake">🔄 べつの問題で作り直す</button>' +
+      '<p>印刷画面では「A4・たて・倍率100%」にしてください。PDFで残すときは、送信先で「PDFに保存」をえらびます。</p></div><div class="pv-naka"></div>';
+    document.body.appendChild(el);
+    naka = el.querySelector('.pv-naka');
+    el.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('[data-pv]') : null;
+      if(!b || !o) return;
+      var k = b.getAttribute('data-pv');
+      if(k === 'back') modoru();
+      else if(k === 'print') window.print();
+      else if(k === 'remake'){ dasu(); window.scrollTo(0, 0); }
+    });
+    window.addEventListener('resize', awaseru);
+    document.addEventListener('keydown', function(e){ if(o && e.key === 'Escape'){ e.preventDefault(); modoru(); } });
+  }
+  /* 広い画面では 2まいずつ ならべる。せまい画面では 1まいを はばいっぱいに */
+  function awaseru(){
+    if(!o) return;
+    var W = 210 / 25.4 * 96, w = el.clientWidth - 24, n = naka.children.length;
+    var s = (w >= 860 && n > 1) ? (w - 16) / 2 / W : w / W;
+    naka.style.setProperty('--pv-s', String(Math.floor(Math.max(0.3, Math.min(1, s)) * 1000) / 1000));
+  }
+  function dasu(){
+    naka.innerHTML = o.make();
+    if(o.after) o.after(naka);
+    awaseru();
+  }
+  function open(opt){
+    if(!el) tsukuru();
+    o = opt;
+    el.querySelector('[data-pv="remake"]').style.display = o.remake === false ? 'none' : '';
+    document.body.classList.add('pv-open');
+    dasu();
+    window.scrollTo(0, 0);
+  }
+  function close(){ if(!o) return; o = null; document.body.classList.remove('pv-open'); naka.innerHTML = ''; }
+  function modoru(){ var b = o && o.back; close(); if(b) b(); }
+  return { open:open, close:close, isOpen:function(){ return !!o; } };
+})();
+
+/** 紙を 1まいずつ プレビューの わくに 入れる */
+const prKami = html => html.split('<div class="pr-page').slice(1).map(x => '<div class="pv-kami"><div class="pv-uchi"><div class="pr-page' + x + "</div></div>").join("");
+/** 答えの 紙が 1まいに 入りきらない ときは、つづきを 次の 紙へ うつす */
+function prKotaeWakeru(el) {
+  const TAKASA = 266 / 25.4 * 96;
+  for (let kami = el.querySelector(".pr-kotae-page"); kami;) {
+    const list = kami.querySelector(".pr-kotae-list"), nokori = [];
+    while (kami.offsetHeight > TAKASA + 1 && list.children.length > 1) { nokori.unshift(list.lastElementChild); list.removeChild(list.lastElementChild); }
+    if (!nokori.length) { break; }
+    const waku = kami.closest(".pv-kami"), tsugi = waku.cloneNode(true), l2 = tsugi.querySelector(".pr-kotae-list");
+    l2.innerHTML = "";
+    nokori.forEach(li => l2.appendChild(li));
+    waku.parentNode.insertBefore(tsugi, waku.nextSibling);
+    kami = tsugi.querySelector(".pr-kotae-page");
+  }
+}
+
 /* ---- 先生用の 画面 ---- */
 S.sn = {
   g: 4, tangen: "", kazu: 6, kotae: true, hk: "hougan", hm: 10, tk: "rippou", a: 4, b: 3, c: 5, r: 2, nori: true,
   // A4 に 入る 大きさだけ えらべる（立方体は 5cm まで、三角柱の 底面は 5cm まで、円柱の 半径は 2.5cm まで）
   haba(k) { return { a: this.tk === "chokuhou" ? [2, 8] : this.tk === "sankakuchuu" ? [3, 5] : [2, 5], b: [2, 8], c: this.tk === "chokuhou" ? [2, 8] : [3, 10], r: [1.5, 2.5] }[k]; },
-  hiraku() { senseiGamen(); },
+  // ホームで えらんでいる 学年から はじめる
+  hiraku() { if (S.gakunen && S.gakunen !== this.g) { this.g = S.gakunen; this.tangen = ""; } senseiGamen(); },
   set(v) {
     const i = v.indexOf(":"), k = v.slice(0, i), x = v.slice(i + 1);
     this[k] = x === "true" ? true : x === "false" ? false : (x !== "" && !isNaN(Number(x))) ? Number(x) : x;
@@ -7976,14 +8064,16 @@ S.sn = {
   insatsu(v) { senseiInsatsu(v); }
 };
 function senseiInsatsu(nani) {
-  const o = S.sn, html = nani === "print" ? prPrintHTML(o) : nani === "hougan" ? prHouganHTML(o) : prTenkaiHTML(o);
+  const o = S.sn, tsukuru = () => (nani === "print" ? prPrintHTML(o) : nani === "hougan" ? prHouganHTML(o) : prTenkaiHTML(o));
+  let html = tsukuru();
   if (!html) { toast(nani === "print" ? "この {単元|たんげん}には、いんさつ できる {問題|もんだい}が ありません。" : "この {大|おお}きさは A4 の {紙|かみ}に {入|はい}りません。{小|ちい}さく して ください。", 3.5); return; }
-  $("insatsu").innerHTML = html;
-  prZuAwaseru($("insatsu"));
-  document.body.classList.add("print-zk");
-  const owari = () => { window.removeEventListener("afterprint", owari); document.body.classList.remove("print-zk"); };
-  window.addEventListener("afterprint", owari);
-  window.print();
+  const y = window.scrollY;
+  PV.open({
+    make: () => { const h = html || tsukuru(); html = ""; return prKami(h); },
+    after: el => { prZuAwaseru(el); prKotaeWakeru(el); },
+    remake: nani === "print",
+    back: () => { senseiGamen(); window.scrollTo(0, y); }
+  });
 }
 function senseiGamen() {
   const o = S.sn;
@@ -7996,18 +8086,18 @@ function senseiGamen() {
     + "<li><b>🖥 大きく</b>：文字と ボタンを 大きくし、画面いっぱいに 表示します。「しくみ」の 活動は「つぎへ」で 1段階ずつ 進められます。</li></ul></div>";
   s += '<div class="tangen"><h3>📝 確認プリント（問題と 答え）</h3><div class="settei-gyou"><b>学年</b>' + [1, 2, 3, 4, 5, 6].map(g => kiri("g", g, g + "年")).join("") + "</div>"
     + '<div class="settei-gyou"><b>単元</b>' + kiri("tangen", "", "学年の まとめ（まぜる）") + tangen.map(t => kiri("tangen", t.id, t.mei.replace(/\{([^|{}]+)\|[^|{}]+\}/g, "$1"))).join("") + "</div>"
-    + '<div class="settei-gyou"><b>問題の 数</b>' + kiri("kazu", 6, "6問（1まい）") + kiri("kazu", 12, "12問（2まい）") + "</div>"
+    + '<div class="settei-gyou"><b>問題の 数</b>' + kiri("kazu", 6, "6問（1まい）") + kiri("kazu", 12, "12問（2まい）") + kiri("kazu", 18, "18問（3まい）") + "</div>"
     + '<div class="settei-gyou"><b>答えの 紙</b>' + kiri("kotae", true, "つける") + kiri("kotae", false, "つけない") + "</div>"
-    + '<p class="chuu">問題は 印刷する たびに 新しく 作ります。ふりがなは「せってい」の とおりに 付きます。画面で 分度器を 動かす 問題などは 入りません。</p>'
-    + '<p><button class="btn omo" data-act="s" data-o="sn" data-f="insatsu" data-v="print">🖨 プリントを 印刷する</button></p></div>';
+    + '<p class="chuu">次の 画面で、印刷する 前に 中身を 見られます。「べつの問題で作り直す」も できます。ふりがなは「せってい」の とおりに 付きます。画面で 分度器を 動かす 問題などは 入りません。</p>'
+    + '<p><button class="btn omo" data-act="s" data-o="sn" data-f="insatsu" data-v="print">🖨 プリントを 作る</button></p></div>';
   s += '<div class="tangen"><h3>📐 方眼紙・ドット用紙</h3><div class="settei-gyou"><b>種類</b>' + kiri("hk", "hougan", "方眼紙") + kiri("hk", "ten", "ドット用紙") + "</div>"
     + '<div class="settei-gyou"><b>1ますの 大きさ</b>' + kiri("hm", 5, "5mm") + kiri("hm", 10, "1cm") + kiri("hm", 20, "2cm") + "</div>"
-    + '<p><button class="btn omo" data-act="s" data-o="sn" data-f="insatsu" data-v="hougan">🖨 印刷する</button></p></div>';
+    + '<p><button class="btn omo" data-act="s" data-o="sn" data-f="insatsu" data-v="hougan">🖨 用紙を 作る</button></p></div>';
   s += '<div class="tangen"><h3>📦 展開図（実際の 大きさ。切って 組み立てられます）</h3><div class="settei-gyou"><b>立体</b>' + kiri("tk", "rippou", "立方体") + kiri("tk", "chokuhou", "直方体") + kiri("tk", "sankakuchuu", "三角柱") + kiri("tk", "enchuu", "円柱") + "</div>"
     + '<div class="settei-gyou"><b>大きさ</b>' + (o.tk === "rippou" ? kazu("a", "1辺", "cm") : o.tk === "chokuhou" ? kazu("b", "たて", "cm") + kazu("a", "よこ", "cm") + kazu("c", "高さ", "cm") : o.tk === "sankakuchuu" ? kazu("a", "底面の 1辺", "cm") + kazu("c", "高さ", "cm") : kazu("r", "底面の 半径", "cm") + kazu("c", "高さ", "cm")) + "</div>"
     + '<div class="settei-gyou"><b>のりしろ</b>' + kiri("nori", true, "つける") + kiri("nori", false, "つけない") + "</div>"
     + (z.ng ? '<p class="hantei batsu">この 大きさは A4 の 紙に 入りません（' + Math.round(z.w) + "mm × " + Math.round(z.h) + "mm）。小さく して ください。</p>" : '<p class="chuu">' + z.mei + "。紙の 上では " + Math.round(z.w) + "mm × " + Math.round(z.h) + "mm" + (z.mawasu90 ? "（よこ向きに 入れます）" : "") + "。5cm の たしかめ用の 線も いっしょに 印刷します。</p>")
-    + '<p><button class="btn omo" data-act="s" data-o="sn" data-f="insatsu" data-v="tenkai"' + (z.ng ? " disabled" : "") + ">🖨 印刷する</button></p></div>";
+    + '<p><button class="btn omo" data-act="s" data-o="sn" data-f="insatsu" data-v="tenkai"' + (z.ng ? " disabled" : "") + ">🖨 展開図を 作る</button></p></div>";
   s += '<p style="margin-top:12px"><button class="btn omo" data-act="settei-tojiru">← もどる</button></p></div>';
   $("sc-settei").innerHTML = s;
   gamen("sc-settei");
