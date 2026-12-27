@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:;">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ナンプレ・クロスワード・ことばさがし プリント作成</title>
+<title>パズルプリント作成（ナンプレ・クロスワード・ことばさがし・ならべかえ・めいろ）</title>
 <style>
 :root {
   --kfont: "UD デジタル 教科書体 N", "UD Digi Kyokasho N", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho N-R",
@@ -17,19 +17,20 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; }
 body { font-family: var(--ui); color: #222; background: var(--bg); font-size: 15px; }
 button, input, select, textarea { font-family: inherit; font-size: 15px; }
 
 /* ---------- 上のバー ---------- */
-.topbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; background: #fff; border-bottom: 2px solid #333; height: 64px; }
+.topbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; background: #fff; border-bottom: 2px solid #333; min-height: 64px; flex: none; flex-wrap: wrap; }
 .brand { font-weight: bold; font-size: 18px; white-space: nowrap; }
-.tabs { display: flex; gap: 6px; }
-.tab { font-size: 20px; font-weight: bold; padding: 8px 28px; border: 2px solid #333; background: #fff; border-radius: 10px 10px 0 0; cursor: pointer; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { font-size: 18px; font-weight: bold; padding: 8px 14px; border: 2px solid #333; background: #fff; border-radius: 10px 10px 0 0; cursor: pointer; }
 .tab.on { background: #333; color: #fff; }
 .topright { margin-left: auto; display: flex; gap: 8px; }
 
 /* ---------- 左右のレイアウト ---------- */
-.layout { display: flex; height: calc(100% - 64px); }
+.layout { display: flex; flex: 1; min-height: 0; }
 .side { width: 430px; min-width: 430px; overflow-y: auto; background: #fafafa; border-right: 1px solid var(--line); padding: 12px 14px 40px; }
 .previewWrap { flex: 1; overflow: auto; position: relative; }
 .printbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); }
@@ -152,6 +153,18 @@ table.ws td.hit { font-weight: bold; }
 .clblock ol.two { columns: 2; column-gap: 1.2em; }
 .clblock ol.two li { break-inside: avoid; line-height: 1.2; margin-bottom: 0.1em; }
 .wsck { display: inline-block; width: 0.85em; height: 0.85em; border: 0.3mm solid #000; margin-right: 0.35em; flex: none; }
+.anwrap { display: grid; align-content: start; }
+.anrow { display: flex; gap: 1.5mm; overflow: hidden; }
+.anno { flex: none; width: 5.5mm; text-align: right; line-height: 1.3; }
+.anbody { flex: 1; min-width: 0; }
+.anclue { overflow: hidden; line-height: 1.25; }
+.anline { display: flex; align-items: center; line-height: 1; margin-top: 0.4mm; }
+.antile, .ansq { flex: none; display: flex; align-items: center; justify-content: center; border: 0.3mm solid #000; }
+.antile { border-radius: 50%; font-size: 0.92em; }
+.ansq + .ansq { border-left: none; }
+.anarrow { flex: none; text-align: center; font-size: 0.8em; }
+.mzsvg { display: block; flex: none; font-family: var(--kfont); }
+.instr .big { font-size: 1.35em; }
 .empty-msg { padding: 40px; text-align: center; color: #555; font-size: 18px; background: #fff; border-radius: 10px; }
 
 /* ---------- 小窓（ヘルプ・プレイ） ---------- */
@@ -178,7 +191,7 @@ table.ws td.hit { font-weight: bold; }
 
 /* ---------- 印刷 ---------- */
 @media print {
-  html, body { height: auto; background: #fff; }
+  html, body { height: auto; background: #fff; display: block; }
   .topbar, .side, .printbar, .pagelabel, .modal, .no-print { display: none !important; }
   .layout { display: block; height: auto; }
   .previewWrap { overflow: visible; }
@@ -192,7 +205,7 @@ table.ws td.hit { font-weight: bold; }
 @media screen and (max-width: 1100px) {
   .side { width: 360px; min-width: 360px; }
   .brand { display: none; }
-  .tab { padding: 8px 16px; font-size: 18px; }
+  .tab { padding: 7px 10px; font-size: 16px; }
 }
 
 </style>
@@ -205,6 +218,9 @@ table.ws td.hit { font-weight: bold; }
     <button class="tab" data-tab="sudoku">ナンプレ</button>
     <button class="tab" data-tab="cross">クロスワード</button>
     <button class="tab" data-tab="search">ことばさがし</button>
+    <button class="tab" data-tab="anagram">ならべかえ</button>
+    <button class="tab" data-tab="maze">めいろ</button>
+    <button class="tab" data-tab="calc">計算めいろ</button>
   </nav>
   <div class="topright">
     <button class="btn" id="btnData">データの保存・読み込み</button>
@@ -245,6 +261,66 @@ table.ws td.hit { font-weight: bold; }
       </div>
       <div class="notice" id="sudokuNotice"></div>
       <button class="btn wide" id="btnPlay">▶ 画面で解いてためす</button>
+    </section>
+
+    <!-- めいろの設定 -->
+    <section class="panel" id="mazeSettings">
+      <h2>1. めいろの設定</h2>
+      <div class="field">
+        <div class="lbl">むずかしさ</div>
+        <div class="seg">
+          <label><input type="radio" name="mzLevel" value="1" data-bind="maze.level" data-type="num"><span>かんたん</span></label>
+          <label><input type="radio" name="mzLevel" value="2" data-bind="maze.level" data-type="num"><span>ふつう</span></label>
+          <label><input type="radio" name="mzLevel" value="3" data-bind="maze.level" data-type="num"><span>むずかしい</span></label>
+          <label><input type="radio" name="mzLevel" value="4" data-bind="maze.level" data-type="num"><span>とても<br>むずかしい</span></label>
+        </div>
+        <div class="note">むずかしいほど、道が細かく、長くなります。</div>
+      </div>
+      <div class="field">
+        <div class="lbl">めいろの形</div>
+        <div class="seg">
+          <label><input type="radio" name="mzShape" value="square" data-bind="maze.shape"><span>四角</span></label>
+          <label><input type="radio" name="mzShape" value="circle" data-bind="maze.shape"><span>丸</span></label>
+          <label><input type="radio" name="mzShape" value="diamond" data-bind="maze.shape"><span>ひし形</span></label>
+          <label><input type="radio" name="mzShape" value="heart" data-bind="maze.shape"><span>ハート</span></label>
+        </div>
+      </div>
+      <div class="notice" id="mazeNotice"></div>
+    </section>
+
+    <!-- 計算めいろの設定 -->
+    <section class="panel" id="calcSettings">
+      <h2>1. 計算めいろの設定</h2>
+      <div class="field">
+        <div class="lbl">計算の種類</div>
+        <select data-bind="calc.kind" style="width:100%">
+          <option value="add1">1けたのたし算（1年）</option>
+          <option value="sub1">ひき算・十いくつまで（1年）</option>
+          <option value="two">2けたのたし算・ひき算（2年）</option>
+          <option value="kuku">九九（2年）</option>
+          <option value="div">わり算・九九のはんい（3年）</option>
+          <option value="mul2">2けた×1けた（3年）</option>
+          <option value="dec">小数のたし算・ひき算（3・4年）</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="lbl">進み方のルール</div>
+        <div class="seg">
+          <label><input type="radio" name="clRule" value="target" data-bind="calc.rule"><span>答えが同じ数に<br>なるマスを通る</span></label>
+          <label><input type="radio" name="clRule" value="true" data-bind="calc.rule"><span>計算が正しい<br>マスを通る</span></label>
+        </div>
+        <div class="note">「計算が正しいマス」は、答えのまちがいを見つける力もつきます。</div>
+      </div>
+      <div class="field">
+        <div class="lbl">マスの数</div>
+        <div class="seg">
+          <label><input type="radio" name="clSize" value="5" data-bind="calc.size" data-type="num"><span>5×5</span></label>
+          <label><input type="radio" name="clSize" value="6" data-bind="calc.size" data-type="num"><span>6×6</span></label>
+          <label><input type="radio" name="clSize" value="7" data-bind="calc.size" data-type="num"><span>7×7</span></label>
+          <label><input type="radio" name="clSize" value="8" data-bind="calc.size" data-type="num"><span>8×8</span></label>
+        </div>
+      </div>
+      <div class="notice" id="calcNotice"></div>
     </section>
 
     <!-- クロスワードの設定 -->
@@ -294,6 +370,30 @@ table.ws td.hit { font-weight: bold; }
       </details>
 
       <h2 style="margin-top:14px">盤面の設定</h2>
+      <div class="only-anagram">
+        <div class="field">
+          <div class="lbl">問題の数（1つのわくの中）</div>
+          <select data-bind="anagram.pick" data-type="num">
+            <option value="5">5問</option><option value="6">6問</option><option value="8">8問</option><option value="10">10問</option><option value="12">12問</option><option value="15">15問</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="lbl">言葉の長さ（むずかしさ）</div>
+          <div class="seg">
+          <label><input type="radio" name="anLevel" value="1" data-bind="anagram.level" data-type="num"><span>3〜4文字</span></label>
+          <label><input type="radio" name="anLevel" value="2" data-bind="anagram.level" data-type="num"><span>3〜6文字</span></label>
+          <label><input type="radio" name="anLevel" value="3" data-bind="anagram.level" data-type="num"><span>長い言葉も</span></label>
+        </div>
+        </div>
+        <div class="field">
+          <div class="lbl">ヒント</div>
+          <div class="seg">
+          <label><input type="radio" name="anHint" value="clue" data-bind="anagram.hint"><span>ヒントの文</span></label>
+          <label><input type="radio" name="anHint" value="first" data-bind="anagram.hint"><span>はじめの1文字</span></label>
+          <label><input type="radio" name="anHint" value="none" data-bind="anagram.hint"><span>なし</span></label>
+        </div>
+        </div>
+      </div>
       <div class="only-search">
         <div class="field">
           <div class="lbl">さがす言葉の数</div>
@@ -462,7 +562,7 @@ table.ws td.hit { font-weight: bold; }
     <h2>使い方</h2>
     <h3>基本の流れ</h3>
     <ol>
-      <li>上のタブで「ナンプレ」か「クロスワード」をえらびます。</li>
+      <li>上のタブでパズルの種類をえらびます。</li>
       <li>左がわで、大きさや むずかしさ をえらびます。右がわの印刷イメージがすぐに変わります。</li>
       <li>「🖨 印刷する」をおします。印刷の画面で「送信先」を「PDFに保存」にすると、PDFファイルにできます。</li>
     </ol>
@@ -495,6 +595,20 @@ table.ws td.hit { font-weight: bold; }
       <li>「言葉の向き」でむずかしさが変わります。「よこ・たて」は低学年向け、「＋ななめ」「＋ぎゃく向き」はだんだんむずかしくなります。</li>
       <li>「問題にのせるもの」を「ヒントの文」にすると、さがす言葉はのせず、ヒントから言葉を考えてさがす問題になります。</li>
       <li>同じ言葉が2か所にできないように作っています。こたえの用紙では、言葉が線でかこまれます。</li>
+    </ul>
+    <h3>ならべかえ</h3>
+    <ul>
+      <li>ばらばらになった字をならべかえて、もとの言葉にするパズルです。言葉とヒントは、クロスワードと同じ表を使います。</li>
+      <li>「カイ」と「イカ」のように、同じ字でできる言葉がリストに2つあるときは、答えが2つになるので使いません。リストにない言葉ができることはあります。「ヒントの文」をのせておくと安心です。</li>
+    </ul>
+    <h3>めいろ</h3>
+    <ul>
+      <li>スタートからゴールまでの行き方は、いつも1通りです。形は、四角・丸・ひし形・ハートからえらべます。</li>
+    </ul>
+    <h3>計算めいろ</h3>
+    <ul>
+      <li>計算をしながら進むめいろです。「答えが同じ数になるマスを通る」と「計算が正しいマスを通る」の2つのルールがあります。</li>
+      <li>通れるマスは、いつも1本の道になっています。こたえの用紙では、通るマスに色がつきます。</li>
     </ul>
     <h3>問題の番号（シード値）</h3>
     <p>プリントのすみの「シード」の数字を左の「4.」に入れると、同じ問題を作り直せます（大きさ・むずかしさ・言葉・言葉の数が同じとき）。</p>
@@ -1370,9 +1484,269 @@ table.ws td.hit { font-weight: bold; }
     return errs;
   }
 
+  /* ================= ことばのならべかえ ================= */
+  // level：1＝3〜4文字、2＝3〜6文字、3＝3文字以上ぜんぶ
+  const AN_MAX = { 1: 4, 2: 6, 3: 12 };
+  const anKey = (chars) => chars.slice().sort().join('');
+  function buildAnagram(list, seed, K, opts) {
+    const level = (opts && opts.level) || 2;
+    const seen = {}, dup = [], pool = [], byKey = {};
+    let outOfRange = 0;
+    for (const w of list) {
+      if (seen[w.text]) { dup.push(w.text); continue; }
+      seen[w.text] = 1;
+      const chars = Array.from(w.text);
+      (byKey[anKey(chars)] = byKey[anKey(chars)] || []).push(w.text);
+      if (chars.length < 3 || chars.length > AN_MAX[level] || new Set(chars).size < 2) { outOfRange++; continue; }
+      pool.push({ text: w.text, clue: w.clue, orig: w.orig, chars });
+    }
+    // 同じ字の組でできる言葉がリストに2つあると、答えが2つになるので使わない
+    const ok = pool.filter((w) => byKey[anKey(w.chars)].length === 1);
+    const rng = makeRng(((seed >>> 0) * 41 + 13) >>> 0);
+    const want = Math.min(K || ok.length, 20);
+    const entries = rng.shuffle(ok.slice()).slice(0, want).map((w) => {
+      let mixed = w.chars.slice();
+      for (let t = 0; t < 200; t++) {
+        rng.shuffle(mixed);
+        const s = mixed.join('');
+        if (s === w.text) continue;
+        if (t < 100 && mixed[0] === w.chars[0]) continue;       // できれば、はじめの字も動かす
+        if (WS_NG.some((ng) => s.indexOf(ng) >= 0 && w.text.indexOf(ng) < 0)) continue;
+        break;
+      }
+      return Object.assign({ mixed }, w);
+    });
+    return { entries, dup, outOfRange, level, want: K ? Math.min(K, 20) : want };
+  }
+  function verifyAnagram(p) {
+    const errs = [], keys = {};
+    for (const e of p.entries) {
+      if (e.mixed.join('') === e.text) errs.push('ならびが答えと同じ:' + e.text);
+      if (anKey(e.mixed) !== anKey(Array.from(e.text))) errs.push('字がちがう:' + e.text);
+      if (keys[anKey(e.chars)]) errs.push('同じ字の組が2つ:' + e.text);
+      keys[anKey(e.chars)] = 1;
+    }
+    return errs;
+  }
+
+  /* ================= めいろ ================= */
+  const MAZE_N = { 1: 10, 2: 16, 3: 24, 4: 34 };
+  const DIR4 = [[-1, 0], [0, 1], [1, 0], [0, -1]];   // 上・右・下・左
+  function mazeMask(N, shape) {
+    const inside = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const x = ((c + 0.5) / N) * 2 - 1, y = ((r + 0.5) / N) * 2 - 1;
+      let ok = true;
+      if (shape === 'circle') ok = x * x + y * y <= 1.0;
+      else if (shape === 'diamond') ok = Math.abs(x) + Math.abs(y) <= 1.05;
+      else if (shape === 'heart') {
+        const X = x * 1.18, Y = -y * 1.18 + 0.14, q = X * X + Y * Y - 1;
+        ok = q * q * q - X * X * Y * Y * Y <= 0;
+      }
+      inside.push(ok ? 1 : 0);
+    }
+    // いちばん大きなかたまりだけを使う
+    const comp = new Array(N * N).fill(-1); let best = [], id = 0;
+    for (let s = 0; s < N * N; s++) {
+      if (!inside[s] || comp[s] >= 0) continue;
+      const q = [s]; comp[s] = id;
+      for (let i = 0; i < q.length; i++) for (const [dr, dc] of DIR4) {
+        const r = Math.floor(q[i] / N) + dr, c = (q[i] % N) + dc, k = r * N + c;
+        if (r < 0 || r >= N || c < 0 || c >= N || !inside[k] || comp[k] >= 0) continue;
+        comp[k] = id; q.push(k);
+      }
+      if (q.length > best.length) best = q;
+      id++;
+    }
+    const mask = new Array(N * N).fill(0); best.forEach((k) => { mask[k] = 1; });
+    return mask;
+  }
+  function mazePath(open, N, start, goal) {
+    const prev = {}; prev[start] = -1; const q = [start];
+    for (let i = 0; i < q.length; i++) {
+      if (q[i] === goal) break;
+      for (let d = 0; d < 4; d++) {
+        if (!(open[q[i]] & (1 << d))) continue;
+        const k = q[i] + DIR4[d][0] * N + DIR4[d][1];
+        if (prev[k] === undefined) { prev[k] = q[i]; q.push(k); }
+      }
+    }
+    if (prev[goal] === undefined) return null;
+    const path = []; for (let k = goal; k !== -1; k = prev[k]) path.push(k);
+    return path.reverse();
+  }
+  function buildMaze(level, shape, seed) {
+    const N = MAZE_N[level] || 16;
+    const mask = mazeMask(N, shape);
+    const start = mask.indexOf(1), goal = mask.lastIndexOf(1);
+    let best = null;
+    // いくつか作って、道のりが長いものを採用する
+    for (let a = 0; a < 6; a++) {
+      const rng = makeRng(((seed >>> 0) * 2003 + a * 6007 + level * 17) >>> 0);
+      const open = new Array(N * N).fill(0), seen = new Array(N * N).fill(0);
+      const st = [start]; seen[start] = 1;
+      while (st.length) {
+        // ときどき途中から枝を出して、行き止まりをふやす
+        const i = rng.next() < 0.9 ? st.length - 1 : rng.int(st.length);
+        const cur = st[i], r = Math.floor(cur / N), c = cur % N, ds = [];
+        for (let d = 0; d < 4; d++) {
+          const nr = r + DIR4[d][0], nc = c + DIR4[d][1], k = nr * N + nc;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N && mask[k] && !seen[k]) ds.push([d, k]);
+        }
+        if (!ds.length) { st.splice(i, 1); continue; }
+        const [d, k] = ds[rng.int(ds.length)];
+        open[cur] |= 1 << d; open[k] |= 1 << ((d + 2) % 4); seen[k] = 1; st.push(k);
+      }
+      const path = mazePath(open, N, start, goal);
+      if (!best || path.length > best.path.length) best = { open, path };
+    }
+    return { N, level, shape, mask, start, goal, open: best.open, path: best.path };
+  }
+  function verifyMaze(p) {
+    const errs = [], N = p.N, cells = p.mask.reduce((a, b) => a + b, 0);
+    let links = 0;
+    for (let k = 0; k < N * N; k++) for (let d = 0; d < 4; d++) {
+      if (!(p.open[k] & (1 << d))) continue;
+      const r = Math.floor(k / N) + DIR4[d][0], c = (k % N) + DIR4[d][1], j = r * N + c;
+      if (r < 0 || r >= N || c < 0 || c >= N || !p.mask[j] || !p.mask[k]) { errs.push('外につながっている'); continue; }
+      if (!(p.open[j] & (1 << ((d + 2) % 4)))) errs.push('かべが片がわだけ');
+      links++;
+    }
+    // 全部のマスがつながっていて、道の数が「マスの数−1」なら、輪がなく、行き方は1通り
+    if (links / 2 !== cells - 1) errs.push('道が1通りではない');
+    const seen = {}; seen[p.start] = 1; const q = [p.start];
+    for (let i = 0; i < q.length; i++) for (let d = 0; d < 4; d++) if (p.open[q[i]] & (1 << d)) {
+      const j = q[i] + DIR4[d][0] * N + DIR4[d][1]; if (!seen[j]) { seen[j] = 1; q.push(j); }
+    }
+    if (q.length !== cells) errs.push('入れないマスがある');
+    if (p.path[0] !== p.start || p.path[p.path.length - 1] !== p.goal) errs.push('道のはしがちがう');
+    return errs;
+  }
+
+  /* ================= 計算めいろ ================= */
+  // どの種類も [a, 記号, b, 答え]。小数は10倍した整数であつかう
+  const CALC_KINDS = {
+    add1: { min: 6 }, sub1: { min: 6 }, two: { min: 6 }, kuku: { min: 4 }, div: { min: 6 }, mul2: { min: 4 }, dec: { min: 6, dec: true }
+  };
+  const calcCache = {};
+  function calcAll(kind) {
+    if (calcCache[kind]) return calcCache[kind];
+    const L = [];
+    if (kind === 'add1') for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) L.push([a, '+', b, a + b]);
+    if (kind === 'sub1') for (let a = 2; a <= 18; a++) for (let b = 1; b <= 9; b++) if (a - b >= 1 && a - b <= 9) L.push([a, '−', b, a - b]);
+    if (kind === 'two') for (let a = 11; a <= 99; a++) for (let b = 11; b <= 99; b++) {
+      if (a + b <= 100) L.push([a, '+', b, a + b]);
+      if (a - b >= 1) L.push([a, '−', b, a - b]);
+    }
+    if (kind === 'kuku') for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) L.push([a, '×', b, a * b]);
+    if (kind === 'div') for (let b = 2; b <= 9; b++) for (let q = 1; q <= 9; q++) L.push([b * q, '÷', b, q]);
+    if (kind === 'mul2') for (let a = 11; a <= 99; a++) for (let b = 2; b <= 9; b++) L.push([a, '×', b, a * b]);
+    if (kind === 'dec') for (let a = 1; a <= 99; a++) for (let b = 1; b <= 99; b++) {
+      if (a % 10 === 0 || b % 10 === 0) continue;
+      if (a + b <= 100) L.push([a, '+', b, a + b]);
+      if (a - b >= 1) L.push([a, '−', b, a - b]);
+    }
+    return (calcCache[kind] = L);
+  }
+  // となりどうしがふれ合わない（近道ができない）道を作る
+  function calcPath(N, rng) {
+    let best = null;
+    const goal = N * N - 1, lo = Math.floor(N * N * 0.36);
+    for (let a = 0; a < 400; a++) {
+      const path = [0], on = {}; on[0] = 1;
+      for (;;) {
+        const cur = path[path.length - 1];
+        if (cur === goal) break;
+        const r = Math.floor(cur / N), c = cur % N, ds = [];
+        for (const [dr, dc] of DIR4) {
+          const nr = r + dr, nc = c + dc, k = nr * N + nc;
+          if (nr < 0 || nr >= N || nc < 0 || nc >= N || on[k]) continue;
+          let touch = 0;
+          for (const [er, ec] of DIR4) { const x = nr + er, y = nc + ec; if (x >= 0 && x < N && y >= 0 && y < N && on[x * N + y]) touch++; }
+          if (touch === 1) ds.push(k);
+        }
+        if (!ds.length) break;
+        const k = ds[rng.int(ds.length)]; path.push(k); on[k] = 1;
+      }
+      if (path[path.length - 1] !== goal) continue;
+      if (!best || path.length > best.length) best = path;
+      if (best.length >= lo && a >= 20) break;
+    }
+    if (!best) { best = []; for (let c = 0; c < N; c++) best.push(c); for (let r = 1; r < N; r++) best.push(r * N + N - 1); }
+    return best;
+  }
+  function buildCalcMaze(kind, rule, N, seed) {
+    const info = CALC_KINDS[kind], all = calcAll(kind);
+    const rng = makeRng(((seed >>> 0) * 3001 + N * 29 + 5) >>> 0);
+    const path = calcPath(N, rng), on = {}; path.forEach((k) => { on[k] = 1; });
+    const cells = new Array(N * N), used = {};
+    const id = (e) => e[0] + e[1] + e[2];
+    const fmt = (v) => (info.dec ? (v % 10 === 0 ? String(v / 10) : Math.floor(v / 10) + '.' + (v % 10)) : String(v));
+    const text = (e, shown) => fmt(e[0]) + e[1] + fmt(e[2]) + (shown == null ? '' : '=' + fmt(shown));
+    let target = null;
+    const pickNew = (test) => {
+      let e = null;
+      for (let t = 0; t < 400; t++) { const x = all[rng.int(all.length)]; if (test && !test(x)) continue; e = x; if (!used[id(x)]) break; }
+      used[id(e)] = 1; return e;
+    };
+    if (rule === 'target') {
+      const by = {}; all.forEach((e) => { (by[e[3]] = by[e[3]] || []).push(e); });
+      const cand = Object.keys(by).filter((k) => by[k].length >= info.min).map(Number);
+      target = cand[rng.int(cand.length)];
+      let bag = [];
+      for (const k of path) {
+        if (!bag.length) bag = rng.shuffle(by[target].slice());
+        const e = bag.pop();
+        cells[k] = { text: text(e), e, ok: true };
+      }
+      const span = info.dec || kind === 'two' ? 12 : kind === 'mul2' ? 40 : kind === 'kuku' ? 15 : 4;
+      for (let k = 0; k < N * N; k++) if (!on[k]) {
+        const near = rng.next() < 0.7;
+        const e = pickNew((x) => x[3] !== target && (!near || Math.abs(x[3] - target) <= span));
+        cells[k] = { text: text(e), e, ok: false };
+      }
+    } else {
+      for (let k = 0; k < N * N; k++) {
+        const e = pickNew((x) => !(kind === 'kuku' && (x[0] === 1 || x[2] === 1) && rng.next() < 0.7));
+        let shown = e[3];
+        if (!on[k]) {
+          let ds = [1, -1, 2, -2];
+          if (kind === 'kuku') ds = [e[0], -e[0], e[2], -e[2], 1, -1, 2, -2];
+          else if (kind === 'two' || kind === 'mul2' || kind === 'dec') ds = [1, -1, 10, -10, 10, -10];
+          ds = ds.filter((d) => e[3] + d > 0);
+          shown = e[3] + ds[rng.int(ds.length)];
+        }
+        cells[k] = { text: text(e, shown), e, shown, ok: !!on[k] };
+      }
+    }
+    return { N, kind, rule, target, targetText: target == null ? '' : fmt(target), cells, path };
+  }
+  // 画面の式を文字から計算し直して、通れるマスがちょうど1本の道になっているか確かめる
+  function verifyCalcMaze(p) {
+    const errs = [], N = p.N, dec = p.kind === 'dec', num = (s) => Math.round(Number(s) * 10);
+    const pass = p.cells.map((c) => {
+      const m = /^([\d.]+)([+−×÷])([\d.]+)(?:=([\d.]+))?$/.exec(c.text);
+      if (!m) { errs.push('式が読めない:' + c.text); return false; }
+      const a = num(m[1]), b = num(m[3]);
+      const v = m[2] === '+' ? a + b : m[2] === '−' ? a - b : m[2] === '×' ? a * b / 10 : (a / b) * 10;
+      if (v <= 0 || (!dec && v % 10 !== 0)) errs.push('答えがおかしい:' + c.text);
+      return p.rule === 'target' ? v === num(p.targetText) : v === num(m[4]);
+    });
+    const on = {}; p.path.forEach((k) => { on[k] = 1; });
+    pass.forEach((v, k) => { if (v !== !!on[k]) errs.push('通れるマスがちがう:' + p.cells[k].text); });
+    p.path.forEach((k, i) => {
+      let deg = 0;
+      for (const [dr, dc] of DIR4) { const r = Math.floor(k / N) + dr, c = (k % N) + dc; if (r >= 0 && r < N && c >= 0 && c < N && pass[r * N + c]) deg++; }
+      if (deg !== (i === 0 || i === p.path.length - 1 ? 1 : 2)) errs.push('道がわかれている');
+    });
+    if (p.path[0] !== 0 || p.path[p.path.length - 1] !== N * N - 1) errs.push('道のはしがちがう');
+    return errs;
+  }
+
   global.Core = {
     makeRng, geo, countSolutions, LEVELS_FOR, humanSolve, rate, generateSudoku, checkSudokuSolution, LEVEL_NAMES,
-    normalizeAnswer, cleanKana, toKatakana, toHiragana, buildCrossword, buildCrosswordPick, decorateCrossword, verifyCrossword, buildWordSearch, verifyWordSearch
+    normalizeAnswer, cleanKana, toKatakana, toHiragana, buildCrossword, buildCrosswordPick, decorateCrossword, verifyCrossword, buildWordSearch, verifyWordSearch,
+    buildAnagram, verifyAnagram, buildMaze, verifyMaze, buildCalcMaze, verifyCalcMaze
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2583,12 +2957,15 @@ const SAMPLE_LISTS = [
   const DEFAULTS = {
     tab: 'sudoku',
     paper: { size: 'A4', orient: 'portrait', perPage: 1 },
-    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', titleSearch: 'ことばさがし', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
+    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', titleSearch: 'ことばさがし', titleAnagram: 'ことばのならべかえ', titleMaze: 'めいろ', titleCalc: '計算めいろ', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
     sudoku: { size: 6, level: 1, symbols: false },
     cross: { gridSize: 11, smallToLarge: true, kana: 'kata', pick: 12, hintLetters: 0, keyword: '', showAnswerList: true, blackBlocks: false, wordBank: false, listId: 'sample-animals', words: [] },
     search: { size: 8, pick: 8, level: 1, list: 'words' },
+    anagram: { pick: 8, level: 2, hint: 'clue' },
+    maze: { level: 2, shape: 'square' },
+    calc: { kind: 'add1', rule: 'target', size: 6 },
     sheets: 1,
-    seeds: { sudoku: 0, cross: 0, search: 0 }
+    seeds: { sudoku: 0, cross: 0, search: 0, anagram: 0, maze: 0, calc: 0 }
   };
   function merge(base, over) {
     const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
@@ -2604,8 +2981,13 @@ const SAMPLE_LISTS = [
   if (!state.seeds.sudoku) state.seeds.sudoku = randSeed();
   if (!state.seeds.cross) state.seeds.cross = randSeed();
   if (!state.seeds.search) state.seeds.search = randSeed();
-  if (['sudoku', 'cross', 'search'].indexOf(state.tab) < 0) state.tab = 'sudoku';
-  const titleKey = () => ({ sudoku: 'titleSudoku', cross: 'titleCross', search: 'titleSearch' })[state.tab];
+  const TITLE_KEYS = { sudoku: 'titleSudoku', cross: 'titleCross', search: 'titleSearch', anagram: 'titleAnagram', maze: 'titleMaze', calc: 'titleCalc' };
+  const WORD_TABS = ['cross', 'search', 'anagram'];   // 言葉のリストを使うタブ
+  ['anagram', 'maze', 'calc'].forEach((k) => { if (!state.seeds[k]) state.seeds[k] = randSeed(); });
+  if (!TITLE_KEYS[state.tab]) state.tab = 'sudoku';
+  const titleKey = () => TITLE_KEYS[state.tab];
+  const usesWords = () => WORD_TABS.indexOf(state.tab) >= 0;
+  const pickNow = () => state[state.tab] && state[state.tab].pick;
   if (!state.cross.words || !state.cross.words.length) {
     state.cross.words = SAMPLE_LISTS[0].words.map(([a, c]) => ({ answer: a, clue: c }));
     state.cross.listId = SAMPLE_LISTS[0].id;
@@ -2635,7 +3017,7 @@ const SAMPLE_LISTS = [
 
   /* ---------- 生成 ---------- */
   const memo = new Map();
-  let current = { sudoku: null, cross: null, search: null };
+  let current = { sudoku: null, cross: null, search: null, anagram: null, maze: null, calc: null };
   let runToken = 0;
   let notices = { sudoku: '', cross: '' };
 
@@ -2669,6 +3051,16 @@ const SAMPLE_LISTS = [
           memo.set(key, p);
         }
         out.push(p);
+      }
+    } else if (kind === 'maze' || kind === 'calc' || kind === 'anagram') {
+      // すぐに作れるので、おぼえておかずに毎回作る
+      const list = kind === 'anagram' ? wordEntries() : null;
+      for (let i = 0; i < total; i++) {
+        const seed = base + i;
+        const p = kind === 'maze' ? C.buildMaze(state.maze.level, state.maze.shape, seed)
+          : kind === 'calc' ? C.buildCalcMaze(state.calc.kind, state.calc.rule, state.calc.size, seed)
+            : C.buildAnagram(list, seed, state.anagram.pick, { level: state.anagram.level });
+        out.push(p.entries && !p.entries.length ? null : Object.assign(p, { seed }));
       }
     } else if (kind === 'search') {
       const list = wordEntries();
@@ -2747,7 +3139,7 @@ const SAMPLE_LISTS = [
     const h = state.header;
     const title = h[titleKey()];
     let s = '<div class="ph" style="height:' + spec.height + 'mm">';
-    s += '<div class="ph-title-row" style="height:11mm"><div class="ph-title">' + esc(title) + (isAnswer ? '　<span style="border:0.4mm solid #000;padding:0 2mm;border-radius:1mm">こたえ</span>' : '') + '</div>';
+    s += '<div class="ph-title-row" style="height:11mm"><div class="ph-title">' + esc(title) + (isAnswer ? '　<span style="display:inline-block;line-height:1.2;border:0.4mm solid #000;padding:0 2mm;border-radius:1mm">こたえ</span>' : '') + '</div>';
     s += '<div class="ph-date">' + (h.showDate && !isAnswer ? fmtDate() : '') + '</div></div>';
     for (const r of spec.rows) {
       if (r === 'name') {
@@ -2961,6 +3353,105 @@ const SAMPLE_LISTS = [
     return s;
   }
 
+  /* ---------- ならべかえ・めいろ・計算めいろの描画 ---------- */
+  function boxHead(p, no, label, isAns, text, ih) {
+    const instrH = !isAns && state.header.showInstr ? Math.min(11, Math.max(7.5, ih * 0.07)) : 0;
+    let s = '<div class="plabel"><span>No.' + no + '　' + label + '</span><span>シード ' + p.seed + '</span></div>';
+    if (instrH) s += '<div class="instr fit" data-fs="' + r1(Math.min(4, instrH * 0.42)) + '" style="height:' + r1(instrH) + 'mm">' + text + '</div>';
+    return { s, remH: ih - 4.5 - instrH - 1.5 };
+  }
+  function anagramBox(p, isAns, bw, bh, no) {
+    const iw = bw - 4, a = state.anagram;
+    let n = isAns && p.shown ? p.shown : p.entries.length;
+    const small = p.entries.some((e) => e.orig && e.orig !== e.text);
+    const { s, remH } = boxHead(p, no, '@@N@@問', isAns, '○の中の字をならべかえて、' + (a.hint === 'clue' ? 'ヒントに合う' : 'もとの') + '言葉を□に書こう。' + (small ? '小さい「ッ」「ャ」なども、大きい字で書いてあります。' : ''), bh - 4);
+    const hasClue = a.hint === 'clue';
+    // 1列と2列をくらべて、マスが大きくなるほうにする。どちらでも入りきらないときは、問題の数を減らす
+    let best = null;
+    for (; n >= 1; n--) {
+      const es = p.entries.slice(0, n);
+      const Lmax = Math.max(...es.map((e) => e.chars.length)), Cmax = Math.max(...es.map((e) => Array.from(e.clue || '').length), 1);
+      best = null;
+      for (const cols of [1, 2]) {
+        const colW = (iw - (cols - 1) * 5) / cols, rowH = Math.min(30, remH / Math.ceil(n / cols));
+        const need = Math.ceil((Cmax * 2.15) / (colW - 8)) * 2.7 + 0.4;   // 字をいちばん小さくしたときに必要な高さ
+        const clueH = hasClue ? Math.max(need, Math.min(colW < 110 ? 10 : 5.5, rowH * 0.42)) : 0;
+        const cell = Math.min((colW - 7) / (2 * Lmax + 0.9), rowH - clueH - 2, 13);
+        if (!best || cell > best.cell + 0.3) best = { cols, colW, rowH, clueH, cell };
+      }
+      if (best.cell >= 4.2 || n === 1) break;
+    }
+    if (!isAns) p.shown = n;
+    const { cols, colW, rowH, clueH, cell } = best, w = r1(cell), f = r1(cell * 0.62);
+    if (cell < 5) smallBoxes = true;
+    let t = s.replace('@@N@@', n) + '<div class="anwrap" style="width:' + r1(iw) + 'mm;grid-template-columns:repeat(' + cols + ',' + r1(colW) + 'mm);column-gap:5mm">';
+    p.entries.slice(0, n).forEach((e, i) => {
+      t += '<div class="anrow" style="height:' + r1(rowH) + 'mm"><b class="anno" style="font-size:' + r1(Math.min(4.2, cell * 0.6)) + 'mm">' + (i + 1) + '</b><div class="anbody">';
+      if (hasClue) t += '<div class="anclue fit" data-fs="' + (state.paper.perPage === 1 ? 4 : 3.4) + '" style="height:' + r1(clueH) + 'mm">' + esc(e.clue || '（ヒントなし）') + '</div>';
+      t += '<div class="anline" style="font-size:' + f + 'mm;height:' + w + 'mm">';
+      e.mixed.forEach((ch) => { t += '<span class="antile" style="width:' + w + 'mm;height:' + w + 'mm">' + esc(disp(ch)) + '</span>'; });
+      t += '<span class="anarrow" style="width:' + r1(cell * 0.9) + 'mm">→</span>';
+      e.chars.forEach((ch, j) => { t += '<span class="ansq" style="width:' + w + 'mm;height:' + w + 'mm">' + (isAns || (a.hint === 'first' && j === 0) ? esc(disp(ch)) : '') + '</span>'; });
+      t += '</div></div></div>';
+    });
+    return t + '</div>';
+  }
+  const MAZE_LV = { 1: 'かんたん', 2: 'ふつう', 3: 'むずかしい', 4: 'とてもむずかしい' };
+  function mazeBox(p, isAns, bw, bh, no) {
+    const { s, remH } = boxHead(p, no, MAZE_LV[p.level], isAns, 'スタートからゴールまで、線をこえないように進もう。', bh - 4);
+    const N = p.N, side = Math.min(bw - 6, remH - 13), cell = side / N;
+    if (cell < 3.4) smallBoxes = true;
+    const lw = Math.max(0.25, Math.min(0.7, cell * 0.11)), X = (v) => r1(v * cell);
+    const isIn = (r, c) => r >= 0 && r < N && c >= 0 && c < N && p.mask[r * N + c];
+    let d = '';
+    for (let r = 0; r <= N; r++) for (let c = 0; c <= N; c++) {
+      // 上のかべ・左のかべ
+      if ((isIn(r, c) || isIn(r - 1, c)) && !(isIn(r, c) && (p.open[r * N + c] & 1)) && !(r * N + c === p.start && c < N) && !(c < N && (r - 1) * N + c === p.goal && r > 0)) d += 'M' + X(c) + ' ' + X(r) + 'h' + X(1);
+      if ((isIn(r, c) || isIn(r, c - 1)) && !(isIn(r, c) && (p.open[r * N + c] & 8))) d += 'M' + X(c) + ' ' + X(r) + 'v' + X(1);
+    }
+    const sc = (p.start % N) + 0.5, sr = Math.floor(p.start / N), gc = (p.goal % N) + 0.5, gr = Math.floor(p.goal / N) + 1;
+    const fs = 4;
+    // 名札は、わくの外にはみ出さない位置に置く
+    const lx = (v) => r1(Math.max(9, Math.min(side - 9, v * cell)));
+    let g = '<svg class="mzsvg" style="width:' + r1(side + 2) + 'mm;height:' + r1(side + 13) + 'mm" viewBox="-1 -6.5 ' + r1(side + 2) + ' ' + r1(side + 13) + '">';
+    g += '<path d="' + d + '" fill="none" stroke="#000" stroke-width="' + r1(lw) + '" stroke-linecap="square"/>';
+    if (isAns) {
+      const pts = [[sc, sr - 0.3]].concat(p.path.map((k) => [(k % N) + 0.5, Math.floor(k / N) + 0.5]), [[gc, gr + 0.3]]);
+      g += '<polyline points="' + pts.map((q) => X(q[0]) + ',' + X(q[1])).join(' ') + '" fill="none" stroke="#777" stroke-width="' + r1(Math.max(0.5, cell * 0.3)) + '" stroke-linejoin="round"/>';
+    }
+    g += '<text x="' + lx(sc) + '" y="' + r1(sr * cell - 1.8) + '" font-size="' + fs + '" text-anchor="middle">スタート</text>';
+    g += '<text x="' + lx(gc) + '" y="' + r1(gr * cell + 5) + '" font-size="' + fs + '" text-anchor="middle">ゴール</text>';
+    return s + g + '</svg>';
+  }
+  const CALC_NAMES = { add1: '1けたのたし算', sub1: 'ひき算（十いくつまで）', two: '2けたのたし算・ひき算', kuku: '九九', div: 'わり算', mul2: '2けた×1けた', dec: '小数のたし算・ひき算' };
+  function calcBox(p, isAns, bw, bh, no) {
+    const how = p.rule === 'target' ? '答えが <b class="big">' + p.targetText + '</b> になるマスだけを通って、' : '計算が<b>正しいマス</b>だけを通って、';
+    const { s, remH } = boxHead(p, no, CALC_NAMES[p.kind], isAns, how + 'スタートからゴールまで進もう。たて・よこに進めます。', bh - 4);
+    const N = p.N, H0 = 6.5, cw = Math.min((bw - 6) / N, 30), ch = Math.min((remH - H0 * 2) / N, cw);
+    // 式の長さ（数字は半分、記号は1文字ぶん）に合わせて字の大きさを決める
+    const em = (t) => Array.from(t).reduce((a, x) => a + (/[0-9]/.test(x) ? 0.56 : x === '.' ? 0.35 : 1), 0);
+    // 「式＝答え」は、1行だと字が小さくなるときは2行に分ける
+    const lines = (t, two) => { const i = t.indexOf('='); return two && i > 0 ? [t.slice(0, i), t.slice(i)] : [t]; };
+    const size = (two) => Math.min(ch * (two ? 0.36 : 0.55), (cw * 0.86) / Math.max(...p.cells.map((c) => Math.max(...lines(c.text, two).map(em)))));
+    const two = p.rule === 'true' && size(true) > size(false), fs = size(two);
+    if (fs < 2.6) smallBoxes = true;
+    const W = cw * N, H = ch * N;
+    let g = '<svg class="mzsvg" style="width:' + r1(W + 2) + 'mm;height:' + r1(H + H0 * 2) + 'mm" viewBox="-1 ' + -H0 + ' ' + r1(W + 2) + ' ' + r1(H + H0 * 2) + '">';
+    p.cells.forEach((c, k) => {
+      const x = (k % N) * cw, y = Math.floor(k / N) * ch, hit = isAns && c.ok;
+      g += '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(cw) + '" height="' + r1(ch) + '" fill="' + (hit ? '#d6d6d6' : '#fff') + '" stroke="#000" stroke-width="0.35"/>';
+    });
+    p.cells.forEach((c, k) => {
+      const x = ((k % N) + 0.5) * cw, y = (Math.floor(k / N) + 0.5) * ch, hit = isAns && c.ok;
+      const ls = lines(c.text, two);
+      ls.forEach((t, i) => { g += '<text class="cq" x="' + r1(x) + '" y="' + r1(y + fs * (0.36 + (i - (ls.length - 1) / 2) * 1.2)) + '" font-size="' + r1(fs) + '" text-anchor="middle"' + (hit ? ' font-weight="bold"' : isAns ? ' fill="#777"' : '') + '>' + esc(t) + '</text>'; });
+    });
+    g += '<rect x="0" y="0" width="' + r1(W) + '" height="' + r1(H) + '" fill="none" stroke="#000" stroke-width="0.8"/>';
+    g += '<text x="0" y="-1.8" font-size="4">スタート ↓</text><text x="' + r1(W) + '" y="' + r1(H + 4.8) + '" font-size="4" text-anchor="end">↓ ゴール</text>';
+    return s + g + '</svg>';
+  }
+  const BOX_FN = { sudoku: sudokuBox, cross: crossBox, search: searchBox, anagram: anagramBox, maze: mazeBox, calc: calcBox };
+
   /* ---------- ページ全体 ---------- */
   function pageHTML(isAnswer, puzzles, startNo) {
     const { w, h } = pageDims();
@@ -2975,7 +3466,7 @@ const SAMPLE_LISTS = [
       const no = startNo + j;
       let inner;
       if (!p) inner = '<div class="empty-msg" style="font-size:4mm">言葉を2つ以上入れてください</div>';
-      else inner = state.tab === 'sudoku' ? sudokuBox(p, isAnswer, bw, bh, no) : state.tab === 'search' ? searchBox(p, isAnswer, bw, bh, no) : crossBox(p, isAnswer, bw, bh, no);
+      else inner = BOX_FN[state.tab](p, isAnswer, bw, bh, no);
       const k = boxReg.length;
       boxReg.push({ p, isAns: isAnswer, bw, bh, no });
       boxes += '<div class="pbox' + (per > 1 ? ' sep' : '') + '" data-k="' + k + '" style="width:' + r1(bw) + 'mm;height:' + r1(bh) + 'mm">' + inner + '</div>';
@@ -2986,15 +3477,16 @@ const SAMPLE_LISTS = [
   }
 
   let boxReg = [];
-  let tightClues = false;
+  let tightClues = false, smallBoxes = false;
   function render() {
     boxReg = [];
+    smallBoxes = false;
     const kind = state.tab, list = current[kind] || [];
     const per = state.paper.perPage, sheets = state.sheets;
     const { w, h } = pageDims();
     $('pageStyle').textContent = '@page { size: ' + w + 'mm ' + h + 'mm; margin: 0; }';
-    if (kind !== 'sudoku' && !list.some((p) => p && p.entries.length)) {
-      $('pages').innerHTML = '<div class="empty-msg">左の表に、答えとヒントを2つ以上入れてください。</div>';
+    if (usesWords() && !list.some((p) => p && p.entries.length)) {
+      $('pages').innerHTML = '<div class="empty-msg">' + (kind === 'anagram' && wordEntries().length ? 'この長さで使える言葉がありません。「言葉の長さ」を変えるか、3文字以上の言葉を足してください。' : '左の表に、答えとヒントを2つ以上入れてください。') + '</div>';
       return;
     }
     let html = '';
@@ -3009,7 +3501,7 @@ const SAMPLE_LISTS = [
     pagesEl.innerHTML = html;
     fitPreview();
     autofit();
-    if (kind !== 'sudoku') adaptCross();
+    if (kind === 'cross' || kind === 'search') adaptCross();
   }
 
   function fitPreview() {
@@ -3099,6 +3591,17 @@ const SAMPLE_LISTS = [
       $('sudokuNotice').innerHTML = fb.length
         ? 'この大きさでは「' + C.LEVEL_NAMES[state.sudoku.level] + '」の問題を作れなかったため、' + fb.length + '問は「' + C.LEVEL_NAMES[fb[0].level] + '」になっています。'
         : '';
+    } else if (state.tab === 'maze' || state.tab === 'calc') {
+      $(state.tab + 'Notice').innerHTML = smallBoxes ? (state.tab === 'maze' ? '道のはばがせまくなっています。' : '式の字が小さくなっています。') + '1枚にのせる問題の数を減らすか、用紙を大きくすると見やすくなります。' : '';
+    } else if (state.tab === 'anagram') {
+      const p0 = (current.anagram || []).filter(Boolean)[0];
+      let msg = '';
+      if (p0 && p0.entries.length < p0.want) msg += 'この長さで使える言葉が' + p0.entries.length + '語しかないため、問題の数が少なくなっています。「言葉の長さ」を変えるか、言葉を足してください。<br>';
+      if (p0 && p0.dup.length) msg += '同じ言葉が2回入っています：' + esc(p0.dup.join('、')) + '<br>';
+      const cut = (current.anagram || []).filter((p) => p && p.shown < p.entries.length);
+      if (cut.length) msg += '場所が足りないため、1つのわくの問題を' + Math.min(...cut.map((p) => p.shown)) + '問に減らしました。1枚にのせる数を減らすか、用紙を大きくすると全部入ります。<br>';
+      if (smallBoxes) msg += 'マスが小さくなっています。1枚にのせる問題の数か、言葉の数を減らすと書きやすくなります。<br>';
+      $('crossNotice').innerHTML = msg;
     } else if (state.tab === 'search') {
       const list = (current.search || []).filter(Boolean);
       let msg = '';
@@ -3143,7 +3646,7 @@ const SAMPLE_LISTS = [
       return { ok: false, msg: '' };
     }
     const len = Array.from(n.text).length;
-    const gs = state.tab === 'search' ? state.search.size : state.cross.gridSize;
+    const gs = state.tab === 'anagram' ? 99 : state.tab === 'search' ? state.search.size : state.cross.gridSize;
     if (len > gs) return { ok: false, msg: len + '文字：盤面（' + gs + 'マス）より長いです' };
     const showText = disp(n.text);
     return { ok: true, msg: '→ ' + showText + '（' + len + '文字）' + (w.clue && w.clue.trim() ? '' : '　※ヒントがありません') };
@@ -3170,7 +3673,7 @@ const SAMPLE_LISTS = [
       m.className = 'msg' + (st.ok ? ' ok' : '');
       if (st.ok) okCount++;
     });
-    $('wordCount').textContent = '使える言葉：' + okCount + '語' + ((state.tab === 'search' ? state.search.pick : state.cross.pick) && okCount > (state.tab === 'search' ? state.search.pick : state.cross.pick) ? '（1問に' + (state.tab === 'search' ? state.search.pick : state.cross.pick) + '語ずつ使います）' : '');
+    $('wordCount').textContent = '使える言葉：' + okCount + '語' + (pickNow() && okCount > pickNow() ? '（1問に' + pickNow() + '語ずつ使います）' : '');
   }
   function wordsChanged() { refreshRowMsgs(); saveState(); scheduleUpdate(400); }
 
@@ -3341,9 +3844,10 @@ const SAMPLE_LISTS = [
     $('seedInput').value = state.seeds[state.tab];
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
     $('sudokuSettings').style.display = state.tab === 'sudoku' ? '' : 'none';
-    $('crossSettings').style.display = state.tab === 'sudoku' ? 'none' : '';
-    document.querySelectorAll('.only-cross').forEach((el) => { el.style.display = state.tab === 'cross' ? '' : 'none'; });
-    document.querySelectorAll('.only-search').forEach((el) => { el.style.display = state.tab === 'search' ? '' : 'none'; });
+    $('crossSettings').style.display = usesWords() ? '' : 'none';
+    $('mazeSettings').style.display = state.tab === 'maze' ? '' : 'none';
+    $('calcSettings').style.display = state.tab === 'calc' ? '' : 'none';
+    WORD_TABS.forEach((k) => document.querySelectorAll('.only-' + k).forEach((el) => { el.style.display = state.tab === k ? '' : 'none'; }));
   }
   function onControl(e) {
     const el = e.target;
@@ -3353,7 +3857,7 @@ const SAMPLE_LISTS = [
     clampState();
     syncControls();
     saveState();
-    if (el.dataset.bind === 'cross.smallToLarge' || el.dataset.bind === 'cross.gridSize' || el.dataset.bind === 'cross.pick' || el.dataset.bind === 'cross.kana' || el.dataset.bind === 'search.pick' || el.dataset.bind === 'search.size') refreshRowMsgs();
+    if (el.dataset.bind === 'cross.smallToLarge' || el.dataset.bind === 'cross.gridSize' || el.dataset.bind === 'cross.pick' || el.dataset.bind === 'cross.kana' || el.dataset.bind === 'search.pick' || el.dataset.bind === 'search.size' || el.dataset.bind === 'anagram.pick') refreshRowMsgs();
     scheduleUpdate(el.type === 'text' || el.type === 'number' ? 400 : 50);
   }
   document.querySelector('.side').addEventListener('change', onControl);
