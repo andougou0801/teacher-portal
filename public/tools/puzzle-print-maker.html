@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:;">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>パズルプリント作成（ナンプレ・クロスワード・ことばさがし・ならべかえ・めいろ）</title>
+<title>パズルプリント作成（ナンプレ・クロスワード・ことばさがし・ならべかえ・めいろ・暗号）</title>
 <style>
 :root {
   --kfont: "UD デジタル 教科書体 N", "UD Digi Kyokasho N", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho N-R",
@@ -163,6 +163,19 @@ table.ws td.hit { font-weight: bold; }
 .antile { border-radius: 50%; font-size: 0.92em; }
 .ansq + .ansq { border-left: none; }
 .anarrow { flex: none; text-align: center; font-size: 0.8em; }
+.citable { display: grid; justify-content: center; flex: none; margin-top: 0.5mm; padding: 0 0 0.3mm 0.3mm; }
+.cie { border: 0.3mm solid #000; margin: 0 0 -0.3mm -0.3mm; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; line-height: 1; min-width: 0; }
+.cie .cic { border-top: 0.2mm dotted #000; width: 100%; font-size: 0.92em; }
+.cic { position: relative; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.cisym { width: 70%; height: 70%; display: block; }
+.cim { position: absolute; right: -3%; top: -3%; width: 34%; height: 34%; }
+.cibody { display: grid; align-content: start; margin-top: 2.5mm; }
+.ciitem { display: flex; min-width: 0; }
+.ciitem > b { flex: none; text-align: center; }
+.ciline { display: flex; align-items: flex-start; }
+.ciline > span { flex: none; }
+.cib { display: flex; align-items: center; justify-content: center; border: 0.3mm solid #000; margin-right: -0.3mm; line-height: 1; }
+.cip { display: flex; align-items: flex-end; justify-content: center; line-height: 1.5; }
 .mzsvg { display: block; flex: none; font-family: var(--kfont); }
 .instr .big { font-size: 1.35em; }
 .empty-msg { padding: 40px; text-align: center; color: #555; font-size: 18px; background: #fff; border-radius: 10px; }
@@ -221,6 +234,7 @@ table.ws td.hit { font-weight: bold; }
     <button class="tab" data-tab="anagram">ならべかえ</button>
     <button class="tab" data-tab="maze">めいろ</button>
     <button class="tab" data-tab="calc">計算めいろ</button>
+    <button class="tab" data-tab="cipher">暗号</button>
   </nav>
   <div class="topright">
     <button class="btn" id="btnData">データの保存・読み込み</button>
@@ -323,6 +337,45 @@ table.ws td.hit { font-weight: bold; }
       <div class="notice" id="calcNotice"></div>
     </section>
 
+    <!-- 暗号の設定 -->
+    <section class="panel" id="cipherSettings">
+      <h2>暗号の設定</h2>
+      <div class="field">
+        <div class="lbl">暗号にするもの</div>
+        <div class="seg">
+          <label><input type="radio" name="ciSource" value="list" data-bind="cipher.source"><span>言葉のリスト</span></label>
+          <label><input type="radio" name="ciSource" value="message" data-bind="cipher.source"><span>自分で書いた<br>メッセージ</span></label>
+        </div>
+      </div>
+      <div class="field" id="cipherMsg">
+        <div class="lbl">メッセージ（ひらがな・カタカナ、100字まで）</div>
+        <textarea data-bind="cipher.message" rows="4" style="width:100%"></textarea>
+        <div class="note">言葉の間にスペースを入れると、読みやすくなります。改行もできます。</div>
+      </div>
+      <div class="field" id="cipherPick">
+        <div class="lbl">言葉の数（1つのわくの中）</div>
+        <select data-bind="cipher.pick" data-type="num">
+          <option value="4">4語</option><option value="5">5語</option><option value="6">6語</option><option value="8">8語</option><option value="10">10語</option><option value="12">12語</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="lbl">暗号の種類（むずかしさ）</div>
+        <div class="seg">
+          <label><input type="radio" name="ciKind" value="symbol" data-bind="cipher.kind"><span>記号</span></label>
+          <label><input type="radio" name="ciKind" value="number" data-bind="cipher.kind"><span>数字</span></label>
+          <label><input type="radio" name="ciKind" value="shift" data-bind="cipher.kind"><span>五十音ずらし<br>（むずかしい）</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">答えの字</div>
+        <div class="seg">
+          <label><input type="radio" name="ciKana" value="hira" data-bind="cipher.kana"><span>ひらがな</span></label>
+          <label><input type="radio" name="ciKana" value="kata" data-bind="cipher.kana"><span>カタカナ</span></label>
+        </div>
+      </div>
+      <div class="notice" id="cipherNotice"></div>
+    </section>
+
     <!-- クロスワードの設定 -->
     <section class="panel" id="crossSettings">
       <h2>1. 言葉とヒントを入れる</h2>
@@ -369,7 +422,7 @@ table.ws td.hit { font-weight: bold; }
         </div>
       </details>
 
-      <h2 style="margin-top:14px">盤面の設定</h2>
+      <h2 class="not-cipher" style="margin-top:14px">盤面の設定</h2>
       <div class="only-anagram">
         <div class="field">
           <div class="lbl">問題の数（1つのわくの中）</div>
@@ -445,14 +498,14 @@ table.ws td.hit { font-weight: bold; }
         </select>
       </div>
       </div>
-      <div class="field">
+      <div class="field not-cipher">
         <div class="lbl">小さい字（ッ ャ ュ ョ など）</div>
         <div class="seg">
           <label><input type="radio" name="cwSmall" value="1" data-bind="cross.smallToLarge" data-type="bool"><span>大きい字にする</span></label>
           <label><input type="radio" name="cwSmall" value="0" data-bind="cross.smallToLarge" data-type="bool"><span>小さいまま</span></label>
         </div>
       </div>
-      <div class="field">
+      <div class="field not-cipher">
         <div class="lbl">マスに書く字</div>
         <div class="seg">
           <label><input type="radio" name="cwKana" value="kata" data-bind="cross.kana"><span>カタカナ</span></label>
@@ -609,6 +662,12 @@ table.ws td.hit { font-weight: bold; }
     <ul>
       <li>計算をしながら進むめいろです。「答えが同じ数になるマスを通る」と「計算が正しいマスを通る」の2つのルールがあります。</li>
       <li>通れるマスは、いつも1本の道になっています。こたえの用紙では、通るマスに色がつきます。</li>
+    </ul>
+    <h3>暗号</h3>
+    <ul>
+      <li>表を見て、記号や数字を字になおすパズルです。言葉のリストのほか、「自分で書いたメッセージ」も暗号にできます。学期末やお楽しみ会におすすめです。</li>
+      <li>「が」は「か」の記号に「゛」をつけて表します。「五十音ずらし」は、全部の字を同じ数だけうしろにずらした暗号です。小さい字は大きい字になります。</li>
+      <li>「作る枚数」をふやすと、同じメッセージでも、1枚ごとにちがう暗号になります。</li>
     </ul>
     <h3>問題の番号（シード値）</h3>
     <p>プリントのすみの「シード」の数字を左の「4.」に入れると、同じ問題を作り直せます（大きさ・むずかしさ・言葉・言葉の数が同じとき）。</p>
@@ -1743,10 +1802,89 @@ table.ws td.hit { font-weight: bold; }
     return errs;
   }
 
+  /* ================= 暗号 ================= */
+  const GOJUON = Array.from('アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン');
+  const CI_ORDER = GOJUON.concat(Array.from('ァィゥェォッャュョヮー'));
+  const CI_SYMBOLS = 60;       // 画面がわで用意している記号の数
+  const CI_MAXLEN = 100;       // メッセージの長さの上限
+  // 「ガ」は「カ」と「゛」に分ける。表には「カ」だけをのせる
+  function ciSplit(ch) {
+    const d = Array.from(ch.normalize('NFD'));
+    return { ch, base: d[0], mark: d[1] === '\u3099' ? '゛' : d[1] === '\u309A' ? '゜' : '' };
+  }
+  // メッセージを、行→言葉→字 に分ける。使えない字（漢字・英字など）は bad に入れる
+  function parseMessage(raw) {
+    const bad = {}; let count = 0, cut = false;
+    const lines = [];
+    for (const row of String(raw || '').replace(/\r/g, '').split('\n')) {
+      const words = [];
+      for (const w of toKatakana(row.normalize('NFKC')).split(/[\s\u3000]+/)) {
+        const chars = [];
+        for (let ch of Array.from(w)) {
+          if (/[-—―‐~〜～]/.test(ch)) ch = 'ー';
+          if (!/[ァ-ヴー、。!?・0-9「」]/.test(ch)) { bad[ch] = 1; continue; }
+          if (count >= CI_MAXLEN) { cut = true; continue; }
+          count++; chars.push(ch === '!' ? '！' : ch === '?' ? '？' : ch);
+        }
+        if (chars.length) words.push(chars);
+      }
+      if (words.length) lines.push(words);
+    }
+    return { lines, bad: Object.keys(bad), count, cut };
+  }
+  const ciIsKana = (ch) => /[ァ-ヴー]/.test(ch);
+  const CI_SMALL = { ァ: 'ア', ィ: 'イ', ゥ: 'ウ', ェ: 'エ', ォ: 'オ', ッ: 'ツ', ャ: 'ヤ', ュ: 'ユ', ョ: 'ヨ', ヮ: 'ワ', ヵ: 'カ', ヶ: 'ケ' };
+  // items：[{ words: [[字…], …] }]。kind：symbol（記号）／number（数字）／shift（ずらし）
+  function buildCipher(items, kind, seed, K) {
+    const rng = makeRng(((seed >>> 0) * 53 + 17) >>> 0);
+    let use = items;
+    if (K) {
+      const seen = {}, uniq = items.filter((it) => { const k = it.words.map((w) => w.join('')).join(' '); if (seen[k]) return false; seen[k] = 1; return true; });
+      use = rng.shuffle(uniq).slice(0, K);
+    }
+    const table = [], code = {};
+    const plain = use.map((it) => it.words.map((w) => w.map((c) => {
+      const ch = kind === 'shift' && CI_SMALL[c] ? CI_SMALL[c] : (c === 'ヵ' || c === 'ヶ') ? CI_SMALL[c] : c;
+      return ciIsKana(ch) ? ciSplit(ch) : { ch, plain: true };
+    })));
+    let shift = 0;
+    if (kind === 'shift') {
+      const ks = rng.shuffle([1, 2, 3]);
+      const conv = (t, k) => (t.plain || t.base === 'ー' ? t.ch : GOJUON[(GOJUON.indexOf(t.base) + k) % GOJUON.length]);
+      shift = ks.find((k) => !plain.some((it) => it.some((w) => { const s = w.map((t) => conv(t, k)).join(''); return WS_NG.some((ng) => s.indexOf(ng) >= 0); }))) || ks[0];
+      plain.forEach((it) => it.forEach((w) => w.forEach((t) => { if (!t.plain) t.code = conv(t, shift); })));
+    } else {
+      const need = {};
+      plain.forEach((it) => it.forEach((w) => w.forEach((t) => { if (!t.plain) need[t.base] = 1; })));
+      const n0 = Object.keys(need).length;
+      // 使わない字も少しまぜて、表を見ただけで答えがわからないようにする
+      const want = Math.min(CI_SYMBOLS, Math.max(20, Math.ceil((n0 + 4) / 10) * 10));
+      for (const ch of rng.shuffle(GOJUON.slice())) { if (Object.keys(need).length >= want) break; need[ch] = 1; }
+      const chars = CI_ORDER.filter((ch) => need[ch]);
+      const nums = rng.shuffle(chars.map((_, i) => i + 1));
+      chars.forEach((ch, i) => { code[ch] = nums[i]; table.push({ ch, code: nums[i] }); });
+      plain.forEach((it) => it.forEach((w) => w.forEach((t) => { if (!t.plain) t.code = code[t.base]; })));
+    }
+    return { kind, shift, table, items: plain, k: K || 0 };
+  }
+  // 表（またはずらす数）だけを使って暗号を読みとき、もとの文にもどるか確かめる
+  function verifyCipher(p) {
+    const errs = [], back = {};
+    p.table.forEach((t) => { if (back[t.code]) errs.push('同じ記号が2つ:' + t.code); back[t.code] = t.ch; if (t.code < 1 || t.code > CI_SYMBOLS) errs.push('記号がない'); });
+    p.items.forEach((it) => it.forEach((w) => w.forEach((t) => {
+      if (t.plain) return;
+      const b = p.kind === 'shift' ? (t.code === 'ー' ? 'ー' : GOJUON[(GOJUON.indexOf(t.code) - p.shift + GOJUON.length) % GOJUON.length]) : back[t.code];
+      const s = (b + (t.mark === '゛' ? '\u3099' : t.mark === '゜' ? '\u309A' : '')).normalize('NFC');
+      if (s !== t.ch) errs.push('もどらない:' + t.ch + '→' + s);
+    })));
+    return errs;
+  }
+
   global.Core = {
     makeRng, geo, countSolutions, LEVELS_FOR, humanSolve, rate, generateSudoku, checkSudokuSolution, LEVEL_NAMES,
     normalizeAnswer, cleanKana, toKatakana, toHiragana, buildCrossword, buildCrosswordPick, decorateCrossword, verifyCrossword, buildWordSearch, verifyWordSearch,
-    buildAnagram, verifyAnagram, buildMaze, verifyMaze, buildCalcMaze, verifyCalcMaze
+    buildAnagram, verifyAnagram, buildMaze, verifyMaze, buildCalcMaze, verifyCalcMaze,
+    buildCipher, verifyCipher, parseMessage, GOJUON, CI_MAXLEN
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2957,15 +3095,16 @@ const SAMPLE_LISTS = [
   const DEFAULTS = {
     tab: 'sudoku',
     paper: { size: 'A4', orient: 'portrait', perPage: 1 },
-    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', titleSearch: 'ことばさがし', titleAnagram: 'ことばのならべかえ', titleMaze: 'めいろ', titleCalc: '計算めいろ', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
+    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', titleSearch: 'ことばさがし', titleAnagram: 'ことばのならべかえ', titleMaze: 'めいろ', titleCalc: '計算めいろ', titleCipher: '暗号をとこう', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
     sudoku: { size: 6, level: 1, symbols: false },
     cross: { gridSize: 11, smallToLarge: true, kana: 'kata', pick: 12, hintLetters: 0, keyword: '', showAnswerList: true, blackBlocks: false, wordBank: false, listId: 'sample-animals', words: [] },
     search: { size: 8, pick: 8, level: 1, list: 'words' },
     anagram: { pick: 8, level: 2, hint: 'clue' },
     maze: { level: 2, shape: 'square' },
     calc: { kind: 'add1', rule: 'target', size: 6 },
+    cipher: { kind: 'symbol', source: 'list', pick: 8, kana: 'hira', message: 'いつも がんばって いるね。\nこれからも おうえん しているよ！' },
     sheets: 1,
-    seeds: { sudoku: 0, cross: 0, search: 0, anagram: 0, maze: 0, calc: 0 }
+    seeds: { sudoku: 0, cross: 0, search: 0, anagram: 0, maze: 0, calc: 0, cipher: 0 }
   };
   function merge(base, over) {
     const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
@@ -2981,12 +3120,12 @@ const SAMPLE_LISTS = [
   if (!state.seeds.sudoku) state.seeds.sudoku = randSeed();
   if (!state.seeds.cross) state.seeds.cross = randSeed();
   if (!state.seeds.search) state.seeds.search = randSeed();
-  const TITLE_KEYS = { sudoku: 'titleSudoku', cross: 'titleCross', search: 'titleSearch', anagram: 'titleAnagram', maze: 'titleMaze', calc: 'titleCalc' };
-  const WORD_TABS = ['cross', 'search', 'anagram'];   // 言葉のリストを使うタブ
-  ['anagram', 'maze', 'calc'].forEach((k) => { if (!state.seeds[k]) state.seeds[k] = randSeed(); });
+  const TITLE_KEYS = { sudoku: 'titleSudoku', cross: 'titleCross', search: 'titleSearch', anagram: 'titleAnagram', maze: 'titleMaze', calc: 'titleCalc', cipher: 'titleCipher' };
+  const WORD_TABS = ['cross', 'search', 'anagram', 'cipher'];   // 言葉のリストを使うタブ
+  ['anagram', 'maze', 'calc', 'cipher'].forEach((k) => { if (!state.seeds[k]) state.seeds[k] = randSeed(); });
   if (!TITLE_KEYS[state.tab]) state.tab = 'sudoku';
   const titleKey = () => TITLE_KEYS[state.tab];
-  const usesWords = () => WORD_TABS.indexOf(state.tab) >= 0;
+  const usesWords = () => WORD_TABS.indexOf(state.tab) >= 0 && !(state.tab === 'cipher' && state.cipher.source === 'message');
   const pickNow = () => state[state.tab] && state[state.tab].pick;
   if (!state.cross.words || !state.cross.words.length) {
     state.cross.words = SAMPLE_LISTS[0].words.map(([a, c]) => ({ answer: a, clue: c }));
@@ -3017,7 +3156,7 @@ const SAMPLE_LISTS = [
 
   /* ---------- 生成 ---------- */
   const memo = new Map();
-  let current = { sudoku: null, cross: null, search: null, anagram: null, maze: null, calc: null };
+  let current = { sudoku: null, cross: null, search: null, anagram: null, maze: null, calc: null, cipher: null };
   let runToken = 0;
   let notices = { sudoku: '', cross: '' };
 
@@ -3052,6 +3191,10 @@ const SAMPLE_LISTS = [
         }
         out.push(p);
       }
+    } else if (kind === 'cipher') {
+      const msg = state.cipher.source === 'message';
+      const items = msg ? C.parseMessage(state.cipher.message).lines.map((words) => ({ words })) : wordEntries().map((w) => ({ words: [Array.from(w.orig)] }));
+      for (let i = 0; i < total; i++) out.push(items.length ? Object.assign(C.buildCipher(items, state.cipher.kind, base + i, msg ? 0 : state.cipher.pick), { seed: base + i }) : null);
     } else if (kind === 'maze' || kind === 'calc' || kind === 'anagram') {
       // すぐに作れるので、おぼえておかずに毎回作る
       const list = kind === 'anagram' ? wordEntries() : null;
@@ -3450,7 +3593,104 @@ const SAMPLE_LISTS = [
     g += '<text x="0" y="-1.8" font-size="4">スタート ↓</text><text x="' + r1(W) + '" y="' + r1(H + 4.8) + '" font-size="4" text-anchor="end">↓ ゴール</text>';
     return s + g + '</svg>';
   }
-  const BOX_FN = { sudoku: sudokuBox, cross: crossBox, search: searchBox, anagram: anagramBox, maze: mazeBox, calc: calcBox };
+  /* ---------- 暗号の描画 ---------- */
+  // 記号は、フォントにたよらず線で描く。12の形 × 5つの中身 ＝ 60種類。[形, 中心x, 中心y]
+  const CI_SHAPES = [
+    ['<circle cx="5" cy="5" r="4.2"/>', 5, 5],
+    ['<path d="M1 1h8v8h-8z"/>', 5, 5],
+    ['<path d="M5 .7L9.5 9H.5z"/>', 5, 6.3],
+    ['<path d="M5 .3L9.4 5L5 9.7L.6 5z"/>', 5, 5],
+    ['<path d="M5 .3L6.35 3.6L9.8 3.9L7.2 6.2L8 9.7L5 7.8L2 9.7L2.8 6.2L.2 3.9L3.65 3.6z"/>', 5, 5.4],
+    ['<path d="M5 9.4C-1.6 4.6 1 .7 3 .9C4.2 1 5 2.4 5 2.4C5 2.4 5.8 1 7 .9C9 .7 11.6 4.6 5 9.4z"/>', 5, 4.7],
+    ['<path d="M3.2 .6h3.6v2.6h2.6v3.6h-2.6v2.6h-3.6v-2.6h-2.6v-3.6h2.6z"/>', 5, 5],
+    ['<path d="M7.6 .8A4.6 4.6 0 1 0 7.6 9.2A5.6 5.6 0 0 1 7.6 .8z"/>', 3, 5],
+    ['<path d="M.5 7.6A4.5 5.6 0 0 1 9.5 7.6z"/>', 5, 5.1],
+    ['<path d="M5 .5L9.3 4.2V9.4H.7V4.2z"/>', 5, 6],
+    ['<path d="M.5 1L9.5 1L5 9.4z"/>', 5, 3.7],
+    ['<path d="M.4 3.2H5V.7L9.7 5L5 9.3V6.8H.4z"/>', 5, 5]
+  ];
+  function ciSymbol(code) {
+    const [d, x, y] = CI_SHAPES[(code - 1) % 12], v = Math.floor((code - 1) / 12);
+    const inner = v === 2 ? '<circle cx="' + x + '" cy="' + y + '" r="1.15" fill="#000" stroke="none"/>'
+      : v === 3 ? '<path d="M' + (x - 1.7) + ' ' + y + 'h3.4" stroke-width="1"/>'
+        : v === 4 ? '<path d="M' + (x - 1.2) + ' ' + (y - 1.2) + 'l2.4 2.4M' + (x + 1.2) + ' ' + (y - 1.2) + 'l-2.4 2.4" stroke-width=".8"/>' : '';
+    return '<svg class="cisym" viewBox="-.3 -.3 10.6 10.6"><g fill="' + (v === 1 ? '#000' : 'none') + '" stroke="#000" stroke-width=".65" stroke-linejoin="round">' + d + inner + '</g></svg>';
+  }
+  // 「゛」「゜」は、小さくても見えるように線で描く
+  const ciMark = (m) => '<svg class="cim" viewBox="0 0 10 10"><g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">' + (m === '゛' ? '<path d="M1.6 3.2L4 8M5.8 1.6L8.2 6.4"/>' : '<circle cx="5" cy="5" r="3"/>') + '</g></svg>';
+  const ciDisp = (ch) => (state.cipher.kana === 'hira' ? C.toHiragana(ch) : ch);
+  const ciCode = (p, code) => (p.kind === 'symbol' ? ciSymbol(code) : p.kind === 'number' ? String(code) : esc(ciDisp(code)));
+  // 言葉のとちゅうで切れないように、行に分ける。幅はマスいくつ分かで数える
+  function ciLines(words, max) {
+    const W = (t) => (t.plain ? 0.7 : 1), lines = []; let cur = [], w = 0;
+    const flush = () => { if (cur.length) lines.push(cur); cur = []; w = 0; };
+    for (const word of words) {
+      const ww = word.reduce((a, t) => a + W(t), 0);
+      if (cur.length && w + 0.6 + ww > max) flush();
+      if (cur.length) { cur.push(null); w += 0.6; }
+      for (const t of word) {
+        // 「。」などだけが次の行に行かないように、少しのはみ出しは行の中でゆるす
+        if (w + W(t) > max && !(t.plain && w + W(t) <= max + 0.7)) flush();
+        cur.push(t); w += W(t);
+      }
+    }
+    flush();
+    return lines;
+  }
+  const CI_NAMES = { symbol: '記号の暗号', number: '数字の暗号', shift: 'ずらし暗号' };
+  function cipherBox(p, isAns, bw, bh, no) {
+    const iw = bw - 4, msg = !p.k;
+    const text = p.kind === 'shift'
+      ? 'もとの字を、五十音のじゅんで<b>' + p.shift + '字うしろ</b>にずらして書いてあります。<b>' + p.shift + '字前</b>にもどして読もう。（「' + ciDisp('ア') + '」の前は「' + ciDisp('ン') + '」）'
+      : '下の表を見て、' + (p.kind === 'number' ? '数字' : '記号') + 'を字になおそう。' + (msg ? 'どんなメッセージかな？' : 'どんな言葉かな？');
+    const { s, remH } = boxHead(p, no, CI_NAMES[p.kind], isAns, text, bh - 4);
+    // 表
+    const T = p.kind === 'shift' ? C.GOJUON.map((ch) => ({ ch })) : p.table, tall = p.kind === 'shift' ? 1.15 : 1.95;
+    let tc = 9.5, per = 1, rows = 1;
+    for (; tc > 3; tc -= 0.25) {
+      per = Math.min(T.length, Math.floor(iw / tc)); per = per >= 20 ? 20 : per >= 15 ? 15 : per >= 10 ? 10 : per;
+      rows = Math.ceil(T.length / per);
+      if (rows * tc * tall <= remH * 0.36) break;
+    }
+    let t = '<div class="citable" style="grid-template-columns:repeat(' + per + ',' + r1(tc) + 'mm)">';
+    T.forEach((e) => { t += '<div class="cie" style="height:' + r1(tc * tall) + 'mm;font-size:' + r1(tc * 0.6) + 'mm"><span>' + esc(ciDisp(e.ch)) + '</span>' + (e.code ? '<span class="cic" style="height:' + r1(tc * 0.95) + 'mm">' + ciCode(p, e.code) + '</span>' : '') + '</div>'; });
+    t += '</div>';
+    const H = remH - rows * tc * tall - 3.5, NO = msg ? 0 : 7, RH = 2.45;
+    // 本文：入る中でいちばん大きいマスをさがす
+    let n = isAns && p.shown ? p.shown : p.items.length, fit = null;
+    const tryFit = (min) => {
+      for (let cell = 12; cell >= min; cell -= 0.25) for (const cols of msg ? [1] : [1, 2]) {
+        const colW = (iw - (cols - 1) * 4) / cols, ls = p.items.slice(0, n).map((it) => ciLines(it, (colW - NO) / cell - (msg ? 0.75 : 0.1)));
+        if (!msg && ls.some((l) => l.length > 1)) continue;
+        const lineN = msg ? ls.reduce((a, l) => a + l.length, 0) : Math.ceil(n / cols);
+        if (lineN * cell * RH <= H) return { cell, cols, colW, ls, lineN };
+      }
+      return null;
+    };
+    if (msg) fit = tryFit(3.2);
+    else { while (!(fit = tryFit(4.2)) && n > 1) n--; if (!fit) fit = tryFit(2.5); }
+    if (!isAns) { p.shown = n; p.over = !fit; }
+    if (!fit || p.over) return s + '<div class="empty-msg" style="font-size:4mm;padding:4mm">メッセージが長くて、ここに入りきりません。</div>';
+    const { cell, cols, colW, ls, lineN } = fit, c = r1(cell);
+    if (cell < 5) smallBoxes = true;
+    const rowH = Math.min(cell * RH * 1.35, H / lineN);
+    const line = (l) => {
+      let q = '<div class="ciline" style="height:' + r1(rowH) + 'mm">';
+      l.forEach((k) => {
+        if (!k) { q += '<span style="width:' + r1(cell * 0.6) + 'mm"></span>'; return; }
+        if (k.plain) { q += '<span class="cip" style="width:' + r1(cell * 0.7) + 'mm;height:' + r1(cell * 2) + 'mm;font-size:' + r1(cell * 0.6) + 'mm">' + esc(k.ch) + '</span>'; return; }
+        q += '<span class="cit" style="width:' + c + 'mm"><span class="cic" style="height:' + c + 'mm;font-size:' + r1(cell * (p.kind === 'number' ? 0.55 : 0.64)) + 'mm">' + ciCode(p, k.code) + (k.mark ? ciMark(k.mark) : '') + '</span>' +
+          '<span class="cib" style="height:' + c + 'mm;font-size:' + r1(cell * 0.62) + 'mm">' + (isAns ? esc(ciDisp(k.ch)) : '') + '</span></span>';
+      });
+      return q + '</div>';
+    };
+    t += '<div class="cibody" style="width:' + r1(iw) + 'mm;grid-template-columns:repeat(' + cols + ',' + r1(colW) + 'mm);column-gap:4mm">';
+    ls.forEach((l, i) => {
+      t += '<div class="ciitem">' + (msg ? '' : '<b style="width:' + NO + 'mm;line-height:' + c + 'mm;font-size:' + r1(Math.min(4.2, cell * 0.6)) + 'mm">' + (i + 1) + '</b>') + '<div>' + l.map(line).join('') + '</div></div>';
+    });
+    return s + t + '</div>';
+  }
+  const BOX_FN = { sudoku: sudokuBox, cross: crossBox, search: searchBox, anagram: anagramBox, maze: mazeBox, calc: calcBox, cipher: cipherBox };
 
   /* ---------- ページ全体 ---------- */
   function pageHTML(isAnswer, puzzles, startNo) {
@@ -3485,7 +3725,11 @@ const SAMPLE_LISTS = [
     const per = state.paper.perPage, sheets = state.sheets;
     const { w, h } = pageDims();
     $('pageStyle').textContent = '@page { size: ' + w + 'mm ' + h + 'mm; margin: 0; }';
-    if (usesWords() && !list.some((p) => p && p.entries.length)) {
+    if (kind === 'cipher' && !list[0]) {
+      $('pages').innerHTML = '<div class="empty-msg">' + (state.cipher.source === 'message' ? '左のわくに、メッセージをひらがなかカタカナで入れてください。' : '左の表に、言葉を入れてください。') + '</div>';
+      return;
+    }
+    if (usesWords() && kind !== 'cipher' && !list.some((p) => p && p.entries.length)) {
       $('pages').innerHTML = '<div class="empty-msg">' + (kind === 'anagram' && wordEntries().length ? 'この長さで使える言葉がありません。「言葉の長さ」を変えるか、3文字以上の言葉を足してください。' : '左の表に、答えとヒントを2つ以上入れてください。') + '</div>';
       return;
     }
@@ -3591,6 +3835,16 @@ const SAMPLE_LISTS = [
       $('sudokuNotice').innerHTML = fb.length
         ? 'この大きさでは「' + C.LEVEL_NAMES[state.sudoku.level] + '」の問題を作れなかったため、' + fb.length + '問は「' + C.LEVEL_NAMES[fb[0].level] + '」になっています。'
         : '';
+    } else if (state.tab === 'cipher') {
+      const ps = (current.cipher || []).filter(Boolean), m = state.cipher.source === 'message' ? C.parseMessage(state.cipher.message) : null;
+      let msg = '';
+      if (m && m.bad.length) msg += '使えない字があったので、とばしました：' + esc(m.bad.slice(0, 12).join(' ')) + '<br>漢字は、読みをひらがなで入れてください。<br>';
+      if (m && m.cut) msg += 'メッセージは' + C.CI_MAXLEN + '字までです。あとの字は入っていません。<br>';
+      if (ps.some((p) => p.over)) msg += '<b>メッセージが長くて、用紙に入りきりません。</b>1枚にのせる問題の数を減らすか、短くしてください。<br>';
+      const cut = ps.filter((p) => p.shown < p.items.length);
+      if (cut.length) msg += '場所が足りないため、1つのわくの言葉を' + Math.min(...cut.map((p) => p.shown)) + '語に減らしました。1枚にのせる数を減らすか、用紙を大きくすると全部入ります。<br>';
+      if (smallBoxes) msg += 'マスが小さくなっています。1枚にのせる問題の数を減らすと書きやすくなります。<br>';
+      $('cipherNotice').innerHTML = msg;
     } else if (state.tab === 'maze' || state.tab === 'calc') {
       $(state.tab + 'Notice').innerHTML = smallBoxes ? (state.tab === 'maze' ? '道のはばがせまくなっています。' : '式の字が小さくなっています。') + '1枚にのせる問題の数を減らすか、用紙を大きくすると見やすくなります。' : '';
     } else if (state.tab === 'anagram') {
@@ -3646,7 +3900,7 @@ const SAMPLE_LISTS = [
       return { ok: false, msg: '' };
     }
     const len = Array.from(n.text).length;
-    const gs = state.tab === 'anagram' ? 99 : state.tab === 'search' ? state.search.size : state.cross.gridSize;
+    const gs = state.tab === 'anagram' || state.tab === 'cipher' ? 99 : state.tab === 'search' ? state.search.size : state.cross.gridSize;
     if (len > gs) return { ok: false, msg: len + '文字：盤面（' + gs + 'マス）より長いです' };
     const showText = disp(n.text);
     return { ok: true, msg: '→ ' + showText + '（' + len + '文字）' + (w.clue && w.clue.trim() ? '' : '　※ヒントがありません') };
@@ -3847,6 +4101,10 @@ const SAMPLE_LISTS = [
     $('crossSettings').style.display = usesWords() ? '' : 'none';
     $('mazeSettings').style.display = state.tab === 'maze' ? '' : 'none';
     $('calcSettings').style.display = state.tab === 'calc' ? '' : 'none';
+    $('cipherSettings').style.display = state.tab === 'cipher' ? '' : 'none';
+    $('cipherMsg').style.display = state.cipher.source === 'message' ? '' : 'none';
+    $('cipherPick').style.display = state.cipher.source === 'message' ? 'none' : '';
+    document.querySelectorAll('.not-cipher').forEach((el) => { el.style.display = state.tab === 'cipher' ? 'none' : ''; });
     WORD_TABS.forEach((k) => document.querySelectorAll('.only-' + k).forEach((el) => { el.style.display = state.tab === k ? '' : 'none'; }));
   }
   function onControl(e) {
@@ -3857,11 +4115,11 @@ const SAMPLE_LISTS = [
     clampState();
     syncControls();
     saveState();
-    if (el.dataset.bind === 'cross.smallToLarge' || el.dataset.bind === 'cross.gridSize' || el.dataset.bind === 'cross.pick' || el.dataset.bind === 'cross.kana' || el.dataset.bind === 'search.pick' || el.dataset.bind === 'search.size' || el.dataset.bind === 'anagram.pick') refreshRowMsgs();
-    scheduleUpdate(el.type === 'text' || el.type === 'number' ? 400 : 50);
+    if (el.dataset.bind === 'cross.smallToLarge' || el.dataset.bind === 'cross.gridSize' || el.dataset.bind === 'cross.pick' || el.dataset.bind === 'cross.kana' || el.dataset.bind === 'search.pick' || el.dataset.bind === 'search.size' || el.dataset.bind === 'anagram.pick' || el.dataset.bind === 'cipher.pick') refreshRowMsgs();
+    scheduleUpdate(el.type === 'text' || el.type === 'number' || el.type === 'textarea' ? 400 : 50);
   }
   document.querySelector('.side').addEventListener('change', onControl);
-  document.querySelector('.side').addEventListener('input', (e) => { if (e.target.type === 'text' || e.target.type === 'number') onControl(e); });
+  document.querySelector('.side').addEventListener('input', (e) => { if (e.target.type === 'text' || e.target.type === 'number' || e.target.type === 'textarea') onControl(e); });
   document.querySelectorAll('[data-step]').forEach((b) => {
     b.onclick = () => {
       setPath(b.dataset.step, (Number(getPath(b.dataset.step)) || 0) + Number(b.dataset.d));
