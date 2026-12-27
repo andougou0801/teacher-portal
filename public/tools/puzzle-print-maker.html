@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:;">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>パズルプリント作成（ナンプレ・クロスワード・ことばさがし・ならべかえ・めいろ・暗号・しりとり迷路）</title>
+<title>パズルプリント作成（ナンプレ・クロスワード・ことばさがし・ならべかえ・めいろ・暗号・しりとり迷路・数字つなぎ）</title>
 <style>
 :root {
   --kfont: "UD デジタル 教科書体 N", "UD Digi Kyokasho N", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho N-R",
@@ -236,6 +236,7 @@ table.ws td.hit { font-weight: bold; }
     <button class="tab" data-tab="calc">計算めいろ</button>
     <button class="tab" data-tab="cipher">暗号</button>
     <button class="tab" data-tab="siri">しりとり迷路</button>
+    <button class="tab" data-tab="link">数字つなぎ</button>
   </nav>
   <div class="topright">
     <button class="btn" id="btnData">データの保存・読み込み</button>
@@ -336,6 +337,28 @@ table.ws td.hit { font-weight: bold; }
         </div>
       </div>
       <div class="notice" id="calcNotice"></div>
+    </section>
+
+    <!-- 数字つなぎの設定 -->
+    <section class="panel" id="linkSettings">
+      <h2>1. 数字つなぎの設定</h2>
+      <div class="field">
+        <div class="lbl">マスの数</div>
+        <div class="seg">
+          <label><input type="radio" name="lkSize" value="5" data-bind="link.size" data-type="num"><span>5×5</span></label>
+          <label><input type="radio" name="lkSize" value="6" data-bind="link.size" data-type="num"><span>6×6</span></label>
+          <label><input type="radio" name="lkSize" value="7" data-bind="link.size" data-type="num"><span>7×7</span></label>
+          <label><input type="radio" name="lkSize" value="8" data-bind="link.size" data-type="num"><span>8×8</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">むずかしさ</div>
+        <div class="seg">
+          <label><input type="radio" name="lkLevel" value="1" data-bind="link.level" data-type="num"><span>ふつう</span></label>
+          <label><input type="radio" name="lkLevel" value="2" data-bind="link.level" data-type="num"><span>むずかしい<br>（長い線が多い）</span></label>
+        </div>
+      </div>
+      <div class="notice" id="linkNotice"></div>
     </section>
 
     <!-- しりとり迷路の設定 -->
@@ -705,6 +728,11 @@ table.ws td.hit { font-weight: bold; }
       <li>しりとりでつながる言葉のマスをたどって、ゴールを目指します。行き方はいつも1通りです。</li>
       <li>「言葉のリスト」を選ぶと、表の言葉を優先して使います。しりとりがつながらない分は、用意した言葉でおぎないます。</li>
       <li>「ー」や小さい字で終わる言葉（スキー、かぼちゃ など）は、読み方で迷わないように使いません。</li>
+    </ul>
+    <h3>数字つなぎ</h3>
+    <ul>
+      <li>同じ数字どうしを、たて・よこの線でつなぐパズルです。線が交わったり、ほかの数字のマスを通ったりしてはいけません。</li>
+      <li>答えはいつも1つだけで、できあがると全部のマスに線が通ります。はじめての子には5×5がおすすめです。</li>
     </ul>
     <h3>問題の番号（シード値）</h3>
     <p>プリントのすみの「シード」の数字を左の「4.」に入れると、同じ問題を作り直せます（大きさ・むずかしさ・言葉・言葉の数が同じとき）。</p>
@@ -2016,11 +2044,93 @@ table.ws td.hit { font-weight: bold; }
     return errs;
   }
 
+  /* ================= 数字つなぎ ================= */
+  // つなぎ方が何通りあるかを、1マスずつ順に見て数える（2通り以上は 2）。通らないマスがあるつなぎ方も数える
+  // 境目の線：0＝なし、正の数＝その数字につながる線、負の数＝まだ数字につながっていない線の両はし
+  function linkCount(N, clue) {
+    let cur = new Map([[new Array(N + 1).fill(0).join(), [new Array(N + 1).fill(0), 1]]]);   // [0..N-1]＝下へ出る線、[N]＝右へ出る線
+    for (let k = 0; k < N * N; k++) {
+      const r = Math.floor(k / N), c = k % N, v = clue[k], next = new Map();
+      const add = (s, n) => {
+        let id = 0; const mp = {}, t = s.map((x) => (x < 0 ? mp[x] || (mp[x] = --id) : x)), key = t.join(), o = next.get(key);
+        if (o) o[1] = Math.min(2, o[1] + n); else next.set(key, [t, n]);
+      };
+      for (const [st, n] of cur.values()) {
+        const L = st[N], U = st[c], s = st.slice(); s[N] = 0; s[c] = 0;
+        const put = (d, x) => { if (d ? r < N - 1 : c < N - 1) { const t = s.slice(); t[d ? c : N] = x; add(t, n); } };
+        const mate = (x, to) => { for (let i = 0; i <= N; i++) if (s[i] === x) { s[i] = to; return; } };
+        if (v) {
+          if (L && U) continue;
+          const X = L || U;
+          if (!X) { put(0, v); put(1, v); } else if (X > 0) { if (X === v) add(s, n); } else { mate(X, v); add(s, n); }
+        } else if (!L && !U) {
+          add(s, n);
+          if (r < N - 1 && c < N - 1) { const t = s.slice(); t[N] = -99; t[c] = -99; add(t, n); }
+        } else if (!L || !U) { put(0, L || U); put(1, L || U); }
+        else if (L > 0 && U > 0) { if (L === U) add(s, n); }
+        else if (L !== U) { if (L > 0) mate(U, L); else mate(L, U); add(s, n); }
+      }
+      cur = next;
+      if (cur.size > 60000) return 2;
+    }
+    const e = cur.get(new Array(N + 1).fill(0).join());
+    return e ? e[1] : 0;
+  }
+  // free のマスを、自分とふれ合わない線で全部うめる。できなければ null
+  function linkFill(N, near, free, rng, minLen, maxLen) {
+    const own = {}, paths = [], left = new Set(free);
+    const canAdd = (id, end, n) => left.has(n) && near[n].every((m) => m === end || own[m] !== id);
+    const deg = (k) => near[k].filter((m) => left.has(m)).length;
+    while (left.size) {
+      // すみや行き止まりなど、あとで残りやすいマスから始める
+      let st = null, bd = 9; for (const k of left) { const d = deg(k) + rng.next() * 0.9; if (d < bd) { bd = d; st = k; } }
+      const id = paths.length + 1, path = [st], lim = minLen + rng.int(maxLen - minLen + 1); own[st] = id; left.delete(st);
+      while (path.length < lim) {
+        const end = path[path.length - 1], cs = near[end].filter((n) => canAdd(id, end, n));
+        if (!cs.length) break;
+        cs.sort((a, b) => a - b); let b = cs[0], bs = 9;
+        for (const n of cs) { const x = deg(n) + rng.next() * 2; if (x < bs) { bs = x; b = n; } }
+        path.push(b); own[b] = id; left.delete(b);
+      }
+      if (path.length < minLen) return null;
+      paths.push(path);
+    }
+    return paths;
+  }
+  function linkClue(N, paths) { const cl = new Array(N * N).fill(0); paths.forEach((p, i) => { cl[p[0]] = cl[p[p.length - 1]] = i + 1; }); return cl; }
+  // level：1＝ふつう（短い線が多い）／2＝むずかしい（長い線が多い）
+  function buildLink(N, level, seed) {
+    const near = siriNear(N), all = near.map((_, i) => i), rng = makeRng(((seed >>> 0) * 6007 + N * 41 + level * 13 + 3) >>> 0);
+    const maxLen = level === 1 ? N + 4 : N * 2 + 5, want = N - 1;   // むずかしい方は、線の本数を少なくする
+    let best = null;
+    for (let t = 0; t < 6000 && !best; t++) {
+      const ps = linkFill(N, near, all, rng, 3, maxLen);
+      if (!ps || (level === 2 && ps.length > want && t < 3000)) continue;
+      if (linkCount(N, linkClue(N, ps)) === 1) best = ps;
+    }
+    if (!best) return null;
+    const paths = rng.shuffle(best);
+    return { N, level, paths, clue: linkClue(N, paths) };
+  }
+  function verifyLink(p) {
+    const errs = [], N = p.N, on = {};
+    p.paths.forEach((path, i) => {
+      path.forEach((k, j) => {
+        if (on[k]) errs.push('線が重なる'); on[k] = 1;
+        if (j && Math.abs(Math.floor(k / N) - Math.floor(path[j - 1] / N)) + Math.abs((k % N) - (path[j - 1] % N)) !== 1) errs.push('線がとぶ');
+        if (p.clue[k] !== (j === 0 || j === path.length - 1 ? i + 1 : 0)) errs.push('数字の場所がちがう');
+      });
+    });
+    if (Object.keys(on).length !== N * N) errs.push('通らないマスがある');
+    if (linkCount(N, p.clue) !== 1) errs.push('答えが1つでない');
+    return errs;
+  }
+
   global.Core = {
     makeRng, geo, countSolutions, LEVELS_FOR, humanSolve, rate, generateSudoku, checkSudokuSolution, LEVEL_NAMES,
     normalizeAnswer, cleanKana, toKatakana, toHiragana, buildCrossword, buildCrosswordPick, decorateCrossword, verifyCrossword, buildWordSearch, verifyWordSearch,
     buildAnagram, verifyAnagram, buildMaze, verifyMaze, buildCalcMaze, verifyCalcMaze,
-    buildSiritori, verifySiritori, buildCipher, verifyCipher, parseMessage, GOJUON, CI_MAXLEN
+    buildLink, verifyLink, linkCount, buildSiritori, verifySiritori, buildCipher, verifyCipher, parseMessage, GOJUON, CI_MAXLEN
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -3231,17 +3341,18 @@ const SAMPLE_LISTS = [
   const DEFAULTS = {
     tab: 'sudoku',
     paper: { size: 'A4', orient: 'portrait', perPage: 1 },
-    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', titleSearch: 'ことばさがし', titleAnagram: 'ことばのならべかえ', titleMaze: 'めいろ', titleCalc: '計算めいろ', titleCipher: '暗号をとこう', titleSiri: 'しりとり迷路', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
+    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', titleSearch: 'ことばさがし', titleAnagram: 'ことばのならべかえ', titleMaze: 'めいろ', titleCalc: '計算めいろ', titleCipher: '暗号をとこう', titleSiri: 'しりとり迷路', titleLink: '数字つなぎ', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
     sudoku: { size: 6, level: 1, symbols: false },
     cross: { gridSize: 11, smallToLarge: true, kana: 'kata', pick: 12, hintLetters: 0, keyword: '', showAnswerList: true, blackBlocks: false, wordBank: false, listId: 'sample-animals', words: [] },
     search: { size: 8, pick: 8, level: 1, list: 'words' },
     anagram: { pick: 8, level: 2, hint: 'clue' },
     maze: { level: 2, shape: 'square' },
     calc: { kind: 'add1', rule: 'target', size: 6 },
+    link: { size: 6, level: 1 },
     siri: { source: 'easy', size: 5, kana: 'hira' },
     cipher: { kind: 'symbol', source: 'list', pick: 8, kana: 'hira', message: 'いつも がんばって いるね。\nこれからも おうえん しているよ！' },
     sheets: 1,
-    seeds: { sudoku: 0, cross: 0, search: 0, anagram: 0, maze: 0, calc: 0, cipher: 0, siri: 0 }
+    seeds: { sudoku: 0, cross: 0, search: 0, anagram: 0, maze: 0, calc: 0, cipher: 0, siri: 0, link: 0 }
   };
   function merge(base, over) {
     const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
@@ -3257,13 +3368,13 @@ const SAMPLE_LISTS = [
   if (!state.seeds.sudoku) state.seeds.sudoku = randSeed();
   if (!state.seeds.cross) state.seeds.cross = randSeed();
   if (!state.seeds.search) state.seeds.search = randSeed();
-  const TITLE_KEYS = { sudoku: 'titleSudoku', cross: 'titleCross', search: 'titleSearch', anagram: 'titleAnagram', maze: 'titleMaze', calc: 'titleCalc', cipher: 'titleCipher', siri: 'titleSiri' };
+  const TITLE_KEYS = { sudoku: 'titleSudoku', cross: 'titleCross', search: 'titleSearch', anagram: 'titleAnagram', maze: 'titleMaze', calc: 'titleCalc', cipher: 'titleCipher', siri: 'titleSiri', link: 'titleLink' };
   const WORD_TABS = ['cross', 'search', 'anagram', 'cipher', 'siri'];   // 言葉のリストを使うタブ
   // しりとり迷路で使う、低学年でもわかる言葉のリスト
   const SIRI_LISTS = 'animals sea birds insects flowers foods fruits vegetables sweets school house town clothes tools vehicles body colors play nature seasons'.split(' ');
   let siriBase = null;
   const siriWords = () => siriBase || (siriBase = [].concat(...SAMPLE_LISTS.filter((l) => SIRI_LISTS.indexOf(l.id.replace('sample-', '')) >= 0).map((l) => l.words.map(([a]) => C.cleanKana(a, false)))));
-  ['anagram', 'maze', 'calc', 'cipher', 'siri'].forEach((k) => { if (!state.seeds[k]) state.seeds[k] = randSeed(); });
+  ['anagram', 'maze', 'calc', 'cipher', 'siri', 'link'].forEach((k) => { if (!state.seeds[k]) state.seeds[k] = randSeed(); });
   if (!TITLE_KEYS[state.tab]) state.tab = 'sudoku';
   const titleKey = () => TITLE_KEYS[state.tab];
   const usesWords = () => WORD_TABS.indexOf(state.tab) >= 0 && !(state.tab === 'cipher' && state.cipher.source === 'message') && !(state.tab === 'siri' && state.siri.source === 'easy');
@@ -3297,7 +3408,7 @@ const SAMPLE_LISTS = [
 
   /* ---------- 生成 ---------- */
   const memo = new Map();
-  let current = { sudoku: null, cross: null, search: null, anagram: null, maze: null, calc: null, cipher: null, siri: null };
+  let current = { sudoku: null, cross: null, search: null, anagram: null, maze: null, calc: null, cipher: null, siri: null, link: null };
   let runToken = 0;
   let notices = { sudoku: '', cross: '' };
 
@@ -3336,6 +3447,20 @@ const SAMPLE_LISTS = [
       const msg = state.cipher.source === 'message';
       const items = msg ? C.parseMessage(state.cipher.message).lines.map((words) => ({ words })) : wordEntries().map((w) => ({ words: [Array.from(w.orig)] }));
       for (let i = 0; i < total; i++) out.push(items.length ? Object.assign(C.buildCipher(items, state.cipher.kind, base + i, msg ? 0 : state.cipher.pick), { seed: base + i }) : null);
+    } else if (kind === 'link') {
+      const { size, level } = state.link;
+      for (let i = 0; i < total; i++) {
+        const seed = base + i, key = 'L|' + size + '|' + level + '|' + seed;
+        let p = memo.get(key);
+        if (!p) {
+          setStatus('問題を作っています… ' + (i + 1) + ' / ' + total);
+          await sleep0();
+          if (token !== runToken) return false;
+          p = Object.assign(C.buildLink(size, level, seed), { seed });
+          memo.set(key, p);
+        }
+        out.push(p);
+      }
     } else if (kind === 'siri') {
       const mine = state.siri.source === 'list' ? wordEntries().map((w) => w.orig) : [];
       const none = state.siri.source === 'list' && !mine.length;
@@ -3764,6 +3889,23 @@ const SAMPLE_LISTS = [
     g += '<text x="0" y="-1.8" font-size="4">スタート ↓</text><text x="' + r1(W) + '" y="' + r1(H + 4.8) + '" font-size="4" text-anchor="end">↓ ゴール</text>';
     return s + g + '</svg>';
   }
+  /* ---------- 数字つなぎの描画 ---------- */
+  function linkBox(p, isAns, bw, bh, no) {
+    const { s, remH } = boxHead(p, no, '数字つなぎ ' + p.N + '×' + p.N + (p.level === 2 ? '（むずかしい）' : ''), isAns, '<b>同じ数字</b>を線でつなごう。線はたて・よこに進みます。1つのマスを通る線は1本だけで、ほかの数字のマスは通れません。できあがると、全部のマスに線が通ります。', bh - 4);
+    const N = p.N, cs = Math.min((bw - 6) / N, (remH - 3) / N, 26), W = cs * N;
+    if (cs < 7) smallBoxes = true;
+    const X = (k) => ((k % N) + 0.5) * cs, Y = (k) => (Math.floor(k / N) + 0.5) * cs;
+    let g = '<svg class="mzsvg" style="width:' + r1(W + 2) + 'mm;height:' + r1(W + 2) + 'mm" viewBox="-1 -1 ' + r1(W + 2) + ' ' + r1(W + 2) + '">';
+    for (let i = 1; i < N; i++) g += '<path d="M' + r1(i * cs) + ' 0V' + r1(W) + 'M0 ' + r1(i * cs) + 'H' + r1(W) + '" stroke="#888" stroke-width="0.25" fill="none"/>';
+    g += '<rect x="0" y="0" width="' + r1(W) + '" height="' + r1(W) + '" fill="none" stroke="#000" stroke-width="0.8"/>';
+    if (isAns) p.paths.forEach((q) => { g += '<path class="lkline" d="M' + q.map((k) => r1(X(k)) + ' ' + r1(Y(k))).join('L') + '" fill="none" stroke="#000" stroke-width="' + r1(cs * 0.09) + '" stroke-linecap="round" stroke-linejoin="round"/>'; });
+    p.clue.forEach((v, k) => {
+      if (!v) return;
+      g += '<circle cx="' + r1(X(k)) + '" cy="' + r1(Y(k)) + '" r="' + r1(cs * 0.34) + '" fill="#fff" stroke="#000" stroke-width="0.35"/>';
+      g += '<text class="lknum" x="' + r1(X(k)) + '" y="' + r1(Y(k) + cs * 0.17) + '" font-size="' + r1(cs * (v > 9 ? 0.4 : 0.48)) + '" text-anchor="middle" font-weight="bold">' + v + '</text>';
+    });
+    return s + g + '</svg>';
+  }
   /* ---------- 暗号の描画 ---------- */
   // 記号は、フォントにたよらず線で描く。12の形 × 5つの中身 ＝ 60種類。[形, 中心x, 中心y]
   const CI_SHAPES = [
@@ -3861,7 +4003,7 @@ const SAMPLE_LISTS = [
     });
     return s + t + '</div>';
   }
-  const BOX_FN = { sudoku: sudokuBox, cross: crossBox, search: searchBox, anagram: anagramBox, maze: mazeBox, calc: calcBox, cipher: cipherBox, siri: siriBox };
+  const BOX_FN = { sudoku: sudokuBox, cross: crossBox, search: searchBox, anagram: anagramBox, maze: mazeBox, calc: calcBox, cipher: cipherBox, siri: siriBox, link: linkBox };
 
   /* ---------- ページ全体 ---------- */
   function pageHTML(isAnswer, puzzles, startNo) {
@@ -4016,6 +4158,8 @@ const SAMPLE_LISTS = [
       if (cut.length) msg += '場所が足りないため、1つのわくの言葉を' + Math.min(...cut.map((p) => p.shown)) + '語に減らしました。1枚にのせる数を減らすか、用紙を大きくすると全部入ります。<br>';
       if (smallBoxes) msg += 'マスが小さくなっています。1枚にのせる問題の数を減らすと書きやすくなります。<br>';
       $('cipherNotice').innerHTML = msg;
+    } else if (state.tab === 'link') {
+      $('linkNotice').innerHTML = smallBoxes ? 'マスが小さくなっています。1枚にのせる問題の数か、マスの数を減らすとかきやすくなります。' : '';
     } else if (state.tab === 'siri') {
       const ps = (current.siri || []).filter(Boolean), add = ps.length ? Math.max(...ps.map((p) => p.added)) : 0;
       let msg = '';
@@ -4279,6 +4423,7 @@ const SAMPLE_LISTS = [
     $('mazeSettings').style.display = state.tab === 'maze' ? '' : 'none';
     $('calcSettings').style.display = state.tab === 'calc' ? '' : 'none';
     $('cipherSettings').style.display = state.tab === 'cipher' ? '' : 'none';
+    $('linkSettings').style.display = state.tab === 'link' ? '' : 'none';
     $('siriSettings').style.display = state.tab === 'siri' ? '' : 'none';
     $('cipherMsg').style.display = state.cipher.source === 'message' ? '' : 'none';
     $('cipherPick').style.display = state.cipher.source === 'message' ? 'none' : '';
