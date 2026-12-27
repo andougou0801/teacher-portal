@@ -21,6 +21,13 @@ const nextConfig: NextConfig = {
         destination: "/classroom",
         permanent: true,
       },
+      // 「文章問題メーカー」は「算数プリントメーカー」の「文章題だけのプリント」にまとめた（2026-12-28）。
+      // 紹介ページと、ツール本体を直接お気に入りにしている人の両方を移す。
+      ...["/tools/word-problem-maker", "/tools/word-problem-maker.html"].map((source) => ({
+        source,
+        destination: "/tools/math-unit-print-maker",
+        permanent: false,
+      })),
       // 管理画面の「ページの見出し・紹介文」は「カテゴリーとページ」にまとめた（2026-11-03）。
       {
         source: "/admin/pages",
