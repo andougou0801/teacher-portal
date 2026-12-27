@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:;">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>パズルプリント作成（ナンプレ・クロスワード・ことばさがし・ならべかえ・めいろ・暗号）</title>
+<title>パズルプリント作成（ナンプレ・クロスワード・ことばさがし・ならべかえ・めいろ・暗号・しりとり迷路）</title>
 <style>
 :root {
   --kfont: "UD デジタル 教科書体 N", "UD Digi Kyokasho N", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho N-R",
@@ -235,6 +235,7 @@ table.ws td.hit { font-weight: bold; }
     <button class="tab" data-tab="maze">めいろ</button>
     <button class="tab" data-tab="calc">計算めいろ</button>
     <button class="tab" data-tab="cipher">暗号</button>
+    <button class="tab" data-tab="siri">しりとり迷路</button>
   </nav>
   <div class="topright">
     <button class="btn" id="btnData">データの保存・読み込み</button>
@@ -335,6 +336,36 @@ table.ws td.hit { font-weight: bold; }
         </div>
       </div>
       <div class="notice" id="calcNotice"></div>
+    </section>
+
+    <!-- しりとり迷路の設定 -->
+    <section class="panel" id="siriSettings">
+      <h2>しりとり迷路の設定</h2>
+      <div class="field">
+        <div class="lbl">使う言葉</div>
+        <div class="seg">
+          <label><input type="radio" name="srSource" value="easy" data-bind="siri.source"><span>おまかせ<br>（身近な言葉）</span></label>
+          <label><input type="radio" name="srSource" value="list" data-bind="siri.source"><span>言葉のリスト</span></label>
+        </div>
+        <div class="note">「おまかせ」は、動物・食べ物・学校など、低学年でもわかる言葉から選びます。</div>
+      </div>
+      <div class="field">
+        <div class="lbl">マスの数（多いほどむずかしい）</div>
+        <div class="seg">
+          <label><input type="radio" name="srSize" value="4" data-bind="siri.size" data-type="num"><span>4×4</span></label>
+          <label><input type="radio" name="srSize" value="5" data-bind="siri.size" data-type="num"><span>5×5</span></label>
+          <label><input type="radio" name="srSize" value="6" data-bind="siri.size" data-type="num"><span>6×6</span></label>
+          <label><input type="radio" name="srSize" value="7" data-bind="siri.size" data-type="num"><span>7×7</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">マスに書く字</div>
+        <div class="seg">
+          <label><input type="radio" name="srKana" value="hira" data-bind="siri.kana"><span>ひらがな</span></label>
+          <label><input type="radio" name="srKana" value="kata" data-bind="siri.kana"><span>カタカナ</span></label>
+        </div>
+      </div>
+      <div class="notice" id="siriNotice"></div>
     </section>
 
     <!-- 暗号の設定 -->
@@ -668,6 +699,12 @@ table.ws td.hit { font-weight: bold; }
       <li>表を見て、記号や数字を字になおすパズルです。言葉のリストのほか、「自分で書いたメッセージ」も暗号にできます。学期末やお楽しみ会におすすめです。</li>
       <li>「が」は「か」の記号に「゛」をつけて表します。「五十音ずらし」は、全部の字を同じ数だけうしろにずらした暗号です。小さい字は大きい字になります。</li>
       <li>「作る枚数」をふやすと、同じメッセージでも、1枚ごとにちがう暗号になります。</li>
+    </ul>
+    <h3>しりとり迷路</h3>
+    <ul>
+      <li>しりとりでつながる言葉のマスをたどって、ゴールを目指します。行き方はいつも1通りです。</li>
+      <li>「言葉のリスト」を選ぶと、表の言葉を優先して使います。しりとりがつながらない分は、用意した言葉でおぎないます。</li>
+      <li>「ー」や小さい字で終わる言葉（スキー、かぼちゃ など）は、読み方で迷わないように使いません。</li>
     </ul>
     <h3>問題の番号（シード値）</h3>
     <p>プリントのすみの「シード」の数字を左の「4.」に入れると、同じ問題を作り直せます（大きさ・むずかしさ・言葉・言葉の数が同じとき）。</p>
@@ -1880,11 +1917,110 @@ table.ws td.hit { font-weight: bold; }
     return errs;
   }
 
+  /* ================= しりとり迷路 ================= */
+  // 読み方がわかれる言葉（「ー」や小さい字で終わるもの）は使わない
+  const siriOK = (w, max) => { const n = Array.from(w).length; return n >= 2 && n <= max && /^[ア-ンァ-ヴー]+$/.test(w) && !/^[ーン]/.test(w) && !/[ーァィゥェォッャュョヮヵヶヴ]$/.test(w) && !/^[ヴァィゥェォッャュョヮ]/.test(w); };
+  const siriLoose = (ch) => { const b = ch.normalize('NFD')[0]; return b === 'ヲ' ? 'オ' : b; };   // 「か」と「が」も同じとみなす
+  const siriHead = (w) => w[0], siriTail = (w) => w[w.length - 1];
+  const siriNear = (N) => { const L = []; for (let k = 0; k < N * N; k++) { const r = Math.floor(k / N), c = k % N, a = []; for (const [dr, dc] of DIR4) { const x = r + dr, y = c + dc; if (x >= 0 && x < N && y >= 0 && y < N) a.push(x * N + y); } L.push(a); } return L; };
+  // スタートからゴールまで、しりとりで行ける道を数える（limit 本で打ち切り）。loose なら「゛」のちがいをゆるす
+  function siriRoutes(cells, N, limit, loose, near) {
+    near = near || siriNear(N);
+    const f = loose ? siriLoose : (x) => x, goal = N * N - 1, on = {}, found = []; let steps = 0;
+    const go = (k, path) => {
+      if (found.length >= limit) return;
+      if (++steps > 200000) { found.push(null, null); return; }
+      if (k === goal) { found.push(path.slice()); return; }
+      on[k] = 1; const t = f(siriTail(cells[k]));
+      for (const n of near[k]) if (!on[n] && cells[n] && f(siriHead(cells[n])) === t) { path.push(n); go(n, path); path.pop(); }
+      on[k] = 0;
+    };
+    go(0, [0]);
+    return found;
+  }
+  function siriChain(pool, len, rng, own) {
+    const by = {}; pool.forEach((w) => { (by[siriHead(w)] = by[siriHead(w)] || []).push(w); });
+    const used = {}, out = []; let steps = 0;
+    // 自分の言葉を先に、その中では「次につながる言葉が多いもの」を先にためす
+    const order = (ws) => ws.map((w) => [w, (own && own[w] ? 100 : 0) + Math.min(6, (by[siriTail(w)] || []).length) * 0.5 + rng.next() * 4]).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+    const go = (ws) => {
+      for (const w of order(ws)) {
+        if (used[w]) continue;
+        if (++steps > 4000) return false;
+        const last = out.length === len - 1;
+        if (!last && siriTail(w) === 'ン') continue;
+        used[w] = 1; out.push(w);
+        if (last || go(by[siriTail(w)] || [])) return true;
+        used[w] = 0; out.pop();
+      }
+      return false;
+    };
+    return go(pool) ? out : null;
+  }
+  // own：先生の言葉（なくてもよい）。base：用意した言葉。つながらない分は base でおぎなう
+  function buildSiritori(ownWords, base, N, seed) {
+    const uniq = (a) => Array.from(new Set(a));
+    const mine = uniq(ownWords.filter((w) => siriOK(w, 7))), own = {}; mine.forEach((w) => { own[w] = 1; });
+    const extra = uniq(base.filter((w) => siriOK(w, 5) && !own[w]));
+    const all = mine.concat(extra), near = siriNear(N);
+    for (let a = 0; a < 40; a++) {
+      const rng = makeRng(((seed >>> 0) * 4099 + N * 31 + a * 7919 + 11) >>> 0);
+      const path = calcPath(N, rng), on = {}; path.forEach((k) => { on[k] = 1; });
+      let chain = null;
+      if (mine.length >= N * N) for (let t = 0; t < 4 && !chain; t++) chain = siriChain(mine, path.length, rng);
+      for (let t = 0; t < 6 && !chain; t++) chain = siriChain(all, path.length, rng, own);
+      if (!chain) continue;
+      const cells = new Array(N * N).fill(null), used = {};
+      path.forEach((k, i) => { cells[k] = chain[i]; used[chain[i]] = 1; });
+      let ok = true;
+      for (const k of rng.shuffle(cells.map((_, i) => i).filter((i) => !on[i]))) {
+        // となりのマスからしりとりでつながる「まよわせる言葉」を、多めに入れる
+        const tails = {}; near[k].forEach((n) => { if (cells[n] && n !== N * N - 1) tails[siriTail(cells[n])] = 1; });
+        const decoy = rng.next() < 0.75, score = (w) => (decoy && tails[siriHead(w)] ? 2 : 0) + (own[w] ? 1 : 0);
+        const cand = rng.shuffle(all.filter((w) => !used[w])).map((w) => [w, score(w)]).sort((x, y) => y[1] - x[1]);
+        let put = false;
+        for (let t = 0; t < cand.length && t < 200 && !put; t++) {
+          cells[k] = cand[t][0];
+          if (siriRoutes(cells, N, 2, true, near).length === 1) put = true;
+        }
+        if (!put) { ok = false; break; }
+        used[cells[k]] = 1;
+      }
+      if (!ok) continue;
+      return { N, cells, path, added: mine.length ? cells.filter((w) => !own[w]).length : 0, mine: mine.length };
+    }
+    return null;
+  }
+  function verifySiritori(p) {
+    const errs = [], N = p.N, seen = {};
+    p.cells.forEach((w) => { if (!w) errs.push('空のマス'); else if (seen[w]) errs.push('同じ言葉:' + w); seen[w] = 1; });
+    if (errs.length) return errs;
+    // 作るときとは別のやり方（はばを広げて順番にたどる）で、道の数を数え直す
+    for (const loose of [false, true]) {
+      const f = loose ? siriLoose : (x) => x; let front = [[0]], got = [];
+      for (let g = 0; g < N * N && front.length && front.length < 50000; g++) {
+        const next = [];
+        for (const q of front) {
+          const k = q[q.length - 1];
+          if (k === N * N - 1) { got.push(q); continue; }
+          for (let n = 0; n < N * N; n++) {
+            const d = Math.abs(Math.floor(k / N) - Math.floor(n / N)) + Math.abs((k % N) - (n % N));
+            if (d === 1 && q.indexOf(n) < 0 && f(p.cells[k].slice(-1)) === f(p.cells[n].slice(0, 1))) next.push(q.concat(n));
+          }
+        }
+        front = next;
+      }
+      if (got.length !== 1 || got[0].join() !== p.path.join()) errs.push((loose ? '゛をゆるすと' : '') + '道が' + got.length + '本');
+    }
+    p.path.slice(0, -1).forEach((k) => { if (/ン$/.test(p.cells[k])) errs.push('とちゅうに「ン」'); });
+    return errs;
+  }
+
   global.Core = {
     makeRng, geo, countSolutions, LEVELS_FOR, humanSolve, rate, generateSudoku, checkSudokuSolution, LEVEL_NAMES,
     normalizeAnswer, cleanKana, toKatakana, toHiragana, buildCrossword, buildCrosswordPick, decorateCrossword, verifyCrossword, buildWordSearch, verifyWordSearch,
     buildAnagram, verifyAnagram, buildMaze, verifyMaze, buildCalcMaze, verifyCalcMaze,
-    buildCipher, verifyCipher, parseMessage, GOJUON, CI_MAXLEN
+    buildSiritori, verifySiritori, buildCipher, verifyCipher, parseMessage, GOJUON, CI_MAXLEN
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -3095,16 +3231,17 @@ const SAMPLE_LISTS = [
   const DEFAULTS = {
     tab: 'sudoku',
     paper: { size: 'A4', orient: 'portrait', perPage: 1 },
-    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', titleSearch: 'ことばさがし', titleAnagram: 'ことばのならべかえ', titleMaze: 'めいろ', titleCalc: '計算めいろ', titleCipher: '暗号をとこう', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
+    header: { titleSudoku: 'ナンプレ', titleCross: 'クロスワード', titleSearch: 'ことばさがし', titleAnagram: 'ことばのならべかえ', titleMaze: 'めいろ', titleCalc: '計算めいろ', titleCipher: '暗号をとこう', titleSiri: 'しりとり迷路', showDate: true, date: '', showName: true, showTime: true, showInstr: true },
     sudoku: { size: 6, level: 1, symbols: false },
     cross: { gridSize: 11, smallToLarge: true, kana: 'kata', pick: 12, hintLetters: 0, keyword: '', showAnswerList: true, blackBlocks: false, wordBank: false, listId: 'sample-animals', words: [] },
     search: { size: 8, pick: 8, level: 1, list: 'words' },
     anagram: { pick: 8, level: 2, hint: 'clue' },
     maze: { level: 2, shape: 'square' },
     calc: { kind: 'add1', rule: 'target', size: 6 },
+    siri: { source: 'easy', size: 5, kana: 'hira' },
     cipher: { kind: 'symbol', source: 'list', pick: 8, kana: 'hira', message: 'いつも がんばって いるね。\nこれからも おうえん しているよ！' },
     sheets: 1,
-    seeds: { sudoku: 0, cross: 0, search: 0, anagram: 0, maze: 0, calc: 0, cipher: 0 }
+    seeds: { sudoku: 0, cross: 0, search: 0, anagram: 0, maze: 0, calc: 0, cipher: 0, siri: 0 }
   };
   function merge(base, over) {
     const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
@@ -3120,12 +3257,16 @@ const SAMPLE_LISTS = [
   if (!state.seeds.sudoku) state.seeds.sudoku = randSeed();
   if (!state.seeds.cross) state.seeds.cross = randSeed();
   if (!state.seeds.search) state.seeds.search = randSeed();
-  const TITLE_KEYS = { sudoku: 'titleSudoku', cross: 'titleCross', search: 'titleSearch', anagram: 'titleAnagram', maze: 'titleMaze', calc: 'titleCalc', cipher: 'titleCipher' };
-  const WORD_TABS = ['cross', 'search', 'anagram', 'cipher'];   // 言葉のリストを使うタブ
-  ['anagram', 'maze', 'calc', 'cipher'].forEach((k) => { if (!state.seeds[k]) state.seeds[k] = randSeed(); });
+  const TITLE_KEYS = { sudoku: 'titleSudoku', cross: 'titleCross', search: 'titleSearch', anagram: 'titleAnagram', maze: 'titleMaze', calc: 'titleCalc', cipher: 'titleCipher', siri: 'titleSiri' };
+  const WORD_TABS = ['cross', 'search', 'anagram', 'cipher', 'siri'];   // 言葉のリストを使うタブ
+  // しりとり迷路で使う、低学年でもわかる言葉のリスト
+  const SIRI_LISTS = 'animals sea birds insects flowers foods fruits vegetables sweets school house town clothes tools vehicles body colors play nature seasons'.split(' ');
+  let siriBase = null;
+  const siriWords = () => siriBase || (siriBase = [].concat(...SAMPLE_LISTS.filter((l) => SIRI_LISTS.indexOf(l.id.replace('sample-', '')) >= 0).map((l) => l.words.map(([a]) => C.cleanKana(a, false)))));
+  ['anagram', 'maze', 'calc', 'cipher', 'siri'].forEach((k) => { if (!state.seeds[k]) state.seeds[k] = randSeed(); });
   if (!TITLE_KEYS[state.tab]) state.tab = 'sudoku';
   const titleKey = () => TITLE_KEYS[state.tab];
-  const usesWords = () => WORD_TABS.indexOf(state.tab) >= 0 && !(state.tab === 'cipher' && state.cipher.source === 'message');
+  const usesWords = () => WORD_TABS.indexOf(state.tab) >= 0 && !(state.tab === 'cipher' && state.cipher.source === 'message') && !(state.tab === 'siri' && state.siri.source === 'easy');
   const pickNow = () => state[state.tab] && state[state.tab].pick;
   if (!state.cross.words || !state.cross.words.length) {
     state.cross.words = SAMPLE_LISTS[0].words.map(([a, c]) => ({ answer: a, clue: c }));
@@ -3156,7 +3297,7 @@ const SAMPLE_LISTS = [
 
   /* ---------- 生成 ---------- */
   const memo = new Map();
-  let current = { sudoku: null, cross: null, search: null, anagram: null, maze: null, calc: null, cipher: null };
+  let current = { sudoku: null, cross: null, search: null, anagram: null, maze: null, calc: null, cipher: null, siri: null };
   let runToken = 0;
   let notices = { sudoku: '', cross: '' };
 
@@ -3195,6 +3336,14 @@ const SAMPLE_LISTS = [
       const msg = state.cipher.source === 'message';
       const items = msg ? C.parseMessage(state.cipher.message).lines.map((words) => ({ words })) : wordEntries().map((w) => ({ words: [Array.from(w.orig)] }));
       for (let i = 0; i < total; i++) out.push(items.length ? Object.assign(C.buildCipher(items, state.cipher.kind, base + i, msg ? 0 : state.cipher.pick), { seed: base + i }) : null);
+    } else if (kind === 'siri') {
+      const mine = state.siri.source === 'list' ? wordEntries().map((w) => w.orig) : [];
+      const none = state.siri.source === 'list' && !mine.length;
+      for (let i = 0; i < total; i++) {
+        const p = none ? null : C.buildSiritori(mine, siriWords(), state.siri.size, base + i);
+        out.push(p && Object.assign(p, { seed: base + i }));
+        if (i % 5 === 4) { setStatus('問題を作っています… ' + (i + 1) + ' / ' + total); await sleep0(); if (token !== runToken) return false; }
+      }
     } else if (kind === 'maze' || kind === 'calc' || kind === 'anagram') {
       // すぐに作れるので、おぼえておかずに毎回作る
       const list = kind === 'anagram' ? wordEntries() : null;
@@ -3593,6 +3742,28 @@ const SAMPLE_LISTS = [
     g += '<text x="0" y="-1.8" font-size="4">スタート ↓</text><text x="' + r1(W) + '" y="' + r1(H + 4.8) + '" font-size="4" text-anchor="end">↓ ゴール</text>';
     return s + g + '</svg>';
   }
+  /* ---------- しりとり迷路の描画 ---------- */
+  function siriBox(p, isAns, bw, bh, no) {
+    const show = (t) => (state.siri.kana === 'hira' ? C.toHiragana(t) : t);
+    const { s, remH } = boxHead(p, no, 'しりとり迷路', isAns, '<b>しりとり</b>でつながるマスだけを通って、スタートからゴールまで進もう。たて・よこに進めます。（「' + show('カ') + '」と「' + show('ガ') + '」はちがう字です）', bh - 4);
+    const N = p.N, H0 = 6.5, cw = Math.min((bw - 6) / N, 38), ch = Math.min((remH - H0 * 2) / N, cw * 0.8);
+    const W = cw * N, H = ch * N;
+    // 字の大きさはどのマスもそろえる。とても長い言葉だけ、入るように小さくする
+    const lens = p.cells.map((c) => Array.from(c).length), std = Math.min(5, Math.max(...lens));
+    const fs = Math.min(ch * 0.5, (cw * 0.9) / std, 8.5);
+    if (Math.min(fs, (cw * 0.9) / Math.max(...lens)) < 2.6) smallBoxes = true;
+    const step = {}; p.path.forEach((k, i) => { step[k] = i + 1; });
+    let g = '<svg class="mzsvg" style="width:' + r1(W + 2) + 'mm;height:' + r1(H + H0 * 2) + 'mm" viewBox="-1 ' + -H0 + ' ' + r1(W + 2) + ' ' + r1(H + H0 * 2) + '">';
+    p.cells.forEach((c, k) => {
+      const x = (k % N) * cw, y = Math.floor(k / N) * ch, hit = isAns && step[k], f = Math.min(fs, (cw * 0.9) / lens[k]);
+      g += '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(cw) + '" height="' + r1(ch) + '" fill="' + (hit ? '#d6d6d6' : '#fff') + '" stroke="#000" stroke-width="0.35"/>';
+      if (hit) g += '<text x="' + r1(x + 0.7) + '" y="' + r1(y + ch * 0.22) + '" font-size="' + r1(Math.min(3.2, ch * 0.22)) + '">' + step[k] + '</text>';
+      g += '<text class="cq" x="' + r1(x + cw / 2) + '" y="' + r1(y + ch / 2 + f * (isAns ? 0.5 : 0.36)) + '" font-size="' + r1(f) + '" text-anchor="middle"' + (hit ? ' font-weight="bold"' : isAns ? ' fill="#777"' : '') + '>' + esc(show(c)) + '</text>';
+    });
+    g += '<rect x="0" y="0" width="' + r1(W) + '" height="' + r1(H) + '" fill="none" stroke="#000" stroke-width="0.8"/>';
+    g += '<text x="0" y="-1.8" font-size="4">スタート ↓</text><text x="' + r1(W) + '" y="' + r1(H + 4.8) + '" font-size="4" text-anchor="end">↓ ゴール</text>';
+    return s + g + '</svg>';
+  }
   /* ---------- 暗号の描画 ---------- */
   // 記号は、フォントにたよらず線で描く。12の形 × 5つの中身 ＝ 60種類。[形, 中心x, 中心y]
   const CI_SHAPES = [
@@ -3690,7 +3861,7 @@ const SAMPLE_LISTS = [
     });
     return s + t + '</div>';
   }
-  const BOX_FN = { sudoku: sudokuBox, cross: crossBox, search: searchBox, anagram: anagramBox, maze: mazeBox, calc: calcBox, cipher: cipherBox };
+  const BOX_FN = { sudoku: sudokuBox, cross: crossBox, search: searchBox, anagram: anagramBox, maze: mazeBox, calc: calcBox, cipher: cipherBox, siri: siriBox };
 
   /* ---------- ページ全体 ---------- */
   function pageHTML(isAnswer, puzzles, startNo) {
@@ -3725,11 +3896,11 @@ const SAMPLE_LISTS = [
     const per = state.paper.perPage, sheets = state.sheets;
     const { w, h } = pageDims();
     $('pageStyle').textContent = '@page { size: ' + w + 'mm ' + h + 'mm; margin: 0; }';
-    if (kind === 'cipher' && !list[0]) {
-      $('pages').innerHTML = '<div class="empty-msg">' + (state.cipher.source === 'message' ? '左のわくに、メッセージをひらがなかカタカナで入れてください。' : '左の表に、言葉を入れてください。') + '</div>';
+    if ((kind === 'cipher' || kind === 'siri') && !list[0]) {
+      $('pages').innerHTML = '<div class="empty-msg">' + (kind === 'cipher' && state.cipher.source === 'message' ? '左のわくに、メッセージをひらがなかカタカナで入れてください。' : '左の表に、言葉を入れてください。') + '</div>';
       return;
     }
-    if (usesWords() && kind !== 'cipher' && !list.some((p) => p && p.entries.length)) {
+    if (usesWords() && kind !== 'cipher' && kind !== 'siri' && !list.some((p) => p && p.entries.length)) {
       $('pages').innerHTML = '<div class="empty-msg">' + (kind === 'anagram' && wordEntries().length ? 'この長さで使える言葉がありません。「言葉の長さ」を変えるか、3文字以上の言葉を足してください。' : '左の表に、答えとヒントを2つ以上入れてください。') + '</div>';
       return;
     }
@@ -3845,6 +4016,12 @@ const SAMPLE_LISTS = [
       if (cut.length) msg += '場所が足りないため、1つのわくの言葉を' + Math.min(...cut.map((p) => p.shown)) + '語に減らしました。1枚にのせる数を減らすか、用紙を大きくすると全部入ります。<br>';
       if (smallBoxes) msg += 'マスが小さくなっています。1枚にのせる問題の数を減らすと書きやすくなります。<br>';
       $('cipherNotice').innerHTML = msg;
+    } else if (state.tab === 'siri') {
+      const ps = (current.siri || []).filter(Boolean), add = ps.length ? Math.max(...ps.map((p) => p.added)) : 0;
+      let msg = '';
+      if (state.siri.source === 'list' && add) msg += '表の言葉だけではしりとりがつながらないため、足りない分は用意した言葉でおぎなっています（1問に最大' + add + '語）。<br>「ー」や小さい字で終わる言葉、8文字以上の言葉は使いません。<br>';
+      if (smallBoxes) msg += '字が小さくなっています。1枚にのせる問題の数か、マスの数を減らすと見やすくなります。<br>';
+      $('siriNotice').innerHTML = msg;
     } else if (state.tab === 'maze' || state.tab === 'calc') {
       $(state.tab + 'Notice').innerHTML = smallBoxes ? (state.tab === 'maze' ? '道のはばがせまくなっています。' : '式の字が小さくなっています。') + '1枚にのせる問題の数を減らすか、用紙を大きくすると見やすくなります。' : '';
     } else if (state.tab === 'anagram') {
@@ -3900,7 +4077,7 @@ const SAMPLE_LISTS = [
       return { ok: false, msg: '' };
     }
     const len = Array.from(n.text).length;
-    const gs = state.tab === 'anagram' || state.tab === 'cipher' ? 99 : state.tab === 'search' ? state.search.size : state.cross.gridSize;
+    const gs = state.tab === 'anagram' || state.tab === 'cipher' || state.tab === 'siri' ? 99 : state.tab === 'search' ? state.search.size : state.cross.gridSize;
     if (len > gs) return { ok: false, msg: len + '文字：盤面（' + gs + 'マス）より長いです' };
     const showText = disp(n.text);
     return { ok: true, msg: '→ ' + showText + '（' + len + '文字）' + (w.clue && w.clue.trim() ? '' : '　※ヒントがありません') };
@@ -4102,9 +4279,10 @@ const SAMPLE_LISTS = [
     $('mazeSettings').style.display = state.tab === 'maze' ? '' : 'none';
     $('calcSettings').style.display = state.tab === 'calc' ? '' : 'none';
     $('cipherSettings').style.display = state.tab === 'cipher' ? '' : 'none';
+    $('siriSettings').style.display = state.tab === 'siri' ? '' : 'none';
     $('cipherMsg').style.display = state.cipher.source === 'message' ? '' : 'none';
     $('cipherPick').style.display = state.cipher.source === 'message' ? 'none' : '';
-    document.querySelectorAll('.not-cipher').forEach((el) => { el.style.display = state.tab === 'cipher' ? 'none' : ''; });
+    document.querySelectorAll('.not-cipher').forEach((el) => { el.style.display = state.tab === 'cipher' || state.tab === 'siri' ? 'none' : ''; });
     WORD_TABS.forEach((k) => document.querySelectorAll('.only-' + k).forEach((el) => { el.style.display = state.tab === k ? '' : 'none'; }));
   }
   function onControl(e) {
