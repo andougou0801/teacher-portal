@@ -50,6 +50,7 @@ const GROUPS: GroupDef[] = [
     teacherTitle: "🔢 算数・パズルのプリント",
     kidsTitle: "🔢 さんすう",
     slugs: [
+      "math-unit-print-maker",
       "math-worksheet-maker",
       "word-problem-maker",
       "calc-practice",
