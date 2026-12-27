@@ -585,15 +585,6 @@
   }
   .celebrate-overlay.mastered.show .celebrate-text{animation:bounceIn .55s cubic-bezier(.34,1.56,.64,1) forwards, starPop 0.6s ease 0.55s 2;}
 
-  .confetti-container{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:49;}
-  .confetti-piece{
-    position:absolute;top:-8%;width:10px;height:14px;opacity:0.95;
-    animation-name:fall;animation-timing-function:ease-in;animation-fill-mode:forwards;
-  }
-  @keyframes fall{
-    0%{top:-8%;opacity:1;}
-    100%{top:108%;opacity:0.5;}
-  }
 
 
   @media (max-width:420px){
@@ -688,6 +679,21 @@
     .hpad button{padding:11px 0;}
     .hint-btn,.teach-btn{padding:10px;}
   }
+  /* ===== ゲームエフェクト 共通部品（ここから。算数ツールで 同じものを 使う） ===== */
+  #fxCv{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:80;}
+  .fx-badge{position:fixed;z-index:81;pointer-events:none;white-space:nowrap;font-weight:900;line-height:1.15;text-align:center;
+    transform:translate(-50%,-50%);color:#fff;border-radius:999px;border:3px solid #fff;padding:.22em .8em;font-size:20px;
+    background:#e2571f;box-shadow:0 4px 14px rgba(20,30,60,.35);}
+  .fx-badge.t2{font-size:26px;background:#c4307a;}
+  .fx-badge.t3{font-size:32px;background:#6a3fc4;}
+  .fx-badge.fukkatsu{background:#1f7f4c;}
+  .fx-badge.flip{transform:translate(-50%,-50%) rotate(180deg);}
+  @media (max-width:480px){.fx-badge{font-size:17px;}.fx-badge.t2{font-size:21px;}.fx-badge.t3{font-size:25px;}}
+  @media print{#fxCv,.fx-badge{display:none !important;}}
+  /* ===== ゲームエフェクト 共通部品（ここまで） ===== */
+  .icon-btn.fx-off{opacity:.45;filter:grayscale(1);}
+  /* スマホの 幅では、ボタンが ふえた ぶん 小さくして 題名を 折り返さない */
+  @media (max-width:480px){.icon-btn{width:38px;height:38px;font-size:16px;}.icon-btn svg{width:30px;height:30px;}}
 </style>
 </head>
 <body>
@@ -811,6 +817,7 @@ body.calm #opn, body.calm #opn * { animation: none !important; }
   <div class="app-header">
     <div class="app-title">🧮 筆算マスター</div>
     <button class="icon-btn" data-act="sound" id="soundBtn" title="音のオン・オフ" aria-label="音のオン・オフ">🔇</button>
+    <button class="icon-btn" data-act="fx" id="fxBtn" title="エフェクトの オン・オフ" aria-label="エフェクトの オン・オフ">✨</button>
     <button class="icon-btn who-chip hidden" data-act="who" id="whoBtn" title="使う人をかえる" aria-label="使う人をかえる"></button>
     <button class="icon-btn" data-act="home" id="homeBtn" title="さいしょの画面にもどる" aria-label="さいしょの画面にもどる">🏠</button>
   </div>
@@ -867,7 +874,6 @@ body.calm #opn, body.calm #opn * { animation: none !important; }
 </div>
 
 <div class="celebrate-overlay" id="celebrate-overlay"><div class="celebrate-text" id="celebrate-text">せいかい！🎉</div></div>
-<div class="confetti-container" id="confetti-container"></div>
 <div id="cert"></div>
 
 <script>
@@ -2492,6 +2498,7 @@ function setOpClass(op){
   if(op) document.body.classList.add('op-' + op);
 }
 function show(name){
+  FX.clear();
   dynEl.classList.toggle('hidden', name !== 'dyn');
   $('scPlay').classList.toggle('hidden', name !== 'play');
   document.body.classList.toggle('playing', name === 'play');
@@ -2505,6 +2512,8 @@ function dyn(html, screen){
 }
 function renderHeader(){
   $('soundBtn').textContent = SG.soundOn() ? '🔊' : '🔇';
+  document.getElementById('fxBtn').classList.toggle('fx-off', !FX.isOn());
+  document.getElementById('fxBtn').setAttribute('aria-pressed', String(FX.isOn()));
   var wb = $('whoBtn');
   if(SG.profile()){ wb.innerHTML = SG.avatar(SG.profile()); wb.classList.remove('hidden'); }
   else { wb.classList.add('hidden'); }
@@ -2800,14 +2809,14 @@ function onCellInput(e){
   if(M.mode === 'vs'){ vsInput(el, v); return; }
   if(v === el.dataset.correct){
     lockCell(el, v);
-    SG.snd('tap');
+    SG.snd('tap'); FX.puni(el, 1.18); FX.bakuhatsu(el, 4, { v:130, r:0.6 });
     checkAllComplete();
     /* disabled に した すぐあとに フォーカスを うごかすと、端末に よっては うまく うつらないので 1拍 おく */
     setTimeout(focusNextCell, 0);
   }else{
     cur.wrong++;
     wrongCell(el, v);
-    SG.snd('ng');
+    SG.snd('ng'); FX.ng({ at:el });
     var wc = (parseInt(el.dataset.wrongCount || '0', 10)) + 1;
     el.dataset.wrongCount = wc;
     if(wc >= 2) flashTip();
@@ -2891,23 +2900,6 @@ function checkAllComplete(){
 }
 
 /* ---- おいわい ---- */
-function showConfetti(){
-  var container = $('confetti-container');
-  var colors = ['#ff6b6b','#feca57','#48dbfb','#1dd1a1','#f368e0','#54a0ff','#ffa502'];
-  for(var i = 0; i < 30; i++){
-    (function(){
-      var p = document.createElement('div');
-      p.className = 'confetti-piece';
-      p.style.left = (Math.random() * 100) + '%';
-      p.style.background = colors[Math.floor(Math.random() * colors.length)];
-      p.style.animationDelay = (Math.random() * 0.25) + 's';
-      p.style.animationDuration = (0.9 + Math.random() * 0.9) + 's';
-      p.style.borderRadius = (Math.random() < 0.5) ? '50%' : '2px';
-      container.appendChild(p);
-      setTimeout(function(){ p.remove(); }, 2200);
-    })();
-  }
-}
 function flashOverlay(text, gold, ms){
   var overlay = $('celebrate-overlay');
   $('celebrate-text').textContent = text;
@@ -2963,18 +2955,20 @@ function finishProblem(){
   else note.classList.add('hidden');
   $('nextBtn').textContent = (M.i === M.qs.length - 1) ? 'けっかを 見る ▶' : 'つぎの 問題へ ▶';
   if(gained > 0) renderStrip('＋' + gained);
-  if(good){ showConfetti(); SG.snd('ok'); }
-  else SG.snd('tap');
+  if(good) FX.ok({ at:$('problem-area'), to:gained > 0 ? $('strip') : null, n:T.st.streak, fukkatsu:M.res.length > 1 && /slip|help/.test(M.res[M.res.length - 2].mark) });
+  else { SG.snd('tap'); FX.puni($('judge')); }
   var cs = coversBetween(before, T.w);
-  if(justMastered){ flashOverlay('🏆 レベルクリア！', true, 1500); SG.snd('up'); }
-  else if(cs.length){ flashOverlay('📔 ' + cs[cs.length - 1].name + '！', true, 1500); SG.snd('up'); }
+  if(justMastered){ flashOverlay('🏆 レベルクリア！', true, 1500); SG.snd('up'); FX.bakuhatsu($('celebrate-text'), 44, { v:620, r:1.3 }); }
+  else if(cs.length){ flashOverlay('📔 ' + cs[cs.length - 1].name + '！', true, 1500); SG.snd('up'); FX.bakuhatsu($('celebrate-text'), 44, { v:620, r:1.3 }); }
   else if(pagesOf(T.w) > pagesOf(before)){ SG.toast('📔 1ページ たまった！', 2400); }
   $('nextBtn').focus();
 }
 function nextQ(){
+  FX.calm();
   M.i++;
   if(M.i >= M.qs.length){ showResult(); return; }
   renderQ();
+  FX.deru($('opTag'));
 }
 /* けんてい：こたえあわせ（1問ごとに ○× は 見せず、さいごに まとめて 見せる） */
 function testCheck(skip){
@@ -3080,7 +3074,7 @@ function showResult(){
   S.lastMiss = M.miss.slice();
   cur = null;
   dyn(h, 'result');
-  SG.snd(upSnd ? 'up' : 'ok');
+  FX.kekka({ kurai:((isTest && pass) || (!isTest && rate === 100) || upSnd) ? 3 : (!isTest && rate >= 60) ? 2 : 1, at:document.querySelector('#screen-dyn .emoji') });
   animateBook(sw, sp, T.w, T.pg);
 }
 
@@ -3185,7 +3179,7 @@ function vsInput(el, v){
     lockCell(el, v);
     el.classList.add('by' + who);
     V.sc[who]++; V.cells++;
-    SG.snd('ok');
+    FX.ok({ at:el, n:1 });
     V.turn = 1 - who;
     renderVsTurn(who);
     if(answerCells.every(function(c){ return c.classList.contains('correct'); })){ vsProblemDone(); return; }
@@ -3225,7 +3219,7 @@ function showVsResult(){
   h += '<button class="sub-btn" data-act="vs">レベルを えらびなおす</button><button class="sub-btn" data-act="home">おわる</button></div>';
   V = null; M = null; cur = null;
   dyn(h, 'vsresult');
-  SG.snd('up');
+  FX.kekka({ kurai:3 });
 }
 
 /* ---------- きろく（おうちの方・先生も 見られる） ---------- */
@@ -3305,11 +3299,349 @@ function goHome(){
   }
   showHome();
 }
+/* ============================================================
+   ゲームエフェクト 共通部品（ここから。算数ツールで 同じものを 使う。直すときは 全部 そろえる）
+   ・絵は 画面の上の 透明な キャンバスに かく。タップは 下へ 通すので、答えるのを じゃましない
+   ・動いていない ときは キャンバスごと 片づける（古い タブレットを 重くしない）
+   ・画面全体が 光る 点めつは しない（光に 弱い子が いるため）
+   ・端末が「動きを減らす」の ときは、絵は 出さずに「れんぞく」の 文字だけ 出す
+   ============================================================ */
+var FX = (function(){
+  var KEY = 'sansu_fx_v1';   /* オン・オフだけを 入れる。学習の記録とは 別 */
+  var C = { theme:'star', on:null, sound:function(){ return false; } };
+  /* tubu＝はじける 形、tobu＝ごほうびへ 飛んでいく 形、show＝大きな お祝い */
+  var THEME = {
+    block:{ tubu:['block','block','dot'], tobu:'block', show:'tsumiki', iro:['#ff8a3d','#3b8be0','#4bb469','#f7c12d','#b36ae2'] },
+    sora:{ tubu:['sun','spark','dot'], tobu:'sun', show:'niji', iro:['#ffb52e','#ff7a59','#4aa8e8','#ffd95c','#8f7be8'] },
+    mori:{ tubu:['leaf','petal','drop'], tobu:'drop', show:'konoha', iro:['#5cb85c','#8fce4e','#f59ac0','#f5b43c','#3f9d6d'] },
+    umi:{ tubu:['bubble'], tobu:'bubble', show:'awa', iro:['#8fdcff','#c9f1ff','#6bc3f0'] },
+    hoshi:{ tubu:['star','spark','spark'], tobu:'star', show:'nagare', iro:['#ffd84a','#fff1a8','#9fc4ff','#ffb8e0'] },
+    hanko:{ tubu:['petal','dot','flower'], tobu:'flower', show:'hanamaru', iro:['#e8503a','#ff8f7a','#f7b731','#ff9fc0'] },
+    hirameki:{ tubu:['tri','sq','circle'], tobu:'bulb', show:'hirameki', iro:['#ffcf33','#3b82f6','#ef6a4c','#36b37e'] },
+    shiro:{ tubu:['spark','star','dot'], tobu:'star', show:'hanabi', iro:['#ffd24a','#ff7a3d','#5aa7ff','#ff6fa8','#7fe08a'] }
+  };
+  var cv = null, cx = null, W = 0, H = 0, D = 1, ps = [], raf = 0, last = 0, osoi = 0, herasu = 1, badge = null, badgeT = 0, ato = [];
+  var MAX = 180;
+
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+  function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+  function reduced(){ try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
+  function kioku(){ try{ return localStorage.getItem(KEY) !== '0'; }catch(e){ return true; } }
+  function isOn(){ return C.on ? !!C.on() : kioku(); }
+  function setOn(v){ try{ localStorage.setItem(KEY, v ? '1' : '0'); }catch(e){} if(!v) clear(); }
+  function moving(){ return isOn() && !reduced() && !document.hidden; }
+
+  /* ---------- 形（原点に かく。r＝大きさ） ---------- */
+  function poly(c, pts){ c.beginPath(); pts.forEach(function(p, i){ if(i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); }
+  function hoshiPts(n, r, k){ var a = [], i; for(i = 0; i < n * 2; i++){ var q = Math.PI * i / n - Math.PI / 2, m = i % 2 ? r * k : r; a.push([m * Math.cos(q), m * Math.sin(q)]); } return a; }
+  function edge(c, r){ c.lineWidth = Math.max(1, r * 0.14); c.strokeStyle = 'rgba(60,45,30,.35)'; c.stroke(); }
+  var SHAPE = {
+    dot:function(c, r){ c.beginPath(); c.arc(0, 0, r * 0.55, 0, 7); c.fill(); },
+    circle:function(c, r){ c.beginPath(); c.arc(0, 0, r * 0.8, 0, 7); c.fill(); edge(c, r); },
+    tri:function(c, r){ poly(c, [[0, -r], [r * 0.95, r * 0.7], [-r * 0.95, r * 0.7]]); c.fill(); edge(c, r); },
+    sq:function(c, r){ c.beginPath(); c.rect(-r * 0.75, -r * 0.75, r * 1.5, r * 1.5); c.fill(); edge(c, r); },
+    star:function(c, r){ poly(c, hoshiPts(5, r, 0.45)); c.fill(); edge(c, r); },
+    spark:function(c, r){ poly(c, hoshiPts(4, r, 0.26)); c.fill(); },
+    block:function(c, r){   /* つみ木。上の面を 明るくして 立体に見せる */
+      c.beginPath(); c.rect(-r, -r * 0.62, r * 2, r * 1.3); c.fill(); edge(c, r);
+      c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(-r * 0.86, -r * 0.5, r * 1.72, r * 0.3);
+    },
+    sun:function(c, r){ poly(c, hoshiPts(9, r, 0.7)); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(0, 0, r * 0.42, 0, 7); c.fill(); },
+    leaf:function(c, r){ c.beginPath(); c.moveTo(0, -r); c.quadraticCurveTo(r * 0.95, -r * 0.1, 0, r); c.quadraticCurveTo(-r * 0.95, -r * 0.1, 0, -r); c.fill(); c.beginPath(); c.moveTo(0, -r * 0.7); c.lineTo(0, r); c.lineWidth = Math.max(1, r * 0.12); c.strokeStyle = 'rgba(255,255,255,.7)'; c.stroke(); },
+    petal:function(c, r){ c.beginPath(); c.moveTo(0, r * 0.8); c.bezierCurveTo(r, 0, r * 0.7, -r, 0, -r * 0.55); c.bezierCurveTo(-r * 0.7, -r, -r, 0, 0, r * 0.8); c.fill(); },
+    drop:function(c, r){ c.fillStyle = '#4db3ef'; c.beginPath(); c.moveTo(0, -r); c.bezierCurveTo(r * 0.3, -r * 0.35, r * 0.75, 0, r * 0.7, r * 0.35); c.arc(0, r * 0.35, r * 0.7, 0, Math.PI); c.bezierCurveTo(-r * 0.75, 0, -r * 0.3, -r * 0.35, 0, -r); c.fill(); c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(-r * 0.22, r * 0.25, r * 0.17, 0, 7); c.fill(); },
+    bubble:function(c, r){ c.globalAlpha *= 0.9; c.beginPath(); c.arc(0, 0, r * 0.85, 0, 7); c.lineWidth = Math.max(1.5, r * 0.16); c.strokeStyle = c.fillStyle; c.stroke(); c.globalAlpha *= 0.3; c.fill(); c.globalAlpha /= 0.3; c.beginPath(); c.arc(-r * 0.32, -r * 0.32, r * 0.17, 0, 7); c.fillStyle = '#fff'; c.fill(); },
+    flower:function(c, r){ for(var i = 0; i < 5; i++){ var a = Math.PI * 2 * i / 5; c.beginPath(); c.arc(Math.cos(a) * r * 0.52, Math.sin(a) * r * 0.52, r * 0.42, 0, 7); c.fill(); } c.fillStyle = '#fff3b8'; c.beginPath(); c.arc(0, 0, r * 0.34, 0, 7); c.fill(); },
+    bulb:function(c, r){ c.fillStyle = '#ffcf33'; c.beginPath(); c.arc(0, -r * 0.25, r * 0.7, 0, 7); c.fill(); edge(c, r); c.fillStyle = '#7c8798'; c.fillRect(-r * 0.3, r * 0.42, r * 0.6, r * 0.42); },
+    ishi:function(c, r){ poly(c, [[-r, -r * 0.4], [-r * 0.2, -r * 0.9], [r * 0.9, -r * 0.3], [r * 0.7, r * 0.7], [-r * 0.6, r * 0.8]]); c.fill(); edge(c, r); },
+    smoke:function(c, r){ c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }
+  };
+
+  /* ---------- 動かす ---------- */
+  function fit(){
+    W = window.innerWidth; H = window.innerHeight; D = Math.min(1.5, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+  }
+  function hajime(){
+    if(!cv){
+      cv = document.createElement('canvas'); cv.id = 'fxCv'; cv.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(cv); cx = cv.getContext('2d'); fit();
+    }else if(W !== window.innerWidth || H !== window.innerHeight) fit();
+    if(!raf){ last = 0; raf = requestAnimationFrame(koma); }
+  }
+  function katazuke(){ if(raf) cancelAnimationFrame(raf); raf = 0; ps = []; if(cv && cv.parentNode) cv.parentNode.removeChild(cv); cv = cx = null; }
+  function koma(t){ try{ komaNaka(t); }catch(e){ katazuke(); } }
+  function komaNaka(t){
+    raf = 0;
+    if(!cx){ katazuke(); return; }
+    var ms = last ? t - last : 16; last = t;
+    /* 重い 端末では、つぎから 数を へらす */
+    if(ms > 45) osoi++; else if(osoi > 0) osoi -= 0.25;
+    if(osoi > 12 && herasu > 0.4){ herasu = 0.4; osoi = 0; }
+    var dt = Math.min(0.1, ms / 1000), nokori = [];
+    cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
+    for(var i = 0; i < ps.length; i++) if(ugoku(ps[i], dt)) nokori.push(ps[i]);
+    ps = nokori;
+    if(ps.length) raf = requestAnimationFrame(koma); else katazuke();
+  }
+  function ugoku(p, dt){
+    if(p.wait > 0){ p.wait -= dt; return true; }
+    p.age += dt;
+    var k = p.age / p.life;
+    if(k >= 1){ if(p.end) p.end(); return false; }
+    cx.save();
+    cx.globalAlpha = p.a * (k > 0.7 ? (1 - k) / 0.3 : 1);
+    if(p.draw){ p.draw(cx, k, p); cx.restore(); return true; }
+    if(p.to){   /* ごほうびへ 弧を かいて 飛ぶ */
+      var e = k * k * (3 - 2 * k), u = 1 - e;
+      p.x = u * u * p.x0 + 2 * u * e * p.mx + e * e * p.to.x; p.y = u * u * p.y0 + 2 * u * e * p.my + e * e * p.to.y;
+      cx.globalAlpha = 1;
+    }else{
+      p.vy += p.g * dt; var f = Math.pow(p.drag, dt * 60); p.vx *= f; p.vy *= f;
+      p.x += (p.vx + (p.yure ? Math.sin(p.age * 5 + p.fz) * p.yure : 0)) * dt; p.y += p.vy * dt;
+      if(p.yuka && p.y > p.yuka - p.r && p.vy > 0){ p.y = p.yuka - p.r; p.vy *= -0.42; p.vx *= 0.7; p.vr *= 0.4; if(Math.abs(p.vy) < 40){ p.vy = 0; p.vr = 0; p.rot = 0; } }
+    }
+    if(p.box && (p.x < p.box.l || p.x > p.box.r || p.y < p.box.t || p.y > p.box.b)){ cx.restore(); return false; }
+    p.rot += p.vr * dt;
+    cx.translate(p.x, p.y); cx.rotate(p.rot); cx.fillStyle = p.c;
+    SHAPE[p.s](cx, p.r * (k < 0.12 && !p.to ? 0.4 + k * 5 : 1));
+    cx.restore();
+    return true;
+  }
+  function add(o){
+    if(ps.length >= MAX) return;
+    var p = { x:0, y:0, vx:0, vy:0, g:0, drag:1, r:8, rot:rnd(0, 6), vr:rnd(-5, 5), s:'dot', c:'#ffd24a', life:0.8, age:0, wait:0, a:1, fz:rnd(0, 6) };
+    for(var k in o) p[k] = o[k];
+    if(W < 600 && !p.to) p.r *= 0.72;   /* スマホの 幅では 小さく・少なく して、文字を 読めるようにする */
+    p.x0 = p.x; p.y0 = p.y;
+    ps.push(p);
+  }
+  function kazu(n){ return Math.max(1, Math.round(n * herasu)); }
+
+  /* ---------- 場所 ---------- */
+  function rect(el){
+    if(!el) return null;
+    if(typeof el.x === 'number' && !el.getBoundingClientRect) return { x:el.x, y:el.y, l:el.x, r:el.x, t:el.y, b:el.y, w:0, h:0 };
+    var b = el.getBoundingClientRect(); if(!b.width && !b.height) return null;
+    return { x:b.left + b.width / 2, y:b.top + b.height / 2, l:b.left, r:b.right, t:b.top, b:b.bottom, w:b.width, h:b.height };
+  }
+  function mieru(p){ return { x:Math.max(30, Math.min(window.innerWidth - 30, p.x)), y:Math.max(30, Math.min(window.innerHeight - 30, p.y)), w:p.w, h:p.h }; }
+  function thm(o){ return THEME[(o && o.theme) || C.theme]; }
+
+  /* ---------- 小さい 部品 ---------- */
+  function hajikeru(p, n, t, o){   /* はじける */
+    o = o || {};
+    for(var i = 0; i < kazu(n); i++){
+      var a = rnd(0, Math.PI * 2), v = rnd(120, o.v || 340);
+      add({ x:p.x + rnd(-0.3, 0.3) * (p.w || 0), y:p.y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - (o.ue == null ? 110 : o.ue), g:o.g == null ? 620 : o.g, drag:0.975, r:rnd(6, 13) * (o.r || 1),
+        s:pick(o.s || t.tubu), c:pick(o.c || t.iro), life:rnd(0.55, 0.95), wait:o.wait || 0, box:o.box });
+    }
+  }
+  function wa(p, c, r, wait){   /* 広がる 輪 */
+    add({ life:0.45, a:0.9, wait:wait || 0, draw:function(x, k){ x.beginPath(); x.arc(p.x, p.y, 10 + r * (1 - (1 - k) * (1 - k)), 0, 7); x.lineWidth = 7 * (1 - k) + 1; x.strokeStyle = c; x.stroke(); } });
+  }
+  function tobasu(from, el, n, t){   /* 答えた ところから ごほうびの らんへ */
+    var to = rect(el); if(!to || to.b < 0 || to.t > window.innerHeight) return;
+    n = kazu(n);
+    for(var i = 0; i < n; i++){
+      add({ x:from.x, y:from.y, to:{ x:to.l + Math.min(34, to.w / 2), y:to.y }, mx:(from.x + to.x) / 2 + rnd(-160, 160), my:Math.min(from.y, to.y) + rnd(-60, 120),
+        s:t.tobu, c:pick(t.iro), r:rnd(9, 12), life:rnd(0.5, 0.62), wait:0.12 + i * 0.07, end:(i === n - 1) ? function(){ puni(el, 1.05); } : null });
+    }
+  }
+  function anim(el, kf, opt){ if(el && el.animate && moving()) try{ return el.animate(kf, opt); }catch(e){} return null; }
+  function puni(el, k){ anim(el, [{ scale:'1' }, { scale:String(k || 1.08) }, { scale:'1' }], { duration:260, easing:'ease-out' }); }
+  function yureru(el, px){ px = px || 6; anim(el, [{ translate:'0 0' }, { translate:-px + 'px 2px' }, { translate:px + 'px -2px' }, { translate:-px / 2 + 'px 1px' }, { translate:'0 0' }], { duration:300 }); }
+
+  /* ---------- 「れんぞく」の 札 ---------- */
+  function fuda(p, moji, kurai, o){
+    if(!isOn()) return;
+    fudaKesu();
+    var b = document.createElement('div');
+    b.className = 'fx-badge' + (kurai ? ' t' + kurai : '') + (o && o.cls ? ' ' + o.cls : ''); b.setAttribute('aria-hidden', 'true');
+    b.textContent = moji; document.body.appendChild(b); badge = b;
+    var w = b.offsetWidth / 2 + 8, h = b.offsetHeight / 2 + 8;
+    b.style.left = Math.max(w, Math.min(window.innerWidth - w, p.x)) + 'px'; b.style.top = Math.max(h, Math.min(window.innerHeight - h, p.y)) + 'px';
+    anim(b, [{ scale:'.3', opacity:0 }, { scale:'1.18', opacity:1, offset:0.18 }, { scale:'1', offset:0.3 }, { scale:'1', opacity:1, translate:'0 0', offset:0.78 }, { scale:'1', opacity:0, translate:'0 -18px' }], { duration:1150, fill:'forwards' });
+    badgeT = setTimeout(fudaKesu, 1150);
+  }
+  function fudaKesu(){ clearTimeout(badgeT); if(badge && badge.parentNode) badge.parentNode.removeChild(badge); badge = null; }
+  function renMoji(n){ return (n >= 20 ? 'でんせつ！ ' : n >= 15 ? 'とまらない！ ' : n >= 10 ? 'すごすぎる！ ' : n >= 5 ? 'すごい！ ' : n >= 3 ? 'いいぞ！ ' : '') + n + ' れんぞく'; }
+
+  /* ---------- 大きな お祝い（ツールごとに ちがう。tsuyo＝1が ふつう） ---------- */
+  var SHOW = {
+    tsumiki:function(t, k){   /* つみ木が ふってきて 下で はずむ */
+      for(var i = 0; i < kazu(30 * k); i++) add({ x:rnd(20, W - 20), y:-30, vx:rnd(-30, 30), vy:rnd(60, 260), g:1150, r:rnd(13, 24), s:'block', c:pick(t.iro), life:rnd(1.7, 2.2), wait:rnd(0, 0.55), yuka:H, vr:rnd(-4, 4) });
+    },
+    niji:function(t, k){   /* にじが かかり、お日さまが 空を わたる */
+      var cxx = W / 2, cy = H * 0.72, R = Math.min(W * 0.46, H * 0.62), iro = ['#ff6b5e', '#ffa53d', '#ffe04a', '#5fc96b', '#4aa8e8', '#8f7be8'];
+      add({ life:2.0, a:0.62, draw:function(c, p){
+        var q = Math.min(1, p / 0.45); c.lineCap = 'round'; c.lineWidth = Math.max(5, R * 0.03);
+        iro.forEach(function(z, i){ c.beginPath(); c.arc(cxx, cy, R - i * c.lineWidth, Math.PI, Math.PI + Math.PI * q); c.strokeStyle = z; c.stroke(); });
+        var a = Math.PI + Math.PI * q; c.translate(cxx + Math.cos(a) * (R + 6), cy + Math.sin(a) * (R + 6)); c.rotate(p * 5); c.fillStyle = '#ffb52e'; SHAPE.sun(c, 34);
+      } });
+      for(var i = 0; i < kazu(22 * k); i++){ var a = Math.PI + Math.PI * i / (22 * k); add({ x:cxx + Math.cos(a) * R, y:cy + Math.sin(a) * R, vx:rnd(-50, 50), vy:rnd(-90, 20), g:160, r:rnd(6, 12), s:pick(['spark', 'sun']), c:pick(t.iro), life:rnd(0.7, 1.1), wait:i / (22 * k) * 0.95 }); }
+    },
+    konoha:function(t, k){   /* 風が ふいて、葉っぱと 花びらが 舞う */
+      for(var i = 0; i < kazu(40 * k); i++) add({ x:rnd(-120, -10), y:rnd(0, H * 0.8), vx:rnd(W * 0.4, W * 0.85) , vy:rnd(-50, 70), g:18, r:rnd(9, 17), s:pick(['leaf', 'leaf', 'petal']), c:pick(t.iro), life:rnd(1.5, 2.2), wait:rnd(0, 0.6), yure:60, vr:rnd(-4, 4) });
+    },
+    awa:function(t, k){ for(var i = 0; i < kazu(34 * k); i++) add({ x:rnd(0, W), y:H + 20, vy:rnd(-H * 0.75, -H * 0.4), r:rnd(7, 22), s:'bubble', c:pick(t.iro), life:rnd(1.3, 2.1), wait:rnd(0, 0.6), yure:50, vr:0, rot:0 }); },
+    nagare:function(t, k){   /* ながれ星 */
+      for(var i = 0; i < kazu(9 * k); i++) (function(){
+        var x = rnd(W * 0.1, W * 1.1), y = rnd(-20, H * 0.35), L = rnd(W * 0.35, W * 0.6), r = rnd(9, 15);
+        add({ life:rnd(0.7, 1), wait:i * 0.13, draw:function(c, p){
+          var e = 1 - (1 - p) * (1 - p), px = x - L * e, py = y + L * 0.55 * e, o = 130 * (1 - p) + 20, g = c.createLinearGradient(px, py, px + o, py - o * 0.55);
+          g.addColorStop(0, 'rgba(255,216,74,.95)'); g.addColorStop(1, 'rgba(255,216,74,0)');
+          c.strokeStyle = g; c.lineWidth = r * 0.7; c.lineCap = 'round'; c.beginPath(); c.moveTo(px, py); c.lineTo(px + o, py - o * 0.55); c.stroke();
+          c.translate(px, py); c.rotate(p * 4); c.fillStyle = '#ffd84a'; SHAPE.star(c, r);
+        } });
+      })();
+      for(var j = 0; j < kazu(26 * k); j++) add({ x:rnd(0, W), y:rnd(0, H * 0.75), r:rnd(5, 12), s:'spark', c:pick(t.iro), life:rnd(0.5, 0.9), wait:rnd(0, 1.1), vr:2 });
+    },
+    hanamaru:function(t, k, X){   /* 赤えんぴつで 花まるを かく */
+      var x = X, y = H * 0.4, R = Math.min(W * 0.32, H * 0.23), pts = [], a, i;
+      for(a = 0; a <= Math.PI * 5; a += 0.12) pts.push([Math.cos(a - 1.5) * R * 0.62 * a / (Math.PI * 5), Math.sin(a - 1.5) * R * 0.62 * a / (Math.PI * 5)]);
+      var a0 = Math.PI * 5 - 1.5;
+      for(i = 0; i <= 100; i++){ var b = i / 100 * Math.PI * 2, m = R * (0.8 + 0.2 * Math.abs(Math.sin(b * 4))); pts.push([Math.cos(a0 + b) * m, Math.sin(a0 + b) * m]); }
+      add({ life:1.9, a:0.88, draw:function(c, p){
+        var n = Math.max(2, Math.floor(pts.length * Math.min(1, p / 0.42))); c.translate(x, y);
+        c.beginPath(); for(var q = 0; q < n; q++){ if(q) c.lineTo(pts[q][0], pts[q][1]); else c.moveTo(pts[q][0], pts[q][1]); }
+        c.lineJoin = c.lineCap = 'round'; c.lineWidth = Math.max(8, R * 0.09); c.strokeStyle = '#fff'; c.stroke(); c.lineWidth *= 0.62; c.strokeStyle = '#e8402a'; c.stroke();
+      } });
+      hajikeru({ x:x, y:y, w:R }, 26 * k, t, { wait:0.8, v:520 });
+    },
+    hirameki:function(t, k, X){   /* 電球が ぱっと ついて、いろいろな 形が 飛び出す */
+      var x = X, y = H * 0.4, R = Math.min(W, H) * 0.11;
+      add({ life:1.6, a:0.95, draw:function(c, p){
+        var q = Math.min(1, p / 0.16), s = q < 1 ? q * 1.15 : 1 + 0.04 * Math.sin(p * 18); c.translate(x, y); c.scale(s, s);
+        c.fillStyle = 'rgba(255,214,60,.45)'; c.save(); c.rotate(p * 0.9);
+        for(var i = 0; i < 12; i++){ c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(-R * 0.1, -R * 1.25); c.lineTo(R * 0.1, -R * 1.25); c.lineTo(R * 0.24, -R * 2.1); c.lineTo(-R * 0.24, -R * 2.1); c.fill(); }
+        c.restore(); SHAPE.bulb(c, R);
+      } });
+      hajikeru({ x:x, y:y, w:R }, 36 * k, t, { wait:0.16, v:640, r:1.25 });
+    },
+    hanabi:function(t, k){   /* 花火 */
+      for(var i = 0; i < Math.round(5 * k); i++) uchiage({ l:W * 0.08, r:W * 0.92, t:H * 0.08, b:H * 0.55 }, t, i * 0.24);
+    }
+  };
+  function uchiage(a, t, wait, small){
+    var x = rnd(a.l, a.r), y = rnd(a.t, a.b), c1 = pick(t.iro), n = kazu(small ? 14 : 22), v = small ? 190 : 400;
+    for(var i = 0; i < n; i++){ var q = Math.PI * 2 * i / n; add({ x:x, y:y, vx:Math.cos(q) * v * rnd(0.85, 1), vy:Math.sin(q) * v * rnd(0.85, 1), g:150, drag:0.955, r:small ? rnd(6, 10) : rnd(8, 14), s:i % 3 ? 'spark' : 'star', c:i % 4 ? c1 : '#fff3b0', life:rnd(0.8, 1.15), wait:wait }); }
+    add({ wait:wait, life:0.4, a:0.8, draw:function(c, p){ c.beginPath(); c.arc(x, y, 8 + 40 * p, 0, 7); c.lineWidth = 5 * (1 - p) + 1; c.strokeStyle = c1; c.stroke(); } });
+  }
+  /* yoko＝花まる・電球を かく 横の 場所。広い 画面では はしに よせて、点数や 問題文に かさねない */
+  function show(k, theme, yoko){ if(!moving()) return; hajime(); var t = THEME[theme || C.theme]; SHOW[t.show](t, (k || 1) * (W < 600 ? 0.5 : 1), W * (W >= 800 ? (yoko || 0.24) : 0.5)); }
+
+  /* ---------- 音（その場で 作る。れんぞくで 正かいすると 音が 上がっていく） ---------- */
+  var ac = null;
+  function oto(notes, kata, vol, haba){
+    if(!C.sound()) return;
+    try{
+      if(!ac){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; ac = new AC(); }
+      if(ac.state === 'suspended') ac.resume();
+      notes.forEach(function(f, i){
+        var t = ac.currentTime + 0.01 + i * (haba || 0.085), o = ac.createOscillator(), g = ac.createGain();
+        o.type = kata || 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+        o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.27);
+      });
+    }catch(e){ /* 音が 出せなくても つづける */ }
+  }
+  var KAI = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+  function otoOk(n){ var i = Math.min(KAI.length - 3, Math.max(0, (n || 1) - 1)); oto(n >= 3 ? [KAI[i], KAI[i + 1], KAI[i + 2]] : [KAI[i], KAI[i + 2]]); }
+  function otoFan(big){ oto(big ? [523, 659, 784, 1047, 784, 1047, 1319] : [523, 659, 784, 1047], 'triangle', 0.12, 0.11); }
+
+  /* ---------- ツールから よぶもの ---------- */
+  /* 正かい。at＝答えた ところ、to＝ごほうびの らん、n＝れんぞく、fukkatsu＝まちがえた つぎに できた */
+  function ok(o){
+    o = o || {};
+    var t = thm(o), n = o.n || 1, p = rect(o.at), fushi = n >= 5 && n % 5 === 0;
+    if(!o.muon) otoOk(n);
+    if(!p) return;
+    p = mieru(p);
+    if(moving()){
+      hajime();
+      wa(p, t.iro[0], 60 + Math.min(n, 10) * 6);
+      hajikeru(p, 12 + Math.min(n, 10) * 2, t);
+      if(o.to) tobasu(p, o.to, Math.min(3 + Math.floor(n / 2), 7), t);
+      puni(o.at, 1 + Math.min(0.08, 16 / (p.w || 200)));
+      if(fushi) show(n >= 10 ? 1 : 0.7, o.theme);
+    }
+    var fa = rect(o.fuda), fp = fa ? { x:fa.x, y:fa.t - 26 } : { x:p.x, y:p.y - (p.h || 0) / 2 - 26 };   /* fuda＝札を のせる 相手（式など）。その 上に 出す */
+    if(o.fukkatsu) fuda(fp, 'ふっかつ！ やったね', 0, { cls:'fukkatsu' });
+    else if(n >= 2) fuda(fp, renMoji(n), n >= 10 ? 3 : n >= 5 ? 2 : 0);
+  }
+  /* まちがい。やさしく ゆれるだけ（はでに しない） */
+  function ng(o){ if(o && o.at) yureru(o.at, 5); }
+  /* けっか。kurai：3＝合格・全問正かい・新しい ごほうび、2＝よくできた、1＝さいごまで やった（どの子にも 出す） */
+  function kekka(o){
+    var k = (o && o.kurai) || 1;
+    if(o && o.muon){ /* 音は ツールの ほうで 鳴らす */ } else if(k >= 3) otoFan(true); else if(k === 2) otoFan(false); else oto([523, 659]);
+    if(!moving()) return;
+    ato.push(setTimeout(function(){
+      if(!moving()) return;
+      hajime();
+      if(k >= 3){ show(1.3, o.theme, 0.83); ato.push(setTimeout(function(){ if(moving()) show(0.8, o.theme, 0.17); }, 1100)); }
+      else if(k === 2) show(0.8, o.theme, 0.83);
+      else hajikeru(mieru(rect(o.at) || { x:W / 2, y:H * 0.3 }), 14, thm(o));
+    }, 120));
+  }
+  /* 2人対戦で 勝った 側だけに 花火 */
+  function kachi(el){
+    otoFan(true); var a = rect(el); if(!a || !moving()) return; hajime();
+    for(var i = 0; i < 6; i++) uchiage({ l:a.l + a.w * 0.12, r:a.r - a.w * 0.12, t:a.t + a.h * 0.2, b:a.b - a.h * 0.2 }, THEME[C.theme], i * 0.22, true);
+  }
+  /* 対戦の 正かい（自分の 側だけ。相手の 画面へ はみ出さない） */
+  function okVs(half, el){
+    otoOk(1); var a = rect(half), p = rect(el) || a; if(!p || !moving()) return; hajime();
+    hajikeru(p, 14, THEME[C.theme], { v:250, g:0, ue:0, r:0.9, box:a }); puni(el, 1.06);
+  }
+  /* たま（まほう）を とばして 当てる */
+  function utsu(from, el, tsuyo, box){
+    if(!moving()) return; var a = rect(from), b = rect(el); if(!a || !b) return; hajime(); a = mieru(a);
+    var t = THEME[C.theme], c1 = tsuyo ? '#ffb52e' : '#5aa7ff', n = tsuyo ? 3 : 1;
+    for(var i = 0; i < n; i++) (function(i){
+      var mx = (a.x + b.x) / 2 + (i - (n - 1) / 2) * 120, my = Math.min(a.y, b.y) - 30;
+      add({ life:0.17, wait:i * 0.03, a:1, draw:function(c, k){
+        for(var j = 0; j < 6; j++){ var e = Math.max(0, k - j * 0.06), u = 1 - e; c.globalAlpha = 1 - j * 0.16; c.fillStyle = j ? c1 : '#fff'; c.beginPath(); c.arc(u * u * a.x + 2 * u * e * mx + e * e * b.x, u * u * a.y + 2 * u * e * my + e * e * b.y, (tsuyo ? 15 : 12) - j * 1.7, 0, 7); c.fill(); }
+      } });
+    })(i);
+    wa(b, c1, tsuyo ? 80 : 55, 0.16);
+    hajikeru({ x:b.x, y:b.y, w:b.w * 0.4 }, tsuyo ? 18 : 10, t, { wait:0.16, v:tsuyo ? 380 : 280, box:box, c:tsuyo ? null : ['#5aa7ff', '#bfe0ff', '#fff3b0'] });
+  }
+  /* 場所を 決めて はじけさせる（s＝形、c＝色） */
+  function bakuhatsu(el, n, o){ if(!moving()) return; var p = rect(el); if(!p) return; hajime(); hajikeru(p, n, thm(o), o); }
+  function kemuri(el){ if(!moving()) return; var p = rect(el); if(!p) return; hajime(); for(var i = 0; i < kazu(9); i++){ var q = rnd(0, 6.3); add({ x:p.x, y:p.y, vx:Math.cos(q) * 120, vy:Math.sin(q) * 80 - 40, drag:0.94, r:rnd(12, 24), s:'smoke', c:pick(['#e9edf5', '#cfd6e4', '#f7f3ff']), a:0.75, life:rnd(0.45, 0.75), wait:0.05 }); } }
+  /* つぎの 問題へ 進むとき：のこっている ものを すぐ うすくして、問題を かくさない */
+  function calm(){ ps = ps.filter(function(p){ return !(p.wait > 0) && !p.to; }); ps.forEach(function(p){ p.life = Math.min(p.life, p.age + 0.2); p.a *= 0.6; }); fudaKesu(); }
+  function clear(){ ato.forEach(clearTimeout); ato = []; fudaKesu(); katazuke(); }
+  /* 問題カードが すっと 出てくる */
+  function deru(el){ anim(el, [{ opacity:0.2, translate:'26px 0' }, { opacity:1, translate:'0 0' }], { duration:200, easing:'ease-out' }); }
+  function setup(o){ for(var k in o) C[k] = o[k]; }
+
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) clear(); });
+  window.addEventListener('beforeprint', clear);
+  /* ボタンを おした 手ごたえ */
+  document.addEventListener('pointerdown', function(e){
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if(b && !b.disabled) anim(b, [{ scale:'1' }, { scale:'.93' }, { scale:'1' }], { duration:130 });
+  }, true);
+
+  /* エフェクトで 何か 失敗しても、学習は 止めない */
+  function hoken(f){ return function(){ try{ return f.apply(null, arguments); }catch(e){ try{ clear(); }catch(e2){} } }; }
+  var dasu = { setup:setup, isOn:isOn, kioku:kioku, setOn:setOn, ok:ok, ng:ng, kekka:kekka, show:show, kachi:kachi, okVs:okVs, utsu:utsu, bakuhatsu:bakuhatsu, kemuri:kemuri, fuda:function(el, m, k){ var p = rect(el); if(p) fuda({ x:p.x, y:p.y }, m, k); },
+    puni:puni, yureru:yureru, deru:deru, calm:calm, clear:clear, otoFan:otoFan, _n:function(){ return ps.length; } };
+  ['ok', 'ng', 'kekka', 'show', 'kachi', 'okVs', 'utsu', 'bakuhatsu', 'kemuri', 'fuda', 'puni', 'yureru', 'deru', 'calm', 'clear', 'otoFan'].forEach(function(k){ dasu[k] = hoken(dasu[k]); });
+  return dasu;
+})();
+/* ===== ゲームエフェクト 共通部品（ここまで） ===== */
+FX.setup({ theme:'hanko', sound:SG.soundOn });
+
 var ACT = {
   home: goHome,
   quit: goHome,
   who: function(){ if(S.screen === 'play'){ SG.toast('問題が おわってから かえられます。'); return; } showWho(); },
   pickwho: function(arg){ enterProfile(arg); },
+  fx: function(){ FX.setOn(!FX.isOn()); renderHeader(); if(FX.isOn()) FX.ok({ at:document.getElementById('fxBtn'), n:1 }); SG.toast(FX.isOn() ? 'エフェクトを つけました。' : 'エフェクトを けしました。', 1500); },
   sound: function(){ SG.setSound(!SG.soundOn()); renderHeader(); SG.toast(SG.soundOn() ? '音を 出します。' : '音を けしました。', 1500); },
   setup: showSetup,
   op: function(arg){ if(OPS.indexOf(arg) >= 0 && T.opt.op !== arg){ T.opt.op = arg; T.opt.lv = 1; SG.save(); } showSetupKeep(); },
