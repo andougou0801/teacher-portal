@@ -5,7 +5,7 @@
 <!-- 外への通信をすべて止める。名簿を扱うので、うっかり何かを読み込む書き方をしても通らないようにしておく -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>当番・係決めツール</title>
+<title>学期はじめツール</title>
 <style>
   :root{
     --accent:#2d6cdf; --accent-dark:#1f54b8; --accent-soft:#eaf1ff;
@@ -60,6 +60,11 @@
   .selbar .btn{min-height:30px;padding:3px 12px;border-radius:999px;}
 
   .wrap{max-width:1180px;margin:0 auto;padding:16px 14px 80px;}
+  /* 名前シール：中に入れた画面（iframe）を、ウィンドウいっぱいに見せる */
+  body.tab-seal .wrap{max-width:none;padding:0;}
+  body.tab-seal #banner{max-width:1180px;margin:0 auto;padding:0 14px;}
+  body.tab-seal #banner:not(:empty){padding-top:12px;}
+  #sealFrame{display:block;width:100%;border:0;height:calc(100vh - var(--topH,108px));min-height:420px;background:#e6edf8;}
   .panel{display:none;}
   .panel.on{display:block;}
 
@@ -224,6 +229,7 @@
     .poolbar .pool{max-height:22vh;}
     .selbar{left:8px;right:8px;transform:none;border-radius:16px;font-size:12.5px;}
     .card{padding:14px;}
+    #sealFrame{height:100vh;height:100dvh;}
   }
 
   /* ===== 印刷 ===== */
@@ -243,7 +249,7 @@
 
 <div class="lock hidden" id="lock">
   <div class="lock-box">
-    <h1>🔒 当番・係決めツール</h1>
+    <h1>🔒 学期はじめツール</h1>
     <p style="font-size:13.5px;color:#667085;line-height:1.8;margin:0;">パスワードがかかっています。<br>入れると、保存した名簿と分担が開きます。</p>
     <input type="password" id="lockPass" autocomplete="current-password" aria-label="パスワード">
     <div class="msg err hidden" id="lockErr"></div>
@@ -255,7 +261,7 @@
 
 <header class="top">
   <div class="top-in">
-    <div class="brand">当番・係決めツール</div>
+    <div class="brand">学期はじめツール</div>
     <div class="pick">
       <label>年度 <select id="selYear" aria-label="年度"></select></label>
       <label>クラス <select id="selClass" aria-label="クラス"></select></label>
@@ -272,6 +278,7 @@
   </div>
   <nav class="tabs" id="tabs">
     <button class="tab" data-tab="roster">名簿</button>
+    <button class="tab" data-tab="seal">名前シール</button>
     <button class="tab" data-tab="kyushoku">給食当番</button>
     <button class="tab" data-tab="souji">掃除分担</button>
     <button class="tab" data-tab="kakari">学級組織</button>
@@ -283,6 +290,7 @@
 <main class="wrap" id="main">
   <div id="banner"></div>
   <section class="panel" id="p-roster"></section>
+  <section class="panel" id="p-seal"></section>
   <section class="panel" id="p-kyushoku"></section>
   <section class="panel" id="p-souji"></section>
   <section class="panel" id="p-kakari"></section>
@@ -291,6 +299,983 @@
 </main>
 <div id="printArea"></div>
 <div id="modalRoot"></div>
+
+<!-- =====================================================================
+     名前シール（もとは別のツール「名前シール作成」）
+     ここは「名前シール」タブを開いたときに、小さな別画面（iframe）として動きます。
+     名簿は外側の「名簿」タブのものを使います（HOST という窓口でやりとり）。
+     ===================================================================== -->
+<template id="sealSrc">
+<meta charset="utf-8">
+<!-- 外部との通信をすべて禁止する設定です。消さないでください。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="google" content="notranslate">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>名前シール作成</title>
+<style>
+:root{--ink:#1d2a26;--sub:#56655f;--line:#cdd8d3;--soft:#edf3f0;--main:#1f5f4b;--main-d:#174a3a;--warn:#8a4b00;--warn-bg:#fff4dc;--err:#a3231b;--err-bg:#fdeceA}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.6 "BIZ UDPGothic","BIZ UDPゴシック",Meiryo,"メイリオ",sans-serif;color:var(--ink);background:#dfe7e3}
+#app{display:grid;grid-template:auto minmax(0,1fr)/minmax(400px,500px) minmax(0,1fr);height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #9fb1a9;background:#fff;border-radius:8px;padding:8px 14px;min-height:44px}
+button:hover{background:var(--soft)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--main);border-color:var(--main);color:#fff;font-weight:bold}
+button.pri:hover{background:var(--main-d)}
+button.big{width:100%;min-height:60px;font-size:20px}
+button.del{color:var(--err);border-color:#d9a19d}
+button.small{min-height:36px;padding:4px 10px;font-size:14px}
+:focus-visible{outline:3px solid #e08a00;outline-offset:1px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:8px 16px}
+header h1{font-size:20px;margin:0}
+.safe{flex:1;min-width:250px;color:var(--main);font-size:14px;font-weight:bold}
+#left{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft)}
+#tabs button{border:0;border-radius:0;min-height:56px;font-size:18px;background:transparent;border-bottom:4px solid transparent;color:var(--sub)}
+#tabs button[aria-selected=true]{background:#fff;color:var(--main);font-weight:bold;border-bottom-color:var(--main)}
+.panel{overflow:auto;padding:16px;flex:1}
+.panel[hidden],[hidden]{display:none!important}
+h2{font-size:17px;margin:22px 0 8px}
+.panel>h2:first-child,dialog h2{margin-top:0}
+p{margin:6px 0}
+.hint{color:var(--sub);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row>.lb{min-width:100px;font-size:15px}
+input[type=number]{width:76px}
+input:not([type=checkbox],[type=radio],[type=color],[type=file]),select{border:1px solid #9fb1a9;border-radius:6px;padding:6px 8px;min-height:40px;background:#fff;max-width:100%}
+input[type=color]{width:52px;height:40px;padding:2px;border:1px solid #9fb1a9;border-radius:6px;background:#fff}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--main);flex:none}
+label.ck{display:inline-flex;gap:8px;align-items:center;min-height:40px;cursor:pointer}
+textarea{width:100%;height:150px;border:2px dashed #7fa093;border-radius:10px;padding:12px;resize:vertical;background:#f8fbf9}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid #9fb1a9;border-radius:8px;overflow:hidden}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:block;padding:7px 13px;border-right:1px solid #d5dfda}
+.seg label:last-child span{border-right:0}
+.seg input:checked+span{background:var(--main);color:#fff}
+.seg input:focus-visible+span{outline:3px solid #e08a00;outline-offset:-3px}
+.uses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.uses button{padding:8px 4px;line-height:1.35;overflow-wrap:anywhere}
+.uses small{display:block;color:var(--sub);font-size:13px}
+.uses button.on{border:3px solid var(--main);background:var(--soft);font-weight:bold;padding:6px 2px}
+details{border:1px solid var(--line);border-radius:8px;margin:14px 0}
+summary{cursor:pointer;padding:11px 14px;font-weight:bold;color:var(--main)}
+details>div{padding:0 14px 12px}
+.next{margin-top:20px}
+#roster{width:100%;border-collapse:collapse;font-size:15px}
+#roster th{font-weight:normal;font-size:13px;color:var(--sub);text-align:left;position:sticky;top:-16px;background:#fff;z-index:1;padding:4px 2px}
+#roster td{padding:1px;border-top:1px solid #e6ecea}
+#roster input:not([type=checkbox]){width:100%;border-color:transparent;padding:4px 5px;min-height:36px}
+#roster input:not([type=checkbox]):hover,#roster input:focus{border-color:#9fb1a9}
+#roster .c{width:28px;text-align:center}
+#roster .n{width:46px}
+#roster .x{border:0;min-height:34px;padding:0 8px;color:var(--err);background:transparent}
+#right{display:flex;flex-direction:column;min-height:0;min-width:0}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px}
+#bar .sp{flex:1}
+#notes{padding:0 14px;max-height:34vh;overflow:auto}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:7px 12px;margin:0 0 7px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.note.err{background:var(--err-bg);color:var(--err);font-weight:bold}
+.note.info{background:#e6f0fb;color:#1c4a7d}
+#stage{flex:1;overflow:auto;padding:14px}
+#sheet{background:#fff;box-shadow:0 2px 10px #0003;margin:0 auto;width:max-content}
+#sheet svg{display:block}
+#sheet.pick svg{cursor:pointer;touch-action:none}
+#foot{background:#fff;border-top:1px solid var(--line);padding:6px 14px;font-size:14px;color:var(--sub)}
+#foot b{color:var(--ink)}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);max-height:92vh;box-shadow:0 10px 50px #0006;color:var(--ink)}
+dialog.wide{width:min(940px,96vw)}
+dialog::backdrop{background:#0a1f1880}
+dialog form{padding:22px 24px}
+dialog h2{font-size:20px;margin:0 0 10px}
+dialog h3{font-size:16px;margin:18px 0 4px;color:var(--main)}
+dialog .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+dialog .er{color:var(--err);font-weight:bold;min-height:1.6em}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:8px}
+.imp{border-collapse:collapse;font-size:14px;width:100%}
+.imp td,.imp th{border:1px solid var(--line);padding:5px 8px;white-space:nowrap;text-align:left}
+.imp select{min-width:128px}
+.imp th.used{background:#dcebe4}
+.imp tr.head td{color:#94a09b;text-decoration:line-through}
+.fld{display:block;margin:10px 0}
+.fld input{display:block;width:100%}
+.big3{list-style:none;padding:0;margin:10px 0}
+.big3 li{background:var(--soft);border-radius:8px;padding:9px 14px;margin:6px 0;font-size:17px}
+.big3 b{color:var(--main)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1d2a26;color:#fff;border-radius:8px;padding:10px 20px;z-index:9;pointer-events:none}
+#print{display:none}
+@media (max-width:860px){#app{display:block;height:auto}.panel{overflow:visible}#stage{max-height:80vh}}
+@media print{
+  html,body{height:auto;background:#fff}
+  body>*:not(#print){display:none!important}
+  #print{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .pg{overflow:hidden;break-after:page;break-inside:avoid}
+  #print .pg:last-child{break-after:auto}
+  #print svg{display:block}
+}
+/* ===== 学期はじめツールの中で動いているとき（html.emb） ===== */
+html.emb{--main:#2d6cdf;--main-d:#1f54b8;--soft:#eaf1ff;--line:#e2e8f0;--ink:#2a2a2a;--sub:#667085}
+html.emb body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",YuGothic,"Meiryo",sans-serif;background:#e6edf8}
+html.emb header h1,html.emb #wipe{display:none}
+html.emb header{padding:6px 14px}
+html.emb header button{min-height:36px;padding:4px 12px;font-size:14px}
+html.emb button{border-color:#c3cee0}
+html.emb textarea{border-color:#9db4dc;background:#f8faff}
+html.emb #roster input[readonly]{background:transparent;cursor:default}
+html.emb #roster input[readonly]:hover,html.emb #roster input[readonly]:focus{border-color:transparent}
+html.emb .imp th.used{background:#dbe7fb}
+</style>
+<style id="pagecss"></style>
+<div id="app">
+<header>
+  <h1>名前シール作成</h1>
+  <div class="safe">🔒 この画面の名前はインターネットに送信されません</div>
+  <button id="undo" title="ひとつ前にもどす">元に戻す</button>
+  <button id="redo">やり直し</button>
+  <button id="help">ヘルプ</button>
+  <button id="wipe" class="del">名前をすべて消す</button>
+</header>
+<section id="left" aria-label="設定">
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="1">① 名簿</button>
+    <button role="tab" data-tab="2">② シール</button>
+    <button role="tab" data-tab="3">③ 印刷</button>
+  </div>
+  <div class="panel" id="p1"></div>
+  <div class="panel" id="p2" hidden></div>
+  <div class="panel" id="p3" hidden></div>
+</section>
+<main id="right" aria-label="印刷イメージ">
+  <div id="bar">
+    <b>印刷イメージ</b>
+    <button class="small" id="pgp" aria-label="前のページ">◀</button><span id="pgn"></span><button class="small" id="pgx" aria-label="次のページ">▶</button>
+    <span class="sp"></span>
+    <button class="small" id="zo" aria-label="小さく">－</button><button class="small" id="zi" aria-label="大きく">＋</button>
+    <button class="small" id="zr">実寸くらい</button><button class="small" id="zf">全体</button>
+  </div>
+  <div id="notes" aria-live="polite"></div>
+  <div id="stage"><div id="sheet"></div></div>
+  <div id="foot"></div>
+</main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" hidden autocomplete="off">
+<div id="print" aria-hidden="true"></div>
+
+<script>
+'use strict';
+/* 学期はじめツールの中で動いているとき：名簿は外側の「名簿」タブからもらう（HOST がその窓口） */
+const HOST=(()=>{try{return parent!==window&&parent.__sealHost||null}catch(e){return null}})();
+if(HOST)document.documentElement.classList.add('emb');
+const T1=HOST?'①人をえらぶ':'①名簿';
+/* ========== 基本 ========== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const r3=v=>Math.round(v*1000)/1000;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const PAPERS={A4:[210,297],'A4横':[297,210],A5:[148,210],B5:[182,257],B4:[257,364],A3:[297,420],'はがき':[100,148]};
+const MARKS={none:'なし',star:'ほし',flower:'はな',circle:'まる',heart:'ハート',leaf:'はっぱ',tri:'さんかく',drop:'しずく'};
+
+/* 保存してよい設定（名前・学年組・グループ名はここに入れない） */
+const DEF={
+  mode:'plain',
+  size:{w:60,h:20},
+  paper:{name:'A4',w:210,h:297},
+  plain:{margin:10,gap:false,gx:3,gy:3,cut:'thin'},
+  label:{init:true,w:90,h:50,left:10,top:10,cols:2,rows:5,gx:0,gy:0},
+  copies:1,order:'person',blanks:0,
+  text:{lines:1,two:'kananame',show:'full',dir:'h',font:'',bold:true,auto:true,fs:8,gap:0.5,ha:'c',va:'m',no:'off',cls:'off'},
+  color:{fg:'#111111',bg:'#ffffff',line:'#1f5f4b',auto:false,mono:false,by:'all',target:'bg',
+    pal:['#ffd9d9','#ffe9c2','#fff7b8','#d9f2cf','#cdeef2','#d3e0fb','#e8d9f7','#f9d6ea']},
+  border:{on:true,w:0.4,r:2},
+  mark:{kind:'none',pos:'front',color:'#e0a100'}
+};
+const DEFLIB={
+  sizes:[['えんぴつ',40,10],['持ち物',60,20],['ロッカー',80,30],['下駄箱',70,25],['机',90,40],['ノート',70,30]].map((a,i)=>({id:'s'+i,name:a[0],w:a[1],h:a[2]})),
+  papers:[],sets:[],printers:[]
+};
+const ENUM={mode:['plain','label'],order:['person','cycle'],cut:['none','thin','dot'],two:['kananame','seimei','classname'],show:['full','sei','mei','kana'],
+  dir:['h','v'],ha:['l','c','r'],va:['t','m','b'],no:['off','front','back','tl','tr','bl','br'],cls:['off','front','back','tl','tr','bl','br'],
+  by:['all','no','group'],target:['bg','fg','line'],kind:Object.keys(MARKS),pos:['front','back','both']};
+const RANGE={w:[3,500],h:[3,500],copies:[1,200],blanks:[0,500],cols:[1,60],rows:[1,100],lines:[1,2],fs:[1,150],gap:[0,3],margin:[0,60],left:[0,300],top:[0,300],gx:[0,100],gy:[0,100],r:[0,50],dx:[-30,30],dy:[-30,30]};
+const INTS=['copies','blanks','cols','rows','lines'];
+/* 読み込んだ設定は、知っている項目・正しい形のものだけ受け取る */
+function sane(src,def,key,parent){
+  if(Array.isArray(def)) return def.map((d,i)=>sane(Array.isArray(src)?src[i]:undefined,d,key));
+  if(def&&typeof def==='object'){const o={};for(const k in def)o[k]=sane(src&&typeof src==='object'?src[k]:undefined,def[k],k,key);return o}
+  if(typeof src!==typeof def) return def;
+  if(typeof def==='number'){
+    if(!isFinite(src))return def;
+    const R=parent==='border'&&key==='w'?[0.1,5]:(RANGE[key]||[-1e4,1e4]);
+    src=clamp(src,R[0],R[1]);return INTS.includes(key)?Math.round(src):Math.round(src*100)/100}
+  if(typeof def==='string'){
+    if(def[0]==='#')return /^#[0-9a-f]{6}$/i.test(src)?src:def;
+    if(key==='name')return PAPERS[src]||src==='自由'?src:def;
+    if(ENUM[key])return ENUM[key].includes(src)?src:def;
+    return src.slice(0,80)}
+  return src;
+}
+const nm=s=>String(s??'').slice(0,40);
+function saneLib(l){
+  l=l&&typeof l==='object'?l:{};const arr=k=>Array.isArray(l[k])?l[k].filter(x=>x&&typeof x==='object').slice(0,100):null;
+  return {
+    sizes:arr('sizes')?arr('sizes').map(x=>({id:uid(),name:nm(x.name),...sane(x,{w:60,h:20})})):clone(DEFLIB.sizes),
+    papers:(arr('papers')||[]).map(x=>({id:uid(),name:nm(x.name),paper:sane(x.paper,DEF.paper),label:sane(x.label,DEF.label)})),
+    sets:(arr('sets')||[]).map(x=>({id:uid(),name:nm(x.name),S:sane(x.S,DEF)})),
+    printers:(arr('printers')||[]).map(x=>({id:uid(),name:nm(x.name),...sane(x,{dx:0,dy:0},'')}))
+  };
+}
+
+/* st: S=設定 lib=登録したもの P=位置のずれ / R=名簿 klass=学年組 used=使用済みマス */
+const st={S:clone(DEF),lib:clone(DEFLIB),P:{dx:0,dy:0},R:[],klass:'',used:[]};
+const KEY='nameseal.settings.v1';
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){st.S=sane(j.S,DEF);st.lib=saneLib(j.lib);st.P=sane(j.P,{dx:0,dy:0})}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:st.S,lib:st.lib,P:st.P}))}catch(e){}hostSave()}
+/* 外側の名簿を写す。印刷の✓と「シールの文字」は、同じクラス・学期のあいだは持ちこす */
+let hostKey=null,hostLabel='';
+function hostSync(){
+  if(!HOST)return;
+  let h;try{h=HOST.roster()}catch(e){return}
+  const same=h.key===hostKey,old=new Map(same?st.R.map(k=>[k.id,k]):[]);
+  const R=h.list.map(x=>{const o=old.get(x.id);return {id:x.id,no:x.no,name:x.name,kana:x.kana,group:x.group,alt:o?o.alt:x.alt,on:o?o.on:true}});
+  if(same&&old.size===R.length&&R.every(k=>old.has(k.id))){const m=new Map(R.map(k=>[k.id,k]));st.R=st.R.map(k=>m.get(k.id))}
+  else st.R=R;
+  if(!same){st.klass=h.klass;hist=[];redo=[];lastKey='';page=0}
+  hostKey=h.key;hostLabel=h.label;cur=snap();
+}
+function hostSave(){
+  if(!HOST||hostKey==null)return;
+  const alt={};st.R.forEach(k=>{if(k.alt&&k.alt.trim())alt[k.id]=k.alt});
+  try{HOST.save({key:hostKey,klass:st.klass,alt})}catch(e){}
+}
+
+/* 元に戻す（履歴はメモリの中だけ） */
+let hist=[],redo=[],cur='',lastKey='',lastT=0;
+const snap=()=>JSON.stringify(st);
+function changed(key,o={}){
+  const now=snap();
+  if(now!==cur){
+    const t=Date.now();
+    if(!(key&&key===lastKey&&t-lastT<1200)){hist.push(cur);if(hist.length>80)hist.shift()}
+    lastKey=key;lastT=t;redo=[];cur=now;save();
+  }
+  refresh(o);
+}
+function step(from,to){if(!from.length)return;to.push(cur);cur=from.pop();Object.assign(st,JSON.parse(cur));hostSync();lastKey='';save();refresh({table:true})}
+
+/* ========== 名簿の文字をととのえる ========== */
+function norm(s){
+  return String(s??'')
+    .replace(/[\u200b-\u200d\u2060\ufeff\u0000-\u0008\u000e-\u001f]/g,'')
+    .replace(/[\uff61-\uff9f]+/g,m=>m.normalize('NFKC'))            // 半角カナ→全角
+    .replace(/[\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\uff0d\uff0e]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)) // 全角英数→半角
+    .replace(/[\s\u3000\u00a0]+/g,' ').trim();
+}
+const hira=s=>s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const split=s=>{s=norm(s);const i=s.indexOf(' ');return i<0?[s]:[s.slice(0,i),s.slice(i+1)]};
+/* 表（タブ区切り・CSV）を読む */
+function parseTable(txt){
+  txt=txt.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n');
+  const first=txt.split('\n').find(l=>l.trim())||'',d=txt.includes('\t')?'\t':first.includes(',')?',':'\t';
+  const rows=[];let row=[],c='',q=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"'&&c==='')q=true;
+    else if(ch===d){row.push(c);c=''}
+    else if(ch==='\n'){row.push(c);rows.push(row);row=[];c=''}
+    else c+=ch}
+  row.push(c);rows.push(row);
+  const out=rows.map(r=>r.map(norm)).filter(r=>r.some(x=>x));
+  const n=Math.max(0,...out.map(r=>r.length));
+  let t=out.map(r=>[...r,...Array(n-r.length).fill('')]);
+  const keep=[...Array(n).keys()].filter(i=>t.some(r=>r[i]));
+  return t.map(r=>keep.map(i=>r[i]));
+}
+const ROLES={'':'使わない',no:'出席番号',name:'氏名',sei:'姓',mei:'名',kana:'ふりがな',ksei:'ふりがな（姓）',kmei:'ふりがな（名）',group:'グループ'};
+function headRole(h){
+  h=h.replace(/[\s（）()・_／/]/g,'');if(h.length>10)return '';
+  if(/ふりがな|フリガナ|かな|カナ|よみ|ヨミ|読み/.test(h)){const k=h.replace(/ふりがな|フリガナ|かな|カナ|よみがな|よみ|ヨミ|読み|仮名/g,'');
+    return /^(姓|氏|名字|苗字|せい|セイ)$/.test(k)?'ksei':/^(名|めい|メイ)$/.test(k)?'kmei':'kana'}
+  if(/^(出席番号|番号|番|出席|出席no\.?|no\.?|№|名簿番号)$/i.test(h))return 'no';
+  if(/^(氏名|名前|お?なまえ|児童名|児童氏名|生徒氏名|姓名)$/.test(h))return 'name';
+  if(/^(姓|氏|名字|苗字|みょうじ)$/.test(h))return 'sei';
+  if(/^名$/.test(h))return 'mei';
+  if(/^(班|班名|グループ|性別|男女|男女別|組分け|色)$/.test(h))return 'group';
+  return '';
+}
+function guess(t){
+  const n=t[0]?t[0].length:0,heads=(t[0]||[]).map(headRole),header=t.length>1&&heads.some(x=>x);
+  let map=Array(n).fill('');
+  if(header){const seen={};heads.forEach((r,i)=>{if(r&&!seen[r]){seen[r]=1;map[i]=r}})}
+  if(!map.some(r=>['name','sei','mei'].includes(r))){
+    const b=header?t.slice(1):t,has=r=>map.includes(r),kana=[],text=[];
+    for(let i=0;i<n;i++){if(map[i])continue;const v=b.map(r=>r[i]).filter(x=>x);if(!v.length)continue;
+      const all=re=>v.filter(x=>re.test(x)).length>=v.length*.9;
+      if(all(/^\d+$/)){if(!has('no'))map[i]='no'}
+      else if(all(/^(男|女|男子|女子|男性|女性|.{0,3}班|[A-Z])$/)){if(!has('group'))map[i]='group'}
+      else if(all(/^[ぁ-ゖァ-ヺー・ ]+$/))kana.push(i);
+      else text.push(i)}
+    const spaced=text.find(i=>b.filter(r=>/ /.test(r[i])).length>=b.length*.5);
+    if(spaced!=null)map[spaced]='name';
+    else if(text.length>=2){map[text[0]]='sei';map[text[1]]='mei'}
+    else if(text.length)map[text[0]]='name';
+    else if(kana.length)map[kana.shift()]='name';
+    if(!has('kana')&&!has('ksei')){if(kana.length>=2){map[kana[0]]='ksei';map[kana[1]]='kmei'}else if(kana.length)map[kana[0]]='kana'}
+  }
+  return {header,map};
+}
+function buildRoster(t,map,header){
+  const at=r=>map.indexOf(r),g=(row,r)=>at(r)<0?'':row[at(r)];let skip=0;const out=[];
+  for(const row of header?t.slice(1):t){
+    const name=norm(at('sei')>=0||at('mei')>=0?[g(row,'sei'),g(row,'mei')].join(' '):g(row,'name'));
+    const kana=norm(at('ksei')>=0||at('kmei')>=0?[g(row,'ksei'),g(row,'kmei')].join(' '):g(row,'kana'));
+    if(!name){skip++;continue}
+    out.push({id:uid(),no:g(row,'no'),name,kana,group:g(row,'group'),alt:'',on:true});
+  }
+  return {out,skip};
+}
+
+/* ========== 書体 ========== */
+const FONTS=[ // [表示名, 候補の名前…]
+ ['UDデジタル教科書体','UD デジタル 教科書体 N-B','UD Digi Kyokasho N-B','UD デジタル 教科書体 N-R','UD Digi Kyokasho N-R','UD デジタル 教科書体 N','UD Digi Kyokasho N'],
+ ['UDデジタル教科書体（幅せまめ）','UD デジタル 教科書体 NK-B','UD Digi Kyokasho NK-B','UD デジタル 教科書体 NK-R','UD Digi Kyokasho NK-R','UD デジタル 教科書体 NK','UD Digi Kyokasho NK'],
+ ['BIZ UDゴシック','BIZ UDゴシック','BIZ UDGothic'],['BIZ UD明朝','BIZ UD明朝','BIZ UDMincho','BIZ UD明朝 Medium','BIZ UDMincho Medium'],
+ ['丸ゴシック','HG丸ｺﾞｼｯｸM-PRO','HGMaruGothicMPRO'],['教科書体','HG教科書体','HGKyokashotai'],
+ ['メイリオ','メイリオ','Meiryo'],['游ゴシック','游ゴシック','Yu Gothic'],['游明朝','游明朝','Yu Mincho'],
+ ['MS ゴシック','ＭＳ ゴシック','MS Gothic'],['MS 明朝','ＭＳ 明朝','MS Mincho'],
+ ['ポップ体','HG創英角ﾎﾟｯﾌﾟ体','HGSoeiKakupoptai'],['太いゴシック','HG創英角ｺﾞｼｯｸUB','HGSoeiKakugothicUB'],['行書体','HG行書体','HGGyoshotai'],['Noto Sans JP','Noto Sans JP']
+];
+const cv=document.createElement('canvas');cv.width=cv.height=48;const cx=cv.getContext('2d',{willReadFrequently:true});
+const q=f=>'"'+f.replace(/["\\;]/g,'')+'"';
+function installed(f){
+  const w=['monospace','serif','sans-serif','cursive'].map(b=>{cx.font=`72px ${q(f)},${b}`;return cx.measureText('mWil1@QRiM.,').width});
+  return w.every(x=>Math.abs(x-w[0])<.01);
+}
+let fonts=[];
+function scanFonts(){fonts=FONTS.map(([n,...a])=>[n,a.find(installed)]).filter(x=>x[1]);
+  if(!st.S.text.font&&fonts[0])st.S.text.font=fonts[0][1]}
+const fam=()=>st.S.text.font?q(st.S.text.font)+',sans-serif':'sans-serif';
+const wt=()=>st.S.text.bold?'bold':'normal';
+let mc=new Map(),mk='';
+function em(t){const k=wt()+fam();if(k!==mk){mk=k;mc.clear()}
+  let v=mc.get(t);if(v==null){cx.font=`${wt()} 100px ${fam()}`;v=cx.measureText(t).width/100;mc.set(t,v)}return v}
+function inkMid(){let v=mc.get('\0');if(v==null){em('国');cx.font=`${wt()} 100px ${fam()}`;const m=cx.measureText('国');v=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/200;mc.set('\0',v)}return v}
+/* その書体に字があるかを調べる：代わりの書体を変えて見た目が変われば、字がない */
+let gc=new Map(),gk='';
+function pix(ch,f){cx.clearRect(0,0,48,48);cx.font='36px '+f;cx.fillText(ch,4,38);const d=cx.getImageData(0,0,48,48).data;let h=0;for(let i=3;i<d.length;i+=4)h=(h*31+d[i])|0;return h}
+function badChar(ch){
+  if(st.S.text.font!==gk){gk=st.S.text.font;gc.clear()}
+  if(gc.has(ch))return gc.get(ch);
+  let r='';const c=ch.codePointAt(0);
+  if((c>=0xe000&&c<=0xf8ff)||c>=0xf0000)r='gaiji';
+  else if(/[\ufe00-\ufe0f]|\udb40[\udd00-\uddef]/.test(ch))r='ivs';
+  else{const f=q(st.S.text.font||'sans-serif'),A='"MS Mincho","ＭＳ 明朝",serif',B='"Meiryo","メイリオ","Yu Gothic",sans-serif';
+    if(pix(ch,f+','+A)!==pix(ch,f+','+B))r='none';
+    else{const x=pix(ch,f+','+A),t=pix('\u{10ffff}',f+','+A);if(x===t)r='none'}}
+  gc.set(ch,r);return r;
+}
+const chars=s=>s.match(/[\s\S][\ufe00-\ufe0f]|[\ud800-\udbff][\udc00-\udfff](?:\udb40[\udd00-\uddef])?|[\s\S](?:\udb40[\udd00-\uddef])?/g)||[];
+
+/* ========== 1枚のシールを描く（単位はすべてmm） ========== */
+const wide=s=>s.replace(/[!-~]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xfee0)).replace(/ /g,'\u3000');
+function lum(h){const a=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]}
+const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+function style(k,G){
+  const c=st.S.color;let o={fg:c.fg,bg:c.bg,line:c.line,mark:st.S.mark.color};
+  if(c.mono)return {fg:'#000000',bg:'#ffffff',line:'#000000',mark:'#000000'};
+  if(k&&c.by!=='all'){let i=-1;
+    if(c.by==='no'){const n=parseInt(k.no,10);i=n>0?n-1:-1}else i=k.group?G.indexOf(k.group):-1;
+    if(i>=0)o[c.target]=c.pal[i%c.pal.length]}
+  if(c.auto&&contrast(o.fg,o.bg)<4.5)o.fg=contrast('#ffffff',o.bg)>=contrast('#111111',o.bg)?'#ffffff':'#111111';
+  return o;
+}
+function nameParts(k){return split(k.alt&&k.alt.trim()?k.alt:k.name)}
+function kanaParts(k){return hira(norm(k.kana)).split(' ').filter(x=>x).reduce((a,x)=>a.length<2?[...a,x]:[a[0],a[1]+' '+x],[])}
+function linesFor(k){
+  const T=st.S.text,n=nameParts(k),kn=kanaParts(k),pick=(p,m)=>p.length<2||m==='full'?p:[p[m==='sei'?0:1]];
+  const main=T.show==='kana'?(kn.length?kn:n):pick(n,T.show);
+  if(T.lines===1)return [{r:1,s:main}];
+  if(T.two==='seimei')return main.length>1?main.map(x=>({r:1,s:[x]})):[{r:1,s:main}];
+  if(T.two==='classname')return st.klass.trim()?[{r:.5,s:[norm(st.klass)]},{r:1,s:main}]:[{r:1,s:main}];
+  const m=T.show==='kana'?'full':T.show;
+  return kn.length?[{r:.45,s:pick(kn,m)},{r:1,s:pick(n,m)}]:[{r:1,s:pick(n,m)}];
+}
+function markPath(kind,x,y,s,col){
+  const c=[x+s/2,y+s/2],R=s/2,P=(a,r)=>r3(c[0]+Math.sin(a)*r)+' '+r3(c[1]-Math.cos(a)*r),f=`fill="${col}"`;
+  if(kind==='star'){let d='';for(let i=0;i<10;i++)d+=(i?'L':'M')+P(i*Math.PI/5,i%2?R*.45:R);return `<path d="${d}Z" ${f}/>`}
+  if(kind==='flower'){let o='';for(let i=0;i<5;i++){const a=i*Math.PI*2/5;o+=`<circle cx="${r3(c[0]+Math.sin(a)*R*.56)}" cy="${r3(c[1]-Math.cos(a)*R*.56)}" r="${r3(R*.42)}" ${f}/>`}
+    return o+`<circle cx="${r3(c[0])}" cy="${r3(c[1])}" r="${r3(R*.27)}" fill="#ffffff"/>`}
+  if(kind==='circle')return `<circle cx="${r3(c[0])}" cy="${r3(c[1])}" r="${r3(R*.85)}" ${f}/>`;
+  if(kind==='tri')return `<path d="M${P(0,R)}L${P(2.0944,R)}L${P(4.1888,R)}Z" ${f}/>`;
+  const T=(px,py)=>r3(x+px*s)+' '+r3(y+py*s);
+  if(kind==='heart')return `<path d="M${T(.5,.93)}C${T(-.2,.45)} ${T(.12,-.08)} ${T(.5,.27)}C${T(.88,-.08)} ${T(1.2,.45)} ${T(.5,.93)}Z" ${f}/>`;
+  if(kind==='drop')return `<path d="M${T(.5,.02)}C${T(.65,.32)} ${T(.85,.45)} ${T(.85,.66)}A${r3(s*.35)} ${r3(s*.33)} 0 1 1 ${T(.15,.66)}C${T(.15,.45)} ${T(.35,.32)} ${T(.5,.02)}Z" ${f}/>`;
+  return `<path d="M${T(.08,.92)}C${T(-.02,.3)} ${T(.35,.05)} ${T(.95,.05)}C${T(.97,.65)} ${T(.7,1.02)} ${T(.2,.8)}L${T(.12,.95)}Z" ${f}/>`;
+}
+const txt=(x,y,fs,t,fg,extra='')=>`<text x="${r3(x)}" y="${r3(y)}" font-size="${r3(fs)}" fill="${fg}"${extra}>${esc(t)}</text>`;
+/* 戻り値：{svg, fs:名前の文字の高さ, cut:指定より小さくしたか, min:いちばん小さい字} */
+function sticker(k,X,Y,w,h,G){
+  const S=st.S,T=S.text,c=style(k,G),bw=S.border.on?Math.min(S.border.w,w/4,h/4):0,rr=Math.min(S.border.r,w/2,h/2);let o='';
+  if(c.bg.toLowerCase()!=='#ffffff'||bw)o+=`<rect x="${r3(X+bw/2)}" y="${r3(Y+bw/2)}" width="${r3(w-bw)}" height="${r3(h-bw)}" rx="${r3(Math.max(0,rr-bw/2))}" fill="${c.bg}"${bw?` stroke="${c.line}" stroke-width="${bw}"`:''}/>`;
+  if(!k)return {svg:o,fs:99,cut:false,min:99};
+  const pad=clamp(Math.min(w,h)*.07,.4,3)+bw+rr*.15;
+  let bx=X+pad,by=Y+pad,W=Math.max(.5,w-2*pad),H=Math.max(.5,h-2*pad),min=99;
+  const mid=inkMid(),lab={};
+  const add=(p,t)=>{if(p!=='off'&&t)lab[p]=lab[p]?lab[p]+' '+t:t};
+  if(!(T.lines===2&&T.two==='classname'))add(T.cls,norm(st.klass));
+  add(T.no,k.no);
+  // 四すみの番号・学年組：帯を取り分けるので名前と重ならない
+  for(const [l,r,top] of [['tl','tr',1],['bl','br',0]]){
+    if(!lab[l]&&!lab[r])continue;
+    const sh=clamp(H*.24,1.2,6),half=lab[l]&&lab[r]?W*.48:W,cy=top?by+sh/2:by+H-sh/2;
+    for(const p of [l,r])if(lab[p]){const fs=Math.min(sh*.92,half/em(lab[p]));min=Math.min(min,fs);
+      o+=txt(p===l?bx:bx+W,cy+fs*mid,fs,lab[p],c.fg,p===l?'':' text-anchor="end"')}
+    if(top)by+=sh*1.08;H-=sh*1.08;
+  }
+  const V=T.dir==='v',mainL=V?H:W,crossL=V?W:H; // main＝文字が進む向き
+  const pre=[],post=[];let used=0;const g0=Math.min(W,H)*.1;
+  const lb=(p,arr)=>{if(!lab[p])return;const e=em(lab[p]);
+    const fs=V?Math.min(W/e,H*.16):Math.min(H*.5,W*.22/e);min=Math.min(min,fs);
+    const x={t:lab[p],fs,m:V?fs:e*fs,c:V?e*fs:fs};arr.push(x);used+=x.m+g0};
+  const mk=arr=>{const s=Math.min(crossL*.7,mainL*.16);arr.push({mark:1,m:s,c:s});used+=s+g0};
+  const M=S.mark;
+  lb('front',pre);if(M.kind!=='none'&&M.pos!=='back')mk(pre);
+  if(M.kind!=='none'&&M.pos!=='front')mk(post);lb('back',post);
+  const L=linesFor(k).map(l=>{const s=V?l.s.map(wide):l.s;return {r:l.r,s,e:s.map(x=>V?chars(x).length:em(x)),gap:T.gap}});
+  L.forEach(l=>l.len=l.e.reduce((a,b)=>a+b,0)+l.gap*(l.s.length-1));
+  const cs=L.reduce((a,l)=>a+l.r,0)*1.06+(L.length-1)*.1;
+  const fit=Math.max(.1,Math.min((mainL-used)*.985/Math.max(...L.map(l=>l.r*l.len)),crossL/cs));
+  const fs=T.auto?fit:Math.min(fit,T.fs),cut=!T.auto&&fit<T.fs-.05;
+  // 番号などが名前より目立たないようにする
+  for(const p of pre.concat(post))if(p.t){const f=Math.min(p.fs,fs*.8),k2=f/p.fs;used-=p.m*(1-k2);p.fs=f;p.m*=k2;p.c*=k2;min=Math.min(min,f)}
+  min=Math.min(min,...L.map(l=>l.r*fs));
+  const nameM=Math.max(...L.map(l=>l.r*l.len))*fs,nameC=cs*fs;
+  const totM=nameM+used,totC=Math.max(nameC,...pre.concat(post).map(p=>p.c));
+  const al=(a,free)=>free*(a==='l'||a==='t'?0:a==='r'||a==='b'?1:.5);
+  const m0=(V?by:bx)+al(V?T.va:T.ha,mainL-totM),c0=(V?bx:by)+al(V?T.ha:T.va,crossL-totC),cc=c0+totC/2;
+  let m=m0;
+  const piece=p=>{
+    if(p.mark)o+=V?markPath(M.kind,cc-p.m/2,m,p.m,c.mark):markPath(M.kind,m,cc-p.m/2,p.m,c.mark);
+    else o+=V?txt(cc,m+p.fs/2+p.fs*mid,p.fs,p.t,c.fg,' text-anchor="middle"'):txt(m,cc+p.fs*mid,p.fs,p.t,c.fg)};
+  pre.forEach(p=>{piece(p);m+=p.m+g0});
+  let q0=V?cc+nameC/2:cc-nameC/2;
+  L.forEach((l,i)=>{const f=l.r*fs,th=f*1.06,ce=V?q0-th/2:q0+th/2;q0+=(V?-1:1)*(th+fs*.1);
+    let p=m+al(V?T.va:T.ha,nameM-l.len*f);
+    l.s.forEach((t,j)=>{o+=V?txt(ce,p,f,t,c.fg,' class="v"'):txt(p,ce+f*mid,f,t,c.fg,' class="n"');p+=(l.e[j]+l.gap)*f})});
+  m+=nameM+g0;post.forEach(p=>{piece(p);m+=p.m+g0});
+  return {svg:o,fs,cut,min};
+}
+
+/* ========== 用紙とページ ========== */
+function geo(){
+  const S=st.S,p=S.paper;
+  if(S.mode==='label'){const l=S.label;return {W:p.w,H:p.h,w:l.w,h:l.h,left:l.left,top:l.top,gx:l.gx,gy:l.gy,cols:l.cols,rows:l.rows,per:l.cols*l.rows}}
+  const a=S.plain,gx=a.gap?a.gx:0,gy=a.gap?a.gy:0,{w,h}=S.size,e=1e-6;
+  const cols=Math.max(0,Math.floor((p.w-2*a.margin+gx+e)/(w+gx))),rows=Math.max(0,Math.floor((p.h-2*a.margin+gy+e)/(h+gy)));
+  return {W:p.w,H:p.h,w,h,left:a.margin,top:a.margin,gx,gy,cols,rows,per:cols*rows};
+}
+const cell=(g,i)=>[g.left+(i%g.cols)*(g.w+g.gx),g.top+Math.floor(i/g.cols)*(g.h+g.gy)];
+const groups=()=>[...new Set(st.R.map(k=>k.group).filter(x=>x))];
+const chosen=()=>st.R.filter(k=>k.on&&(k.name||k.alt));
+function pages(g){
+  if(!g.per)return [];
+  const ks=chosen(),n=st.S.copies,it=[];
+  if(st.S.order==='person')ks.forEach(k=>{for(let i=0;i<n;i++)it.push(k)});else for(let i=0;i<n;i++)it.push(...ks);
+  for(let i=0;i<st.S.blanks;i++)it.push(null);
+  const used=new Set(st.S.mode==='label'?st.used:[]),out=[[]];let p=0,i=0;
+  if(used.size>=g.per&&[...Array(g.per).keys()].every(x=>used.has(x)))return it.length?[[]]:[];
+  for(const x of it){while(p===0&&used.has(i))i++;
+    if(i>=g.per){p++;i=0;out.push([])}
+    while(p===0&&used.has(i))i++;
+    if(i>=g.per){p++;i=0;out.push([])}
+    out[p].push([i++,x])}
+  return out;
+}
+function cutLines(g,cells){
+  const S=st.S;if(S.mode!=='plain'||S.plain.gap||S.plain.cut==='none')return '';
+  const h=new Set(),v=new Set();for(const [i] of cells){const c=i%g.cols,r=Math.floor(i/g.cols);h.add(c+','+r);h.add(c+','+(r+1));v.add(c+','+r);v.add((c+1)+','+r)}
+  let d='';for(const s of h){const [c,r]=s.split(',').map(Number);d+=`M${r3(g.left+c*g.w)} ${r3(g.top+r*g.h)}h${g.w}`}
+  for(const s of v){const [c,r]=s.split(',').map(Number);d+=`M${r3(g.left+c*g.w)} ${r3(g.top+r*g.h)}v${g.h}`}
+  return `<path d="${d}" fill="none" stroke="${S.color.mono?'#000000':'#888888'}" stroke-width="0.12"${S.plain.cut==='dot'?' stroke-dasharray="0.8 0.8"':''}/>`;
+}
+const wrap=(g,inner,z=1)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${r3(g.W*z)}mm" height="${r3(g.H*z)}mm" viewBox="0 0 ${g.W} ${g.H}" font-family="${esc(fam())}" font-weight="${wt()}"><style>.v{writing-mode:vertical-rl;text-orientation:mixed;dominant-baseline:central}text{white-space:pre;text-rendering:geometricPrecision}</style>${inner}</svg>`;
+const shift=s=>`<g transform="translate(${st.P.dx} ${st.P.dy})">${s}</g>`;
+function pageBody(g,cells,G,stat){
+  let o='';for(const [i,k] of cells){const [x,y]=cell(g,i),r=sticker(k,x,y,g.w,g.h,G);o+=r.svg}
+  return o+cutLines(g,cells);
+}
+function frames(g){let o='';for(let i=0;i<g.per;i++){const [x,y]=cell(g,i);o+=`<rect x="${r3(x)}" y="${r3(y)}" width="${g.w}" height="${g.h}" fill="none" stroke="#000" stroke-width="0.2"/>`}return o}
+function ruler(){
+  let o='',L=(x,y,X,Y,w=.2)=>o+=`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="#000" stroke-width="${w}"/>`,t=(x,y,s,f=4,a='middle')=>o+=`<text x="${x}" y="${y}" font-size="${f}" text-anchor="${a}">${s}</text>`;
+  t(20,20,'印刷の大きさの確認',6,'start');t(20,29,'定規を当てて、よこ・たて とも ちょうど10cm なら正しい大きさです。',3.6,'start');
+  for(let i=0;i<=100;i++){const l=i%10?i%5?3:5:8;L(20+i,50,20+i,50-l);L(30,60+i,30-l,60+i);if(i%10===0){t(20+i,40.5,i/10,3.6);t(18,61.2+i,i/10,3.6)}}
+  L(20,50,120,50);L(30,60,30,160);t(70,57,'よこ 10cm');t(36,111,'たて 10cm',4,'start');
+  t(20,172,'ちがうとき：印刷画面で「倍率」を100％（実際のサイズ）にして、もう一度印刷してください。',3.2,'start');
+  return {g:{W:210,H:297},o};
+}
+/* 印刷：印刷する直前に作り、終わったら消す */
+let pmode='normal';
+function buildPrint(){
+  let g=geo(),list;
+  if(pmode==='ruler'){const r=ruler();g=r.g;list=[r.o]}
+  else if(pmode==='frame')list=[shift(frames(g))];
+  else{const G=groups();list=pages(g).filter(c=>c.length).map(c=>shift(pageBody(g,c,G)))}
+  $('#pagecss').textContent=`@page{size:${g.W}mm ${g.H}mm;margin:0}`;
+  $('#print').innerHTML=list.map(s=>`<div class="pg" style="width:${g.W}mm;height:${r3(g.H-.3)}mm">${wrap(g,s)}</div>`).join('');
+}
+addEventListener('beforeprint',buildPrint);
+addEventListener('afterprint',()=>{$('#print').textContent='';pmode='normal'});
+
+/* ========== 右側：印刷イメージと注意 ========== */
+let page=0,zoom=0;
+function names(l){const a=l.map(k=>k.alt||k.name);return esc(a.slice(0,4).join('、'))+(a.length>4?` ほか${a.length-4}人`:'')}
+function preview(){
+  const S=st.S,g=geo(),G=groups(),ps=pages(g),lab=S.mode==='label';
+  const n=Math.max(1,ps.length);page=clamp(page,0,n-1);
+  const stage=$('#stage'),fitZ=Math.max(.2,Math.min((stage.clientWidth-40)/(g.W*96/25.4),1.6));
+  const all=Math.max(.15,Math.min(fitZ,(stage.clientHeight-30)/(g.H*96/25.4)));
+  const z=zoom==='all'?all:zoom||fitZ;preview.z=z;
+  const cells=ps[page]||[];let o='';
+  if(lab||!cells.length){const us=new Set(page===0&&lab?st.used:[]),busy=new Set(cells.map(c=>c[0]));
+    for(let i=0;i<g.per;i++){const [x,y]=cell(g,i);
+      o+=`<rect x="${r3(x)}" y="${r3(y)}" width="${g.w}" height="${g.h}" fill="${us.has(i)?'#d3d9d6':'#ffffff'}" stroke="#a9bbb3" stroke-width="0.15" stroke-dasharray="1 1"/>`;
+      if(us.has(i))o+=`<path d="M${r3(x)} ${r3(y)}l${g.w} ${g.h}m0 ${-g.h}l${-g.w} ${g.h}" stroke="#9aa5a0" stroke-width="0.3"/>`}}
+  $('#sheet').innerHTML=wrap(g,shift(o+pageBody(g,cells,G)),z);
+  $('#sheet').className=lab&&page===0?'pick':'';
+  $('#pgn').textContent=`${page+1} / ${n} ページ`;$('#pgp').disabled=page<=0;$('#pgx').disabled=page>=n-1;
+  const ks=chosen(),tot=ks.length*S.copies+S.blanks;
+  $('#foot').innerHTML=`<b>${ks.length}人 × ${S.copies}枚${S.blanks?` ＋ 空欄${S.blanks}枚`:''} ＝ ${tot}枚</b>（用紙 ${ps.filter(p=>p.length).length}枚）　1枚の大きさ：よこ${g.w} × たて${g.h}mm`+
+    (lab&&page===0?'<br>使い終わったシールのマスを押すと ✕ になり、そこを飛ばして印刷します。':'');
+  notes(g,G,ks);
+}
+function notes(g,G,ks){
+  const S=st.S,T=S.text,out=[];const N=(h,c='',b='')=>out.push(`<div class="note ${c}"><span>${h}</span>${b}</div>`);
+  const right=g.left+g.cols*g.w+(g.cols-1)*g.gx,bottom=g.top+g.rows*g.h+(g.rows-1)*g.gy;
+  if(!g.per)N('シールが用紙より大きいため、並べられません。大きさか用紙を変えてください。','err');
+  else{
+    if(right>g.W+.05||bottom>g.H+.05)N(`用紙からはみ出しています（${right>g.W+.05?`よこ ${r3(right-g.W).toFixed(1)}mm `:''}${bottom>g.H+.05?`たて ${r3(bottom-g.H).toFixed(1)}mm`:''}）。用紙の寸法を確かめてください。`,'err');
+    else if(Math.min(g.left+st.P.dx,g.top+st.P.dy,g.W-right-st.P.dx,g.H-bottom-st.P.dy)<4)N('用紙のはしから4mm以内にシールがあります。プリンターによっては、はしが印刷されません。');
+    if(S.mode==='label'&&S.label.init)N('用紙の数字は仮のものです。ラベル用紙のパッケージに書かれた寸法を入れてください。');
+  }
+  if(S.mode==='label'&&g.per&&st.used.filter(i=>i<g.per).length>=g.per)N('1枚目のマスがすべて使用済みになっています。','err');
+  if(ks.length&&g.per){
+    const small=[],cut=[],bad={none:{},ivs:{},gaiji:{}};let dark=false;
+    for(const k of ks){const r=sticker(k,0,0,g.w,g.h,G);if(r.min<1.6)small.push(k);if(r.cut)cut.push(k);
+      const c=style(k,G);if(contrast(c.fg,c.bg)<3)dark=true;
+      const shown=linesFor(k).flatMap(l=>l.s).join('');
+      for(const ch of new Set(chars(shown))){if(ch===' ')continue;const b=badChar(ch);if(b)(bad[b][ch]??=[]).push(k)}}
+    const ch=o=>Object.keys(o).map(c=>`「${esc(c)}」`).join(''),who=o=>names([...new Set(Object.values(o).flat())]);
+    if(Object.keys(bad.gaiji).length)N(`このPCだけの外字が入っています（${who(bad.gaiji)}）。正しく出ないことがあります。${HOST?'「①人をえらぶ」':'名簿'}で「シールの文字」を直してください。`,'err');
+    if(Object.keys(bad.none).length)N(`${ch(bad.none)}は、選んだ書体に字がないおそれがあります（${who(bad.none)}）。別の書体を選ぶか、仕上がりを確かめてください。`);
+    if(Object.keys(bad.ivs).length)N(`${ch(bad.ivs)}は、細かい字の形のちがいが出ないことがあります（${who(bad.ivs)}）。仕上がりを確かめてください。`);
+    if(small.length)N(`文字がとても小さくなります（${names(small)}）。シールを大きくするか、表示を減らしてください。`);
+    if(cut.length)N(`はみ出さないように、文字を小さくしました（${names(cut)}）。`,'info');
+    if(dark)N('背景と文字の色が近く、読みにくいです。',' ',`<button class="small" data-act="autofg">文字を${contrast('#ffffff',anyBg(ks,G))>4.5?'白':'読みやすい色'}にする</button>`);
+    const needSplit=T.show==='sei'||T.show==='mei'||(T.lines===2&&T.two==='seimei'&&T.show!=='kana');
+    const ns=needSplit?ks.filter(k=>nameParts(k).length<2):[];
+    if(ns.length)N(`姓と名の区切りがわかりません（${names(ns)}）。${HOST?'「名簿」タブで、姓と名を分けて入れてください。':'名簿で、姓と名の間に空白を入れてください。'}`);
+    const needK=T.show==='kana'||(T.lines===2&&T.two==='kananame'),nk=needK?ks.filter(k=>!k.kana.trim()):[];
+    if(nk.length)N(`ふりがながありません（${names(nk)}）。${HOST?'「名簿」タブで入れてください。':''}`);
+    if((T.cls!=='off'||(T.lines===2&&T.two==='classname'))&&!st.klass.trim())N(`学年・組が入っていません。「${T1}」で入れてください。`);
+    if(S.color.by==='group'&&!S.color.mono&&!G.length)N(HOST?'班が入っていないので、色分けされません。「名簿」タブで班を入れてください。':'グループが入っていないので、色分けされません。「①名簿」で入れてください。');
+  }
+  if(T.font&&!installed(T.font))N(`書体「${esc(T.font)}」がこのPCにありません。別の書体を選んでください。`,'err');
+  $('#notes').innerHTML=out.join('');
+}
+const anyBg=(ks,G)=>ks.map(k=>style(k,G)).filter(c=>contrast(c.fg,c.bg)<3).map(c=>c.bg)[0]||'#000000';
+
+/* ========== 左側の画面 ========== */
+const seg=(path,opts)=>`<span class="seg" role="radiogroup">${Object.entries(opts).map(([v,t])=>`<label><input type="radio" name="${path}" data-b="${path}" value="${v}"><span>${t}</span></label>`).join('')}</span>`;
+const num=(path,min,max,step=.1,u='mm')=>`<input type="number" data-b="${path}" min="${min}" max="${max}" step="${step}" autocomplete="off">${u}`;
+const sel=(path,opts)=>`<select data-b="${path}" autocomplete="off">${Object.entries(opts).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;
+const ck=(path,t)=>`<label class="ck"><input type="checkbox" data-b="${path}">${t}</label>`;
+const row=(l,h,show='')=>`<div class="row"${show?` data-if="${show}"`:''}><span class="lb">${l}</span>${h}</div>`;
+const POS={off:'出さない',front:'名前の前',back:'名前のうしろ',tl:'左上',tr:'右上',bl:'左下',br:'右下'};
+const P1HOST=()=>`
+  <div data-if="empty">
+    <h2>名簿がまだありません</h2>
+    <p>名前シールは、「名簿」タブの名簿をそのまま使います。先に「名簿」タブで名簿を入れてください。</p>
+    <button class="pri big" data-act="hostroster">「名簿」タブをひらく</button>
+  </div>
+  <div data-if="filled">
+    <p id="hostnote" style="font-weight:bold;color:var(--main)"></p>
+    <div class="row"><span class="lb">学年・組</span><input type="text" data-b="klass" placeholder="例：1年2組" size="12" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><b id="cnt"></b><button class="small" data-act="allon">全員に✓</button><button class="small" data-act="alloff">✓をはずす</button></div>
+    <p class="hint">✓のある子だけ印刷します。名前・ふりがな・班を直すときは、「名簿」タブで直してください。</p>
+    <table id="roster"></table>
+    <div class="row"><button data-act="sortno">番号順</button><button data-act="sortkana">五十音順</button><button data-act="hostroster">「名簿」タブで直す</button></div>
+    <label class="ck"><input type="checkbox" id="more"> 班と「シールの文字」も表示</label>
+    <p class="hint">「シールの文字」は、シールだけ別の字にしたいとき（このPCだけの外字など）に書きます。</p>
+    <button class="pri big next" data-act="to2">つぎへ：② シール</button>
+  </div>`;
+function drawPanels(){
+  $('#p1').innerHTML=HOST?P1HOST():`
+  <div data-if="empty">
+    <h2>名簿を貼り付ける</h2>
+    <p>Excelで名前の列を選んでコピーし、下のわくを押して <b>Ctrl＋V</b> で貼り付けます。</p>
+    <textarea id="paste" placeholder="ここに貼り付け" autocomplete="off" spellcheck="false" aria-label="名簿の貼り付け"></textarea>
+    <div class="row"><button class="pri" data-act="readpaste">読み込む</button><button data-act="csv">CSVファイルを開く</button><button data-act="add">手で入力する</button></div>
+    <div class="row"><button data-act="openroster">保存した名簿を開く</button><button data-act="sample">見本の名簿でためす</button></div>
+    <p class="hint">名前はこのPCに保存されません。ページを閉じると消えます。</p>
+  </div>
+  <div data-if="filled">
+    <div class="row"><span class="lb">学年・組</span><input type="text" data-b="klass" placeholder="例：1年2組" size="12" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><b id="cnt"></b><button class="small" data-act="allon">全員に✓</button><button class="small" data-act="alloff">✓をはずす</button></div>
+    <p class="hint">✓のある子だけ印刷します。名前はその場で直せます（姓と名の間は空白）。</p>
+    <table id="roster"></table>
+    <div class="row"><button data-act="add">＋1人追加</button><button data-act="sortno">番号順</button><button data-act="sortkana">五十音順</button></div>
+    <label class="ck"><input type="checkbox" id="more"> グループと「シールの文字」も表示</label>
+    <button class="pri big next" data-act="to2">つぎへ：② シール</button>
+    <details><summary>名簿の貼り直し・保存</summary><div>
+      <div class="row"><button data-act="repaste">名簿を貼り付ける</button><button data-act="csv">CSVファイルを開く</button></div>
+      <div class="row"><button data-act="saveroster">名簿を保存する（パスワード付き）</button><button data-act="openroster">保存した名簿を開く</button></div>
+      <p class="hint">ふだんは保存されません。保存すると、パスワードがないと読めないファイルになります。</p></div></details>
+  </div>`;
+  $('#p2').innerHTML=`
+  <div data-if="sets"><h2>保存した設定</h2><div class="row" id="setbtns"></div></div>
+  <h2>どの紙に印刷しますか</h2>
+  ${seg('S.mode',{plain:'切って使う紙',label:'切れ目入りラベル用紙'})}
+  <div data-if="plain">
+    <h2>何に貼りますか</h2><div class="uses" id="uses"></div>
+    ${row('1枚の大きさ',`よこ${num('S.size.w',3,400)} たて${num('S.size.h',3,400)} <button class="small" data-act="swap" title="よことたてを入れかえる">⇄</button>`)}
+    ${row('すき間',seg('S.plain.gap',{false:'なし（ぴったり）',true:'あり'}))}
+    ${row('すき間の幅',`よこ${num('S.plain.gx',0,100)} たて${num('S.plain.gy',0,100)}`,'gap')}
+    ${row('切り取り線',seg('S.plain.cut',{thin:'細線',dot:'点線',none:'なし'}),'nogap')}
+  </div>
+  <div data-if="label">
+    <h2>ラベル用紙の寸法</h2>
+    <p class="hint">パッケージに書かれている数字を、そのまま入れてください。</p>
+    <div class="row" id="mypapers"></div>
+    ${row('用紙',sel('S.paper.name',Object.fromEntries([...Object.keys(PAPERS),'自由'].map(x=>[x,x]))))}
+    ${row('用紙の大きさ',`よこ${num('S.paper.w',20,500)} たて${num('S.paper.h',20,500)}`,'free')}
+    ${row('シール1枚',`よこ${num('S.label.w',3,400)} たて${num('S.label.h',3,400)}`)}
+    ${row('並び',`よこに${num('S.label.cols',1,60,1,'列')} たてに${num('S.label.rows',1,100,1,'行')}`)}
+    ${row('用紙のはしから',`上${num('S.label.top',0,300)} 左${num('S.label.left',0,300)}`)}
+    ${row('シールの間',`よこ${num('S.label.gx',0,100)} たて${num('S.label.gy',0,100)}`)}
+    <button data-act="savepaper">「わたしの用紙」に保存</button>
+  </div>
+  <h2>枚数</h2>
+  ${row('1人',num('S.copies',1,200,1,'枚ずつ'))}
+  <h2>見た目</h2>
+  ${row('行の数',seg('S.text.lines',{1:'1行',2:'2行'}))}
+  ${row('2行の中身',sel('S.text.two',{kananame:'ふりがな／氏名',seimei:'姓／名',classname:'学年・組／氏名'}),'two')}
+  ${row('表示する名前',sel('S.text.show',{full:'フルネーム',sei:'姓だけ',mei:'名だけ',kana:'ふりがなだけ（ひらがな）'}))}
+  ${row('文字の向き',seg('S.text.dir',{h:'よこ書き',v:'たて書き'}))}
+  ${row('書体','<select id="font" autocomplete="off"></select>')}
+  ${row('色','<label>文字 <input type="color" data-b="S.color.fg"></label><label>背景 <input type="color" data-b="S.color.bg"></label><label>わく <input type="color" data-b="S.color.line"></label>','color')}
+  ${ck('S.color.mono','白黒ではっきり印刷する')}
+  <button class="pri big next" data-act="to3">つぎへ：③ 印刷</button>
+  <details><summary>くわしい設定：文字</summary><div>
+    ${row('文字の大きさ',seg('S.text.auto',{true:'自動',false:'自分で決める'}))}
+    ${row('文字の高さ',num('S.text.fs',1,150,.5),'manual')}
+    ${row('太字',ck('S.text.bold','太くする'))}
+    ${row('姓と名の間',sel('S.text.gap',{0:'なし',0.25:'せまい',0.5:'ふつう',1:'ひろい',1.5:'とてもひろい'}))}
+    ${row('左右の位置',seg('S.text.ha',{l:'左',c:'中央',r:'右'}))}
+    ${row('上下の位置',seg('S.text.va',{t:'上',m:'中央',b:'下'}))}
+    ${row('出席番号',sel('S.text.no',POS))}
+    ${row('学年・組',sel('S.text.cls',POS))}
+  </div></details>
+  <details><summary>くわしい設定：わく・マーク・色分け</summary><div>
+    ${row('わく',ck('S.border.on','つける'))}
+    ${row('わくの太さ',num('S.border.w',.1,5),'border')}
+    ${row('角の丸み',num('S.border.r',0,50,.5))}
+    ${row('マーク',sel('S.mark.kind',MARKS))}
+    ${row('マークの位置',sel('S.mark.pos',{front:'名前の前',back:'名前のうしろ',both:'両方'})+'<input type="color" data-b="S.mark.color" aria-label="マークの色">','mark')}
+    ${row('色分け',sel('S.color.by',{all:'全員同じ',no:'出席番号ごと',group:HOST?'班ごと':'グループごと'}))}
+    ${row('色を変える所',seg('S.color.target',{bg:'背景',fg:'文字',line:'わく'}),'by')}
+    <div class="row" data-if="by">${DEF.color.pal.map((_,i)=>`<input type="color" data-b="S.color.pal.${i}" aria-label="${i+1}番目の色">`).join('')}</div>
+    ${ck('S.color.auto','背景に合わせて、文字を読みやすい白か黒にする')}
+  </div></details>
+  <details><summary>くわしい設定：用途のボタン・用紙</summary><div>
+    <div id="sizelist"></div>
+    <button data-act="addsize">いまの大きさをボタンに追加</button>
+    <div data-if="plain">
+    ${row('用紙',sel('S.paper.name',Object.fromEntries([...Object.keys(PAPERS),'自由'].map(x=>[x,x]))))}
+    ${row('用紙の大きさ',`よこ${num('S.paper.w',20,500)} たて${num('S.paper.h',20,500)}`,'free')}
+    ${row('まわりの余白',num('S.plain.margin',0,60))}</div>
+  </div></details>`;
+  $('#p3').innerHTML=`
+  <h2>印刷する人</h2>
+  <div class="row"><b id="who"></b><button class="small" data-act="to1">えらび直す</button></div>
+  ${row('並べ方',sel('S.order',{person:'1人分をまとめて並べる',cycle:'全員分を1枚ずつ順に並べる'}))}
+  ${row('予備（空欄）',num('S.blanks',0,500,1,'枚'))}
+  <div data-if="usedany"><button data-act="unuse">使用済みの ✕ をすべて消す</button></div>
+  <h2>印刷画面で確かめること</h2>
+  <ul class="big3"><li>倍率は <b>100％（実際のサイズ）</b></li><li>「用紙に合わせる」は <b>オフ</b></li><li>余白は <b>なし</b></li></ul>
+  <button class="pri big" data-act="print">印刷する</button>
+  <h2>はじめて使うプリンターや用紙のとき</h2>
+  <p class="hint">普通紙でためしてから、本番のシールに印刷すると安心です。</p>
+  <div class="row"><button data-act="ruler">定規を印刷（10cm）</button><button data-act="frame">わくだけ印刷</button></div>
+  <p class="hint">「わくだけ」の紙をラベル用紙に重ね、光にすかすと位置がわかります。</p>
+  <details><summary>位置がずれるとき</summary><div>
+    ${row('右へ',num('P.dx',-30,30)+'<span class="hint">左へはマイナス</span>')}
+    ${row('下へ',num('P.dy',-30,30)+'<span class="hint">上へはマイナス</span>')}
+    <div class="row" id="printers"></div>
+    <button data-act="saveprinter">このずれをプリンター名で保存</button></div></details>
+  <details><summary>設定の保存・ほかのPCへ</summary><div>
+    <p class="hint">大きさ・用紙・文字・色を、まとめて保存できます。名前はふくまれません。</p>
+    <div id="setlist"></div>
+    <button data-act="saveset">いまの設定を保存</button>
+    <div class="row"><button data-act="export">設定をファイルに書き出す</button><button data-act="import">設定ファイルを読み込む</button></div>
+    <button class="small" data-act="reset">最初の設定にもどす</button></div></details>`;
+}
+const COND={empty:()=>!st.R.length,filled:()=>st.R.length,sets:()=>st.lib.sets.length,plain:()=>st.S.mode==='plain',label:()=>st.S.mode==='label',
+  gap:()=>st.S.plain.gap,nogap:()=>!st.S.plain.gap,free:()=>st.S.paper.name==='自由',two:()=>st.S.text.lines===2,manual:()=>!st.S.text.auto,color:()=>!st.S.color.mono,
+  border:()=>st.S.border.on,mark:()=>st.S.mark.kind!=='none',by:()=>st.S.color.by!=='all'&&!st.S.color.mono,usedany:()=>st.used.length&&st.S.mode==='label'};
+const get=p=>p.split('.').reduce((o,k)=>o[k],st);
+const put=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,k)=>o[k],st)[l]=v};
+let more=false;
+function drawTable(){
+  $('#roster').style.minWidth=more?'680px':'';
+  $('#roster').innerHTML=`<thead><tr><th class="c">印刷</th><th class="n">番号</th><th>氏名</th><th>ふりがな</th>${more?`<th>${HOST?'班':'グループ'}</th><th>シールの文字</th>`:''}<th></th></tr></thead><tbody>`+
+  st.R.map(k=>{const f=(n,c='',ph='')=>`<td class="${c}"><input type="text" data-k="${k.id}" data-f="${n}" value="${esc(k[n])}" placeholder="${ph}" ${HOST&&n!=='alt'?'readonly tabindex="-1" ':''}autocomplete="off" spellcheck="false" aria-label="${{no:'番号',name:'氏名',kana:'ふりがな',group:'グループ',alt:'シールの文字'}[n]}"></td>`;
+    return `<tr><td class="c"><input type="checkbox" data-k="${k.id}" data-f="on" ${k.on?'checked':''} autocomplete="off" aria-label="印刷する"></td>${f('no','n')}${f('name')}${f('kana')}${more?f('group')+f('alt','','ちがう字のとき'):''}<td class="c">${HOST?'':`<button class="x" data-rm="${k.id}" aria-label="この子を消す" title="消す">✕</button>`}</td></tr>`}).join('')+'</tbody>';
+}
+function refresh(o={}){
+  if(o.table)drawTable();
+  $$('[data-if]').forEach(e=>e.hidden=!COND[e.dataset.if]());
+  $$('[data-b]').forEach(e=>{const v=get(e.dataset.b);
+    if(e.type==='radio')e.checked=e.value===String(v);else if(e.type==='checkbox')e.checked=!!v;
+    else if(e!==document.activeElement||e.type!=='number'&&e.type!=='text'||o.table)e.value=v});
+  const F=$('#font'),f=st.S.text.font;
+  F.innerHTML=fonts.map(([n,x])=>`<option value="${esc(x)}">${esc(n)}</option>`).join('')+(fonts.some(x=>x[1]===f)||!f?'':`<option value="${esc(f)}">${esc(f)}</option>`)+'<option value="?">ほかの書体（名前を入力）…</option>';F.value=f;
+  $('#uses').innerHTML=st.lib.sizes.map(x=>`<button data-use="${x.id}" class="${x.w===st.S.size.w&&x.h===st.S.size.h?'on':''}">${esc(x.name)}<small>${x.w}×${x.h}mm</small></button>`).join('');
+  const list=(a,k,use)=>a.map(x=>`<div class="row"><span style="flex:1;overflow-wrap:anywhere">${esc(x.name)}</span>${use?`<button class="small" data-lib="${k}" data-id="${x.id}" data-op="use">使う</button>`:''}<button class="small" data-lib="${k}" data-id="${x.id}" data-op="ren">名前</button><button class="small del" data-lib="${k}" data-id="${x.id}" data-op="del">削除</button></div>`).join('');
+  $('#sizelist').innerHTML=list(st.lib.sizes,'sizes');
+  $('#setlist').innerHTML=list(st.lib.sets,'sets',1);
+  $('#printers').innerHTML=st.lib.printers.length?`<div style="width:100%">${list(st.lib.printers,'printers',1)}</div>`:'';
+  $('#mypapers').innerHTML=st.lib.papers.length?`<div style="width:100%"><b>わたしの用紙</b>${list(st.lib.papers,'papers',1)}</div>`:'';
+  $('#setbtns').innerHTML=st.lib.sets.map(x=>`<button data-lib="sets" data-id="${x.id}" data-op="use">${esc(x.name)}</button>`).join('');
+  const n=chosen().length;$('#cnt').textContent=`${st.R.length}人（印刷 ${n}人）`;
+  const hn=$('#hostnote');if(hn)hn.textContent=`「名簿」タブの名簿（${hostLabel}）を使っています。`;
+  $('#who').textContent=st.R.length?`${st.R.length}人のうち ${n}人`:'名簿がまだありません';
+  $('#undo').disabled=!hist.length;$('#redo').disabled=!redo.length;
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===String(tab)));
+  preview();
+}
+let tab=1;
+function go(n){tab=n;[1,2,3].forEach(i=>$('#p'+i).hidden=i!==n);$('#p'+n).scrollTop=0;refresh()}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+
+/* ========== 小さな窓 ========== */
+function dlg({title,html,ok='OK',cancel='やめる',wide=false,danger=false,check,init}){
+  const D=$('#dlg');D.className=wide?'wide':'';
+  D.innerHTML=`<form method="dialog" autocomplete="off"><h2>${title}</h2>${html}<div class="er" role="alert"></div><div class="btns">${cancel?`<button type="button" data-c>${cancel}</button>`:''}<button class="${danger?'del':'pri'}">${ok}</button></div></form>`;
+  return new Promise(res=>{const F=D.querySelector('form');let val=null;
+    F.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(F));if(check){const m=await check(v);if(m){F.querySelector('.er').textContent=m;return}}val=v;D.close()};
+    const c=F.querySelector('[data-c]');if(c)c.onclick=()=>D.close();
+    D.onclose=()=>{D.innerHTML='';res(val)};if(init)init(F);D.showModal();D.scrollTop=0});
+}
+const askName=(title,v='')=>dlg({title,html:`<label class="fld">なまえ<input type="text" name="n" value="${esc(v)}" maxlength="30" spellcheck="false" autofocus></label><p class="hint">子どもの名前は入れないでください（設定といっしょに保存されます）。</p>`,ok:'保存',check:v=>v.n.trim()?'':'なまえを入れてください'}).then(r=>r&&r.n.trim());
+
+async function importTable(text){
+  const t=parseTable(text);if(!t.length){toast('名前が見つかりませんでした');return}
+  const g=guess(t);let map=g.map,header=g.header;
+  const draw=F=>{
+    const show=t.slice(0,8);
+    F.querySelector('#it').innerHTML=`<table class="imp"><tr>${map.map((m,i)=>`<th class="${m?'used':''}"><select data-c="${i}" aria-label="${i+1}列目">${Object.entries(ROLES).map(([v,n])=>`<option value="${v}" ${v===m?'selected':''}>${n}</option>`).join('')}</select></th>`).join('')}</tr>${show.map((r,i)=>`<tr class="${header&&!i?'head':''}">${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+    const b=buildRoster(t,map,header);
+    F.querySelector('#ir').innerHTML=`<b>${b.out.length}人</b>${b.skip?`（名前のない行を${b.skip}行とばします）`:''}　`+b.out.slice(0,3).map(k=>`${esc(k.no)} ${esc(split(k.name).join('｜'))}${k.kana?`（${esc(k.kana)}）`:''}`).join('、')+(b.out.length>3?' …':'')+'<br><span class="hint">｜ は姓と名の区切りです。</span>';
+  };
+  const r=await dlg({title:'列の中身を確かめてください',wide:true,ok:'この内容で取り込む',
+    html:`<p>列の上の欄が正しければ、そのまま取り込んでください。</p><div class="scroll" id="it"></div><label class="ck"><input type="checkbox" id="ih" ${header?'checked':''}>1行目は見出し（名前ではない）</label><p id="ir"></p>${st.R.length?'<label class="ck"><input type="radio" name="how" value="new" checked>いまの名簿と入れかえる</label>　<label class="ck"><input type="radio" name="how" value="add">いまの名簿に追加する</label>':''}`,
+    init:F=>{draw(F);F.onchange=e=>{if(e.target.id==='ih')header=e.target.checked;else if(e.target.dataset.c){const i=+e.target.dataset.c,v=e.target.value;if(v)map=map.map(x=>x===v?'':x);map[i]=v}else return;draw(F)}},
+    check:()=>buildRoster(t,map,header).out.length?'':'「氏名」か「姓」「名」の列をえらんでください'});
+  if(!r)return;
+  const b=buildRoster(t,map,header).out;st.R=r.how==='add'?st.R.concat(b):b;
+  clearPaste();changed('',{table:true});toast(`${b.length}人を取り込みました`);
+}
+const clearPaste=()=>{const p=$('#paste');if(p)p.value=''};
+
+/* ファイル */
+function pick(accept){return new Promise(r=>{const f=$('#file');f.value='';f.accept=accept;f.onchange=()=>{r(f.files[0]);};f.click()})}
+async function readText(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('shift_jis').decode(b)}}
+function download(name,text){const u=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+const today=()=>{const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`};
+function exportText(){return JSON.stringify({type:'nameseal-settings',version:1,S:st.S,lib:st.lib},null,1)}
+
+/* 名簿の暗号化（AES-GCM + PBKDF2） */
+const b64=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const ITER=600000;
+async function mkKey(pw,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFKC')),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function lockRoster(pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await mkKey(pw,salt,ITER);
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify({R:st.R,klass:st.klass})));
+  return JSON.stringify({type:'nameseal-roster',version:1,iter:ITER,salt:b64(salt),iv:b64(iv),data:b64(data)})}
+async function openRosterText(j,pw){const key=await mkKey(pw,ub(j.salt),clamp(+j.iter||ITER,100000,5000000));
+  const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(j.iv)},key,ub(j.data))));
+  return {klass:nm(o.klass),R:o.R.map(k=>({id:uid(),no:String(k.no??''),name:String(k.name??''),kana:String(k.kana??''),group:String(k.group??''),alt:String(k.alt??''),on:k.on!==false}))}}
+
+/* ========== ボタンのはたらき ========== */
+const SAMPLE=`出席番号\t氏名\tふりがな\t班
+1\t青木　はると\tあおき　はると\t1班
+2\t石川 さくら\tいしかわ さくら\t2班
+3\t上田 蓮\tうえだ れん\t3班
+4\t江﨑 美月\tえさき みづき\t4班
+5\t大久保 健太郎\tおおくぼ けんたろう\t5班
+6\t勅使河原 龍之介\tてしがわら りゅうのすけ\t1班
+7\t加藤 結衣\tかとう ゆい\t2班
+8\t木村 湊\tきむら みなと\t3班
+9\t久我 凛\tくが りん\t4班
+10\t小鳥遊 ひなた\tたかなし ひなた\t5班
+11\t斎藤 大和\tさいとう やまと\t1班
+12\t齋藤 陽菜\tさいとう ひな\t2班
+13\t佐々木 小太郎\tささき こたろう\t3班
+14\t島 碧\tしま あお\t4班
+15\t鈴木 一\tすずき はじめ\t5班
+16\t髙橋 奏太\tたかはし かなた\t1班
+17\t𠮷田 莉子\tよしだ りこ\t2班
+18\t辻󠄀 咲良\tつじ さくら\t3班
+19\t手塚 悠真\tてづか ゆうま\t4班
+20\tドナルドソン ジョナサン太郎\tどなるどそん じょなさんたろう\t5班
+21\t中村 詩\tなかむら うた\t1班
+22\t西園寺 櫻子\tさいおんじ さくらこ\t2班
+23\t野々村 樹\tののむら いつき\t3班
+24\t長谷川 澪\tはせがわ みお\t4班
+25\t濵田 朝陽\tはまだ あさひ\t5班
+26\t東 ひまり\tひがし ひまり\t1班
+27\t藤原 颯\tふじわら はやて\t2班
+28\t邊見 琴音\tへんみ ことね\t3班
+29\t本田 新\tほんだ あらた\t4班
+30\t松本 紬\tまつもと つむぎ\t5班
+31\t南 律\tみなみ りつ\t1班
+32\t武者小路 千代子\tむしゃのこうじ ちよこ\t2班
+33\t森 楓\tもり かえで\t3班
+34\tグエン アン\tぐえん あん\t4班
+35\t渡邉 芽依\tわたなべ めい\t5班`;
+const ACT={
+  readpaste(){const v=$('#paste').value;v.trim()?importTable(v):toast('先に名簿を貼り付けてください')},
+  async repaste(){const r=await dlg({title:'名簿を貼り付ける',html:'<p>Excelでコピーして、下のわくに Ctrl＋V で貼り付けます。</p><textarea name="t" autofocus autocomplete="off" spellcheck="false"></textarea>',ok:'読み込む'});if(r&&r.t.trim())importTable(r.t)},
+  async csv(){const f=await pick('.csv,.tsv,.txt');if(f)importTable(await readText(f));$('#file').value=''},
+  sample(){importTable(SAMPLE)},
+  add(){const n=Math.max(0,...st.R.map(k=>parseInt(k.no,10)||0))+1;const k={id:uid(),no:String(n),name:'',kana:'',group:'',alt:'',on:true};st.R.push(k);changed('',{table:true});const e=$(`[data-k="${k.id}"][data-f="name"]`);e&&e.focus()},
+  allon(){st.R.forEach(k=>k.on=true);changed('',{table:true})},
+  alloff(){st.R.forEach(k=>k.on=false);changed('',{table:true})},
+  sortno(){st.R.sort((a,b)=>(parseInt(a.no,10)||1e9)-(parseInt(b.no,10)||1e9));changed('',{table:true})},
+  sortkana(){const c=new Intl.Collator('ja'),y=k=>hira(norm(k.kana));st.R.sort((a,b)=>(!y(a)-!y(b))||c.compare(y(a)||a.name,y(b)||b.name));changed('',{table:true})},
+  to1(){go(1)},to2(){go(2)},to3(){go(3)},
+  hostroster(){HOST&&HOST.goRoster()},
+  swap(){const s=st.S.size;[s.w,s.h]=[s.h,s.w];changed('')},
+  async addsize(){const g=geo(),n=await askName(`よこ${g.w}×たて${g.h}mm をボタンに追加`);if(n){st.lib.sizes.push({id:uid(),name:n,w:g.w,h:g.h});changed('')}},
+  async savepaper(){const n=await askName('わたしの用紙に保存');if(n){st.S.label.init=false;st.lib.papers.push({id:uid(),name:n,paper:clone(st.S.paper),label:clone(st.S.label)});changed('');toast('保存しました')}},
+  async saveprinter(){const n=await askName('プリンターの名前');if(n){st.lib.printers.push({id:uid(),name:n,...st.P});changed('');toast('保存しました')}},
+  async saveset(){const n=await askName('この設定の名前（例：えんぴつ用）');if(n){st.lib.sets.push({id:uid(),name:n,S:clone(st.S)});changed('');toast('「②シール」の上にボタンができました')}},
+  export(){download(`名前シール設定_${today()}.json`,exportText());toast('書き出しました（名前はふくまれません）')},
+  async import(){const f=await pick('.json');if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){}
+    if(!j||j.type!=='nameseal-settings'){toast('名前シールの設定ファイルではありません');return}
+    const r=await dlg({title:'設定を読み込みますか',html:'<p>いまの設定と、登録したボタン・用紙が、ファイルの内容に入れかわります。名簿はそのままです。</p>',ok:'読み込む'});
+    if(r){st.S=sane(j.S,DEF);st.lib=saneLib(j.lib);changed('');toast('読み込みました')}},
+  async reset(){if(await dlg({title:'最初の設定にもどしますか',html:'<p>大きさ・用紙・文字・色を最初の状態にします。名簿と、登録したボタンは残ります。</p>',ok:'もどす'})){const f=fonts[0]?.[1]||'';st.S=clone(DEF);st.S.text.font=f;changed('')}},
+  autofg(){st.S.color.auto=true;changed('')},
+  unuse(){st.used=[];changed('')},
+  async print(){const g=geo(),n=pages(g).filter(p=>p.length).length;if(!n){toast(st.R.length?'印刷するシールがありません':HOST?'先に「名簿」タブで名簿を入れてください':'先に「①名簿」で名簿を入れてください');return}
+    if(await dlg({title:`用紙${n}枚を印刷します`,html:PRE,ok:'印刷画面を開く'}))doPrint('normal')},
+  async ruler(){if(await dlg({title:'定規を印刷します',html:'<p>普通紙（A4）を入れてください。</p>'+PRE,ok:'印刷画面を開く'}))doPrint('ruler')},
+  async frame(){if(await dlg({title:'わくだけを印刷します',html:'<p>普通紙を入れてください。印刷した紙をラベル用紙に重ねて、位置を確かめます。</p>'+PRE,ok:'印刷画面を開く'}))doPrint('frame')},
+  async saveroster(){
+    if(!crypto.subtle){toast('このブラウザでは暗号化できません');return}
+    const r=await dlg({title:'名簿を保存する',ok:'保存する',html:`<p>名簿を暗号化して、ファイルに保存します。<b>パスワードを忘れると、だれにも開けません。</b></p>
+      <label class="fld">パスワード（8文字以上）<input type="password" name="a" autocomplete="off" autofocus></label><label class="fld">もう一度<input type="password" name="b" autocomplete="off"></label>`,
+      check:v=>v.a.length<8?'8文字以上にしてください':v.a!==v.b?'2つのパスワードがちがいます':''});
+    if(r){download(`名簿_暗号化_${today()}.json`,await lockRoster(r.a));toast('暗号化して保存しました')}},
+  async openroster(){const f=await pick('.json');if(!f)return;let j,o;try{j=JSON.parse(await f.text())}catch(e){}
+    if(!j||j.type!=='nameseal-roster'){toast('このツールで保存した名簿ではありません');return}
+    const r=await dlg({title:'パスワードを入れてください',html:'<label class="fld">パスワード<input type="password" name="a" autocomplete="off" autofocus></label>',ok:'開く',
+      check:async v=>{try{o=await openRosterText(j,v.a)}catch(e){return 'パスワードがちがうか、ファイルがこわれています'}}});
+    if(r&&o){st.R=o.R;st.klass=o.klass;changed('',{table:true});toast(`${o.R.length}人の名簿を開きました`)}}
+};
+const PRE='<p>次の画面で、3つを確かめてください。</p><ul class="big3"><li>倍率は <b>100％（実際のサイズ）</b></li><li>「用紙に合わせる」は <b>オフ</b></li><li>余白は <b>なし</b></li></ul><p class="hint">「詳細設定」の中にあることがあります。PDFに保存すると、そのファイルに名前が入ります。</p>';
+function doPrint(m){pmode=m;setTimeout(()=>window.print(),50)}
+function wipeNow(){st.R=[];st.klass='';hist=[];redo=[];lastKey='';mc.clear();gc.clear();clearPaste();$('#file').value='';$('#print').textContent='';$('#roster').textContent='';cur=snap();save();page=0;go(1);refresh({table:true})}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||b.closest('dialog'))return;const d=b.dataset;
+  if(d.act)return ACT[d.act]();
+  if(d.tab)return go(+d.tab);
+  if(d.rm){st.R=st.R.filter(k=>k.id!==d.rm);return changed('',{table:true})}
+  if(d.use){const x=st.lib.sizes.find(x=>x.id===d.use);st.S.size={w:x.w,h:x.h};return changed('')}
+  if(d.lib){const a=st.lib[d.lib],i=a.findIndex(x=>x.id===d.id),x=a[i];if(!x)return;
+    if(d.op==='del'){a.splice(i,1);changed('');return toast('削除しました（「元に戻す」でもどせます）')}
+    if(d.op==='ren'){const n=await askName('名前を変える',x.name);if(n){x.name=n;changed('')}return}
+    if(d.lib==='sets')st.S=clone(x.S);else if(d.lib==='printers')st.P={dx:x.dx,dy:x.dy};else{st.S.paper=clone(x.paper);st.S.label=clone(x.label)}
+    changed('');return toast(`「${x.name}」にしました`)}
+});
+$('#undo').onclick=()=>step(hist,redo);$('#redo').onclick=()=>step(redo,hist);
+$('#wipe').onclick=async()=>{if(await dlg({title:'名前をすべて消しますか',html:'<p>名簿と学年・組を消します。「元に戻す」でも、もどせません。大きさや色の設定は残ります。</p>',ok:'すべて消す',danger:true})){wipeNow();toast('名前をすべて消しました')}};
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||$('#dlg').open||e.target.matches('input[type=text],input[type=number],textarea'))return;
+  const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();step(hist,redo)}else if(k==='y'||k==='z'){e.preventDefault();step(redo,hist)}});
+if(HOST)document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='p'){e.preventDefault();if(!$('#dlg').open)ACT.print()}});
+function onInput(e){
+  const t=e.target,p=t.dataset.b;
+  if(p){let v=t.value;
+    if(t.type==='checkbox')v=t.checked;
+    else if(t.type==='number'){if(v===''||isNaN(+v))return;v=clamp(+v,+t.min,+t.max);v=+t.step===1?Math.round(v):Math.round(v*10)/10}
+    else if(typeof get(p)==='number')v=+v;else if(typeof get(p)==='boolean')v=v==='true';
+    put(p,v);
+    if(p==='S.paper.name'&&PAPERS[v]){[st.S.paper.w,st.S.paper.h]=PAPERS[v]}
+    if(p.startsWith('S.label.'))st.S.label.init=false;
+    return changed(p)}
+  if(t.dataset.k){const k=st.R.find(k=>k.id===t.dataset.k);if(!k)return;k[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;return changed(t.dataset.k+t.dataset.f)}
+  if(t.id==='more'){more=t.checked;drawTable()}
+  if(t.id==='font'&&e.type==='change'){if(t.value!=='?'){st.S.text.font=t.value;return changed('')}
+    dlg({title:'書体の名前を入力',html:'<p>Wordなどの書体の一覧に出る名前を、そのまま入れてください。</p><label class="fld">書体の名前<input type="text" name="n" autofocus spellcheck="false"></label>',check:v=>!v.n.trim()?'名前を入れてください':installed(v.n.trim())?'':'この書体は見つかりませんでした'}).then(r=>{if(r)st.S.text.font=r.n.trim();changed('')})}
+}
+$('#left').addEventListener('input',onInput);
+$('#left').addEventListener('change',e=>{if(e.target.id==='font')onInput(e);else if(e.target.type==='number'&&e.target.dataset.b)e.target.value=get(e.target.dataset.b);
+  else if(e.target.dataset.k&&['name','kana','no'].includes(e.target.dataset.f)){const k=st.R.find(k=>k.id===e.target.dataset.k);if(k){k[e.target.dataset.f]=e.target.value=norm(e.target.value);changed(e.target.dataset.k+e.target.dataset.f)}}});
+$('#left').addEventListener('paste',e=>{if(e.target.id!=='paste')return;const t=e.clipboardData.getData('text/plain');if(t.trim()){e.preventDefault();importTable(t)}});
+/* 使用済みマス：押す、またはなぞる */
+let drag=null;
+function cellAt(e){const s=$('#sheet svg'),b=s.getBoundingClientRect(),g=geo(),x=(e.clientX-b.left)/b.width*g.W-st.P.dx,y=(e.clientY-b.top)/b.height*g.H-st.P.dy;
+  for(let i=0;i<g.per;i++){const [a,c]=cell(g,i);if(x>=a&&x<a+g.w&&y>=c&&y<c+g.h)return i}return -1}
+function mark(i){if(i<0)return;const h=st.used.includes(i);if(h===drag)return;st.used=drag?[...st.used,i]:st.used.filter(x=>x!==i);changed('used')}
+$('#sheet').addEventListener('pointerdown',e=>{if(!$('#sheet').classList.contains('pick'))return;const i=cellAt(e);if(i<0)return;lastKey='';drag=!st.used.includes(i);mark(i)});
+addEventListener('pointermove',e=>{if(drag!==null&&e.buttons)mark(cellAt(e))});addEventListener('pointerup',()=>drag=null);
+$('#pgp').onclick=()=>{page--;preview()};$('#pgx').onclick=()=>{page++;preview()};
+$('#zi').onclick=()=>{zoom=Math.min(4,preview.z*1.25);preview()};$('#zo').onclick=()=>{zoom=Math.max(.15,preview.z/1.25);preview()};
+$('#zr').onclick=()=>{zoom=1;preview()};$('#zf').onclick=()=>{zoom='all';preview()};
+addEventListener('resize',()=>preview());
+const HELPHOST=`
+<h3>つかい方は3つだけ</h3><p>①印刷する子をえらぶ → ②何に貼るかを選ぶ → ③印刷する</p>
+<h3>名簿について</h3><p>名前シールは、上の「名簿」タブの名簿をそのまま使います（転出にした子は出ません）。名前・ふりがな・班を直すときは「名簿」タブで直してください。このタブにもどると、シールにも反映されます。</p>
+<p>シールだけ別の字にしたいときは、「①人をえらぶ」で「班と『シールの文字』も表示」に✓を入れ、「シールの文字」に書きます。「学年・組」と「シールの文字」は、名簿といっしょに保存されます。</p>
+<h3>ラベル用紙の寸法の入れ方</h3><p>「②シール」で「切れ目入りラベル用紙」を選び、パッケージの数字を入れます。</p>
+<ul><li><b>シール1枚</b>：1枚の よこ と たて</li><li><b>並び</b>：よこに何列、たてに何行あるか</li><li><b>用紙のはしから</b>：用紙の上と左のはしから、最初のシールまで</li><li><b>シールの間</b>：となりのシールとのすき間。くっついていれば0。「ピッチ」と書いてあるときは、ピッチからシールの大きさを引いた数字</li></ul>
+<p>書かれていないときは、定規で測ってください。「わたしの用紙」に保存すると、来年も使えます。</p>
+<h3>途中まで使ったラベル用紙</h3><p>右の印刷イメージで、使い終わったマスを押すか、なぞります。✕のマスを飛ばして印刷します。</p>
+<h3>印刷の注意</h3><p>シールは、このタブの「③印刷」の「印刷する」から印刷します（上の「印刷」タブは、当番表や組織図の印刷です）。印刷画面で、倍率は100％（実際のサイズ）、「用紙に合わせる」はオフ、余白はなし にしてください。はじめは「定規を印刷」で10cmになるか確かめ、「わくだけ印刷」をラベル用紙に重ねて位置を見ます。ずれていたら「位置がずれるとき」で動かします。</p>
+<h3>名前をまもるために</h3><ul><li>名前はインターネットに送信されません。名簿は、このブラウザの中にだけ保存されます（上の「⚙ バックアップ・設定」でパスワードをかけられます）。</li><li><b>PDFに保存すると、そのファイルに名前が入ります。</b>保存場所に注意し、いらなくなったら消してください。</li><li>ブラウザの翻訳や、画面の内容を読み取る拡張機能・AI機能は、このページでは使わないでください。</li><li>設定・用紙・ボタンの名前に、子どもの名前を入れないでください。</li></ul>
+<h3>設定が消えてしまうとき</h3><p>学校のPCでは、ブラウザを閉じると設定も消えることがあります。「③印刷」の「設定の保存・ほかのPCへ」から、ファイルに書き出しておいてください。</p>`;
+if(HOST){$('#help').textContent='シールのヘルプ';$('#undo').textContent='シールの設定を元に戻す';$('#undo').title='シールの大きさ・色などを、ひとつ前にもどす';}
+$('#help').onclick=()=>dlg({title:HOST?'名前シールのヘルプ':'ヘルプ',wide:true,cancel:'',ok:'とじる',html:HOST?HELPHOST:`
+<h3>つかい方は3つだけ</h3><p>①名簿を貼り付ける → ②何に貼るかを選ぶ → ③印刷する</p>
+<h3>名簿の貼り付け方</h3><p>Excelで、番号・氏名・ふりがななどの列をまとめて選び、Ctrl＋C でコピーします。「①名簿」のわくを押し、Ctrl＋V で貼り付けます。列の中身を確かめる画面が出るので、ちがっていたら選び直してください。姓と名が別の列でも使えます。</p>
+<p>シールだけ別の字にしたいときは、「グループと『シールの文字』も表示」に✓を入れ、「シールの文字」に書きます。</p>
+<h3>ラベル用紙の寸法の入れ方</h3><p>「②シール」で「切れ目入りラベル用紙」を選び、パッケージの数字を入れます。</p>
+<ul><li><b>シール1枚</b>：1枚の よこ と たて</li><li><b>並び</b>：よこに何列、たてに何行あるか</li><li><b>用紙のはしから</b>：用紙の上と左のはしから、最初のシールまで</li><li><b>シールの間</b>：となりのシールとのすき間。くっついていれば0。「ピッチ」と書いてあるときは、ピッチからシールの大きさを引いた数字</li></ul>
+<p>書かれていないときは、定規で測ってください。「わたしの用紙」に保存すると、来年も使えます。</p>
+<h3>途中まで使ったラベル用紙</h3><p>右の印刷イメージで、使い終わったマスを押すか、なぞります。✕のマスを飛ばして印刷します。</p>
+<h3>印刷の注意</h3><p>印刷画面で、倍率は100％（実際のサイズ）、「用紙に合わせる」はオフ、余白はなし にしてください。はじめは「定規を印刷」で10cmになるか確かめ、「わくだけ印刷」をラベル用紙に重ねて位置を見ます。ずれていたら「位置がずれるとき」で動かします。</p>
+<h3>名前をまもるために</h3><ul><li>名前はインターネットに送信されません。ページを閉じると消えます。</li><li><b>PDFに保存すると、そのファイルに名前が入ります。</b>保存場所に注意し、いらなくなったら消してください。</li><li>暗号化して保存した名簿は、パスワードを忘れると開けません。</li><li>Excelでコピーした内容は、しばらくPCの中（クリップボード）に残ります。終わったら、何か別の文字をコピーしてください。</li><li>ブラウザの翻訳や、画面の内容を読み取る拡張機能・AI機能は、このページでは使わないでください。</li><li>設定・用紙・ボタンの名前に、子どもの名前を入れないでください。</li></ul>
+<h3>設定が消えてしまうとき</h3><p>学校のPCでは、ブラウザを閉じると設定も消えることがあります。「③印刷」の「設定の保存・ほかのPCへ」から、ファイルに書き出しておいてください。</p>`});
+
+if(HOST){
+  $('#tabs [data-tab="1"]').textContent='① 人をえらぶ';
+  /* 外側から呼ぶ：名簿を写し直す／シールを印刷する */
+  window.__sealSync=()=>{if($('#dlg').open)return;hostSync();refresh({table:true})};
+  window.__sealPrint=()=>{if(!$('#dlg').open)ACT.print()};
+  window.__sealState=()=>st;
+}
+load();scanFonts();drawPanels();hostSync();cur=snap();go(HOST&&st.R.length?2:1);refresh({table:true});
+</script>
+</template>
+
 <script>
 (function(){
 "use strict";
@@ -881,9 +1866,10 @@ function render(){
   renderHeader();
   renderTabs();
   renderBanner();
-  const map = { roster: renderRoster, kyushoku: renderKyushoku, souji: renderSouji, kakari: renderKakari, print: renderPrintTab, history: renderHistory };
+  const map = { roster: renderRoster, seal: renderSeal, kyushoku: renderKyushoku, souji: renderSouji, kakari: renderKakari, print: renderPrintTab, history: renderHistory };
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("on", p.id === "p-" + curTab));
   document.body.classList.toggle("tab-print", curTab === "print");
+  document.body.classList.toggle("tab-seal", curTab === "seal");
   if(curTab !== "print") $("printArea").innerHTML = "";
   map[curTab]();
   updateUndoButtons();
@@ -918,6 +1904,53 @@ function foldCard(key, tab, title, summary, ...kids){
     el("span", { class: "fold-b", text: folded ? "▼ ひらいて変える" : "▲ たたむ" }));
   return el("div", { class: "card" + (folded ? " folded" : "") }, head, folded ? null : kids);
 }
+/* ---------- 名前シール ----------
+   もとは別のツール。中に小さな別画面（iframe）として入れ、名簿だけをこちらから渡す。
+   学年・組と「シールの文字」は、名簿といっしょに保存する（クラスに sealKlass、子に sealAlt） */
+let sealFrame = null;
+function sealKlassOf(c){ return typeof c.sealKlass === "string" ? c.sealKlass : (/年/.test(c.name) ? c.name : ""); }
+function sealRoster(){
+  const { c, t } = C();
+  const list = activeOf(t).filter((s) => s.sei || s.mei).map((s) => ({
+    id: s.id, no: s.no == null ? "" : String(s.no),
+    name: [s.sei, s.mei].filter(Boolean).join(" "), kana: kanaOf(s),
+    group: /^\d+$/.test(s.han || "") ? s.han + "班" : (s.han || ""),
+    alt: typeof s.sealAlt === "string" ? s.sealAlt : "" }));
+  return { key: c.id + "/" + t.id, label: c.name + "・" + t.name, klass: sealKlassOf(c), list };
+}
+function sealSave(o){
+  if(!DB || !o) return;
+  const { c, t } = C();
+  if(o.key !== c.id + "/" + t.id) return;
+  let ch = false;
+  const k = String(o.klass == null ? "" : o.klass).slice(0, 40);
+  if(sealKlassOf(c) !== k){ c.sealKlass = k; ch = true; }
+  const alt = o.alt && typeof o.alt === "object" ? o.alt : {};
+  t.students.forEach((s) => {
+    if(s.status === "out") return;
+    const a = typeof alt[s.id] === "string" ? alt[s.id].slice(0, 80) : "";
+    if((s.sealAlt || "") !== a){ if(a) s.sealAlt = a; else delete s.sealAlt; ch = true; }
+  });
+  if(ch) scheduleSave();
+}
+window.__sealHost = { roster: sealRoster, save: sealSave, goRoster: () => goTab("roster") };
+function dropSeal(){ if(sealFrame){ sealFrame.remove(); sealFrame = null; } }
+function renderSeal(){
+  const p = $("p-seal");
+  // ブラウザのメニューから印刷すると外側のページが刷られるので、そのときの紙に案内だけ出す
+  $("printArea").innerHTML = "";
+  $("printArea").appendChild(el("div", { style: "padding:25mm 20mm;font-size:16pt;line-height:2;", text: "名前シールは、「名前シール」タブの「③ 印刷」にある「印刷する」ボタンから印刷してください。" }));
+  if(!sealFrame){
+    sealFrame = document.createElement("iframe");
+    sealFrame.id = "sealFrame"; sealFrame.title = "名前シール";
+    sealFrame.srcdoc = '<!DOCTYPE html><html lang="ja" translate="no" class="notranslate">' + $("sealSrc").innerHTML;
+    p.innerHTML = ""; p.appendChild(sealFrame);
+    return;   // 読みこみが終わると、中の画面が自分で名簿を取りにくる
+  }
+  const w = sealFrame.contentWindow;
+  if(w && w.__sealSync) w.__sealSync();
+}
+
 /* ---------- つぎにやること ---------- */
 function goTab(k){
   for(let i = banners.length - 1; i >= 0; i--) if(banners[i].type === "ok") banners.splice(i, 1);
@@ -988,6 +2021,9 @@ function bindStatic(){
   $("btnHelp").addEventListener("click", openHelp);
   $("btnSettings").addEventListener("click", openSettings);
   document.addEventListener("keydown", (e) => {
+    if((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "p" && curTab === "seal" && sealFrame && sealFrame.contentWindow && sealFrame.contentWindow.__sealPrint){
+      e.preventDefault(); sealFrame.contentWindow.__sealPrint(); return;
+    }
     const tag = (e.target.tagName || "").toLowerCase();
     if(tag === "input" || tag === "textarea" || tag === "select") return;
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
@@ -995,6 +2031,8 @@ function bindStatic(){
     else if(e.key === "Escape" && SEL){ SEL = null; markSel(); }
   });
   bindDrag();
+  // 上のバーの高さが変わったら（保存の時刻が出て2段になる など）、その下の画面の位置も合わせる
+  if(window.ResizeObserver) new ResizeObserver(setTopH).observe(document.querySelector(".top"));
 }
 
 /* ---------- 年度・クラス・学期の追加と名前変更 ---------- */
@@ -1411,6 +2449,7 @@ function renderRoster(){
   // まだ手をつけていない最初のタブを、青いボタンにして目立たせる
   const todo = ["kyushoku", "souji", "kakari"].find((k) => !hasAssign(t, k));
   if(act.length) p.appendChild(nextBar("名簿ができました（" + act.length + "人）。つぎは", [
+    { text: "名前シールを作る →", go: () => goTab("seal") },
     { text: "給食当番を決める →", pri: todo === "kyushoku", go: () => goTab("kyushoku") },
     { text: "掃除分担を決める →", pri: todo === "souji", go: () => goTab("souji") },
     { text: "学級組織を決める →", pri: todo === "kakari", go: () => goTab("kakari") },
@@ -1846,7 +2885,7 @@ function downloadRosterTemplate(){
     [{ v: "1. 「名簿」のシートの2行目から、1人1行で入れます。1行目（見出し）は変えないでください。", s: 5 }],
     [{ v: "2. 「姓」「名」は分けて入れます。「せい」「めい」はふりがな（ひらがな）です。", s: 5 }],
     [{ v: "　💡 もとの名簿が「山田 花子」のように1つの列のときは、姓の列の1人目に「山田」と打ち、下のセルで Ctrl＋E を押すと残りも自動で分かれます（名も同じ）。", s: 5 }],
-    [{ v: "3. 「班」は 1班・2班 などです。給食当番・組織図で使います。なくてもかまいません。", s: 5 }],
+    [{ v: "3. 「班」は 1班・2班 などです。給食当番・組織図・名前シールの色分けで使います。なくてもかまいません。", s: 5 }],
     [{ v: "4. 「メモ」は先生用です（配慮することなど）。なくてもかまいません。", s: 5 }],
     [{ v: "5. 41人以上のときは、下の行に続けて番号と名前を入れてください。名前のない行は読み込まれません。", s: 5 }],
     [{ v: "6. 保存したら、ツールの「名簿」タブ →「Excel・CSVファイルを選ぶ」で、このファイルを選びます。", s: 5 }],
@@ -1863,7 +2902,7 @@ function downloadRosterTemplate(){
     { name: "書き方", rows: how, widths: [7, 12, 12, 14, 14, 8, 30] }
   ]);
   const url = URL.createObjectURL(blob);
-  const a = el("a", { href: url, download: "名簿ひな形_当番・係決め.xlsx" });
+  const a = el("a", { href: url, download: "名簿ひな形_学期はじめツール.xlsx" });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
@@ -2950,9 +3989,9 @@ async function exportBackup(pass){
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const key = await deriveKey(pass, salt);
     const obj = Object.assign({ app: "toban-kakari", version: 1, savedAt: d.toISOString() }, await encryptWith(key, salt, json));
-    download("当番・係決め_バックアップ_" + stamp + "_暗号化.json", JSON.stringify(obj));
+    download("学期はじめツール_バックアップ_" + stamp + "_暗号化.json", JSON.stringify(obj));
   }else{
-    download("当番・係決め_バックアップ_" + stamp + ".json", JSON.stringify({ app: "toban-kakari", version: 1, savedAt: d.toISOString(), data: JSON.parse(json) }, null, 1));
+    download("学期はじめツール_バックアップ_" + stamp + ".json", JSON.stringify({ app: "toban-kakari", version: 1, savedAt: d.toISOString(), data: JSON.parse(json) }, null, 1));
   }
 }
 async function importBackup(file){
@@ -2980,6 +4019,7 @@ async function wipeAll(){
   await idbDeleteAll();
   try{ localStorage.removeItem(LEGACY_LS); }catch(e){}
   KEYINFO = null; undoStack = []; redoStack = []; banners.length = 0;
+  dropSeal();
   DB = newDB(); DB.migratedV1 = true;
   return true;
 }
@@ -3047,6 +4087,11 @@ function openHelp(){
       el("li", { text: "ドラッグでも動かせます（指のときは少し長押ししてから）。ドラッグしたまま画面の上下のはしへ持っていくと、自動でスクロールします。" }),
       el("li", { text: "仕事や場所を決める箱は、右上の「▲ たたむ」でたためます。名前を入れる所がすぐ見えるようになります。" }),
       el("li", { text: "「印刷」タブで掲示物を選び、印刷します。PDFにもできます。" })),
+    el("h3", { text: "名前シール" }),
+    el("ul", {}, el("li", { text: "「名前シール」タブで、名簿の名前をそのままシールにできます（えんぴつ・持ち物・ロッカー・下駄箱・机・ノートなど）。名簿を作り直す必要はありません。" }),
+      el("li", { text: "①印刷する子をえらぶ → ②何に貼るか・大きさをえらぶ → ③印刷する、の順に進みます。くわしくは、タブの中の「シールのヘルプ」を見てください。" }),
+      el("li", { text: "名前を直すときは「名簿」タブで直します。「名前シール」タブにもどると、シールにも反映されます。" }),
+      el("li", { text: "シールの印刷は、「名前シール」タブの中の「印刷する」ボタンから行います（「印刷」タブは当番表や組織図の印刷です）。" })),
     el("h3", { text: "印（しるし）の意味" }),
     el("ul", {}, el("li", { text: "「まだ決まっていない子」… どこにも入っていない子です。" }),
       el("li", { text: "赤い印「重」… 2か所に入っています。" }),
@@ -3132,7 +4177,7 @@ async function boot(){
 
 // 動作確認から呼べるようにしておく（画面では使わない）
 window.__tk = {
-  db: () => DB, T: () => T(), render: () => render(), tab: (k) => { curTab = k; render(); }, mutate: (fn) => mutate(fn),
+  db: () => DB, T: () => T(), render: () => render(), seal: () => sealFrame, tab: (k) => { curTab = k; render(); }, mutate: (fn) => mutate(fn),
   kyushokuSchedule: () => kyushokuSchedule(T()), soujiSchedule: () => soujiSchedule(T()), checkTab: (k) => checkTab(T(), k),
   parseDelimited, readXlsx, decodeText, guessMap, rowsToStudents, applyImport, importFromFile, autoKyushoku: (m) => mutate(() => autoKyushoku(T(), m)),
   autoSouji: (m) => mutate(() => autoSouji(T(), m)), doMove, persist, idbGet, exportBackup, importBackup, wipeAll
