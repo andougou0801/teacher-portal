@@ -490,7 +490,7 @@ const DEF={
   plain:{margin:10,gap:false,gx:3,gy:3,cut:'thin'},
   label:{init:true,w:90,h:50,left:10,top:10,cols:2,rows:5,gx:0,gy:0},
   copies:1,order:'person',blanks:0,
-  text:{lines:1,two:'kananame',show:'full',dir:'h',font:'',bold:true,auto:true,fs:8,gap:0.5,ha:'c',va:'m',no:'off',cls:'off'},
+  text:{lines:1,two:'kananame',show:'full',sc:'asis',dir:'h',font:'',bold:true,auto:true,fs:8,gap:0.5,ha:'c',va:'m',no:'off',cls:'off'},
   color:{fg:'#111111',bg:'#ffffff',line:'#1f5f4b',auto:false,mono:false,by:'all',target:'bg',
     pal:['#ffd9d9','#ffe9c2','#fff7b8','#d9f2cf','#cdeef2','#d3e0fb','#e8d9f7','#f9d6ea']},
   border:{on:true,w:0.4,r:2},
@@ -500,7 +500,7 @@ const DEFLIB={
   sizes:[['えんぴつ',40,10],['持ち物',60,20],['ロッカー',80,30],['下駄箱',70,25],['机',90,40],['ノート',70,30]].map((a,i)=>({id:'s'+i,name:a[0],w:a[1],h:a[2]})),
   papers:[],sets:[],printers:[]
 };
-const ENUM={mode:['plain','label'],order:['person','cycle'],cut:['none','thin','dot'],two:['kananame','seimei','classname'],show:['full','sei','mei','kana'],
+const ENUM={mode:['plain','label'],order:['person','cycle'],cut:['none','thin','dot'],two:['kananame','seimei','classname'],show:['full','sei','mei','kana'],sc:['asis','seikanji','meikanji','hira'],
   dir:['h','v'],ha:['l','c','r'],va:['t','m','b'],no:['off','front','back','tl','tr','bl','br'],cls:['off','front','back','tl','tr','bl','br'],
   by:['all','no','group'],target:['bg','fg','line'],kind:Object.keys(MARKS),pos:['front','back','both']};
 const RANGE={w:[3,500],h:[3,500],copies:[1,200],blanks:[0,500],cols:[1,60],rows:[1,100],lines:[1,2],fs:[1,150],gap:[0,3],margin:[0,60],left:[0,300],top:[0,300],gx:[0,100],gy:[0,100],r:[0,50],dx:[-30,30],dy:[-30,30]};
@@ -522,12 +522,13 @@ function sane(src,def,key,parent){
   return src;
 }
 const nm=s=>String(s??'').slice(0,40);
+const saneS=x=>{const S=sane(x,DEF);if(S.text.show==='kana'){S.text.show='full';S.text.sc='hira'}return S};
 function saneLib(l){
   l=l&&typeof l==='object'?l:{};const arr=k=>Array.isArray(l[k])?l[k].filter(x=>x&&typeof x==='object').slice(0,100):null;
   return {
     sizes:arr('sizes')?arr('sizes').map(x=>({id:uid(),name:nm(x.name),...sane(x,{w:60,h:20})})):clone(DEFLIB.sizes),
     papers:(arr('papers')||[]).map(x=>({id:uid(),name:nm(x.name),paper:sane(x.paper,DEF.paper),label:sane(x.label,DEF.label)})),
-    sets:(arr('sets')||[]).map(x=>({id:uid(),name:nm(x.name),S:sane(x.S,DEF)})),
+    sets:(arr('sets')||[]).map(x=>({id:uid(),name:nm(x.name),S:saneS(x.S)})),
     printers:(arr('printers')||[]).map(x=>({id:uid(),name:nm(x.name),...sane(x,{dx:0,dy:0},'')}))
   };
 }
@@ -535,7 +536,7 @@ function saneLib(l){
 /* st: S=設定 lib=登録したもの P=位置のずれ / R=名簿 klass=学年組 used=使用済みマス */
 const st={S:clone(DEF),lib:clone(DEFLIB),P:{dx:0,dy:0},R:[],klass:'',used:[]};
 const KEY='nameseal.settings.v1';
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){st.S=sane(j.S,DEF);st.lib=saneLib(j.lib);st.P=sane(j.P,{dx:0,dy:0})}}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){st.S=saneS(j.S);st.lib=saneLib(j.lib);st.P=sane(j.P,{dx:0,dy:0})}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S:st.S,lib:st.lib,P:st.P}))}catch(e){}hostSave()}
 /* 外側の名簿を写す。印刷の✓と「シールの文字」は、同じクラス・学期のあいだは持ちこす */
 let hostKey=null,hostLabel='';
@@ -697,14 +698,20 @@ function style(k,G){
 }
 function nameParts(k){return split(k.alt&&k.alt.trim()?k.alt:k.name)}
 function kanaParts(k){return hira(norm(k.kana)).split(' ').filter(x=>x).reduce((a,x)=>a.length<2?[...a,x]:[a[0],a[1]+' '+x],[])}
+/* 字の種類：asis＝名簿のとおり／seikanji＝姓は漢字・名はひらがな／meikanji＝姓はひらがな・名は漢字／hira＝ぜんぶひらがな
+   ひらがなは名簿のふりがなを使う。姓と名に分けられない子は、名簿のとおりの字にする */
+function scriptParts(k){
+  const sc=st.S.text.sc,n=nameParts(k),kn=kanaParts(k),ok=n.length>1&&kn.length>1;
+  return sc==='hira'?(kn.length?kn:n):sc==='seikanji'&&ok?[n[0],kn[1]]:sc==='meikanji'&&ok?[kn[0],n[1]]:n;
+}
 function linesFor(k){
-  const T=st.S.text,n=nameParts(k),kn=kanaParts(k),pick=(p,m)=>p.length<2||m==='full'?p:[p[m==='sei'?0:1]];
-  const main=T.show==='kana'?(kn.length?kn:n):pick(n,T.show);
+  const T=st.S.text,kn=kanaParts(k),pick=(p,m)=>p.length<2||m==='full'?p:[p[m==='sei'?0:1]];
+  const main=pick(scriptParts(k),T.show);
   if(T.lines===1)return [{r:1,s:main}];
   if(T.two==='seimei')return main.length>1?main.map(x=>({r:1,s:[x]})):[{r:1,s:main}];
   if(T.two==='classname')return st.klass.trim()?[{r:.5,s:[norm(st.klass)]},{r:1,s:main}]:[{r:1,s:main}];
-  const m=T.show==='kana'?'full':T.show;
-  return kn.length?[{r:.45,s:pick(kn,m)},{r:1,s:pick(n,m)}]:[{r:1,s:pick(n,m)}];
+  const ru=pick(kn,T.show); // 上のふりがな。下の字がもう同じひらがななら出さない
+  return kn.length&&ru.join('')!==main.join('')?[{r:.45,s:ru},{r:1,s:main}]:[{r:1,s:main}];
 }
 function markPath(kind,x,y,s,col){
   const c=[x+s/2,y+s/2],R=s/2,P=(a,r)=>r3(c[0]+Math.sin(a)*r)+' '+r3(c[1]-Math.cos(a)*r),f=`fill="${col}"`;
@@ -877,10 +884,14 @@ function notes(g,G,ks){
     if(small.length)N(`文字がとても小さくなります（${names(small)}）。シールを大きくするか、表示を減らしてください。`);
     if(cut.length)N(`はみ出さないように、文字を小さくしました（${names(cut)}）。`,'info');
     if(dark)N('背景と文字の色が近く、読みにくいです。',' ',`<button class="small" data-act="autofg">文字を${contrast('#ffffff',anyBg(ks,G))>4.5?'白':'読みやすい色'}にする</button>`);
-    const needSplit=T.show==='sei'||T.show==='mei'||(T.lines===2&&T.two==='seimei'&&T.show!=='kana');
-    const ns=needSplit?ks.filter(k=>nameParts(k).length<2):[];
+    const mix=T.sc==='seikanji'||T.sc==='meikanji',part=T.show==='sei'||T.show==='mei'||(T.lines===2&&T.two==='seimei');
+    const ns=mix||part&&T.sc!=='hira'?ks.filter(k=>nameParts(k).length<2):[];
     if(ns.length)N(`姓と名の区切りがわかりません（${names(ns)}）。${HOST?'「名簿」タブで、姓と名を分けて入れてください。':'名簿で、姓と名の間に空白を入れてください。'}`);
-    const needK=T.show==='kana'||(T.lines===2&&T.two==='kananame'),nk=needK?ks.filter(k=>!k.kana.trim()):[];
+    const needK=T.sc!=='asis'||(T.lines===2&&T.two==='kananame'),nk=needK?ks.filter(k=>!k.kana.trim()):[];
+    const nk2=T.sc!=='asis'?ks.filter(k=>k.kana.trim()&&kanaParts(k).length<2&&nameParts(k).length>1):[];
+    if(nk2.length)N(`ふりがなの姓と名の区切りがわかりません（${names(nk2)}）。${HOST?'「名簿」タブで、「せい」と「めい」を分けて入れてください。':'名簿で、ふりがなの姓と名の間に空白を入れてください。'}`);
+    const asis=mix?ks.filter(k=>nameParts(k).length<2||kanaParts(k).length<2):[];
+    if(asis.length)N(`姓と名に分けられないので、名簿のとおりの字で出しています（${names(asis)}）。`,'info');
     if(nk.length)N(`ふりがながありません（${names(nk)}）。${HOST?'「名簿」タブで入れてください。':''}`);
     if((T.cls!=='off'||(T.lines===2&&T.two==='classname'))&&!st.klass.trim())N(`学年・組が入っていません。「${T1}」で入れてください。`);
     if(S.color.by==='group'&&!S.color.mono&&!G.length)N(HOST?'班が入っていないので、色分けされません。「名簿」タブで班を入れてください。':'グループが入っていないので、色分けされません。「①名簿」で入れてください。');
@@ -965,7 +976,8 @@ function drawPanels(){
   <h2>見た目</h2>
   ${row('行の数',seg('S.text.lines',{1:'1行',2:'2行'}))}
   ${row('2行の中身',sel('S.text.two',{kananame:'ふりがな／氏名',seimei:'姓／名',classname:'学年・組／氏名'}),'two')}
-  ${row('表示する名前',sel('S.text.show',{full:'フルネーム',sei:'姓だけ',mei:'名だけ',kana:'ふりがなだけ（ひらがな）'}))}
+  ${row('表示する名前',sel('S.text.show',{full:'フルネーム',sei:'姓だけ',mei:'名だけ'}))}
+  ${row('字の種類',sel('S.text.sc',{asis:'名簿のとおり（漢字）',seikanji:'姓は漢字・名はひらがな',meikanji:'姓はひらがな・名は漢字',hira:'ぜんぶひらがな'}))}
   ${row('文字の向き',seg('S.text.dir',{h:'よこ書き',v:'たて書き'}))}
   ${row('書体','<select id="font" autocomplete="off"></select>')}
   ${row('色','<label>文字 <input type="color" data-b="S.color.fg"></label><label>背景 <input type="color" data-b="S.color.bg"></label><label>わく <input type="color" data-b="S.color.line"></label>','color')}
@@ -1170,7 +1182,7 @@ const ACT={
   async import(){const f=await pick('.json');if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){}
     if(!j||j.type!=='nameseal-settings'){toast('名前シールの設定ファイルではありません');return}
     const r=await dlg({title:'設定を読み込みますか',html:'<p>いまの設定と、登録したボタン・用紙が、ファイルの内容に入れかわります。名簿はそのままです。</p>',ok:'読み込む'});
-    if(r){st.S=sane(j.S,DEF);st.lib=saneLib(j.lib);changed('');toast('読み込みました')}},
+    if(r){st.S=saneS(j.S);st.lib=saneLib(j.lib);changed('');toast('読み込みました')}},
   async reset(){if(await dlg({title:'最初の設定にもどしますか',html:'<p>大きさ・用紙・文字・色を最初の状態にします。名簿と、登録したボタンは残ります。</p>',ok:'もどす'})){const f=fonts[0]?.[1]||'';st.S=clone(DEF);st.S.text.font=f;changed('')}},
   autofg(){st.S.color.auto=true;changed('')},
   unuse(){st.used=[];changed('')},
@@ -1245,6 +1257,7 @@ const HELPHOST=`
 <h3>つかい方は3つだけ</h3><p>①印刷する子をえらぶ → ②何に貼るかを選ぶ → ③印刷する</p>
 <h3>名簿について</h3><p>名前シールは、上の「名簿」タブの名簿をそのまま使います（転出にした子は出ません）。名前・ふりがな・班を直すときは「名簿」タブで直してください。このタブにもどると、シールにも反映されます。</p>
 <p>シールだけ別の字にしたいときは、「①人をえらぶ」で「班と『シールの文字』も表示」に✓を入れ、「シールの文字」に書きます。「学年・組」と「シールの文字」は、名簿といっしょに保存されます。</p>
+<h3>漢字とひらがなの組み合わせ</h3><p>「②シール」の「字の種類」で、「名簿のとおり（漢字）」「姓は漢字・名はひらがな」「姓はひらがな・名は漢字」「ぜんぶひらがな」から選べます。ひらがなには、名簿のふりがなを使います。ふりがながない子や、姓と名に分かれていない子は、名簿のとおりの字で出ます。</p>
 <h3>ラベル用紙の寸法の入れ方</h3><p>「②シール」で「切れ目入りラベル用紙」を選び、パッケージの数字を入れます。</p>
 <ul><li><b>シール1枚</b>：1枚の よこ と たて</li><li><b>並び</b>：よこに何列、たてに何行あるか</li><li><b>用紙のはしから</b>：用紙の上と左のはしから、最初のシールまで</li><li><b>シールの間</b>：となりのシールとのすき間。くっついていれば0。「ピッチ」と書いてあるときは、ピッチからシールの大きさを引いた数字</li></ul>
 <p>書かれていないときは、定規で測ってください。「わたしの用紙」に保存すると、来年も使えます。</p>
@@ -1257,6 +1270,7 @@ $('#help').onclick=()=>dlg({title:HOST?'名前シールのヘルプ':'ヘルプ'
 <h3>つかい方は3つだけ</h3><p>①名簿を貼り付ける → ②何に貼るかを選ぶ → ③印刷する</p>
 <h3>名簿の貼り付け方</h3><p>Excelで、番号・氏名・ふりがななどの列をまとめて選び、Ctrl＋C でコピーします。「①名簿」のわくを押し、Ctrl＋V で貼り付けます。列の中身を確かめる画面が出るので、ちがっていたら選び直してください。姓と名が別の列でも使えます。</p>
 <p>シールだけ別の字にしたいときは、「グループと『シールの文字』も表示」に✓を入れ、「シールの文字」に書きます。</p>
+<h3>漢字とひらがなの組み合わせ</h3><p>「②シール」の「字の種類」で、「名簿のとおり（漢字）」「姓は漢字・名はひらがな」「姓はひらがな・名は漢字」「ぜんぶひらがな」から選べます。ひらがなには、名簿のふりがなを使います。ふりがながない子や、姓と名に分かれていない子は、名簿のとおりの字で出ます。</p>
 <h3>ラベル用紙の寸法の入れ方</h3><p>「②シール」で「切れ目入りラベル用紙」を選び、パッケージの数字を入れます。</p>
 <ul><li><b>シール1枚</b>：1枚の よこ と たて</li><li><b>並び</b>：よこに何列、たてに何行あるか</li><li><b>用紙のはしから</b>：用紙の上と左のはしから、最初のシールまで</li><li><b>シールの間</b>：となりのシールとのすき間。くっついていれば0。「ピッチ」と書いてあるときは、ピッチからシールの大きさを引いた数字</li></ul>
 <p>書かれていないときは、定規で測ってください。「わたしの用紙」に保存すると、来年も使えます。</p>
