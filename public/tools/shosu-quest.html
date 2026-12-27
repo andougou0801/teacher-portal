@@ -1579,29 +1579,46 @@ VIEW.paper = () => `<div class="top noprint">${B('teacher', 'もどる')}<h2>${T
 const FONT = '"UD デジタル 教科書体 NP-R","UD デジタル 教科書体 NK-R","BIZ UDPゴシック","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Meiryo",sans-serif';
 const DEFS = () => $('body > svg defs').innerHTML;
 const page = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family='${FONT}'><defs>${DEFS()}</defs><rect width="210" height="297" fill="#fff"/>${body}</svg>`;
-const cw = (s, z) => [...String(s)].reduce((a, ch) => a + (ch === ' ' ? .35 : /[ -~]/.test(ch) ? .58 : 1), 0) * z;
-const toks = s => String(s).split(/(\[[^\]]+\/[^\]]+\])/).filter(Boolean).flatMap(x => { const m = /^\[(?:(\d+)_)?([^\/]+)\/([^\]]+)\]$/.exec(x); return m ? [{ w: m[1], n: m[2], d: m[3] }] : [...x].map(ch => ({ ch })); });
-const tw = (t, z) => t.ch ? cw(t.ch, z) : (t.w ? cw(t.w, z * 1.15) + z * .1 : 0) + Math.max(cw(t.n, z), cw(t.d, z)) + z * .7;
-function wrap(s, z, max) {   // 空白のところで折り返す（ことばの途中では切らない）
-  const words = [[]]; for (const t of toks(s)) { if (t.ch === ' ' || t.ch === '　') words.push([]); else words[words.length - 1].push(t); }
-  const out = [[]]; let w = 0, sp = cw(' ', z);
-  for (const wd of words) { if (!wd.length) continue; const x = wd.reduce((a, t) => a + tw(t, z), 0), cur = out[out.length - 1];
-    if (cur.length && w + sp + x > max) { out.push([...wd]); w = x; } else { if (cur.length) { cur.push({ ch: ' ' }); w += sp; } cur.push(...wd); w += x; } }
+const cw = (s, z) => [...String(s)].reduce((a, ch) => a + (ch === ' ' || ch === "\u00a0" ? .35 : /[mwMW]/.test(ch) ? .9 : /[ -~]/.test(ch) ? .58 : 1), 0) * z;
+const toks = (s, big) => String(s).split(/(\[[^\]]+\/[^\]]+\])/).filter(Boolean).flatMap(x => { const m = /^\[(?:(\d+)_)?([^\/]+)\/([^\]]+)\]$/.exec(x); return m ? [{ w: m[1], n: m[2], d: m[3] }] : [...x].map(ch => big && ch === '□' ? { box: 1 } : { ch }); });
+/* □は 書きこめる 大きさの わくで かく（big の とき）。分数の 分子・分母の □も 同じ */
+const BW = 1.7, BH = 1.45, pw = (v, z) => v === '□' ? z * 1.5 : cw(v, z), isF = t => t.n != null, boxF = t => isF(t) && (t.n === '□' || t.d === '□');
+const tw = (t, z) => t.sp != null ? t.sp : t.box ? z * (BW + .3) : t.ch ? cw(t.ch, z) : (t.w ? cw(t.w, z * 1.15) + z * .1 : 0) + Math.max(pw(t.n, z), pw(t.d, z)) + z * .7;
+function wrap(s, z, max, big) {   // 空白のところで折り返す（ことばの途中では切らない）。全角の空白は広くあける
+  const words = [{ t: [], g: 0 }]; for (const t of toks(s, big)) { if (t.ch === ' ' || t.ch === '　') words.push({ t: [], g: t.ch === ' ' ? .35 * z : 1.7 * z }); else words[words.length - 1].t.push(t); }
+  const out = [[]]; let w = 0;
+  for (const wd of words) { if (!wd.t.length) continue; const x = wd.t.reduce((a, t) => a + tw(t, z), 0), cur = out[out.length - 1];
+    if (cur.length && w + wd.g + x > max) { out.push([...wd.t]); w = x; } else { if (cur.length) { cur.push({ sp: wd.g }); w += wd.g; } cur.push(...wd.t); w += x; } }
   return out;
 }
 const st = (x, y, s, z, a = 'start', b) => `<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}"${b ? ' font-weight="700"' : ''}>${esc(s)}</text>`;
+const boxS = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".8" fill="#fff" stroke="#000" stroke-width=".4"/>`;
 function lineS(ts, x, y, z) {   // 1行をかく。分数は横線の上下に数字を置く
   let s = '', run = '', rx = x; const flush = () => { if (run) s += st(rx, y, run, z); run = ''; };
   for (const t of ts) {
     if (t.ch) { if (!run) rx = x; run += t.ch; x += cw(t.ch, z); continue; }
-    flush(); if (t.w) { s += st(x, y + z * .1, t.w, z * 1.15); x += cw(t.w, z * 1.15) + z * .1; }
-    const w = Math.max(cw(t.n, z), cw(t.d, z)) + z * .3; s += st(x + w / 2 + z * .2, y - z * .62, t.n, z, 'middle') + `<line x1="${x + z * .2}" x2="${x + z * .2 + w}" y1="${y - z * .32}" y2="${y - z * .32}" stroke="#000" stroke-width="${z * .07}"/>` + st(x + w / 2 + z * .2, y + z * .62, t.d, z, 'middle'); x += w + z * .4;
+    if (t.sp != null) { if (run && t.sp < z * .5) run += ' '; else flush(); x += t.sp; continue; }
+    flush();
+    if (t.box) { s += boxS(x + z * .15, y - z * .35 - z * BH / 2, z * BW, z * BH); x += z * (BW + .3); continue; }
+    if (t.w) { s += st(x, y + z * .1, t.w, z * 1.15); x += cw(t.w, z * 1.15) + z * .1; }
+    const w = Math.max(pw(t.n, z), pw(t.d, z)) + z * .3, cx = x + w / 2 + z * .2, ly = y - z * .32, part = (v, up) => v === '□' ? boxS(cx - z * .75, up ? ly - z * 1.5 : ly + z * .2, z * 1.5, z * 1.3) : st(cx, up ? y - z * .62 : y + z * .62, v, z, 'middle');
+    s += part(t.n, 1) + `<line x1="${x + z * .2}" x2="${x + z * .2 + w}" y1="${ly}" y2="${ly}" stroke="#000" stroke-width="${z * .07}"/>` + part(t.d, 0); x += w + z * .4;
   }
   flush(); return s;
 }
-const hasF = ts => ts.some(t => !t.ch), lh = (ts, z) => z * (hasF(ts) ? 2.9 : 1.6);
-const para = (s, x, y, z, max) => { let out = ''; for (const l of wrap(s, z, max)) { const h = lh(l, z); out += lineS(l, x, y + h / 2 + z * .35, z); y += h; } return [out, y]; };
-const figIn = (g, x, y, w, h, tap) => fig(g, tap).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMinYMid meet" `);
+const hasF = ts => ts.some(isF), lh = (ts, z) => z * (ts.some(boxF) ? 4.3 : hasF(ts) ? 2.9 : ts.some(t => t.box) ? 2.1 : 1.6);
+const para = (s, x, y, z, max, big) => { let out = ''; for (const l of wrap(s, z, max, big)) { const h = lh(l, z); out += lineS(l, x, y + h / 2 + z * (l.some(boxF) ? .65 : .35), z); y += h; } return [out, y]; };
+/* 段組み：1ページに おさまる ときは 左右に 半分ずつ ならべ、あいた ところは 書く 場所に する */
+function layout(blocks) {
+  const H = 246, hs = c => c.reduce((a, b) => a + b.h, 0), put = (b, col, y) => `<g transform="translate(${14 + col * 96} ${y})">${b.s}</g>`;
+  const cols = t => { const out = [[]]; for (const b of blocks) { const c = out[out.length - 1]; if (c.length && hs(c) + b.h > t) out.push([b]); else c.push(b); } return out; };
+  const need = cols(H).length + (cols(H).length === 1 && blocks.length > 1 ? 1 : 0); let t = Math.max(...blocks.map(b => b.h), hs(blocks) / need), cs = cols(t);
+  while (cs.length > need && t < H) { t = Math.min(H, t + 1); cs = cols(t); }
+  const pad = Math.max(0, Math.min(16, ...cs.map(c => (H - hs(c)) / c.length))), pages = [];
+  cs.forEach((c, i) => { if (i % 2 === 0) pages.push([]); let y = 38; for (const b of c) { pages[pages.length - 1].push(put(b, i % 2, y)); y += b.h + pad; } });
+  return pages;
+}
+const figIn = (g, x, y, w, h, tap) => fig(g, tap).replace(/font-size="(\d+(?:\.\d+)?)"/g, (m, v) => g.k === 'sheet' ? m : `font-size="${Math.round(v * 1.3)}"`).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMinYMid meet" `);
 const head = (title, sub) => st(14, 20, title, 6.4, 'start', 1) + (sub ? st(14, 28, sub, 4) : '') + st(120, 20, '年', 4) + st(134, 20, '組', 4) + st(142, 20, '名前', 4) + `<line x1="152" x2="196" y1="21.5" y2="21.5" stroke="#000" stroke-width=".3"/>` + `<line x1="14" x2="196" y1="32" y2="32" stroke="#000" stroke-width=".5"/>`;
 const foot = (i, n) => n > 1 ? st(105, 290, `${i}／${n}`, 3.4, 'middle') : '';
 const ABC = 'アイウエオ', blank = (xr, y, w = 22, unit = '') => st(xr - w - cw(unit, 4.4) - 1.5, y, '答え', 4.4, 'end') + `<line x1="${xr - w - cw(unit, 4.4)}" x2="${xr - cw(unit, 4.4)}" y1="${y + 1.2}" y2="${y + 1.2}" stroke="#000" stroke-width=".3"/>` + (unit ? st(xr, y, unit, 4.4, 'end') : '');
@@ -1615,17 +1632,16 @@ function sheetPages(u, n, grid) {
       const rows = p.op === '/' ? 8 : p.op === '*' ? 6 : 4;
       if (!plain) add(para(say, 11, y, 3.8, W - 11));
       add(para(p.q.replace(/＝$/, ''), 11, y + (plain ? 0 : 1), 6.2, W - 11)); y += 2; s += gridS(11, y, 10, rows, 7); y += rows * 7;
-      return { s: st(0, plain ? 9.2 : 5.2, `(${i + 1})`, z) + s, h: y + 8 };
+      return { s: st(9.5, plain ? 9.2 : 5.2, `(${i + 1})`, z, 'end') + s, h: y + 8 };
     }
     if (!plain) add(para(say, 11, y, z, W - 11));
     if (p.fig) { const tall = p.fig.k === 'masu' || p.fig.k === 'grid'; s += figIn(p.type === 'readTick' ? { ...p.fig, ask: true } : p.fig, 11, y + 1, W - 12, tall ? 26 : 15); y += tall ? 29 : 18; }
-    if (p.options) add(para(p.options.map((o, j) => `${ABC[j]} ${o.t}`).join(' ／ '), 11, y + 1, z, W - 11));
-    if (p.q) add(para(p.q, 11, y + (plain ? 0 : 1), 6.2, W - 11));
+    if (p.options) add(para(p.options.map((o, j) => `${ABC[j]}\u00a0${String(o.t).replace(/ /g, "\u00a0")}`).join('　'), 11, y + 1, z, W - 11));
+    if (p.q) add(para(p.q, 11, y + (plain ? 0 : 1), 6.2, W - 11, true));
     if (p.input === 'choice') { s += blank(W - 2, y + 7, 12); y += 9; } else if (!p.q && (p.input === 'dec' || p.input === 'int')) { s += blank(W - 2, y + 11, 22, p.tail || ''); y += 13; }
-    return { s: st(0, plain ? 9.2 : 5.9, `(${i + 1})`, z) + s, h: plain ? (n <= 10 ? 44 : 24) : y + (p.q && !p.options ? (n <= 10 ? 26 : 12) : 7) };
+    return { s: st(9.5, plain ? 9.2 : 5.9, `(${i + 1})`, z, 'end') + s, h: plain ? (n <= 10 ? 44 : 24) : y + (p.q && !p.options ? (n <= 10 ? 26 : 12) : 7) };
   });
-  const pages = [[]]; let col = 0, y = 38;
-  for (const b of blocks) { if (y + b.h > 284) { if (col === 0) col = 1; else { pages.push([]); col = 0; } y = 38; } pages[pages.length - 1].push(`<g transform="translate(${14 + col * 96} ${y})">${b.s}</g>`); y += b.h; }
+  const pages = layout(blocks);
   const ansT = p => p.input === 'choice' ? `${ABC[p.ans]}　${p.options[p.ans].t}` : p.input === 'paint' ? p.say.replace(/ だけ.*$/, '') + ' ぬる' : p.input === 'tick' ? p.say.replace(/ の めもり.*$/, '') + ' の めもり' : C.answerText(p);
   const total = pages.length + 1, cols = grid ? (n > 10 ? 3 : 2) : 2, per = Math.ceil(n / cols), cwid = 182 / cols, slot = Math.min(grid ? 62 : 24, 244 / per);
   const ans = list.map((p, i) => { const c = Math.floor(i / per), x = 14 + c * cwid, y0 = 40 + (i % per) * slot; return lineS(toks(`(${i + 1}) ${ansT(p)}`), x, y0 + 5, grid ? 4 : 4.6) + (grid ? figIn({ k: 'sheet', q: p }, x + 4, y0 + 8, cwid - 10, slot - 11) : ''); }).join('');
@@ -1635,7 +1651,7 @@ function cardPages(g) {
   const cards = [], seen = [];
   for (let i = 0; cards.length < 24 && i < 4000; i++) { const pr = C.genCards(g).filter(c => c.hit); if (seen.includes(pr[0].v)) continue; seen.push(pr[0].v); cards.push(...pr); }
   for (let i = 0; i < cards.length; i += 12) { const part = cards.slice(i, i + 12); for (let j = part.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [part[j], part[k]] = [part[k], part[j]]; } cards.splice(i, part.length, ...part); }
-  const out = []; for (let i = 0; i < cards.length; i += 12) out.push(page(st(105, 11, `小数カード（${g}年）　点線で切り取りましょう`, 3.6, 'middle') + cards.slice(i, i + 12).map((c, j) => { const x = 12 + (j % 3) * 62, y = 16.5 + Math.floor(j / 3) * 66, ts = toks(c.t), w1 = ts.reduce((a, t) => a + tw(t, 1), 0), z = Math.min(hasF(ts) ? 15 : 17, 42 / w1);
+  const out = []; for (let i = 0; i < cards.length; i += 12) out.push(page(st(105, 11, `小数カード（${g}年）　点線で切り取りましょう`, 3.6, 'middle') + cards.slice(i, i + 12).map((c, j) => { const x = 12 + (j % 3) * 62, y = 16.5 + Math.floor(j / 3) * 66, ts = toks(c.t), w1 = ts.reduce((a, t) => a + tw(t, 1), 0), z = Math.min(hasF(ts) ? 15 : 17, 52 / w1);
     return `<rect x="${x}" y="${y}" width="62" height="66" fill="none" stroke="#000" stroke-width=".3" stroke-dasharray="2 1.5"/>` + lineS(ts, x + 31 - w1 * z / 2, y + 33 + z * .35, z); }).join('')));
   return out;
 }
@@ -1648,11 +1664,11 @@ function workPages(g) {
     const n = step === 100 ? (g <= 3 ? 30 : 20) : 20, lo = step === 100 ? 0 : step === 10 ? R(0, 27) * 100 : R(10, 280) * 10, X = j => 24 + 160 * j / n, yy = y + 14;
     const cand = Array.from({ length: n - 1 }, (_, j) => j + 1).filter(j => j % 10), i1 = R(0, cand.length - 3), p1 = cand[i1], p2 = cand[R(i1 + 2, cand.length - 1)];
     b += st(14, yy + 1, `(${i + 1})`, 4.6) + `<line x1="24" x2="184" y1="${yy}" y2="${yy}" stroke="#000" stroke-width=".6"/>` + Array.from({ length: n + 1 }, (_, j) => `<line x1="${X(j)}" x2="${X(j)}" y1="${yy - (j % 10 ? j % 5 ? 2 : 2.8 : 3.8)}" y2="${yy + (j % 10 ? j % 5 ? 2 : 2.8 : 3.8)}" stroke="#000" stroke-width="${j % 10 ? .35 : .6}"/>` + (j % 10 ? '' : st(X(j), yy + 9.5, ms(lo + j * step), 4.4, 'middle'))).join('')
-      + [p1, p2].map((v, j) => `<path d="M${X(v)} ${yy - 4.4}l-1.6 -3.4h3.2z"/>` + st(X(v), yy - 9.4, ABC[j], 4.4, 'middle')).join('') + [0, 1].map(j => st(24 + j * 50, yy + 21, ABC[j], 4.6) + `<line x1="${31 + j * 50}" x2="${59 + j * 50}" y1="${yy + 22.2}" y2="${yy + 22.2}" stroke="#000" stroke-width=".3"/>`).join('');
-    ans[0].push(`(${i + 1}) ア ${ms(lo + p1 * step)}　イ ${ms(lo + p2 * step)}`); y += 35;
+      + [p1, p2].map((v, j) => `<path d="M${X(v)} ${yy - 4.4}l-1.6 -3.4h3.2z"/>` + st(X(v), yy - 9.4, ABC[j], 4.4, 'middle')).join('') + [0, 1].map(j => st(24 + j * 60, yy + 24, ABC[j], 4.6) + `<line x1="${31 + j * 60}" x2="${69 + j * 60}" y1="${yy + 25.2}" y2="${yy + 25.2}" stroke="#000" stroke-width=".3"/>`).join('');
+    ans[0].push(`(${i + 1}) ア ${ms(lo + p1 * step)}　イ ${ms(lo + p2 * step)}`); y += 44;
   });
   y += 4; b += st(14, y + 5, `2　つぎの 数を 位取り表に 書きましょう。`, 4.6, 'start', 1); y += 10;
-  const colsN = g <= 3 ? ['十', '一', '[1/10]'] : ['十', '一', '[1/10]', '[1/100]', '[1/1000]'], x0 = 74, cw0 = 20, hh = 15, rh = 12;
+  const colsN = g <= 3 ? ['十', '一', '[1/10]'] : ['十', '一', '[1/10]', '[1/100]', '[1/1000]'], x0 = 74, cw0 = 22, hh = 15, rh = 15;
   b += colsN.map((c, j) => { const ts = toks(c), z = 3, w = ts.reduce((a, t) => a + tw(t, z), 0), cx = x0 + j * cw0 + cw0 / 2; return (hasF(ts) ? lineS(ts, cx - w / 2, y + 6, 3) : st(cx, y + 7.2, c, 5, 'middle')) + st(cx, y + 13, 'の位', 3.2, 'middle'); }).join('');
   const rowsT = [];
   for (let i = 0; i < 4; i++) {
