@@ -69,7 +69,12 @@ const GROUPS: GroupDef[] = [
     id: "shakai",
     teacherTitle: "🗾 社会",
     kidsTitle: "🗾 しゃかい",
-    slugs: ["prefecture-master-game", "map-symbol-master", "history-quiz"],
+    slugs: [
+      "prefecture-master-game",
+      "map-symbol-master",
+      "history-quiz",
+      "shakai-kyozai",
+    ],
   },
   {
     id: "typing",

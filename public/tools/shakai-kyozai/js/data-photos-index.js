@@ -1,0 +1,2 @@
+window.SHAKAI_DATA = window.SHAKAI_DATA || {};
+window.SHAKAI_DATA.photoIndex = {"g5-kokudo":3,"g5-chikei-kiko":5,"g5-shokuryo-korekara":1,"g5-kogyo-jidosha":3,"g5-boeki":4,"g5-joho-tsutaeru":1,"g5-joho-ikasu":6,"g5-saigai":4,"g5-kogai":3,"g6-kenpo":5,"g6-seiji":3,"g6-r01":5,"g6-r02":5,"g6-r03":4,"g6-r04":5,"g6-r05":5,"g6-r06":6,"g6-r07":5,"g6-r08":5,"g6-r09":5,"g6-r10":5,"g6-r11":4,"g6-kokusai":3};
