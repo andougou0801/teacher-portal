@@ -97,7 +97,12 @@ const GROUPS: GroupDef[] = [
     id: "jugyou",
     teacherTitle: "⏱ 授業中・行事で使う",
     kidsTitle: "",
-    slugs: ["class-timer", "lottery-tools", "league-tournament-maker"],
+    slugs: [
+      "class-timer",
+      "manabi-rubric",
+      "lottery-tools",
+      "league-tournament-maker",
+    ],
   },
 ];
 

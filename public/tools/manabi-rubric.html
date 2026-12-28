@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学びのルーブリック作成ツール</title>
+<style id="pgstyle">@page{size:210mm 297mm;margin:0}</style>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{color-scheme:light}
+body{font:15px/1.5 "BIZ UDPGothic","Yu Gothic UI","Meiryo","Hiragino Sans",sans-serif;color:#1c2733;background:#e9edf1;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:6px 12px;border:1px solid #98a5b1;border-radius:8px;background:#fff;cursor:pointer}
+button:hover{background:#eef4f2}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:#1f6f5c;color:#fff;border-color:#1f6f5c;font-weight:bold}
+button.pri:hover{background:#185848}
+button.s{min-height:34px;min-width:34px;padding:2px 8px}
+button.dng{color:#a12a2a}
+input[type=text],input[type=number],input[type=search],select,textarea{border:1px solid #98a5b1;border-radius:6px;padding:6px 8px;background:#fff;min-height:36px}
+textarea{width:100%;resize:vertical;display:block}
+input.n{width:64px}
+:focus-visible{outline:3px solid #f0a020;outline-offset:1px}
+.bar{display:flex;gap:6px;align-items:center;padding:8px 10px;background:#fff;border-bottom:1px solid #c9d1d9;flex-wrap:wrap}
+.bar h1{font-size:17px;margin:0 8px 0 2px;white-space:nowrap}
+.bar .sp{flex:1}
+#status{font-size:13px;color:#4a5a68;white-space:nowrap}
+.tabs{display:none;gap:6px;padding:6px 10px;background:#fff;border-bottom:1px solid #c9d1d9}
+.tabs button{flex:1}
+main{flex:1;display:flex;min-height:0}
+#panel{width:410px;flex:none;overflow:auto;background:#f7f8fa;border-right:1px solid #c9d1d9;padding:8px}
+#pvwrap{flex:1;display:flex;flex-direction:column;min-width:0}
+.pvtools{display:flex;gap:6px;align-items:center;padding:6px 10px;flex-wrap:wrap}
+.pvtools .hint{font-size:13px;color:#4a5a68}
+#warn{margin:0 10px 6px;padding:8px 12px;background:#fff4d6;border:1px solid #d9a400;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#warn[hidden]{display:none}
+#note{margin:0 10px 6px;font-size:13px;color:#4a5a68}
+#pv{flex:1;overflow:auto;padding:8px 16px 24px;scrollbar-gutter:stable}
+details.sec{background:#fff;border:1px solid #c9d1d9;border-radius:10px;margin-bottom:8px}
+details.sec>summary{padding:10px 12px;font-weight:bold;cursor:pointer;font-size:16px}
+details.sec>.in{padding:0 10px 10px}
+details.sub{margin-top:8px;border-top:1px dashed #c9d1d9;padding-top:6px}
+details.sub>summary{cursor:pointer;font-weight:bold;padding:4px 0}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.row>.grow{flex:1;min-width:90px}
+.row label{display:inline-flex;gap:4px;align-items:center}
+.card{border:1px solid #d5dbe1;border-radius:8px;padding:6px 8px;margin:6px 0;background:#fbfcfd}
+.card.off{background:#eef0f2}
+.lab{font-size:13px;color:#4a5a68}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chips button{min-height:32px;padding:2px 10px;border-radius:16px;font-size:14px}
+.hn{font-weight:bold;min-width:64px}
+/* ダイアログ */
+.ov{position:fixed;inset:0;background:rgba(20,30,40,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
+.ov[hidden]{display:none}
+.dbox{background:#fff;border-radius:12px;padding:16px 18px;max-width:760px;width:100%;max-height:92vh;overflow:auto}
+.dbox h2{margin:0 0 8px;font-size:19px}
+.dbox h3{margin:14px 0 4px;font-size:16px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.tgrid button{text-align:left;min-height:64px}
+.tgrid small{display:block;color:#4a5a68}
+.li{display:flex;gap:6px;align-items:center;border-bottom:1px solid #e1e5ea;padding:6px 0;flex-wrap:wrap}
+.li .t{flex:1;min-width:160px}
+.li small{color:#4a5a68}
+.help li{margin:4px 0}
+/* ===== シート ===== */
+.pw{margin:0 auto 16px}
+.page{background:#fff;color:#000;position:relative;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.3);transform-origin:0 0;width:var(--w);height:var(--h);line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;
+ font-family:"UD デジタル 教科書体 NK-R","UD デジタル 教科書体 NP-R","UD デジタル 教科書体 N-R","UD Digi Kyokasho NK-R","UD Digi Kyokasho NP-R","UD Digi Kyokasho N-R","HGP教科書体","HG教科書体","YuKyokasho","Yu Kyokasho","游教科書体","Hiragino Maru Gothic ProN","BIZ UDPGothic","BIZ UDゴシック","Yu Gothic","Meiryo",sans-serif}
+.pin{position:absolute;display:flex;flex-direction:column}
+.pin>*{flex:none}
+.ttl{display:flex;align-items:flex-end;gap:3mm;border-bottom:.5mm solid #000;padding-bottom:.8mm;overflow:hidden;white-space:nowrap}
+.ttl .sg{flex:none;display:flex;flex-direction:column}
+.ttl .un{flex:1;font-weight:bold;font-size:1.45em;overflow:hidden;min-width:10mm}
+.ttl .nm{flex:none;white-space:pre}
+.grp{border-bottom:.3mm solid #000;border-right:.3mm solid #000;margin-top:1.5mm}
+.blk{display:flex;overflow:hidden}
+.bl{flex:none;border-left:.3mm solid #000;border-top:.3mm solid #000;padding:.6mm 1mm;font-weight:bold;display:flex;align-items:center;overflow:hidden;background:#efefef}
+.bl>span{min-width:0;overflow-wrap:anywhere}
+.bb{flex:1;position:relative;overflow:hidden;min-width:0;border-left:.3mm solid #000;border-top:.3mm solid #000}
+.bb.rb{border-left:0;border-top:0}
+.rb{display:flex;flex-direction:column}
+.tr{display:flex}
+.td{border-left:.3mm solid #000;border-top:.3mm solid #000;overflow:hidden;position:relative;min-width:0}
+.td.c{display:flex;align-items:center;justify-content:center;text-align:center}
+.td.c>span{min-width:0}
+.td.th{font-weight:bold;background:#efefef}
+.td.nw{white-space:nowrap}
+.band{border-left:.3mm solid #000;border-top:.3mm solid #000;background:#e2e2e2;font-weight:bold;padding:0 1.5mm;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.band::before{content:"▶";font-size:.7em;margin-right:1mm}
+.tx{white-space:pre-wrap;overflow-wrap:anywhere;padding:.5mm 1mm;line-height:var(--lh);position:relative;min-height:100%}
+.lns{position:absolute;inset:0;display:flex;flex-direction:column}
+.lns>i{flex:1;border-bottom:.2mm solid #555}
+.lns>i:last-child{border-bottom:0}
+.gr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.lt{color:#555}
+.num{font-weight:bold}
+.mk b{font-weight:normal;margin:0 .7mm}
+.nosh .bl,.nosh .td.th,.nosh .band{background:none}
+.ttl .st{font-size:.8em;line-height:1.2}
+.cb{display:inline-block;border:.3mm solid #000}
+rt{font-size:.5em}
+.ed{outline:none;cursor:text}
+.ed:hover{background:rgba(255,220,120,.35)}
+.ed:focus{background:rgba(255,220,120,.55)}
+.ed:empty::before{content:attr(data-ph);color:#9aa3ab;font-weight:normal}
+@media screen and (max-width:900px){
+ .tabs{display:flex}
+ body[data-tab=panel] #pvwrap{position:absolute;visibility:hidden;width:100%;height:0;overflow:hidden}
+ body[data-tab=pv] #panel{display:none}
+ #panel{width:auto;flex:1;border-right:0}
+ .bar h1{display:none}
+}
+@media print{
+ html,body{height:auto;background:#fff;display:block}
+ .bar,.tabs,#panel,.pvtools,#warn,#note,.ov{display:none!important}
+ main,#pvwrap{display:block!important}
+ #pv{overflow:visible;padding:0}
+ .pw{width:auto!important;height:auto!important;margin:0!important;break-after:page;break-inside:avoid}
+ .pw:last-child{break-after:auto}
+ .page{transform:none!important;box-shadow:none;height:calc(var(--h) - 1mm)}
+ .ed:empty::before{content:""}
+ .ed:hover,.ed:focus{background:none}
+}
+</style>
+</head>
+<body data-tab="panel">
+<header class="bar">
+ <h1>学びのルーブリック</h1>
+ <button id="bNew" class="pri">＋ 新しく作る</button>
+ <button id="bList">一覧</button>
+ <button id="bUndo" title="元に戻す">↶ 元に戻す</button>
+ <button id="bRedo" title="やり直し">↷ やり直し</button>
+ <span class="sp"></span>
+ <span id="status"></span>
+ <button id="bExp">書き出し</button>
+ <button id="bImp">読み込み</button>
+ <button id="bPrint" class="pri">印刷・PDF</button>
+ <button id="bHelp">？ ヘルプ</button>
+ <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<div class="tabs"><button id="tPanel">設定・入力</button><button id="tPv">印刷イメージ</button></div>
+<main>
+ <div id="panel"></div>
+ <div id="pvwrap">
+  <div class="pvtools">
+   <button class="s" id="zOut" title="縮小">－</button>
+   <button class="s" id="zFit">幅に合わせる</button>
+   <button class="s" id="zIn" title="拡大">＋</button>
+   <span id="zLab" class="hint"></span>
+   <span class="hint">色のつく所はクリックして直接入力できます</span>
+  </div>
+  <div id="warn" hidden></div>
+  <div id="note" hidden></div>
+  <div id="pv"></div>
+ </div>
+</main>
+<div class="ov" id="dlg" hidden><div class="dbox" id="dbox"></div></div>
+<div class="ov" id="ask" hidden style="z-index:20"><div class="dbox" style="max-width:440px" id="askbox"></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   学びのルーブリック作成ツール（単一ファイル・完全オフライン）
+   データ設計メモ（将来拡張用）:
+   - シート = 「構成」(top/cols/hours/bottom/page) ＋ 教員の入力文 (block.text, hour.cells)。
+   - 児童の記入内容は持たない。デジタル版を作る場合は sheet とは別に
+     answers = { [blockId | hourId+colId]: 文字列 } を持たせれば構成を変えずに拡張できる。
+   - Word/Excel 書き出しは layout() の結果（ページ→ブロック→行→セル）を別形式に写す形で追加できる。
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const panel=$('#panel'),pv=$('#pv');
+const MM=96/25.4;
+const SIZES={B5:[182,257],A4:[210,297],B4:[257,364],A3:[297,420]};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CE=(()=>{const d=document.createElement('div');d.setAttribute('contenteditable','plaintext-only');return d.contentEditable==='plaintext-only'?'contenteditable="plaintext-only"':'contenteditable="true"'})();
+
+/* ---------- ひな形 ---------- */
+const B=(label,fill,lines,o)=>Object.assign({id:uid(),type:'text',label,show:true,fill,lines,fmt:'lines',text:''},o);
+const C=(label,type,w,o)=>Object.assign({id:uid(),label,type,w,prefill:false,marks:'◎ ○ △'},o);
+const RUB=(show)=>({id:uid(),type:'rubric',label:'評価の段階',show:!!show,lines:2,levels:['A','B','C'],
+  rows:show?['知識・技能','思考・判断・表現','主体的に学習に取り組む態度'].map(n=>({name:n,cells:['','','']})):[{name:'',cells:['','','']}]});
+const HRS=(n,heads)=>Array.from({length:n},(_,i)=>({id:uid(),span:1,heading:(heads&&heads[i])||'',cells:{}}));
+function tStandard(){return{app:'manabi-rubric',v:1,id:uid(),updated:Date.now(),title:'学びのルーブリック',subject:'',grade:'',unit:'',showName:true,
+  nameLine:'　　年　　組　　番　名前（　　　　　　　　　　）',
+  top:[B('単元の課題','teacher',2),B('単元のゴール','teacher',2),RUB(false),B('はじめの考え','student',2)],
+  cols:[C('時','num',1),C('日付','date',1.5),C('本時の課題','lines',5,{prefill:true}),C('振り返り','lines',6),C('自己評価','marks',2)],
+  hours:HRS(8,{0:'つかむ',2:'調べる',6:'まとめる'}),
+  bottom:[B('単元の課題に対する自分の考え','student',3),B('単元の感想・振り返り','student',3),B('はじめの考えと比べて変わったこと','student',2,{show:false}),
+          B('先生から','student',2,{fmt:'blank'}),B('保護者の方から','student',2,{fmt:'blank',show:false})],
+  page:{size:'A4',orient:'portrait',pages:1,gap:8,furi:false,margin:10,bind:0,shade:true}}}
+const KC=(...m)=>[C('時','num',1),C('日付','date',1.5),...m,C('自己評価','marks',2)];
+const NKATA=4;
+const TEMPLATES=[
+ {name:'標準型',desc:'課題・ゴール・毎時間の振り返り・まとめ',make:tStandard},
+ {name:'シンプル型',desc:'課題と振り返りだけ',make(){const s=tStandard();s.top[1].show=false;s.top[3].show=false;
+   s.cols=[C('時','num',1),C('本時の課題','lines',5,{prefill:true}),C('振り返り','lines',7)];s.hours=HRS(8);
+   s.bottom=[B('単元の感想・振り返り','student',4)];return s}},
+ {name:'評価の段階つき型',desc:'A・B・Cの姿を観点ごとに示す',make(){const s=tStandard();s.top[2]=RUB(true);s.top[3].show=false;return s}},
+ {name:'低学年向け',desc:'枠が大きく、ひらがな中心',make(){const s=tStandard();s.page.gap=12;
+   s.nameLine='　　ねん　　くみ　　ばん　なまえ（　　　　　　　　　　）';
+   s.top=[B('たんげんの めあて','teacher',2),RUB(false)];
+   s.cols=[C('じかん','num',1.2),C('きょうの めあて','lines',5,{prefill:true}),C('ふりかえり','lines',6),C('できたかな','marks',2.5)];
+   s.hours=HRS(6);s.bottom=[B('べんきょうして おもったこと','student',3),B('せんせいから','student',2,{fmt:'blank'})];return s}},
+ ...[
+ ['国語','学習計画・振り返り',s=>{s.top[3].show=false;s.cols=KC(C('学習計画','lines',5,{prefill:true}),C('振り返り','lines',6));
+   s.hours=HRS(8,{0:'見通しをもつ',1:'読み深める',6:'まとめる・広げる'})}],
+ ['社会','学習問題・予想・調べたこと',s=>{s.top[0].label='学習問題';s.top[3].label='学習問題に対する予想';
+   s.cols=KC(C('本時の問い','lines',4.5,{prefill:true}),C('調べたこと・分かったこと','lines',6.5));s.bottom[0].label='学習問題に対する自分の考え'}],
+ ['算数','めあて・まとめ・振り返り',s=>{s.top[3].show=false;s.cols=KC(C('めあて','lines',5,{prefill:true}),C('まとめ','lines',5),C('振り返り','lines',4));
+   s.hours=HRS(8);s.bottom[0].label='この単元で分かったこと・できるようになったこと'}],
+ ['理科','問題・予想・分かったこと',s=>{s.top[3].label='はじめの予想';s.cols=KC(C('問題','lines',4.5,{prefill:true}),C('予想','lines',3.5),C('分かったこと','lines',5));s.hours=HRS(8)}],
+ ['生活','1・2年向け。きづいたこと',s=>{s.page.gap=12;s.nameLine='　　ねん　　くみ　　ばん　なまえ（　　　　　　　　　　）';
+   s.top=[B('たんげんの めあて','teacher',2),RUB(false)];
+   s.cols=[C('じかん','num',1.2),C('きょうの めあて','lines',5,{prefill:true}),C('きづいたこと・おもったこと','lines',6),C('できたかな','marks',2.5)];
+   s.hours=HRS(6);s.bottom=[B('できるように なったこと','student',3),B('せんせいから','student',2,{fmt:'blank'})]}],
+ ['音楽','題材のめあて・気づいたこと',s=>{s.top[0].label='題材のめあて';s.top[1].label='題材のゴール';s.top[3].show=false;
+   s.cols=KC(C('めあて','lines',5,{prefill:true}),C('気づいたこと・感じたこと','lines',6));s.hours=HRS(6);
+   s.bottom[0].label='できるようになったこと';s.bottom[1].label='題材の感想・振り返り'}],
+ ['図工','題材のめあて・工夫したこと',s=>{s.top[0].label='題材のめあて';s.top[1].label='題材のゴール';s.top[3].label='はじめに思いついたこと';
+   s.cols=KC(C('めあて','lines',5,{prefill:true}),C('工夫したこと','lines',6));s.hours=HRS(6);
+   s.bottom[0].label='作品で表したかったこと';s.bottom[1].label='題材の感想・振り返り'}],
+ ['家庭','分かったこと・生活に生かすこと',s=>{s.top[0].label='題材の課題';s.top[1].label='題材のゴール';s.top[3].label='いまの自分の生活';
+   s.cols=KC(C('めあて','lines',4.5,{prefill:true}),C('分かったこと・できたこと','lines',5.5));s.hours=HRS(8);
+   s.bottom[0].label='これからの生活に生かしたいこと';s.bottom[1].label='題材の感想・振り返り';s.bottom[4].show=true}],
+ ['体育','自分のめあて・できたこと',s=>{s.top[3].label='いまの自分の力';
+   s.cols=KC(C('自分のめあて','lines',4.5),C('できたこと・こつ','lines',5),C('次にがんばること','lines',4));s.hours=HRS(8);
+   s.bottom[0].label='できるようになったこと'}],
+ ['外国語','めあて・できるようになったこと',s=>{s.top[0].label='単元のめあて';s.top[3].show=false;
+   s.cols=KC(C('めあて','lines',5,{prefill:true}),C('できるようになったこと','lines',6));s.hours=HRS(8);
+   s.bottom[0].label='この単元でできるようになったこと'}],
+ ['道徳','教材名・考えたこと（学期ごと）',s=>{s.top[0].label='この学期のめあて';s.top[1].show=false;s.top[3].show=false;
+   s.cols=[C('回','num',1),C('日付','date',1.5),C('教材名','blank',4,{prefill:true}),C('考えたこと・心に残ったこと','lines',8)];s.hours=HRS(10);
+   s.bottom=[B('学期を振り返って（自分が成長したこと）','student',4),B('先生から','student',2,{fmt:'blank'})]}],
+ ['総合','探究課題・分かったこと・次にすること',s=>{s.top[0].label='探究課題';s.top[3].label='はじめの考え・予想';
+   s.cols=KC(C('今日の活動','lines',4,{prefill:true}),C('分かったこと・考えたこと','lines',5.5),C('次にすること','lines',4));
+   s.hours=HRS(12,{0:'課題をつかむ',2:'情報を集める',6:'整理・分析する',9:'まとめる・伝える'});s.bottom[0].label='探究課題に対する自分の考え'}],
+ ].map(([name,desc,fn])=>({name,desc,make(){const s=tStandard();s.subject=name;fn(s);return s}})),
+];
+function normalize(s){
+  const d=tStandard();
+  ['subject','grade','unit','nameLine'].forEach(k=>{if(typeof s[k]!=='string')s[k]=d[k]});
+  if(s.showName==null)s.showName=true;if(typeof s.title!=='string')s.title='学びのルーブリック';
+  s.page=Object.assign(d.page,s.page||{});
+  ['top','bottom','cols','hours'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=d[k]});
+  if(!s.cols.length)s.cols=d.cols; if(!s.hours.length)s.hours=HRS(1);
+  s.hours.forEach(h=>{h.span=Math.max(1,+h.span||1);h.cells=h.cells||{};h.heading=h.heading||'';h.id=h.id||uid()});
+  s.cols.forEach(c=>{c.id=c.id||uid();c.w=+c.w||3;c.marks=c.marks||'◎ ○ △';c.type=c.type||'lines'});
+  [...s.top,...s.bottom].forEach(b=>{b.id=b.id||uid();b.lines=Math.max(1,+b.lines||2);b.type=b.type||'text';
+    if(b.type==='rubric'){b.levels=b.levels||['A','B','C'];b.rows=b.rows&&b.rows.length?b.rows:[{name:'',cells:[]}];b.rows.forEach(r=>{r.cells=r.cells||[]})}
+    else{b.fill=b.fill||'student';b.fmt=b.fmt||'lines';b.text=b.text||''}});
+  s.id=s.id||uid();s.app='manabi-rubric';s.v=1;return s}
+
+/* ---------- 保存（IndexedDB → だめなら localStorage） ---------- */
+const DB={db:null,mode:'idb',
+ async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('manabi-rubric',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('sheets',{keyPath:'id'});r.result.createObjectStore('templates',{keyPath:'id'})};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}catch(e){this.mode='ls'}},
+ tx(st,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+ lsGet(st){try{return JSON.parse(localStorage.getItem('mr_'+st)||'{}')}catch(e){return{}}},
+ async all(st){return this.mode==='idb'?this.tx(st,'readonly',s=>s.getAll()):Object.values(this.lsGet(st))},
+ async put(st,o){if(this.mode==='idb')return this.tx(st,'readwrite',s=>s.put(o));const m=this.lsGet(st);m[o.id]=o;localStorage.setItem('mr_'+st,JSON.stringify(m))},
+ async del(st,id){if(this.mode==='idb')return this.tx(st,'readwrite',s=>s.delete(id));const m=this.lsGet(st);delete m[id];localStorage.setItem('mr_'+st,JSON.stringify(m))}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+
+/* ---------- 状態 ---------- */
+let S=null,undo=[],redo=[],lastKey=null,lastT=0,saveT=0,zoom='fit';
+const OPEN={s1:true,s2:false,s3:true,s3h:false,s4:false,s5:false};
+const gp=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],S);
+const sp=(p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((o,k)=>o[k],S)[l]=v};
+function snap(key){const now=Date.now();if(key&&key===lastKey&&now-lastT<1500){lastT=now;return}
+  undo.push(JSON.stringify(S));if(undo.length>100)undo.shift();redo=[];lastKey=key||null;lastT=now;btns()}
+function btns(){$('#bUndo').disabled=!undo.length;$('#bRedo').disabled=!redo.length}
+function doUndo(){if(!undo.length)return;redo.push(JSON.stringify(S));S=JSON.parse(undo.pop());lastKey=null;renderAll();save()}
+function doRedo(){if(!redo.length)return;undo.push(JSON.stringify(S));S=JSON.parse(redo.pop());lastKey=null;renderAll();save()}
+function save(){clearTimeout(saveT);$('#status').textContent='保存中…';saveT=setTimeout(saveNow,400)}
+async function saveNow(){clearTimeout(saveT);S.updated=Date.now();try{await DB.put('sheets',JSON.parse(JSON.stringify(S)));lsSet('mr_last',S.id);
+   const d=new Date();$('#status').textContent='保存しました '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
+  catch(e){$('#status').textContent='保存できません（「書き出し」で保存してください）'}}
+function setSheet(s){S=normalize(s);undo=[];redo=[];lastKey=null;renderAll();lsSet('mr_last',S.id)}
+function gradeGap(){const m=String(S.grade).match(/[1-6１-６]/);if(!m)return;const g=('１２３４５６'.indexOf(m[0])+1)||+m[0];S.page.gap=g<=2?12:g<=4?10:8;const e=panel.querySelector('[data-b="page.gap"]');if(e)e.value=S.page.gap}
+const total=()=>S.hours.reduce((a,h)=>a+h.span,0);
+function setCount(n){n=Math.max(1,Math.min(40,Math.round(n)||1));let cur=total();
+  while(cur<n){S.hours.push({id:uid(),span:1,heading:'',cells:{}});cur++}
+  while(cur>n){const l=S.hours[S.hours.length-1];if(l.span>1){const d=Math.min(l.span-1,cur-n);l.span-=d;cur-=d}else{S.hours.pop();cur--}}}
+const move=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
+
+/* ---------- ふりがな ---------- */
+const DICT={'学習問題':'学習問題《がくしゅうもんだい》','学習計画':'学習計画《がくしゅうけいかく》','自己評価':'自己評価《じこひょうか》','主体的':'主体的《しゅたいてき》',
+ '単元':'単元《たんげん》','課題':'課題《かだい》','本時':'本時《ほんじ》','学習':'学習《がくしゅう》','問題':'問題《もんだい》','計画':'計画《けいかく》','評価':'評価《ひょうか》',
+ '段階':'段階《だんかい》','日付':'日付《ひづけ》','感想':'感想《かんそう》','先生':'先生《せんせい》','保護者':'保護者《ほごしゃ》','名前':'名前《なまえ》','予想':'予想《よそう》',
+ '知識':'知識《ちしき》','技能':'技能《ぎのう》','思考':'思考《しこう》','判断':'判断《はんだん》','表現':'表現《ひょうげん》','態度':'態度《たいど》','自分':'自分《じぶん》',
+ '時間':'時間《じかん》','国語':'国語《こくご》','算数':'算数《さんすう》','社会':'社会《しゃかい》','理科':'理科《りか》','生活':'生活《せいかつ》','音楽':'音楽《おんがく》',
+ '図工':'図工《ずこう》','家庭':'家庭《かてい》','外国語':'外国語《がいこくご》','題材':'題材《だいざい》','教材':'教材《きょうざい》','学期':'学期《がっき》','活動':'活動《かつどう》','工夫':'工夫《くふう》','作品':'作品《さくひん》','探究':'探究《たんきゅう》','成長':'成長《せいちょう》','情報':'情報《じょうほう》','整理':'整理《せいり》','分析':'分析《ぶんせき》','今日':'今日《きょう》','気づ':'気《き》づ','感じ':'感《かん》じ','生か':'生《い》か','伝え':'伝《つた》え','集め':'集《あつ》め','体育':'体育《たいいく》','道徳':'道徳《どうとく》','総合':'総合《そうごう》','結果':'結果《けっか》','考察':'考察《こうさつ》','方法':'方法《ほうほう》',
+ '振り返り':'振《ふ》り返《かえ》り','考え':'考《かんが》え','調べ':'調《しら》べ','分か':'分《わ》か','比べ':'比《くら》べ','変わ':'変《か》わ','学び':'学《まな》び','取り組':'取《と》り組《く》',
+ '見通し':'見通《みとお》し','読み':'読《よ》み','深め':'深《ふか》め','広げ':'広《ひろ》げ','問い':'問《と》い','方':'方《かた》'};
+const DICT_RE=new RegExp(Object.keys(DICT).sort((a,b)=>b.length-a.length).join('|'),'g');
+const RUBY_SRC='(?:[｜|]([^《》\\n｜|]+?)|([一-龠々〆ヶ]+))《([^《》\\n]+)》';
+const RUBY_A=new RegExp(RUBY_SRC,'g'),RUBY_B=new RegExp(RUBY_SRC,'g');
+const rb=(m,a,b,r)=>'<ruby>'+esc(a||b)+'<rt>'+esc(r)+'</rt></ruby>';
+function rt(t){t=String(t??'');let out='',last=0,m;RUBY_A.lastIndex=0;
+  const plain=x=>{if(!S.page.furi)return esc(x);x=x.replace(DICT_RE,w=>DICT[w]);let o='',l=0,k;RUBY_B.lastIndex=0;
+    while((k=RUBY_B.exec(x))){o+=esc(x.slice(l,k.index))+rb(k[0],k[1],k[2],k[3]);l=RUBY_B.lastIndex}return o+esc(x.slice(l))};
+  while((m=RUBY_A.exec(t))){out+=plain(t.slice(last,m.index))+rb(m[0],m[1],m[2],m[3]);last=RUBY_A.lastIndex}
+  return out+plain(t.slice(last))}
+
+/* ---------- レイアウト計算（すべて mm） ---------- */
+function nat(b,P){if(b.type==='rubric')return P.base*1.8+b.rows.length*(b.lines*P.base*P.lh+1.2);
+  if(b.fill==='teacher')return b.lines*P.base*P.lh+1.6;return b.lines*P.gap}
+function fitPage(ih,titleH,blocks,rows,P){
+  const SEP=1.5+0.3,gap=P.gap;
+  const seps=((blocks.some(x=>x.l==='top')?1:0)+(rows.length?1:0)+(blocks.some(x=>x.l==='bottom')?1:0))*SEP;
+  const fixed=blocks.reduce((a,x)=>a+x.nat,0);
+  const stu=blocks.filter(x=>x.b.type!=='rubric'&&x.b.fill==='student');
+  let k=1,rowH=0,extra=0;
+  if(rows.length){
+    const Wt=rows.reduce((a,r)=>a+r.span,0),nH=rows.filter(r=>r.heading).length;
+    const free=ih-titleH-seps-P.hh-nH*P.band;
+    rowH=(free-fixed)/Wt;
+    if(rowH<gap&&fixed>0){k=Math.max(.7,Math.min(1,(free-gap*Wt)/fixed));rowH=(free-fixed*k)/Wt}
+    const cap=Math.max(gap*4,26);
+    if(rowH>cap&&stu.length){extra=(rowH-cap)*Wt;rowH=cap}
+    rowH=Math.max(rowH,1.5);
+  }else{const free=ih-titleH-seps;if(fixed>free)k=free/fixed;else if(stu.length)extra=free-fixed}
+  const sn=stu.reduce((a,x)=>a+x.nat,0);
+  blocks.forEach(x=>{x.h=x.nat*k+(extra&&stu.includes(x)?extra*x.nat/sn:0)});
+  return rowH}
+function layout(){
+  const pg=S.page,[a,b]=SIZES[pg.size]||SIZES.A4,up=pg.pages==='2up',land=up||pg.orient==='landscape',W=land?b:a,H=land?a:b,M=Math.max(5,+pg.margin||10),bind=up?0:(+pg.bind||0),CW=up?W/2:W,iw=CW-2*M-bind,ih=H-2*M-1;
+  const gap=+pg.gap||8,base=Math.min(4.6,Math.max(3.5,gap*0.42)),lh=pg.furi?2:1.45;
+  const P={gap,base,lh,hh:base*(pg.furi?2.9:2.3),band:base*(pg.furi?2.2:1.7),iw,LW:base*6.6,W,H,M,ih,bind,up,CW};
+  const tH=base*(pg.furi?3.8:3.2);
+  const mk=l=>S[l].map((b,i)=>({b,i,l})).filter(x=>x.b.show).map(x=>(x.nat=nat(x.b,P),x));
+  let n=1;const rows=S.hours.map((h,i)=>{const r={h,i,span:h.span,heading:h.heading,from:n};n+=h.span;r.to=n-1;return r});
+  const top=mk('top'),bot=mk('bottom');let pages;
+  if(+pg.pages===2||up){let best=rows.length,bs=-1;
+    for(let k=1;k<rows.length;k++){const r1=fitPage(ih,tH,top,rows.slice(0,k),P),r2=fitPage(ih,tH*.8,bot,rows.slice(k),P),sc=Math.min(r1,r2);if(sc>bs+.01){bs=sc;best=k}}
+    pages=[{t:1,blocks:top,rows:rows.slice(0,best)},{t:2,blocks:bot,rows:rows.slice(best)}];
+  }else pages=[{t:1,blocks:[...top,...bot],rows}];
+  pages.forEach(p=>{p.tH=p.t===1?tH:tH*.8;p.rowH=fitPage(ih,p.tH,p.blocks,p.rows,P)});
+  return{P,pages}}
+
+/* ---------- シートの描画 ---------- */
+const f=n=>(Math.round(n*100)/100);
+function lines(h,gap,relax){const n=Math.max(1,Math.floor((h+.3)/(relax?gap*.8:gap)));return n<2?'':'<div class="lns">'+'<i></i>'.repeat(n)+'</div>'}
+function grid(w,h,g){g=Math.min(g,h);const c=Math.floor(w/g),r=Math.max(1,Math.floor(h/g));if(c<1||g<2)return'';
+  const cw=c*g,rh=r*g;let d='';for(let i=0;i<=c;i++)d+=`M${f(i*g)} 0V${f(rh)}`;for(let j=0;j<=r;j++)d+=`M0 ${f(j*g)}H${f(cw)}`;
+  return`<svg class="gr" width="${f(cw)}mm" height="${f(rh)}mm" viewBox="-0.1 -0.1 ${f(cw+.2)} ${f(rh+.2)}"><path d="${d}" stroke="#666" stroke-width=".15" fill="none"/></svg>`}
+function blockHTML(x,P){const b=x.b,p=x.l+'.'+x.i,h=x.h,bw=P.iw-P.LW;let body;
+  if(b.type==='rubric'){const showN=b.rows.length>1||b.rows.some(r=>r.name);
+    body=`<div class="bb rb" style="font-size:${f(P.base*.9)}mm"><div class="tr" style="height:${f(P.base*1.8)}mm">${showN?'<div class="td th" style="flex:1.3 1 0"></div>':''}`+
+      b.levels.map((lv,j)=>`<div class="td c th fit" style="flex:2 1 0;font-size:${f(P.base*.9)}mm"><span class="ed" ${CE} data-1 data-e="${p}.levels.${j}" data-ph="段階">${rt(lv)}</span></div>`).join('')+'</div>'+
+      b.rows.map((r,ri)=>`<div class="tr" style="flex:1 1 0;min-height:0">${showN?`<div class="td fit" style="flex:1.3 1 0;font-size:${f(P.base*.85)}mm"><div class="ed tx" ${CE} data-e="${p}.rows.${ri}.name" data-ph="観点">${rt(r.name)}</div></div>`:''}`+
+        b.levels.map((lv,j)=>`<div class="td fit" style="flex:2 1 0;font-size:${f(P.base*.85)}mm"><div class="ed tx" ${CE} data-e="${p}.rows.${ri}.cells.${j}" data-ph="どんな姿か">${rt(r.cells[j])}</div></div>`).join('')+'</div>').join('')+'</div>';
+  }else if(b.fill==='teacher')body=`<div class="bb fit" style="font-size:${f(P.base)}mm"><div class="ed tx" ${CE} data-e="${p}.text" data-ph="クリックして入力">${rt(b.text)}</div></div>`;
+  else body=`<div class="bb">${b.fmt==='lines'?lines(h,P.gap):b.fmt==='grid'?grid(bw-.8,h-.8,P.gap):''}</div>`;
+  return`<div class="blk" style="height:${f(h)}mm"><div class="bl fit" style="width:${f(P.LW)}mm;font-size:${f(P.base*.95)}mm"><span class="ed" ${CE} data-1 data-e="${p}.label" data-ph="枠の名前">${rt(b.label)}</span></div>${body}</div>`}
+function tableHTML(rows,rowH,P){const cols=S.cols,sw=cols.reduce((a,c)=>a+c.w,0),fs=Math.max(1.9,Math.min(P.base,rowH*.5));
+  let h=`<div class="grp" style="font-size:${f(fs)}mm"><div class="tr" style="height:${f(P.hh)}mm">`+
+    cols.map((c,j)=>`<div class="td th c fit" style="flex:${c.w} 1 0;font-size:${f(P.base*.9)}mm"><span class="ed" ${CE} data-1 data-e="cols.${j}.label" data-ph="枠名">${rt(c.label)}</span></div>`).join('')+'</div>';
+  rows.forEach(r=>{const H=rowH*r.span;
+    if(r.heading)h+=`<div class="band" style="height:${f(P.band)}mm;font-size:${f(P.base*.9)}mm"><span class="ed" ${CE} data-1 data-e="hours.${r.i}.heading">${rt(r.heading)}</span></div>`;
+    h+=`<div class="tr" style="height:${f(H)}mm">`+cols.map(c=>{const w=P.iw*c.w/sw,st=`style="flex:${c.w} 1 0;font-size:${f(fs)}mm"`;
+      switch(c.type){
+       case'num':return`<div class="td c nw fit num" ${st}><span>${r.span>1?r.from+'〜'+r.to:r.from}</span></div>`;
+       case'date':return`<div class="td c" ${st}><span class="lt">／</span></div>`;
+       case'marks':return`<div class="td c nw fit" style="flex:${c.w} 1 0;font-size:${f(Math.min(P.base*1.5,H*.62))}mm"><span class="mk">${c.marks.trim().split(/\s+/).map(m=>"<b>"+esc(m)+"</b>").join("")}</span></div>`;
+       case'check':{const s=Math.max(2,Math.min(5,H*.6,w*.6));return`<div class="td c" ${st}><span class="cb" style="width:${f(s)}mm;height:${f(s)}mm"></span></div>`}
+       default:{const v=r.h.cells[c.id]||'',inner=c.type==='lines'?lines(H,P.gap,1):c.type==='grid'?grid(w-.8,H-.8,P.gap):'';
+        return c.prefill?`<div class="td fit" ${st}>${v?'':inner}<div class="ed tx" ${CE} data-e="hours.${r.i}.cells.${c.id}">${rt(v)}</div></div>`:`<div class="td" ${st}>${inner}</div>`}
+      }}).join('')+'</div>'});
+  return h+'</div>'}
+let L=null;
+function renderPV(){
+  L=layout();const{P,pages}=L;
+  $('#pgstyle').textContent=`@page{size:${P.W}mm ${P.H}mm;margin:0}`;
+  const z=zoom==='fit'?Math.max(.2,Math.min(1.6,(pv.clientWidth-36)/(P.W*MM))):zoom;
+  $('#zLab').textContent=Math.round(z*100)+'%';
+  pv.innerHTML=pages.map((p,idx)=>{
+    const top=p.blocks.filter(x=>x.l==='top'),bot=p.blocks.filter(x=>x.l==='bottom');
+    const ttl=`<div class="ttl" style="height:${f(p.tH)}mm;font-size:${f(P.base*(p.t===1?1:.85))}mm">`+
+      `<span class="sg">${p.t===1&&S.title?`<span class="st"><span class="ed" ${CE} data-1 data-e="title">${rt(S.title)}</span></span>`:""}<span><span class="ed" ${CE} data-1 data-e="subject" data-ph="教科">${rt(S.subject)}</span>　<span class="ed" ${CE} data-1 data-e="grade" data-ph="学年">${rt(S.grade)}</span></span></span>`+
+      `<span class="un"><span class="ed" ${CE} data-1 data-e="unit" data-ph="単元名を入力">${rt(S.unit)}</span>${p.t===2?'（つづき）':''}</span>`+
+      (S.showName?`<span class="nm"><span class="ed" ${CE} data-1 data-e="nameLine">${rt(S.nameLine)}</span></span>`:'')+'</div>';
+    return(P.up&&idx?"":`<div class="pw" style="width:${P.W*MM*z}px;height:${P.H*MM*z}px"><div class="page${S.page.shade===false?" nosh":""}" style="--w:${P.W}mm;--h:${P.H}mm;--lh:${P.lh};transform:scale(${z})">`)+
+      `<div class="pin" style="left:${P.M+(P.up?idx*P.CW:(p.t===2?0:P.bind))}mm;top:${P.M}mm;width:${P.iw}mm;height:${P.ih}mm">${ttl}`+
+      (top.length?'<div class="grp">'+top.map(x=>blockHTML(x,P)).join('')+'</div>':'')+
+      (p.rows.length?tableHTML(p.rows,p.rowH,P):'')+
+      (bot.length?'<div class="grp">'+bot.map(x=>blockHTML(x,P)).join('')+'</div>':'')+'</div>'+(P.up&&idx<pages.length-1?'':'</div></div>')}).join('');
+  pv.querySelectorAll('.fit').forEach(el=>{let fs=parseFloat(el.style.fontSize),i=0;const min=fs*.5;
+    while(i++<14&&fs>min&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)){fs*=.93;el.style.fontSize=f(fs)+'mm'}});
+  // 警告
+  const w=$('#warn'),minRow=Math.min(...pages.filter(p=>p.rows.length).map(p=>p.rowH),99);
+  const over=[...pv.querySelectorAll('.pin')].some(el=>el.scrollHeight>el.clientHeight+3);
+  let msg='';
+  if(over)msg='枠が多く、用紙に収まっていません。枠や行数を減らすか、用紙を大きくしてください。';
+  else if(minRow<P.gap*.8)msg=`記入欄が小さくなっています（1時間の高さ 約${minRow.toFixed(1)}mm）。`;
+  if(msg){const two=+S.page.pages===1;
+    w.innerHTML=`<span>⚠ ${msg}${two?'':'用紙を大きくするか、列を減らすと書きやすくなります。'}</span>`+(two?'<button class="pri" data-a="two">2枚に分ける（両面印刷）</button>':'');w.hidden=false}
+  else w.hidden=true;
+  const miss=[];if(!S.unit)miss.push('単元名');
+  [...S.top,...S.bottom].forEach(b=>{if(b.show&&b.type!=='rubric'&&b.fill==='teacher'&&!b.text)miss.push(b.label)});
+  S.cols.forEach(c=>{if(c.prefill&&['lines','blank','grid'].includes(c.type)&&!S.hours.some(h=>h.cells[c.id]))miss.push(c.label)});
+  const nt=$('#note');nt.hidden=!miss.length;nt.textContent='未入力（空欄のまま印刷されます）：'+miss.join('、')}
+
+/* ---------- 左パネル ---------- */
+const sel=(attr,opts,cur)=>`<select ${attr}>`+opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')+'</select>';
+const chk=(path,label,re)=>`<label><input type="checkbox" data-b="${path}"${re?' data-re':''}${gp(path)?' checked':''}> ${label}</label>`;
+const mvb=(pre,l,i)=>`<button class="s" data-a="${pre}up" data-l="${l}" data-i="${i}" title="上へ">↑</button><button class="s" data-a="${pre}dn" data-l="${l}" data-i="${i}" title="下へ">↓</button><button class="s dng" data-a="${pre}del" data-l="${l}" data-i="${i}" title="削除">✕</button>`;
+function blkCard(l,i){const b=S[l][i],p=l+'.'+i;
+  let h=`<div class="card${b.show?'':' off'}"><div class="row">${chk(p+'.show','表示',1)}<input type="text" class="grow" data-b="${p}.label" placeholder="枠の名前">${mvb('b',l,i)}</div>`;
+  if(b.show){
+    if(b.type==='rubric'){
+      h+=`<div class="row"><span class="lab">段階の数</span>${sel(`data-lv="${p}"`,[[2,'2'],[3,'3'],[4,'4']],b.levels.length)}<span class="lab">名前</span>`+
+        b.levels.map((v,j)=>`<input type="text" class="n" data-b="${p}.levels.${j}">`).join('')+'</div>'+
+        `<div class="row"><span class="lab">1行の高さ（行数）</span><input type="number" class="n" min="1" max="8" data-b="${p}.lines"></div>`+
+        b.rows.map((r,ri)=>`<div class="card"><div class="row"><input type="text" class="grow" data-b="${p}.rows.${ri}.name" placeholder="観点（例：知識・技能）※空でも可"><button class="s dng" data-a="rrdel" data-l="${l}" data-i="${i}" data-r="${ri}" title="この行を削除">✕</button></div>`+
+          b.levels.map((v,j)=>`<div class="row"><span class="hn" style="min-width:28px">${esc(v)}</span><textarea class="grow" rows="1" data-b="${p}.rows.${ri}.cells.${j}" placeholder="どんな姿か"></textarea></div>`).join('')+'</div>').join('')+
+        `<button data-a="rradd" data-l="${l}" data-i="${i}">＋ 観点の行を追加</button>`;
+    }else{
+      h+=`<div class="row">${sel(`data-b="${p}.fill" data-re`,[['teacher','先生が入力しておく'],['student','児童が書く（空欄）']],b.fill)}<span class="lab">行数</span><input type="number" class="n" min="1" max="20" data-b="${p}.lines">`+
+        (b.fill==='student'?sel(`data-b="${p}.fmt"`,[['lines','罫線あり'],['blank','罫線なし'],['grid','マス目']],b.fmt):'')+'</div>'+
+        (b.fill==='teacher'?`<textarea rows="2" data-b="${p}.text" placeholder="ここに入力（プレビューでも入力できます）"></textarea>`:'');
+    }}
+  return h+'</div>'}
+const TYPES=[['num','第○時（自動の番号）'],['date','日付'],['lines','自由記述（罫線あり）'],['blank','自由記述（罫線なし）'],['grid','マス目'],['marks','記号を○で囲む'],['check','チェック欄']];
+function colCard(i){const c=S.cols[i],p='cols.'+i,free=['lines','blank','grid'].includes(c.type),ws=[1,3,6].includes(c.w)?c.w:'n';
+  return`<div class="card"><div class="row"><input type="text" class="grow" data-b="${p}.label" placeholder="枠名">${mvb('c','cols',i)}</div>`+
+   `<div class="row">${sel(`data-b="${p}.type" data-re`,TYPES,c.type)}</div>`+
+   `<div class="row"><span class="lab">幅</span>${sel(`data-ws="${i}"`,[[1,'せまい'],[3,'ふつう'],[6,'広い'],['n','数値で指定']],ws)}<input type="number" class="n" min="0.5" max="12" step="0.5" data-b="${p}.w">`+
+   (c.type==='marks'?`<span class="lab">記号</span><input type="text" style="width:110px" data-b="${p}.marks">`:'')+'</div>'+
+   (free?`<div class="row">${chk(p+'.prefill','先生が文章を入力しておく',1)}</div>`:'')+'</div>'}
+function hourCard(i,from){const h=S.hours[i],p='hours.'+i,to=from+h.span-1;
+  return`<div class="card"><div class="row"><span class="hn">第${h.span>1?from+'〜'+to:from}時</span><span class="sp" style="flex:1"></span>`+
+   `<button class="s" data-a="hins" data-i="${i}" title="この下に1時間を挿入">＋下に挿入</button>${mvb('h','hours',i)}</div>`+
+   `<div class="row"><span class="lab">この前に見出し</span><input type="text" class="grow" data-b="${p}.heading" data-re placeholder="例：調べる（空欄なら見出しなし）"></div>`+
+   `<div class="row"><span class="lab">まとめる時間数</span><input type="number" class="n" min="1" max="10" data-b="${p}.span" data-re><span class="lab">（2以上で複数の時間を1つの枠に）</span></div>`+
+   S.cols.filter(c=>c.prefill&&['lines','blank','grid'].includes(c.type)).map(c=>`<textarea rows="1" data-b="${p}.cells.${c.id}" placeholder="${esc(c.label)}"></textarea>`).join('')+'</div>'}
+const QUICK=['めあて','まとめ','分かったこと','次に調べたいこと','先生から','キーワード'];
+function renderPanel(){
+  const st=panel.scrollTop,pg=S.page;let n=1;
+  const sec=(id,title,body)=>`<details class="sec" data-sec="${id}"${OPEN[id]?' open':''}><summary>${title}</summary><div class="in">${body}</div></details>`;
+  panel.innerHTML=
+   sec('s1','① 基本（教科・学年・単元名）',
+    `<div class="row"><span class="lab">教科</span><input type="text" class="grow" data-b="subject" list="dlSub" placeholder="例：社会"><span class="lab">学年</span><input type="text" style="width:90px" data-b="grade" list="dlGr" placeholder="例：5年"></div>`+
+    `<div class="row"><span class="lab">単元名</span><input type="text" class="grow" data-b="unit" placeholder="例：米づくりのさかんな地域"></div>`+
+    `<div class="row"><span class="lab">シート名</span><input type="text" class="grow" data-b="title" placeholder="（空欄なら印刷しません）"></div>`+
+    `<div class="row">${chk('showName','名前欄',0)}<input type="text" class="grow" data-b="nameLine"></div>`+
+    `<datalist id="dlSub">${['国語','社会','算数','理科','生活','音楽','図工','家庭','体育','外国語','外国語活動','道徳','総合','特別活動'].map(x=>`<option value="${x}">`).join('')}</datalist>`+
+    `<datalist id="dlGr">${[1,2,3,4,5,6].map(x=>`<option value="${x}年">`).join('')}</datalist>`)+
+   sec('s2','② 単元のはじめ（課題・ゴールなど）',S.top.map((b,i)=>blkCard('top',i)).join('')+`<button data-a="badd" data-l="top">＋ 枠を追加</button>`)+
+   sec('s3','③ 毎時間の記録（時間数・列）',
+    `<div class="row"><span class="lab">時間数</span><button class="s" data-a="cnt-" title="1時間へらす">－</button><input type="number" class="n" id="cnt" min="1" max="40" value="${total()}"><button class="s" data-a="cnt+" title="1時間ふやす">＋</button><span class="lab">時間</span></div>`+
+    `<div class="lab" style="margin-top:8px">列（1時間ごとの枠）</div>`+S.cols.map((c,i)=>colCard(i)).join('')+
+    `<div class="row"><button data-a="cadd">＋ 列を追加</button></div><div class="chips">${QUICK.map(q=>`<button data-a="cadd" data-name="${q}">＋${q}</button>`).join('')}</div>`+
+    `<details class="sub" data-sec="s3h"${OPEN.s3h?' open':''}><summary>各時間の設定（見出し・まとめる・挿入・先生の入力）</summary>`+
+    S.hours.map((h,i)=>{const c=hourCard(i,n);n+=h.span;return c}).join('')+'</details>')+
+   sec('s4','④ 単元の終わり（まとめ・感想など）',S.bottom.map((b,i)=>blkCard('bottom',i)).join('')+`<button data-a="badd" data-l="bottom">＋ 枠を追加</button>`)+
+   sec('s5','⑤ 用紙・印刷',
+    `<div class="row"><span class="lab">用紙</span>${sel('data-b="page.size"',[['B5','B5（ノートに貼る）'],['A4','A4'],['B4','B4'],['A3','A3']],pg.size)}${sel('data-b="page.orient"'+(pg.pages==='2up'?' disabled':''),[['portrait','縦'],['landscape','横']],pg.orient)}</div>`+
+    `<div class="row"><span class="lab">枚数</span>${sel('data-b="page.pages" data-re',[[1,'1枚に収める'],[2,'2枚に分ける（両面印刷用）'],['2up','横長の紙1枚に左右2ページ（見開き）']],pg.pages)}</div>`+
+    `<div class="row"><span class="lab">罫線の間隔</span>${sel('data-b="page.gap" data-num',[[12,'広い 12mm（1・2年）'],[10,'ふつう 10mm（3・4年）'],[8,'せまい 8mm（5・6年）'],[7,'とてもせまい 7mm']],pg.gap)}</div>`+
+    `<div class="lab">学年を入力すると、罫線の間隔が自動で選ばれます。</div>`+
+    `<div class="row"><span class="lab">余白</span>${sel('data-b="page.margin" data-num',[[7,'せまい 7mm'],[10,'ふつう 10mm'],[15,'広い 15mm（印刷機で端が欠けるとき）']],pg.margin)}</div>`+
+    `<div class="row"><span class="lab">とじしろ</span>${sel('data-b="page.bind" data-num'+(pg.pages==='2up'?' disabled':''),[[0,'なし'],[10,'左に10mm（のり付け用）'],[15,'左に15mm（2穴ファイル用）']],pg.bind)}</div>`+
+    `<div class="row">${chk('page.shade','見出しに うすい網かけを付ける',0)}</div>`+
+    `<div class="row">${chk('page.furi','漢字にふりがなを付ける',0)}</div>`+
+    `<div class="lab">よく使う言葉には自動で付きます。それ以外は「追究《ついきゅう》」のように書くと付きます。</div>`+
+    `<div class="row"><button class="pri" data-a="print">印刷・PDF保存</button></div>`+
+    `<div class="lab">印刷画面では「余白：なし」「倍率：100%」にしてください。</div>`);
+  panel.querySelectorAll('[data-b]').forEach(el=>{if(el.type==='checkbox'||el.tagName==='SELECT')return;const v=gp(el.dataset.b);el.value=v==null?'':v});
+  panel.scrollTop=st}
+function renderAll(){renderPanel();renderPV();btns()}
+
+/* ---------- パネルの操作 ---------- */
+panel.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.sec;if(k)OPEN[k]=e.target.open},true);
+panel.addEventListener('input',e=>{const el=e.target,d=el.dataset;
+  if(el.id==='cnt')return;
+  if(d.ws!==undefined){if(el.value!=='n'){snap();S.cols[+d.ws].w=+el.value;el.nextElementSibling.value=el.value;renderPV();save()}return}
+  if(d.lv!==undefined){snap();const b=gp(d.lv),n=+el.value;while(b.levels.length<n)b.levels.push('');b.levels.length=n;b.rows.forEach(r=>{r.cells.length=n});renderAll();save();return}
+  if(!d.b)return;let v;
+  if(el.type==='checkbox')v=el.checked;
+  else if(el.type==='number'){v=parseFloat(el.value);if(isNaN(v))return;v=Math.max(+el.min||0,Math.min(+el.max||999,v))}
+  else if(d.num!==undefined)v=+el.value;else v=el.value;
+  snap(d.b);sp(d.b,v);if(d.b==='grade')gradeGap();renderPV();save()});
+panel.addEventListener('change',e=>{const el=e.target;
+  if(el.id==='cnt'){snap();setCount(+el.value);renderAll();save();return}
+  if(el.dataset.re!==undefined)renderPanel()});
+const ACT={
+ 'cnt+'(){setCount(total()+1)},'cnt-'(){setCount(total()-1)},
+ bup(d){move(S[d.l],+d.i,-1)},bdn(d){move(S[d.l],+d.i,1)},bdel(d){S[d.l].splice(+d.i,1)},
+ badd(d){S[d.l].push(B('新しい枠','student',2))},
+ rradd(d){const b=S[d.l][+d.i];b.rows.push({name:'',cells:b.levels.map(()=>'')})},
+ rrdel(d){const b=S[d.l][+d.i];if(b.rows.length>1)b.rows.splice(+d.r,1)},
+ cup(d){move(S.cols,+d.i,-1)},cdn(d){move(S.cols,+d.i,1)},cdel(d){if(S.cols.length>1)S.cols.splice(+d.i,1)},
+ cadd(d){S.cols.push(C(d.name||'新しい列','lines',3))},
+ hup(d){move(S.hours,+d.i,-1)},hdn(d){move(S.hours,+d.i,1)},hdel(d){if(S.hours.length>1)S.hours.splice(+d.i,1)},
+ hins(d){S.hours.splice(+d.i+1,0,{id:uid(),span:1,heading:'',cells:{}})},
+ two(){S.page.pages=2}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='print'){window.print();return}
+  if(!ACT[a])return;snap();ACT[a](b.dataset);renderAll();save()});
+
+/* ---------- プレビューでの直接編集 ---------- */
+let pvDirty=false,pvT=0;
+function pvLater(){clearTimeout(pvT);pvT=setTimeout(()=>{const a=document.activeElement;if(a&&a.dataset&&a.dataset.e&&pv.contains(a)){pvDirty=true;return}pvDirty=false;renderPV()},0)}
+const clean=(el)=>{let v=el.innerText.replace(/\u00a0/g,' ').replace(/\r/g,'').replace(/\n$/,'');if(el.dataset[1]!==undefined)v=v.replace(/\n/g,'');return v};
+pv.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-e]');if(!el)return;el._raw=String(gp(el.dataset.e)??'');
+  if(el.querySelector('ruby')){el.textContent=el._raw;el._tr=1;const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}});
+pv.addEventListener('focusout',e=>{const el=e.target.closest&&e.target.closest('[data-e]');if(!el||el._raw===undefined)return;const p=el.dataset.e,v=clean(el);
+  if(v!==el._raw){snap('pv:'+p);sp(p,v);if(p==='grade')gradeGap();save();panel.querySelectorAll('[data-b="'+p+'"]').forEach(i=>{i.value=v});
+    if(/heading$/.test(p))renderPanel();pvLater()}
+  else if(el._tr||pvDirty)pvLater()});
+pv.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('[data-e]');if(!el)return;
+  if(e.key==='Escape'||(e.key==='Enter'&&!e.isComposing&&el.dataset[1]!==undefined)){e.preventDefault();el.blur()}});
+
+/* ---------- ダイアログ ---------- */
+function openDlg(html){$('#dbox').innerHTML=html;$('#dlg').hidden=false}
+function closeDlg(){$('#dlg').hidden=true}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.closest('[data-close]'))closeDlg()});
+function ask(msg,o={}){return new Promise(res=>{
+  $('#askbox').innerHTML=`<p style="margin-top:0;white-space:pre-wrap">${esc(msg)}</p>`+(o.input!==undefined?`<input type="text" id="askIn" style="width:100%" value="${esc(o.input)}">`:'')+
+   `<div class="row" style="justify-content:flex-end;margin-top:12px">${o.alert?'':'<button id="askNo">やめる</button>'}<button id="askOk" class="pri">${esc(o.ok||'OK')}</button></div>`;
+  $('#ask').hidden=false;const done=v=>{$('#ask').hidden=true;res(v)};
+  const inp=$('#askIn');if(inp){inp.focus();inp.select();inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)done(inp.value)}}else $('#askOk').focus();
+  $('#askOk').onclick=()=>done(inp?inp.value:true);if($('#askNo'))$('#askNo').onclick=()=>done(inp?null:false)})}
+const nameOf=s=>[s.subject,s.grade,s.unit||'（単元名なし）'].filter(Boolean).join('　');
+const dt=t=>{const d=new Date(t||0);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+
+// 新しく作る・ひな形
+async function dlgNew(){const mine=await DB.all('templates');
+  openDlg(`<h2>新しく作る — ひな形を選んでください</h2>${[['型でえらぶ（どの教科でも使えます）',0,NKATA],['教科でえらぶ',NKATA,TEMPLATES.length]].map(([h,a,b])=>`<h3>${h}</h3><div class="tgrid">${TEMPLATES.slice(a,b).map((t,i)=>`<button data-t="${a+i}"><b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div>`).join('')}<p class="lab">教科名・枠の名前・列は、作ったあとで自由に変えられます。</p>`+
+   `<h3>わたしのひな形</h3>`+(mine.length?mine.map(t=>`<div class="li"><span class="t"><b>${esc(t.name)}</b></span><button data-m="${t.id}">これで作る</button><button class="dng" data-md="${t.id}">削除</button></div>`).join(''):'<p class="lab">まだありません。</p>')+
+   `<div class="row" style="margin-top:12px"><button id="tplSave">いまのシートの構成を「わたしのひな形」に保存</button><span class="sp" style="flex:1"></span><button data-close>とじる</button></div>`);
+  const box=$('#dbox');
+  box.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.t!==undefined){await saveNow();setSheet(TEMPLATES[+b.dataset.t].make());save();closeDlg()}
+    else if(b.dataset.m){const t=mine.find(x=>x.id===b.dataset.m);await saveNow();const s=JSON.parse(JSON.stringify(t.sheet));s.id=uid();setSheet(s);save();closeDlg()}
+    else if(b.dataset.md){if(await ask('このひな形を削除しますか？',{ok:'削除する'})){await DB.del('templates',b.dataset.md);dlgNew()}}
+    else if(b.id==='tplSave'){const name=await ask('ひな形の名前',{input:(S.subject||'')+'のひな形',ok:'保存する'});if(!name)return;
+      const s=JSON.parse(JSON.stringify(S));s.unit='';s.hours.forEach(h=>{h.cells={}});[...s.top,...s.bottom].forEach(x=>{if(x.type!=='rubric')x.text=''});
+      await DB.put('templates',{id:uid(),name,sheet:s});dlgNew()}}}
+// 一覧
+async function dlgList(){await saveNow();let q='';
+  const draw=async()=>{const all=(await DB.all('sheets')).sort((a,b)=>(b.updated||0)-(a.updated||0));
+    const hit=all.filter(s=>!q||nameOf(s).toLowerCase().includes(q.toLowerCase()));
+    $('#listBody').innerHTML=hit.length?hit.map(s=>`<div class="li"><span class="t"><b>${esc(nameOf(s))}</b>${s.id===S.id?' <small>（いま開いています）</small>':''}<br><small>${s.hours.reduce((a,h)=>a+(+h.span||1),0)}時間・${dt(s.updated)}</small></span>`+
+      `<button class="pri" data-o="${s.id}">開く</button><button data-c="${s.id}">複製</button><button data-r="${s.id}">名前変更</button><button class="dng" data-d="${s.id}">削除</button></div>`).join(''):'<p class="lab">見つかりません。</p>';
+    $('#listBody').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.o||b.dataset.c||b.dataset.r||b.dataset.d,s=all.find(x=>x.id===id);if(!s)return;
+      if(b.dataset.o){setSheet(s);closeDlg()}
+      else if(b.dataset.c){const n=JSON.parse(JSON.stringify(s));n.id=uid();n.unit=(n.unit||'')+'（コピー）';n.updated=Date.now();await DB.put('sheets',n);draw()}
+      else if(b.dataset.r){const v=await ask('単元名（シートの名前）',{input:s.unit||'',ok:'変更する'});if(v==null)return;s.unit=v;await DB.put('sheets',s);if(s.id===S.id){S.unit=v;renderAll()}draw()}
+      else if(b.dataset.d){if(!await ask('「'+nameOf(s)+'」を削除しますか？\n削除すると元に戻せません。',{ok:'削除する'}))return;await DB.del('sheets',id);
+        if(id===S.id){const rest=(await DB.all('sheets')).sort((a,b)=>(b.updated||0)-(a.updated||0));setSheet(rest[0]||tStandard());save()}draw()}}};
+  openDlg(`<h2>保存したシート</h2><div class="row"><input type="search" id="listQ" class="grow" placeholder="教科・学年・単元名でさがす"></div><div id="listBody"></div>`+
+    `<p class="lab">前年度のシートは「複製」してから、時間数や課題を直すと早く作れます。</p><div class="row" style="justify-content:flex-end"><button data-close>とじる</button></div>`);
+  $('#listQ').oninput=e=>{q=e.target.value.trim();draw()};draw()}
+// 書き出し・読み込み
+function exportJSON(){const data=JSON.stringify({app:'manabi-rubric',v:1,sheet:S},null,1);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download=('ルーブリック_'+[S.subject,S.grade,S.unit].filter(Boolean).join('_')).replace(/[\\/:*?"<>|\s]+/g,'_')+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+async function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){o=null}
+  const s=o&&(o.sheet||o);
+  if(!s||o.app!=='manabi-rubric'||!Array.isArray(s.cols)||!Array.isArray(s.hours)){await ask('このファイルは読み込めません。\nこのツールで書き出したファイル（.json）を選んでください。',{alert:1});return false}
+  await saveNow();s.id=uid();setSheet(s);await saveNow();return true}
+$('#file').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;const t=await fl.text();e.target.value='';if(await importText(t))ask('読み込みました。',{alert:1})});
+function dlgHelp(){openDlg(`<h2>使い方</h2><ol class="help">
+ <li><b>「＋ 新しく作る」</b>で、ひな形を選びます。</li>
+ <li>左の<b>①〜⑤</b>を上から順に入力します。右の印刷イメージにすぐ反映されます。</li>
+ <li>印刷イメージの<b>色のつく所はクリックして直接入力</b>できます（単元名・課題・枠の名前など）。</li>
+ <li><b>③</b>で時間数を「＋」「－」で変えます。列の追加・名前・幅・書き方（罫線、マス目、◎○△ など）もここです。</li>
+ <li>「各時間の設定」で、<b>見出し</b>（つかむ・調べる など）、<b>複数の時間をまとめる</b>、途中への挿入・削除・並べ替えができます。</li>
+ <li><b>⑤</b>で用紙と枚数を選び、<b>「印刷・PDF」</b>を押します。印刷画面では余白「なし」、倍率「100%」にします。PDFにするときは送信先で「PDFに保存」を選びます。</li>
+</ol>
+<h3>保存について</h3><ul class="help">
+ <li>入力は<b>自動で保存</b>されます（このパソコンのこのブラウザの中）。「一覧」から開く・複製・名前変更・削除ができます。</li>
+ <li>同僚に渡す、別のパソコンに移すときは<b>「書き出し」</b>でファイルにして、相手は<b>「読み込み」</b>で開きます。</li>
+ <li>ブラウザの履歴やデータを消すとシートも消えます。大事なシートは「書き出し」で残してください。</li>
+ <li>このツールはインターネットに接続しません。児童の名前などは入力しないでください（名前欄は手書き用です）。</li>
+</ul>
+<h3>こまったとき</h3><ul class="help">
+ <li>まちがえたら<b>「元に戻す」</b>を押します。</li>
+ <li>ふりがな：⑤でオンにすると、よく使う言葉に自動で付きます。ほかの言葉は「追究《ついきゅう》」と書きます。</li>
+ <li>「記入欄が小さい」と出たら、2枚に分ける・用紙を大きくする・列を減らす、のどれかを試します。</li>
+</ul>
+<h3>印刷して配るときのこつ</h3><ul class="help">
+ <li>はじめに<b>1枚だけ試し刷り</b>をして、端が欠けないか、罫線の間隔が書きやすいかを確かめます。</li>
+ <li>印刷機（輪転機）で端が欠けるときは、⑤の<b>余白を「広い」</b>にします。網かけが汚れるときは<b>網かけをオフ</b>にします。</li>
+ <li>ファイルにとじる・ノートに貼るときは、⑤の<b>とじしろ</b>を付けます。ノートに貼るなら用紙は<b>B5</b>が便利です。</li>
+ <li>2枚に分けたときは、プリンターの<b>両面印刷（長辺とじ）</b>を選びます。とじしろは裏面では自動で反対側に付きます。</li>
+ <li>B4・A3の紙1枚にまとめたいときは、⑤の枚数で<b>「横長の紙1枚に左右2ページ（見開き）」</b>を選びます。左に単元のはじめと前半、右に後半とまとめが並びます。</li>
+ <li>A4で作って、コピー機でB4・A3に<b>拡大コピー</b>しても使えます。</li>
+</ul><div class="row" style="justify-content:flex-end"><button class="pri" data-close>とじる</button></div>`)}
+
+/* ---------- ツールバー ---------- */
+$('#bNew').onclick=dlgNew;$('#bList').onclick=dlgList;$('#bUndo').onclick=doUndo;$('#bRedo').onclick=doRedo;
+$('#bExp').onclick=exportJSON;$('#bImp').onclick=()=>$('#file').click();$('#bPrint').onclick=()=>window.print();$('#bHelp').onclick=dlgHelp;
+$('#zFit').onclick=()=>{zoom='fit';renderPV()};
+const zstep=d=>{const cur=zoom==='fit'?parseInt($('#zLab').textContent)/100:zoom;zoom=Math.max(.2,Math.min(3,cur+d));renderPV()};
+$('#zIn').onclick=()=>zstep(.1);$('#zOut').onclick=()=>zstep(-.1);
+$('#tPanel').onclick=()=>{document.body.dataset.tab='panel'};$('#tPv').onclick=()=>{document.body.dataset.tab='pv';renderPV()};
+document.addEventListener('keydown',e=>{const t=e.target,typing=t.matches&&t.matches('input,textarea,select,[contenteditable]');
+  if((e.ctrlKey||e.metaKey)&&!typing){const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}else if(k==='y'){e.preventDefault();doRedo()}}
+  if(e.key==='Escape'&&!$('#dlg').hidden&&$('#ask').hidden)closeDlg()});
+let rsT=0;window.addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(zoom==='fit'&&S)renderPV()},150)});
+window.addEventListener('beforeprint',()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()});
+window.addEventListener('pagehide',()=>{if(S)saveNow()});
+
+/* ---------- 起動 ---------- */
+(async()=>{await DB.open();let all=[];try{all=await DB.all('sheets')}catch(e){}
+  const last=lsGet('mr_last');const s=all.find(x=>x.id===last)||all.sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+  if(s)setSheet(s);else{setSheet(tStandard());save()}
+  $('#status').textContent=s?'保存済み':'';
+  window.__app={get S(){return S},layout:()=>L,setCount:n=>{snap();setCount(n);renderAll();save()},set:(p,v)=>{snap();sp(p,v);renderAll();save()},importText,exportData:()=>JSON.stringify({app:'manabi-rubric',v:1,sheet:S}),saveNow,DB};
+})();
+</script>
+</body>
+</html>
