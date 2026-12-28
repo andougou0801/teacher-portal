@@ -49,7 +49,11 @@ details.sub>summary{cursor:pointer;font-weight:bold;padding:4px 0}
 .card.off{background:#eef0f2}
 .lab{font-size:13px;color:#4a5a68}
 .chips{display:flex;gap:4px;flex-wrap:wrap}
-.chips button{min-height:32px;padding:2px 10px;border-radius:16px;font-size:14px}
+.chips button{min-height:36px;padding:2px 12px;border-radius:18px;font-size:14px}
+.chips button.on{background:#1f6f5c;color:#fff;border-color:#1f6f5c}
+.simple{background:#fff;border:2px solid #1f6f5c;border-radius:10px;margin-bottom:8px;padding:2px 10px 8px}
+.simple h2{font-size:17px;margin:8px 0 2px}
+.st2{margin-top:10px}
 .hn{font-weight:bold;min-width:64px}
 /* ダイアログ */
 .ov{position:fixed;inset:0;background:rgba(20,30,40,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
@@ -192,13 +196,17 @@ function tStandard(){return{app:'manabi-rubric',v:1,id:uid(),updated:Date.now(),
           B('先生から','student',2,{fmt:'blank'}),B('保護者の方から','student',2,{fmt:'blank',show:false})],
   page:{size:'A4',orient:'portrait',pages:1,gap:8,furi:false,margin:10,bind:0,shade:true}}}
 const KC=(...m)=>[C('時','num',1),C('日付','date',1.5),...m,C('自己評価','marks',2)];
-const NKATA=4;
+const NKATA=5;
 const TEMPLATES=[
  {name:'標準型',desc:'課題・ゴール・毎時間の振り返り・まとめ',make:tStandard},
- {name:'シンプル型',desc:'課題と振り返りだけ',make(){const s=tStandard();s.top[1].show=false;s.top[3].show=false;
-   s.cols=[C('時','num',1),C('本時の課題','lines',5,{prefill:true}),C('振り返り','lines',7)];s.hours=HRS(8);
-   s.bottom=[B('単元の感想・振り返り','student',4)];return s}},
+ {name:'ふりかえりカード',desc:'いちばんシンプル。めあて・振り返り・◎○△',make(){const s=tStandard();s.top[0].label='単元のめあて';s.top[1].show=false;s.top[3].show=false;
+   s.cols=KC(C('めあて','lines',5,{prefill:true}),C('振り返り','lines',6));s.hours=HRS(8);
+   s.bottom=[B('できるようになったこと','student',3),B('これからがんばりたいこと','student',2),B('先生から','student',2,{fmt:'blank'})];return s}},
  {name:'評価の段階つき型',desc:'A・B・Cの姿を観点ごとに示す',make(){const s=tStandard();s.top[2]=RUB(true);s.top[3].show=false;return s}},
+ {name:'一枚ポートフォリオ型',desc:'学習の前と後で同じ問いに答えて、変化を見る',make(){const s=tStandard();
+   s.top=[B('単元の問い','teacher',2),RUB(false),B('学習前の考え','student',3)];
+   s.cols=[C('時','num',1),C('日付','date',1.5),C('今日いちばん大切だと思ったこと','lines',8),C('先生から','blank',3)];s.hours=HRS(8);
+   s.bottom=[B('学習後の考え（同じ問いにもう一度答えよう）','student',4),B('学習前と後をくらべて、変わったこと・気づいたこと','student',3)];return s}},
  {name:'低学年向け',desc:'枠が大きく、ひらがな中心',make(){const s=tStandard();s.page.gap=12;
    s.nameLine='　　ねん　　くみ　　ばん　なまえ（　　　　　　　　　　）';
    s.top=[B('たんげんの めあて','teacher',2),RUB(false)];
@@ -243,7 +251,7 @@ function normalize(s){
   const d=tStandard();
   ['subject','grade','unit','nameLine'].forEach(k=>{if(typeof s[k]!=='string')s[k]=d[k]});
   if(s.showName==null)s.showName=true;if(typeof s.title!=='string')s.title='学びのルーブリック';
-  s.page=Object.assign(d.page,s.page||{});
+  s.page=Object.assign(d.page,s.page||{});if(s.page.pages==='2up')s.page.orient='landscape';if(s.page.pages==='side'&&s.page.orient!=='landscape')s.page.pages=1;
   ['top','bottom','cols','hours'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=d[k]});
   if(!s.cols.length)s.cols=d.cols; if(!s.hours.length)s.hours=HRS(1);
   s.hours.forEach(h=>{h.span=Math.max(1,+h.span||1);h.cells=h.cells||{};h.heading=h.heading||'';h.id=h.id||uid()});
@@ -267,8 +275,10 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 
 /* ---------- 状態 ---------- */
+let newOr='portrait';
 let S=null,undo=[],redo=[],lastKey=null,lastT=0,saveT=0,zoom='fit';
-const OPEN={s1:true,s2:false,s3:true,s3h:false,s4:false,s5:false};
+const OPEN={s1:false,s2:false,s3:false,s3h:false,s4:false,s5:false,sh:false};
+let ADV=lsGet('mr_adv')==='1';
 const gp=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],S);
 const sp=(p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((o,k)=>o[k],S)[l]=v};
 function snap(key){const now=Date.now();if(key&&key===lastKey&&now-lastT<1500){lastT=now;return}
@@ -329,7 +339,7 @@ function fitPage(ih,titleH,blocks,rows,P){
   blocks.forEach(x=>{x.h=x.nat*k+(extra&&stu.includes(x)?extra*x.nat/sn:0)});
   return rowH}
 function layout(){
-  const pg=S.page,[a,b]=SIZES[pg.size]||SIZES.A4,up=pg.pages==='2up',land=up||pg.orient==='landscape',W=land?b:a,H=land?a:b,M=Math.max(5,+pg.margin||10),bind=up?0:(+pg.bind||0),CW=up?W/2:W,iw=CW-2*M-bind,ih=H-2*M-1;
+  const pg=S.page,[a,b]=SIZES[pg.size]||SIZES.A4,up=pg.pages==='2up',land=up||pg.orient==='landscape',side=land&&pg.pages==='side',W=land?b:a,H=land?a:b,M=Math.max(5,+pg.margin||10),bind=up?0:(+pg.bind||0),CW=up?W/2:W,iw=CW-2*M-bind,ih=H-2*M-1;
   const gap=+pg.gap||8,base=Math.min(4.6,Math.max(3.5,gap*0.42)),lh=pg.furi?2:1.45;
   const P={gap,base,lh,hh:base*(pg.furi?2.9:2.3),band:base*(pg.furi?2.2:1.7),iw,LW:base*6.6,W,H,M,ih,bind,up,CW};
   const tH=base*(pg.furi?3.8:3.2);
@@ -339,8 +349,15 @@ function layout(){
   if(+pg.pages===2||up){let best=rows.length,bs=-1;
     for(let k=1;k<rows.length;k++){const r1=fitPage(ih,tH,top,rows.slice(0,k),P),r2=fitPage(ih,tH*.8,bot,rows.slice(k),P),sc=Math.min(r1,r2);if(sc>bs+.01){bs=sc;best=k}}
     pages=[{t:1,blocks:top,rows:rows.slice(0,best)},{t:2,blocks:bot,rows:rows.slice(best)}];
+  }else if(side){
+    const bl=[...top,...bot],G=bl.length&&rows.length?6:0,lw=!bl.length?0:!rows.length?iw:Math.round((iw-G)*.42),rw=iw-G-lw,x0=M+bind,ch=ih-tH;
+    pages=[{t:1,blocks:[],rows:[],x:x0,y:M,w:iw,h:tH,P}];
+    if(lw)pages.push({t:0,blocks:bl,rows:[],x:x0,y:M+tH,w:lw,h:ch,P:Object.assign({},P,{iw:lw}),same:true});
+    if(rw>0&&rows.length)pages.push({t:0,blocks:[],rows,x:x0+lw+G,y:M+tH,w:rw,h:ch,P:Object.assign({},P,{iw:rw}),same:true});
   }else pages=[{t:1,blocks:[...top,...bot],rows}];
-  pages.forEach(p=>{p.tH=p.t===1?tH:tH*.8;p.rowH=fitPage(ih,p.tH,p.blocks,p.rows,P)});
+  pages.forEach((p,idx)=>{p.tH=p.t===1?tH:p.t===2?tH*.8:0;
+    if(!p.P){p.P=P;p.x=M+(up?idx*CW:(p.t===2?0:bind));p.y=M;p.w=iw;p.h=ih;p.same=up&&idx>0}
+    p.rowH=fitPage(p.h,p.tH,p.blocks,p.rows,p.P);if(side)p.rowH=Math.min(p.rowH,Math.max(gap*6,48))});
   return{P,pages}}
 
 /* ---------- シートの描画 ---------- */
@@ -381,15 +398,15 @@ function renderPV(){
   $('#zLab').textContent=Math.round(z*100)+'%';
   pv.innerHTML=pages.map((p,idx)=>{
     const top=p.blocks.filter(x=>x.l==='top'),bot=p.blocks.filter(x=>x.l==='bottom');
-    const ttl=`<div class="ttl" style="height:${f(p.tH)}mm;font-size:${f(P.base*(p.t===1?1:.85))}mm">`+
+    const ttl=!p.t?"":`<div class="ttl" style="height:${f(p.tH)}mm;font-size:${f(P.base*(p.t===1?1:.85))}mm">`+
       `<span class="sg">${p.t===1&&S.title?`<span class="st"><span class="ed" ${CE} data-1 data-e="title">${rt(S.title)}</span></span>`:""}<span><span class="ed" ${CE} data-1 data-e="subject" data-ph="教科">${rt(S.subject)}</span>　<span class="ed" ${CE} data-1 data-e="grade" data-ph="学年">${rt(S.grade)}</span></span></span>`+
       `<span class="un"><span class="ed" ${CE} data-1 data-e="unit" data-ph="単元名を入力">${rt(S.unit)}</span>${p.t===2?'（つづき）':''}</span>`+
       (S.showName?`<span class="nm"><span class="ed" ${CE} data-1 data-e="nameLine">${rt(S.nameLine)}</span></span>`:'')+'</div>';
-    return(P.up&&idx?"":`<div class="pw" style="width:${P.W*MM*z}px;height:${P.H*MM*z}px"><div class="page${S.page.shade===false?" nosh":""}" style="--w:${P.W}mm;--h:${P.H}mm;--lh:${P.lh};transform:scale(${z})">`)+
-      `<div class="pin" style="left:${P.M+(P.up?idx*P.CW:(p.t===2?0:P.bind))}mm;top:${P.M}mm;width:${P.iw}mm;height:${P.ih}mm">${ttl}`+
-      (top.length?'<div class="grp">'+top.map(x=>blockHTML(x,P)).join('')+'</div>':'')+
-      (p.rows.length?tableHTML(p.rows,p.rowH,P):'')+
-      (bot.length?'<div class="grp">'+bot.map(x=>blockHTML(x,P)).join('')+'</div>':'')+'</div>'+(P.up&&idx<pages.length-1?'':'</div></div>')}).join('');
+    return(p.same?"":`<div class="pw" style="width:${P.W*MM*z}px;height:${P.H*MM*z}px"><div class="page${S.page.shade===false?" nosh":""}" style="--w:${P.W}mm;--h:${P.H}mm;--lh:${P.lh};transform:scale(${z})">`)+
+      `<div class="pin" style="left:${p.x}mm;top:${p.y}mm;width:${p.w}mm;height:${p.h}mm">${ttl}`+
+      (top.length?'<div class="grp">'+top.map(x=>blockHTML(x,p.P)).join('')+'</div>':'')+
+      (p.rows.length?tableHTML(p.rows,p.rowH,p.P):'')+
+      (bot.length?'<div class="grp">'+bot.map(x=>blockHTML(x,p.P)).join('')+'</div>':'')+'</div>'+(pages[idx+1]&&pages[idx+1].same?'':'</div></div>')}).join('');
   pv.querySelectorAll('.fit').forEach(el=>{let fs=parseFloat(el.style.fontSize),i=0;const min=fs*.5;
     while(i++<14&&fs>min&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)){fs*=.93;el.style.fontSize=f(fs)+'mm'}});
   // 警告
@@ -398,8 +415,8 @@ function renderPV(){
   let msg='';
   if(over)msg='枠が多く、用紙に収まっていません。枠や行数を減らすか、用紙を大きくしてください。';
   else if(minRow<P.gap*.8)msg=`記入欄が小さくなっています（1時間の高さ 約${minRow.toFixed(1)}mm）。`;
-  if(msg){const two=+S.page.pages===1;
-    w.innerHTML=`<span>⚠ ${msg}${two?'':'用紙を大きくするか、列を減らすと書きやすくなります。'}</span>`+(two?'<button class="pri" data-a="two">2枚に分ける（両面印刷）</button>':'');w.hidden=false}
+  if(msg){const sd=S.page.pages==='side',two=+S.page.pages===1||sd;
+    w.innerHTML=`<span>⚠ ${msg}${two?'':'用紙を大きくするか、列を減らすと書きやすくなります。'}</span>`+(two?`<button class="pri" data-a="two">${sd?'見開きにする（左に前半、右に後半）':'2枚に分ける（両面印刷）'}</button>`:'');w.hidden=false}
   else w.hidden=true;
   const miss=[];if(!S.unit)miss.push('単元名');
   [...S.top,...S.bottom].forEach(b=>{if(b.show&&b.type!=='rubric'&&b.fill==='teacher'&&!b.text)miss.push(b.label)});
@@ -440,28 +457,47 @@ function hourCard(i,from){const h=S.hours[i],p='hours.'+i,to=from+h.span-1;
    `<div class="row"><span class="lab">まとめる時間数</span><input type="number" class="n" min="1" max="10" data-b="${p}.span" data-re><span class="lab">（2以上で複数の時間を1つの枠に）</span></div>`+
    S.cols.filter(c=>c.prefill&&['lines','blank','grid'].includes(c.type)).map(c=>`<textarea rows="1" data-b="${p}.cells.${c.id}" placeholder="${esc(c.label)}"></textarea>`).join('')+'</div>'}
 const QUICK=['めあて','まとめ','分かったこと','次に調べたいこと','先生から','キーワード'];
+const MARKS=['◎ ○ △','A B C','4 3 2 1','☆ ☆ ☆'];
+const CAND=[['日付','date'],['めあて','pre'],['振り返り','lines'],['分かったこと','lines'],['次にがんばること','lines'],['自己評価','marks'],['先生から','blank']];
+const isFree=c=>['lines','blank','grid'].includes(c.type);
+function simpleHTML(){const pg=S.page,mk=S.cols.find(c=>c.type==='marks'),pre=S.cols.find(c=>c.prefill&&isFree(c));
+  const cand=CAND.filter(([n,t])=>t==='date'?!S.cols.some(c=>c.type==='date'):t==='marks'?!mk:t==='pre'?!pre:!S.cols.some(c=>c.label===n));
+  let n=1;
+  return `<div class="simple"><h2>かんたん設定</h2>`+
+   `<div class="row"><span class="lab">教科</span><input type="text" class="grow" data-b="subject" list="dlSub" placeholder="例：社会"><span class="lab">学年</span><input type="text" style="width:90px" data-b="grade" list="dlGr" placeholder="例：5年"></div>`+
+   `<div class="row"><span class="lab">単元名</span><input type="text" class="grow" data-b="unit" placeholder="例：米づくりのさかんな地域"></div>`+
+   `<div class="row"><span class="lab">時間数</span><button class="s" data-a="cnt-" title="1時間へらす">－</button><input type="number" class="n" id="cnt" min="1" max="40" value="${total()}"><button class="s" data-a="cnt+" title="1時間ふやす">＋</button><span class="lab">時間</span></div>`+
+   S.top.map((b,i)=>b.show&&b.type!=='rubric'&&b.fill==='teacher'?`<div class="lab">${esc(b.label)}</div><textarea rows="2" data-b="top.${i}.text" placeholder="ここに入力すると、シートに印刷されます"></textarea>`:'').join('')+
+   `<div class="lab st2">毎時間に書くこと（押すと入れる／外す）</div><div class="chips">`+
+     S.cols.map((c,i)=>c.type==='num'?'':`<button class="on" data-a="chipc" data-i="${i}">✓ ${esc(c.label)}</button>`).join('')+
+     cand.map(([n])=>`<button data-a="chipadd" data-name="${n}">＋ ${n}</button>`).join('')+'</div>'+
+   (mk?`<div class="row"><span class="lab">自己評価の記号</span>${sel('data-mk',[...new Set([...MARKS,mk.marks])].map(m=>[m,m]),mk.marks)}</div>`:'')+
+   `<div class="lab st2">単元のはじめ・終わりに書くこと</div><div class="chips">`+
+     ['top','bottom'].map(l=>S[l].map((b,i)=>`<button class="${b.show?'on':''}" data-a="chipb" data-l="${l}" data-i="${i}">${b.show?'✓':'＋'} ${esc(b.label)}</button>`).join('')).join('')+'</div>'+
+   `<div class="row st2"><span class="lab">用紙</span>${sel('data-b="page.size" data-re',[['B5','B5'],['A4','A4'],['B4','B4'],['A3','A3']],pg.size)}${sel('data-b="page.orient" data-re',[['portrait','縦'],['landscape','横']],pg.orient)}</div>`+
+   (pre?`<details class="sub" data-sec="sh"${OPEN.sh?' open':''}><summary>毎時間の「${esc(pre.label)}」を先に入力する</summary>`+
+     S.hours.map((h,i)=>{const f=n;n+=h.span;return`<div class="row"><span class="hn">第${h.span>1?f+'〜'+(n-1):f}時</span><input type="text" class="grow" data-b="hours.${i}.cells.${pre.id}"></div>`}).join('')+'</details>':'')+
+   `<div class="row"><button class="pri" data-a="print" style="flex:1">印刷・PDF保存</button></div></div>`}
 function renderPanel(){
   const st=panel.scrollTop,pg=S.page;let n=1;
   const sec=(id,title,body)=>`<details class="sec" data-sec="${id}"${OPEN[id]?' open':''}><summary>${title}</summary><div class="in">${body}</div></details>`;
-  panel.innerHTML=
-   sec('s1','① 基本（教科・学年・単元名）',
-    `<div class="row"><span class="lab">教科</span><input type="text" class="grow" data-b="subject" list="dlSub" placeholder="例：社会"><span class="lab">学年</span><input type="text" style="width:90px" data-b="grade" list="dlGr" placeholder="例：5年"></div>`+
-    `<div class="row"><span class="lab">単元名</span><input type="text" class="grow" data-b="unit" placeholder="例：米づくりのさかんな地域"></div>`+
+  const adv=
+   sec('s1','① シート名・名前欄',
     `<div class="row"><span class="lab">シート名</span><input type="text" class="grow" data-b="title" placeholder="（空欄なら印刷しません）"></div>`+
     `<div class="row">${chk('showName','名前欄',0)}<input type="text" class="grow" data-b="nameLine"></div>`+
     `<datalist id="dlSub">${['国語','社会','算数','理科','生活','音楽','図工','家庭','体育','外国語','外国語活動','道徳','総合','特別活動'].map(x=>`<option value="${x}">`).join('')}</datalist>`+
     `<datalist id="dlGr">${[1,2,3,4,5,6].map(x=>`<option value="${x}年">`).join('')}</datalist>`)+
    sec('s2','② 単元のはじめ（課題・ゴールなど）',S.top.map((b,i)=>blkCard('top',i)).join('')+`<button data-a="badd" data-l="top">＋ 枠を追加</button>`)+
    sec('s3','③ 毎時間の記録（時間数・列）',
-    `<div class="row"><span class="lab">時間数</span><button class="s" data-a="cnt-" title="1時間へらす">－</button><input type="number" class="n" id="cnt" min="1" max="40" value="${total()}"><button class="s" data-a="cnt+" title="1時間ふやす">＋</button><span class="lab">時間</span></div>`+
+    
     `<div class="lab" style="margin-top:8px">列（1時間ごとの枠）</div>`+S.cols.map((c,i)=>colCard(i)).join('')+
     `<div class="row"><button data-a="cadd">＋ 列を追加</button></div><div class="chips">${QUICK.map(q=>`<button data-a="cadd" data-name="${q}">＋${q}</button>`).join('')}</div>`+
     `<details class="sub" data-sec="s3h"${OPEN.s3h?' open':''}><summary>各時間の設定（見出し・まとめる・挿入・先生の入力）</summary>`+
     S.hours.map((h,i)=>{const c=hourCard(i,n);n+=h.span;return c}).join('')+'</details>')+
    sec('s4','④ 単元の終わり（まとめ・感想など）',S.bottom.map((b,i)=>blkCard('bottom',i)).join('')+`<button data-a="badd" data-l="bottom">＋ 枠を追加</button>`)+
    sec('s5','⑤ 用紙・印刷',
-    `<div class="row"><span class="lab">用紙</span>${sel('data-b="page.size"',[['B5','B5（ノートに貼る）'],['A4','A4'],['B4','B4'],['A3','A3']],pg.size)}${sel('data-b="page.orient"'+(pg.pages==='2up'?' disabled':''),[['portrait','縦'],['landscape','横']],pg.orient)}</div>`+
-    `<div class="row"><span class="lab">枚数</span>${sel('data-b="page.pages" data-re',[[1,'1枚に収める'],[2,'2枚に分ける（両面印刷用）'],['2up','横長の紙1枚に左右2ページ（見開き）']],pg.pages)}</div>`+
+    `<div class="row"><span class="lab">用紙</span>${sel('data-b="page.size"',[['B5','B5（ノートに貼る）'],['A4','A4'],['B4','B4'],['A3','A3']],pg.size)}${sel('data-b="page.orient" data-re',[['portrait','縦'],['landscape','横']],pg.orient)}</div>`+
+    `<div class="row"><span class="lab">並べ方</span>${sel('data-b="page.pages" data-re style="max-width:100%"',pg.orient==='landscape'?[['side','1枚：左に単元のはじめ・まとめ、右に毎時間'],['2up','1枚：左に前半、右に後半（見開き）'],[1,'1枚：縦と同じ並び'],[2,'2枚に分ける（両面印刷用）']]:[[1,'1枚に収める'],[2,'2枚に分ける（両面印刷用）']],pg.pages)}</div>`+
     `<div class="row"><span class="lab">罫線の間隔</span>${sel('data-b="page.gap" data-num',[[12,'広い 12mm（1・2年）'],[10,'ふつう 10mm（3・4年）'],[8,'せまい 8mm（5・6年）'],[7,'とてもせまい 7mm']],pg.gap)}</div>`+
     `<div class="lab">学年を入力すると、罫線の間隔が自動で選ばれます。</div>`+
     `<div class="row"><span class="lab">余白</span>${sel('data-b="page.margin" data-num',[[7,'せまい 7mm'],[10,'ふつう 10mm'],[15,'広い 15mm（印刷機で端が欠けるとき）']],pg.margin)}</div>`+
@@ -471,6 +507,7 @@ function renderPanel(){
     `<div class="lab">よく使う言葉には自動で付きます。それ以外は「追究《ついきゅう》」のように書くと付きます。</div>`+
     `<div class="row"><button class="pri" data-a="print">印刷・PDF保存</button></div>`+
     `<div class="lab">印刷画面では「余白：なし」「倍率：100%」にしてください。</div>`);
+  panel.innerHTML=simpleHTML()+`<button data-a="adv" style="width:100%;margin-bottom:8px">${ADV?'▲ くわしい設定をとじる':'▼ くわしい設定（枠の名前・幅・並べ替え・余白など）'}</button><div id="adv"${ADV?'':' hidden'}>${adv}</div>`;
   panel.querySelectorAll('[data-b]').forEach(el=>{if(el.type==='checkbox'||el.tagName==='SELECT')return;const v=gp(el.dataset.b);el.value=v==null?'':v});
   panel.scrollTop=st}
 function renderAll(){renderPanel();renderPV();btns()}
@@ -481,11 +518,15 @@ panel.addEventListener('input',e=>{const el=e.target,d=el.dataset;
   if(el.id==='cnt')return;
   if(d.ws!==undefined){if(el.value!=='n'){snap();S.cols[+d.ws].w=+el.value;el.nextElementSibling.value=el.value;renderPV();save()}return}
   if(d.lv!==undefined){snap();const b=gp(d.lv),n=+el.value;while(b.levels.length<n)b.levels.push('');b.levels.length=n;b.rows.forEach(r=>{r.cells.length=n});renderAll();save();return}
+  if(d.mk!==undefined){snap();S.cols.forEach(c=>{if(c.type==='marks')c.marks=el.value});renderPV();save();return}
   if(!d.b)return;let v;
   if(el.type==='checkbox')v=el.checked;
   else if(el.type==='number'){v=parseFloat(el.value);if(isNaN(v))return;v=Math.max(+el.min||0,Math.min(+el.max||999,v))}
   else if(d.num!==undefined)v=+el.value;else v=el.value;
-  snap(d.b);sp(d.b,v);if(d.b==='grade')gradeGap();renderPV();save()});
+  snap(d.b);sp(d.b,v);if(d.b==='grade')gradeGap();
+  if(el.type!=='checkbox')panel.querySelectorAll('[data-b="'+d.b+'"]').forEach(x=>{if(x!==el)x.value=el.value});
+  if(d.b==='page.orient'){const p=S.page;if(v==='landscape'&&+p.pages===1)p.pages='side';if(v==='portrait'&&isNaN(+p.pages))p.pages=1}
+  renderPV();save()});
 panel.addEventListener('change',e=>{const el=e.target;
   if(el.id==='cnt'){snap();setCount(+el.value);renderAll();save();return}
   if(el.dataset.re!==undefined)renderPanel()});
@@ -499,9 +540,17 @@ const ACT={
  cadd(d){S.cols.push(C(d.name||'新しい列','lines',3))},
  hup(d){move(S.hours,+d.i,-1)},hdn(d){move(S.hours,+d.i,1)},hdel(d){if(S.hours.length>1)S.hours.splice(+d.i,1)},
  hins(d){S.hours.splice(+d.i+1,0,{id:uid(),span:1,heading:'',cells:{}})},
- two(){S.page.pages=2}};
+ chipc(d){if(S.cols.length>1)S.cols.splice(+d.i,1)},
+ chipb(d){const b=S[d.l][+d.i];b.show=!b.show},
+ chipadd(d){const t=(CAND.find(x=>x[0]===d.name)||[])[1],ni=S.cols.findIndex(c=>c.type==='num'),di=S.cols.findIndex(c=>c.type==='date'),mi=S.cols.findIndex(c=>c.type==='marks');
+  if(t==='date')S.cols.splice(ni+1,0,C('日付','date',1.5));
+  else if(t==='marks')S.cols.push(C('自己評価','marks',2));
+  else if(t==='pre')S.cols.splice(Math.max(ni,di)+1,0,C('めあて','lines',5,{prefill:true}));
+  else S.cols.splice(mi<0?S.cols.length:mi,0,C(d.name,t==='blank'?'blank':'lines',4))},
+ two(){S.page.pages=S.page.pages==='side'?'2up':2}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='print'){window.print();return}
+  if(a==='adv'){ADV=!ADV;lsSet('mr_adv',ADV?'1':'');renderPanel();return}
   if(!ACT[a])return;snap();ACT[a](b.dataset);renderAll();save()});
 
 /* ---------- プレビューでの直接編集 ---------- */
@@ -532,12 +581,13 @@ const dt=t=>{const d=new Date(t||0);return d.getFullYear()+'/'+(d.getMonth()+1)+
 
 // 新しく作る・ひな形
 async function dlgNew(){const mine=await DB.all('templates');
-  openDlg(`<h2>新しく作る — ひな形を選んでください</h2>${[['型でえらぶ（どの教科でも使えます）',0,NKATA],['教科でえらぶ',NKATA,TEMPLATES.length]].map(([h,a,b])=>`<h3>${h}</h3><div class="tgrid">${TEMPLATES.slice(a,b).map((t,i)=>`<button data-t="${a+i}"><b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div>`).join('')}<p class="lab">教科名・枠の名前・列は、作ったあとで自由に変えられます。</p>`+
+  openDlg(`<h2>新しく作る — ひな形を選んでください</h2><div class="row"><span class="lab">用紙の向き</span><button data-or="portrait" class="${newOr==='portrait'?'pri':''}">縦で作る</button><button data-or="landscape" class="${newOr==='landscape'?'pri':''}">横で作る</button><span class="lab">（あとから「かんたん設定」で変えられます）</span></div>${[['型でえらぶ（どの教科でも使えます）',0,NKATA],['教科でえらぶ',NKATA,TEMPLATES.length]].map(([h,a,b])=>`<h3>${h}</h3><div class="tgrid">${TEMPLATES.slice(a,b).map((t,i)=>`<button data-t="${a+i}"><b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div>`).join('')}<p class="lab">教科名・枠の名前・列は、作ったあとで自由に変えられます。</p>`+
    `<h3>わたしのひな形</h3>`+(mine.length?mine.map(t=>`<div class="li"><span class="t"><b>${esc(t.name)}</b></span><button data-m="${t.id}">これで作る</button><button class="dng" data-md="${t.id}">削除</button></div>`).join(''):'<p class="lab">まだありません。</p>')+
    `<div class="row" style="margin-top:12px"><button id="tplSave">いまのシートの構成を「わたしのひな形」に保存</button><span class="sp" style="flex:1"></span><button data-close>とじる</button></div>`);
   const box=$('#dbox');
   box.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.t!==undefined){await saveNow();setSheet(TEMPLATES[+b.dataset.t].make());save();closeDlg()}
+    if(b.dataset.or){newOr=b.dataset.or;dlgNew()}
+    else if(b.dataset.t!==undefined){await saveNow();const n=TEMPLATES[+b.dataset.t].make();if(newOr==='landscape'){n.page.orient='landscape';n.page.pages='side'}setSheet(n);save();closeDlg()}
     else if(b.dataset.m){const t=mine.find(x=>x.id===b.dataset.m);await saveNow();const s=JSON.parse(JSON.stringify(t.sheet));s.id=uid();setSheet(s);save();closeDlg()}
     else if(b.dataset.md){if(await ask('このひな形を削除しますか？',{ok:'削除する'})){await DB.del('templates',b.dataset.md);dlgNew()}}
     else if(b.id==='tplSave'){const name=await ask('ひな形の名前',{input:(S.subject||'')+'のひな形',ok:'保存する'});if(!name)return;
@@ -569,12 +619,12 @@ async function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){o=null}
   await saveNow();s.id=uid();setSheet(s);await saveNow();return true}
 $('#file').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;const t=await fl.text();e.target.value='';if(await importText(t))ask('読み込みました。',{alert:1})});
 function dlgHelp(){openDlg(`<h2>使い方</h2><ol class="help">
- <li><b>「＋ 新しく作る」</b>で、ひな形を選びます。</li>
- <li>左の<b>①〜⑤</b>を上から順に入力します。右の印刷イメージにすぐ反映されます。</li>
- <li>印刷イメージの<b>色のつく所はクリックして直接入力</b>できます（単元名・課題・枠の名前など）。</li>
- <li><b>③</b>で時間数を「＋」「－」で変えます。列の追加・名前・幅・書き方（罫線、マス目、◎○△ など）もここです。</li>
- <li>「各時間の設定」で、<b>見出し</b>（つかむ・調べる など）、<b>複数の時間をまとめる</b>、途中への挿入・削除・並べ替えができます。</li>
- <li><b>⑤</b>で用紙と枚数を選び、<b>「印刷・PDF」</b>を押します。印刷画面では余白「なし」、倍率「100%」にします。PDFにするときは送信先で「PDFに保存」を選びます。</li>
+ <li><b>「＋ 新しく作る」</b>で、縦か横かを選び、ひな形を1つ押します。</li>
+ <li>左の<b>「かんたん設定」</b>で、教科・学年・単元名・時間数・単元の課題を入れます。これだけで1枚できます。</li>
+ <li>「毎時間に書くこと」「単元のはじめ・終わりに書くこと」は、<b>ボタンを押して入れる／外す</b>だけです。</li>
+ <li><b>「印刷・PDF保存」</b>を押します。印刷画面では余白「なし」、倍率「100%」にします。</li>
+ <li>枠の名前や幅、並べ替え、見出し（つかむ・調べる）、複数の時間をまとめる、余白・とじしろ・ふりがななどは、<b>「くわしい設定」</b>を開くと変えられます。</li>
+ <li>印刷イメージの<b>色のつく所はクリックして直接入力</b>もできます。</li>
 </ol>
 <h3>保存について</h3><ul class="help">
  <li>入力は<b>自動で保存</b>されます（このパソコンのこのブラウザの中）。「一覧」から開く・複製・名前変更・削除ができます。</li>
@@ -592,7 +642,7 @@ function dlgHelp(){openDlg(`<h2>使い方</h2><ol class="help">
  <li>印刷機（輪転機）で端が欠けるときは、⑤の<b>余白を「広い」</b>にします。網かけが汚れるときは<b>網かけをオフ</b>にします。</li>
  <li>ファイルにとじる・ノートに貼るときは、⑤の<b>とじしろ</b>を付けます。ノートに貼るなら用紙は<b>B5</b>が便利です。</li>
  <li>2枚に分けたときは、プリンターの<b>両面印刷（長辺とじ）</b>を選びます。とじしろは裏面では自動で反対側に付きます。</li>
- <li>B4・A3の紙1枚にまとめたいときは、⑤の枚数で<b>「横長の紙1枚に左右2ページ（見開き）」</b>を選びます。左に単元のはじめと前半、右に後半とまとめが並びます。</li>
+ <li>B4・A3の紙1枚にまとめたいときは、⑤で向きを<b>「横」</b>にします。並べ方は「左に単元のはじめ・まとめ、右に毎時間」と「見開き（左に前半、右に後半）」から選べます。</li>
  <li>A4で作って、コピー機でB4・A3に<b>拡大コピー</b>しても使えます。</li>
 </ul><div class="row" style="justify-content:flex-end"><button class="pri" data-close>とじる</button></div>`)}
 
@@ -613,7 +663,7 @@ window.addEventListener('pagehide',()=>{if(S)saveNow()});
 /* ---------- 起動 ---------- */
 (async()=>{await DB.open();let all=[];try{all=await DB.all('sheets')}catch(e){}
   const last=lsGet('mr_last');const s=all.find(x=>x.id===last)||all.sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
-  if(s)setSheet(s);else{setSheet(tStandard());save()}
+  if(s)setSheet(s);else{setSheet(tStandard());save();dlgNew()}
   $('#status').textContent=s?'保存済み':'';
   window.__app={get S(){return S},layout:()=>L,setCount:n=>{snap();setCount(n);renderAll();save()},set:(p,v)=>{snap();sp(p,v);renderAll();save()},importText,exportData:()=>JSON.stringify({app:'manabi-rubric',v:1,sheet:S}),saveNow,DB};
 })();
