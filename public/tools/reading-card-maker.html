@@ -7,6 +7,7 @@
 <style>
   :root {
     --accent: #2d6cdf;
+    --accent-soft: #eaf1ff;
     --line: #d7dde5;
     --muted: #5b6673;
     --sat: #1d6fb8;
@@ -18,279 +19,244 @@
     background: #f4f6f8;
     color: #333;
     margin: 0;
-    padding: 20px;
   }
+  button, input, select { font-family: inherit; color: inherit; }
 
-  /* ===== 設定パネル（印刷には出さない） ===== */
-  .no-print {
+  /* ===== 画面：左に設定、右に紙 ===== */
+  #app {
+    display: grid;
+    grid-template-columns: minmax(380px, 460px) minmax(0, 1fr);
+    gap: 18px;
+    max-width: 1700px;
+    margin: 0 auto;
+    padding: 16px;
+    align-items: start;
+  }
+  #panel {
     background: #fff;
     border-radius: 12px;
-    padding: 20px 22px;
+    padding: 18px;
     box-shadow: 0 2px 8px rgba(0,0,0,.08);
-    max-width: 760px;
-    margin: 0 auto 22px;
   }
-  .no-print h1 {
-    color: var(--accent);
-    font-size: 21px;
-    margin: 0 0 4px;
-  }
-  .lead {
-    font-size: 13px;
-    color: var(--muted);
-    margin: 0 0 18px;
-    line-height: 1.7;
-  }
-  fieldset {
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 12px 14px 14px;
-    margin: 0 0 14px;
-  }
-  legend {
-    font-size: 13px;
-    font-weight: bold;
-    color: var(--accent);
-    padding: 0 6px;
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px 18px;
-    align-items: flex-end;
-  }
+  #panel h1 { color: var(--accent); font-size: 21px; margin: 0 0 4px; }
+  .lead { font-size: 13px; color: var(--muted); margin: 0 0 14px; line-height: 1.7; }
+  .sec { border-top: 1px solid var(--line); padding: 14px 0; }
+  .sec h2 { font-size: 15px; margin: 0 0 9px; color: #2b3a4d; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
   .field { display: flex; flex-direction: column; gap: 4px; }
   .field > span { font-size: 12px; font-weight: bold; color: #444; }
-  input[type="text"], input[type="number"], select {
-    padding: 7px 10px;
-    border: 1px solid #c5ccd6;
+  input[type="text"], select {
+    padding: 7px 9px;
+    border: 1px solid #b9c2ce;
     border-radius: 6px;
     font-size: 14px;
-    font-family: inherit;
     background: #fff;
+    min-height: 38px;
+    max-width: 100%;
   }
-  input[type="text"] { min-width: 180px; }
-  .checks { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-  .checks label {
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
+  label.ck { font-size: 14px; display: flex; align-items: center; gap: 7px; cursor: pointer; min-height: 32px; }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+  .hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; line-height: 1.7; }
+  :focus-visible { outline: 3px solid #f0a020; outline-offset: 1px; }
+
+  /* 年・月のタブ */
+  .ytabs { display: flex; gap: 6px; margin-bottom: 7px; }
+  .mtabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .tab {
+    border: 1px solid #b9c2ce;
+    background: #fff;
+    border-radius: 8px;
+    min-height: 40px;
+    font-size: 15px;
+    font-weight: bold;
     cursor: pointer;
+    padding: 4px 6px;
   }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-  button {
-    font-family: inherit;
+  .ytabs .tab { flex: 1; }
+  .ytabs .arw { flex: 0 0 44px; }
+  .tab:hover { background: var(--accent-soft); }
+  .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #ym-info { font-size: 13px; margin: 9px 0 0; color: #2b3a4d; }
+
+  /* 様式のボタン */
+  .forms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form {
+    border: 2px solid #b9c2ce;
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px 6px;
+    cursor: pointer;
     font-size: 14px;
     font-weight: bold;
-    padding: 10px 20px;
-    border-radius: 999px;
-    border: none;
-    cursor: pointer;
+    line-height: 1.45;
   }
-  .primary { background: var(--accent); color: #fff; }
-  .primary:hover { background: #2559b8; }
-  .ghost { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
-  .ghost:hover { background: #eef3fc; }
-  .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; line-height: 1.7; }
+  .form small { display: block; font-weight: normal; font-size: 12px; color: var(--muted); }
+  .form svg { display: block; margin: 0 auto 6px; height: 58px; }
+  .form:hover { background: var(--accent-soft); }
+  .form.on { border-color: var(--accent); background: var(--accent-soft); }
 
-  /* ===== A4の用紙 ===== */
-  /* overflow: hidden がないと、縮小しても場所取りは 210mm のままで
-     せまい画面でページが横にはみ出す。 */
-  #sheet-wrap { max-width: 760px; margin: 0 auto; overflow: hidden; }
-  .sheet {
-    width: 210mm;
-    min-height: 297mm;
-    padding: 12mm 12mm 10mm;
-    margin: 0 auto 20px;
-    background: #fff;
-    box-shadow: 0 2px 10px rgba(0,0,0,.12);
-    transform-origin: top center;
-  }
-  /* 画面では用紙を縮めて全体が見えるようにする（印刷には影響しない） */
-  @media (max-width: 840px) {
-    .sheet { transform: scale(.45); transform-origin: top left; margin-bottom: -150mm; }
-  }
+  /* 枠の言葉 */
+  .cols { display: grid; gap: 5px; }
+  .col { display: flex; align-items: center; gap: 8px; }
+  .col input[type="text"] { flex: 1; min-width: 0; }
+  .col.off input[type="text"] { opacity: .5; }
+  .col .fix { width: 18px; text-align: center; font-size: 11px; color: var(--muted); flex: none; }
 
-  .card { page-break-inside: avoid; }
-  .card + .card { margin-top: 8mm; padding-top: 8mm; border-top: 1px dashed #aaa; }
+  .btn { font-size: 14px; font-weight: bold; padding: 9px 18px; border-radius: 999px; cursor: pointer; border: 1px solid var(--accent); background: #fff; color: var(--accent); }
+  .btn:hover { background: var(--accent-soft); }
+  .btn.pri { background: var(--accent); color: #fff; font-size: 16px; padding: 11px 28px; }
+  .btn.pri:hover { background: #2559b8; }
 
-  .card-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 10px;
-    margin-bottom: 5mm;
-  }
-  .card-title { font-size: 20pt; font-weight: bold; letter-spacing: .05em; }
-  .card-sub { font-size: 11pt; color: #333; }
-  .name-row {
-    display: flex;
-    gap: 6mm;
-    font-size: 11pt;
-    align-items: flex-end;
-  }
-  .name-box {
-    border-bottom: 1.2px solid #333;
-    min-width: 34mm;
-    padding: 0 2mm 1mm;
-  }
-  .name-box.small { min-width: 16mm; }
+  /* 右側 */
+  #view { position: sticky; top: 16px; min-width: 0; }
+  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+  #bar p { margin: 0; font-size: 13px; color: #2b3a4d; line-height: 1.6; }
+  #stage { overflow: auto; max-height: calc(100vh - 100px); }
 
-  .goal {
-    border: 1.2px solid #333;
-    border-radius: 2mm;
-    padding: 2mm 3mm;
-    font-size: 10.5pt;
-    margin-bottom: 4mm;
-    display: flex;
-    gap: 3mm;
-    align-items: baseline;
-  }
-  .goal b { white-space: nowrap; }
-  .goal .blank { flex: 1; border-bottom: 1px dotted #666; min-height: 6mm; }
+  /* ===== 紙 ===== */
+  .pw { margin: 0 auto 16px; overflow: hidden; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.14); }
+  .sheet { padding: 10mm; transform-origin: 0 0; color: #000; }
+  .sheet.tate { width: 210mm; height: 297mm; }
+  .sheet.yoko { width: 297mm; height: 210mm; }
+  .card { overflow: hidden; }
 
-  /* 2列のとき、月の前半と後半を左右に並べる */
-  .two-col { display: flex; gap: 6mm; align-items: flex-start; }
-  .two-col > table { flex: 1; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; padding-bottom: 3mm; }
+  .hd-l { display: flex; align-items: baseline; gap: 5mm; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .card-title { font-size: 19pt; font-weight: bold; letter-spacing: .04em; line-height: 1.25; }
+  .card-ym { font-size: 14pt; font-weight: bold; }
+  .name-row { display: flex; gap: 3mm; font-size: 11pt; align-items: flex-end; white-space: nowrap; flex: none; }
+  .nb { display: inline-block; border-bottom: .3mm solid #333; text-align: center; vertical-align: bottom; min-width: 9mm; height: 6mm; line-height: 6mm; }
+  .nb.long { min-width: 42mm; }
 
-  table { width: 100%; border-collapse: collapse; }
-  th, td {
-    border: 1px solid #333;
-    text-align: center;
-    font-size: 10pt;
-    padding: 0;
-    height: 7.2mm;
-  }
-  th { background: #eef2f7; font-weight: bold; font-size: 9.5pt; }
-  td.day-num { width: 9mm; }
-  td.day-week { width: 9mm; }
-  td.hol { font-size: 7pt; width: 16mm; color: var(--sun); line-height: 1.2; }
+  .goal { border: .3mm solid #333; border-radius: 1.5mm; padding: 0 3mm; height: 10mm; margin-bottom: 3mm; font-size: 10.5pt; display: flex; align-items: center; }
+  .legend { font-size: 9pt; padding-bottom: 1.5mm; line-height: 1.3; white-space: nowrap; overflow: hidden; }
+  .foot { height: 10mm; padding-top: 3mm; font-size: 10pt; display: flex; gap: 3mm; align-items: flex-end; }
+  .foot i { flex: 1; border-bottom: .3mm dotted #555; height: 6mm; }
+
+  .tables { display: flex; gap: 6mm; align-items: flex-start; }
+  .tables > table { flex: 1 1 0; width: 0; }
+  table { border-collapse: collapse; table-layout: fixed; }
+  .sheet th, .sheet td { border: .25mm solid #333; text-align: center; vertical-align: middle; padding: 0; overflow: hidden; }
+  .sheet th { background: #eef2f7; font-weight: bold; }
+  .sheet th div { word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; padding: 0 .4mm; }
+  .sheet td { font-size: 11pt; line-height: 1; }
+  .sheet td.hol { font-size: 7pt; color: var(--sun); text-align: left; padding-left: 1.5mm; }
+  .sheet td.mk { font-size: 9pt; color: #444; white-space: nowrap; letter-spacing: .12em; }
   .sat { color: var(--sat); }
   .sun { color: var(--sun); }
-  tr.off td { background: #f6f6f6; }
+  tr.off td { background: #f3f3f3; }
 
-  .foot-note {
-    margin-top: 3mm;
-    font-size: 9pt;
-    color: #333;
-    display: flex;
-    gap: 4mm;
-    align-items: baseline;
+  @media (max-width: 900px) {
+    #app { display: block; padding: 10px; }
+    #view { position: static; margin-top: 14px; }
+    #stage { max-height: none; }
   }
-  .foot-note .blank { flex: 1; border-bottom: 1px dotted #666; min-height: 5mm; }
 
   @media print {
-    body { background: #fff; padding: 0; }
-    .no-print { display: none !important; }
-    #sheet-wrap { max-width: none; }
-    .sheet {
-      width: auto;
-      min-height: 0;
-      margin: 0;
-      padding: 0;
-      box-shadow: none;
-      transform: none !important;
-    }
-    .sheet + .sheet { page-break-before: always; }
-    @page { size: A4 portrait; margin: 12mm; }
+    body { background: #fff; }
+    #panel, #bar { display: none !important; }
+    #app { display: block; padding: 0; margin: 0; max-width: none; }
+    #view { position: static; margin: 0; }
+    #stage { overflow: visible; max-height: none; }
+    .pw { width: auto !important; height: auto !important; margin: 0; box-shadow: none; overflow: visible; break-after: page; }
+    .pw:last-child { break-after: auto; }
+    .sheet { transform: none !important; padding: 0; width: auto !important; height: auto !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
+<style id="page-style">@page { size: A4 portrait; margin: 10mm; }</style>
 </head>
 <body>
+<div id="app">
 
-<div class="no-print">
+<div id="panel">
   <h1>音読カードメーカー</h1>
-  <p class="lead">
-    学年と月を選ぶだけで、日付と曜日が入った音読カード・家庭学習カードがA4で印刷できます。
-    土日と祝日には色がつき、祝日の名前も入ります。毎月の日付の打ち直しが要りません。<br>
-    <strong>名前は手書きの欄にしてあります。</strong>児童名などの個人情報を入力する必要はありません。
-    入力した内容はこのパソコンの中だけで処理され、外部には送信されません。
-  </p>
+  <p class="lead">年と月を押すだけで、日にちと曜日が合った音読カードができます。名前は手書きの欄なので、児童名を入力する必要はありません。設定はこのパソコンの中だけに保存されます。</p>
 
-  <fieldset>
-    <legend>カードの内容</legend>
+  <div class="sec">
+    <h2>① 年と月</h2>
+    <div class="ytabs" id="years"></div>
+    <div class="mtabs" id="months"></div>
+    <p id="ym-info"></p>
+    <div class="row" style="margin-top:10px">
+      <label class="field"><span>まとめて作る（えらんだ月から）</span><select id="count"></select></label>
+      <label class="field"><span>入れる日</span>
+        <select id="dayfilter">
+          <option value="all">全部の日</option>
+          <option value="weekday">平日だけ（土日祝なし）</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>② 様式</h2>
+    <div class="forms">
+      <button type="button" class="form" data-layout="tate">
+        <svg viewBox="0 0 42 58" aria-hidden="true"><rect x="1" y="1" width="40" height="56" fill="#fff" stroke="#456" stroke-width="1.5"/><path d="M6 12h30M6 17h30M6 22h30M6 27h30M6 32h30M6 37h30M6 42h30M6 47h30M6 52h30M6 12v40M36 12v40M12 12v40" stroke="#456" fill="none"/></svg>
+        たて・1列<small>1日〜月末まで</small>
+      </button>
+      <button type="button" class="form" data-layout="yoko">
+        <svg viewBox="0 0 82 58" aria-hidden="true"><rect x="1" y="1" width="80" height="56" fill="#fff" stroke="#456" stroke-width="1.5"/><path d="M6 14h32M6 21h32M6 28h32M6 35h32M6 42h32M6 49h32M6 14v35M38 14v35M12 14v35M44 14h32M44 21h32M44 28h32M44 35h32M44 42h32M44 49h32M44 14v35M76 14v35M50 14v35" stroke="#456" fill="none"/></svg>
+        よこ・左右<small>左 1〜15日／右 16日〜月末</small>
+      </button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>③ 枠と言葉</h2>
+    <p class="hint" style="margin:0 0 8px">✓をはずすと枠が消えます。言葉は書きかえられます。</p>
+    <div class="cols" id="cols"></div>
+    <div class="row" style="margin-top:10px">
+      <label class="field"><span>「読めた」の枠の中</span>
+        <select id="mark">
+          <option value="blank">空らん（◎○△を書く）</option>
+          <option value="print">◎○△を印刷（丸でかこむ）</option>
+        </select>
+      </label>
+      <button type="button" class="btn" id="btn-words">言葉を元にもどす</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>④ 題名・そのほか</h2>
     <div class="row">
-      <label class="field">
-        <span>カードの種類</span>
+      <label class="field"><span>カードの種類</span>
         <select id="preset">
           <option value="ondoku">音読カード</option>
           <option value="katei">家庭学習カード</option>
-          <option value="free">自由（題名を自分で書く）</option>
+          <option value="free">自由</option>
         </select>
       </label>
-      <label class="field">
-        <span>題名</span>
-        <input type="text" id="title" value="おんどくカード">
-      </label>
-      <label class="field">
-        <span>年</span>
-        <input type="number" id="year" min="2020" max="2099" step="1">
-      </label>
-      <label class="field">
-        <span>月</span>
-        <select id="month"></select>
-      </label>
-      <label class="field">
-        <span>学年</span>
+      <label class="field"><span>カードの題名</span><input type="text" id="title" maxlength="30"></label>
+      <label class="field"><span>学年</span>
         <select id="grade">
-          <option value="1">1年</option>
-          <option value="2">2年</option>
-          <option value="3">3年</option>
-          <option value="4">4年</option>
-          <option value="5">5年</option>
-          <option value="6">6年</option>
+          <option value="1">1年</option><option value="2">2年</option><option value="3">3年</option>
+          <option value="4">4年</option><option value="5">5年</option><option value="6">6年</option>
+          <option value="blank">書きこむ</option>
         </select>
       </label>
     </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>記入する欄（チェックを外すと列が消えます）</legend>
-    <div class="checks" id="col-checks"></div>
-    <div class="row" style="margin-top:12px">
-      <label class="field">
-        <span>「読んだところ」欄の見出し</span>
-        <input type="text" id="colA" value="よんだところ">
-      </label>
+    <div style="margin-top:8px">
+      <label class="ck"><input type="checkbox" id="kana"> ひらがなで表示（1・2年生むけ）</label>
+      <label class="ck"><input type="checkbox" id="goal"> 「今月のめあて」を入れる</label>
+      <label class="ck"><input type="checkbox" id="comment"> 下に「ひとこと」を入れる</label>
+      <label class="ck"><input type="checkbox" id="legend"> 記号の説明を入れる</label>
+      <input type="text" id="legendText" maxlength="60" style="width:100%" aria-label="記号の説明の文">
     </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>作り方</legend>
-    <div class="row">
-      <label class="field">
-        <span>入れる日</span>
-        <select id="dayfilter">
-          <option value="all">その月の全部の日</option>
-          <option value="weekday">平日だけ（土日祝を入れない）</option>
-        </select>
-      </label>
-      <label class="field">
-        <span>ならべ方</span>
-        <select id="percard">
-          <option value="1">1列（たてに長く）</option>
-          <option value="2">2列（月の前半と後半を左右に）</option>
-        </select>
-      </label>
-      <div class="checks" style="padding-bottom:6px">
-        <label><input type="checkbox" id="kana"> ひらがなで表示（1・2年生むけ）</label>
-        <label><input type="checkbox" id="goal" checked> 「今月のめあて」欄を入れる</label>
-        <label><input type="checkbox" id="comment" checked> 下に「ひとこと」欄を入れる</label>
-      </div>
-    </div>
-    <div class="btn-row">
-      <button class="primary" id="btn-print">印刷する</button>
-      <button class="ghost" id="btn-reset">はじめの設定にもどす</button>
-    </div>
-    <p class="hint">
-      印刷の画面が出たら、用紙は「A4・たて」、拡大縮小は「なし（100%）」にしてください。
-      背景の色がうすく出ないときは、印刷画面の「背景のグラフィック」にチェックを入れてください。
-    </p>
-  </fieldset>
+    <div style="margin-top:14px"><button type="button" class="btn" id="btn-reset">はじめの設定にもどす</button></div>
+  </div>
 </div>
 
-<div id="sheet-wrap"></div>
+<div id="view">
+  <div id="bar">
+    <button type="button" class="btn pri" id="btn-print">印刷する</button>
+    <p id="print-info"></p>
+  </div>
+  <div id="stage"></div>
+</div>
+
+</div>
 
 <script>
 (function () {
@@ -298,63 +264,59 @@
 
   // 保存のキー名は変えないこと（変えると利用者の設定が消えたのと同じになる）
   var STORAGE_KEY = "reading_card_settings_v1";
-
   var WEEK = ["日", "月", "火", "水", "木", "金", "土"];
+  var MM = 96 / 25.4;
+  var $ = function (id) { return document.getElementById(id); };
 
-  // 列の定義。idは保存に使うので変えない。
+  // 枠の定義。idは保存に使うので変えない。w = 幅（mm）[たて, よこ]。題名（range）は残りの幅ぜんぶ。
   var COLUMNS = [
-    { id: "range",  label: "よんだところ",       kana: "よんだところ",       w: "" ,   on: true  },
-    { id: "times",  label: "回数",               kana: "かいすう",           w: "14mm", on: true  },
-    { id: "rating", label: "できばえ",           kana: "できばえ",           w: "18mm", on: true  },
-    { id: "sign",   label: "おうちの人のサイン", kana: "おうちのひと",       w: "26mm", on: true  },
-    { id: "teacher",label: "先生から",           kana: "せんせいから",       w: "18mm", on: false }
+    { id: "day",     label: "日にち",               kana: "ひにち",               w: [12, 11], fixed: true },
+    { id: "week",    label: "曜日",                 kana: "ようび",               w: [12, 11], fixed: true },
+    { id: "range",   label: "題名",                 kana: "だいめい",             w: null },
+    { id: "times",   label: "回数",                 kana: "かいすう",             w: [14, 13.5] },
+    { id: "sura",    label: "すらすら読めた",       kana: "すらすらよめた",       w: [18, 14.5], mark: true },
+    { id: "haki",    label: "はきはき読めた",       kana: "はきはきよめた",       w: [18, 14.5], mark: true },
+    { id: "kimochi", label: "気持ちを込めて読めた", kana: "きもちをこめてよめた", w: [18, 14.5], mark: true },
+    { id: "rating",  label: "できばえ",             kana: "できばえ",             w: [18, 14.5], mark: true },
+    { id: "sign",    label: "親のサイン",           kana: "おやのサイン",         w: [18, 14] },
+    { id: "teacher", label: "先生のサイン",         kana: "せんせいのサイン",     w: [18, 14] }
   ];
-
+  var WORDS = {
+    range: ["題名", "読んだところ", "読んだ題名", "教材名"],
+    sura: ["すらすら読めた", "つかえずに読めた"],
+    haki: ["はきはき読めた", "はっきり読めた", "大きな声で読めた"],
+    kimochi: ["気持ちを込めて読めた", "様子を思いうかべて読めた"],
+    sign: ["親のサイン", "おうちの人のサイン", "保護者のサイン"],
+    teacher: ["先生のサイン", "先生から", "先生のしるし"]
+  };
   var PRESETS = {
-    ondoku: { title: "おんどくカード", colA: "よんだところ" },
-    katei:  { title: "家庭学習カード", colA: "やったこと" },
-    free:   { title: "",               colA: "" }
+    ondoku: { title: "音読カード", kana: "おんどくカード", words: {},
+              on: ["range", "times", "sura", "haki", "kimochi", "sign", "teacher"] },
+    katei:  { title: "家庭学習カード", kana: "かていがくしゅうカード",
+              words: { range: ["やったこと", "やったこと"], times: ["時間", "じかん"] },
+              on: ["range", "times", "rating", "sign", "teacher"] }
   };
+  var LEGEND = ["◎ とてもよくできた　○ できた　△ もう少し", "◎ とてもよくできた　○ できた　△ もうすこし"];
 
-  var el = {
-    preset: document.getElementById("preset"),
-    title: document.getElementById("title"),
-    year: document.getElementById("year"),
-    month: document.getElementById("month"),
-    grade: document.getElementById("grade"),
-    colA: document.getElementById("colA"),
-    checks: document.getElementById("col-checks"),
-    dayfilter: document.getElementById("dayfilter"),
-    percard: document.getElementById("percard"),
-    kana: document.getElementById("kana"),
-    goal: document.getElementById("goal"),
-    comment: document.getElementById("comment"),
-    wrap: document.getElementById("sheet-wrap")
-  };
-
-  /* ---------- 祝日（時間割メーカーと同じ考え方で計算する） ---------- */
-
+  /* ---------- 祝日 ---------- */
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function key(y, m, d) { return y + "-" + pad(m) + "-" + pad(d); }
-
   function nthMonday(year, month, nth) {
-    var d = new Date(year, month - 1, 1);
-    var shift = (8 - d.getDay()) % 7;
-    return new Date(year, month - 1, 1 + shift + (nth - 1) * 7).getDate();
+    var shift = (8 - new Date(year, month - 1, 1).getDay()) % 7;
+    return 1 + shift + (nth - 1) * 7;
   }
-
   function addDays(ds, n) {
     var p = ds.split("-");
     var d = new Date(+p[0], +p[1] - 1, +p[2] + n);
     return key(d.getFullYear(), d.getMonth() + 1, d.getDate());
   }
+  function dayOf(ds) { var p = ds.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
 
   var holidayCache = {};
   function holidayMapOf(year) {
     if (holidayCache[year]) return holidayCache[year];
     var map = {};
     function put(m, d, name) { map[key(year, m, d)] = name; }
-
     put(1, 1, "元日");
     put(1, nthMonday(year, 1, 2), "成人の日");
     put(2, 11, "建国記念の日");
@@ -372,360 +334,322 @@
     put(10, nthMonday(year, 10, 2), "スポーツの日");
     put(11, 3, "文化の日");
     put(11, 23, "勤労感謝の日");
-
     // 日曜と重なった祝日は、次の平日が振替休日
-    Object.keys(map).slice().sort().forEach(function (k) {
-      var p = k.split("-");
-      if (new Date(+p[0], +p[1] - 1, +p[2]).getDay() !== 0) return;
+    Object.keys(map).sort().forEach(function (k) {
+      if (dayOf(k) !== 0) return;
       var next = addDays(k, 1);
       while (map[next]) next = addDays(next, 1);
       map[next] = "振替休日";
     });
-
     // 祝日と祝日に挟まれた平日は「国民の休日」
-    Object.keys(map).slice().sort().forEach(function (k) {
-      var next2 = addDays(k, 2), mid = addDays(k, 1);
-      var p = mid.split("-");
-      if (map[next2] && !map[mid] && new Date(+p[0], +p[1] - 1, +p[2]).getDay() !== 0) {
-        map[mid] = "国民の休日";
-      }
+    Object.keys(map).sort().forEach(function (k) {
+      var mid = addDays(k, 1);
+      if (map[addDays(k, 2)] && !map[mid] && dayOf(mid) !== 0) map[mid] = "国民の休日";
     });
-
     holidayCache[year] = map;
     return map;
   }
 
-  /* ---------- 設定の読み書き ---------- */
-
-  function currentSettings() {
-    var cols = {};
-    COLUMNS.forEach(function (c) {
-      var cb = document.getElementById("col-" + c.id);
-      cols[c.id] = cb ? cb.checked : c.on;
-    });
-    return {
-      preset: el.preset.value,
-      title: el.title.value,
-      year: +el.year.value,
-      month: +el.month.value,
-      grade: el.grade.value,
-      colA: el.colA.value,
-      cols: cols,
-      dayfilter: el.dayfilter.value,
-      percard: el.percard.value,
-      kana: el.kana.checked,
-      goal: el.goal.checked,
-      comment: el.comment.checked
-    };
+  /* ---------- 設定 ---------- */
+  function colOf(id) { return COLUMNS.filter(function (c) { return c.id === id; })[0]; }
+  // その種類・ひらがな表示のときの、はじめの言葉
+  function wordOf(preset, id, kana) {
+    var p = PRESETS[preset], c = colOf(id);
+    if (p && p.words[id]) return p.words[id][kana ? 1 : 0];
+    return kana ? c.kana : c.label;
   }
-
-  function save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentSettings()));
-    } catch (e) {
-      // 保存できなくても使えるので、ここでは何もしない
-    }
-  }
-
-  function load() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      var s = JSON.parse(raw);
-      if (!s || typeof s !== "object") return null;
-      return s;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  /* ---------- 画面を組み立てる ---------- */
-
-  function buildMonthOptions() {
-    for (var m = 1; m <= 12; m++) {
-      var o = document.createElement("option");
-      o.value = m;
-      o.textContent = m + "月";
-      el.month.appendChild(o);
-    }
-  }
-
-  function buildColumnChecks() {
-    COLUMNS.forEach(function (c) {
-      var label = document.createElement("label");
-      var cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.id = "col-" + c.id;
-      cb.checked = c.on;
-      cb.addEventListener("change", update);
-      label.appendChild(cb);
-      label.appendChild(document.createTextNode(c.label));
-      el.checks.appendChild(label);
-    });
-  }
-
-  function applyDefaults() {
-    var now = new Date();
+  function defaultYM() {
     // 月末が近いときは翌月を出す（来月ぶんを作ることが多いため）
-    var y = now.getFullYear(), m = now.getMonth() + 1;
-    if (now.getDate() >= 20) {
-      m += 1;
-      if (m > 12) { m = 1; y += 1; }
-    }
-    el.year.value = y;
-    el.month.value = m;
+    var now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
+    if (now.getDate() >= 20) { m += 1; if (m > 12) { m = 1; y += 1; } }
+    return { y: y, m: m };
   }
+  function defaults() {
+    var ym = defaultYM();
+    var s = { v: 2, preset: "ondoku", title: PRESETS.ondoku.title, year: ym.y, month: ym.m, count: 1, grade: "1",
+      layout: "tate", dayfilter: "all", mark: "blank", kana: false, goal: true, comment: true,
+      legend: true, legendText: LEGEND[0], cols: {}, labels: {} };
+    applyPresetCols(s);
+    return s;
+  }
+  function applyPresetCols(s) {
+    var p = PRESETS[s.preset];
+    if (!p) return;
+    COLUMNS.forEach(function (c) {
+      s.cols[c.id] = !!c.fixed || p.on.indexOf(c.id) >= 0;
+      s.labels[c.id] = wordOf(s.preset, c.id, s.kana);
+    });
+  }
+  function load() {
+    var s = defaults(), o = null;
+    try { o = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (e) {}
+    if (!o || typeof o !== "object") return s;
+    var pick = function (k, list) { if (list.indexOf(o[k]) >= 0) s[k] = o[k]; };
+    var bool = function (k) { if (typeof o[k] === "boolean") s[k] = o[k]; };
+    pick("preset", ["ondoku", "katei", "free"]);
+    pick("grade", ["1", "2", "3", "4", "5", "6", "blank"]);
+    pick("dayfilter", ["all", "weekday"]);
+    ["kana", "goal", "comment", "legend"].forEach(bool);
+    if (s.preset === "free") { s.preset = "ondoku"; applyPresetCols(s); s.preset = "free"; } else applyPresetCols(s);
+    if (typeof o.title === "string") s.title = o.title.slice(0, 30);
 
-  function applySettings(s) {
-    if (!s) return;
-    if (s.preset) el.preset.value = s.preset;
-    if (typeof s.title === "string") el.title.value = s.title;
-    if (s.year) el.year.value = s.year;
-    if (s.month) el.month.value = s.month;
-    if (s.grade) el.grade.value = s.grade;
-    if (typeof s.colA === "string") el.colA.value = s.colA;
-    if (s.cols && typeof s.cols === "object") {
+    if (o.v === 2) {
+      pick("layout", ["tate", "yoko"]);
+      pick("mark", ["blank", "print"]);
+      if (o.count >= 1 && o.count <= 12) s.count = Math.round(o.count);
+      if (typeof o.legendText === "string") s.legendText = o.legendText.slice(0, 60);
       COLUMNS.forEach(function (c) {
-        var cb = document.getElementById("col-" + c.id);
-        if (cb && typeof s.cols[c.id] === "boolean") cb.checked = s.cols[c.id];
+        if (!c.fixed && o.cols && typeof o.cols[c.id] === "boolean") s.cols[c.id] = o.cols[c.id];
+        if (o.labels && typeof o.labels[c.id] === "string") s.labels[c.id] = o.labels[c.id].slice(0, 20);
       });
+    } else {
+      // 前の版の設定。音読カードは新しい枠にし、それ以外は使っていた枠をそのまま使う
+      s.layout = o.percard === "2" ? "yoko" : "tate";
+      if (s.kana) s.legendText = LEGEND[1];
+      if (s.preset === "ondoku") {
+        if (s.title === "おんどくカード" && !s.kana) s.title = PRESETS.ondoku.title;
+        if (typeof o.colA === "string" && o.colA && o.colA !== "よんだところ") s.labels.range = o.colA.slice(0, 20);
+      } else {
+        ["sura", "haki", "kimochi"].forEach(function (id) { s.cols[id] = false; });
+        ["range", "times", "rating", "sign", "teacher"].forEach(function (id) {
+          if (o.cols && typeof o.cols[id] === "boolean") s.cols[id] = o.cols[id];
+        });
+        s.labels.times = s.kana ? "かいすう" : "回数";
+        if (typeof o.colA === "string" && o.colA) s.labels.range = o.colA.slice(0, 20);
+      }
     }
-    if (s.dayfilter) el.dayfilter.value = s.dayfilter;
-    if (s.percard) el.percard.value = s.percard;
-    el.kana.checked = !!s.kana;
-    el.goal.checked = s.goal !== false;
-    el.comment.checked = s.comment !== false;
+    // 年月は、保存したものが今月以降のときだけ使う（先月のまま開くのを防ぐ）
+    var now = new Date(), y = +o.year, m = +o.month;
+    if (y >= 2020 && y <= 2099 && m >= 1 && m <= 12 && y * 12 + m >= now.getFullYear() * 12 + now.getMonth() + 1) {
+      s.year = y; s.month = m;
+    }
+    return s;
   }
+  function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+  var S = load();
+
+  /* ---------- 左の画面 ---------- */
+  function elt(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function tab(text, on, fn, cls) {
+    var b = elt("button", "tab" + (cls ? " " + cls : "") + (on ? " on" : ""), text);
+    b.type = "button";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.onclick = fn;
+    return b;
+  }
+  function drawYM() {
+    var box = $("years"), now = new Date().getFullYear();
+    var from = Math.min(2097, S.year < now ? S.year : S.year > now + 2 ? S.year - 2 : now);
+    var setY = function (y) { return function () { S.year = Math.max(2020, Math.min(2099, y)); drawYM(); update(); }; };
+    box.innerHTML = "";
+    var prev = tab("◀", false, setY(S.year - 1), "arw"), next = tab("▶", false, setY(S.year + 1), "arw");
+    prev.setAttribute("aria-label", "前の年"); next.setAttribute("aria-label", "次の年");
+    box.appendChild(prev);
+    for (var y = from; y < from + 3; y++) box.appendChild(tab(y + "年", y === S.year, setY(y)));
+    box.appendChild(next);
+    var mb = $("months");
+    mb.innerHTML = "";
+    for (var m = 1; m <= 12; m++) (function (m) {
+      mb.appendChild(tab(m + "月", m === S.month, function () { S.month = m; drawYM(); update(); }));
+    })(m);
+    var last = new Date(S.year, S.month, 0).getDate();
+    $("ym-info").textContent = S.year + "年" + S.month + "月：1日は" + WEEK[new Date(S.year, S.month - 1, 1).getDay()] +
+      "曜日、" + last + "日まであります。";
+  }
+  function drawCols() {
+    var box = $("cols");
+    box.innerHTML = "";
+    COLUMNS.forEach(function (c) {
+      var r = elt("div", "col" + (S.cols[c.id] ? "" : " off"));
+      if (c.fixed) r.appendChild(elt("span", "fix", "―"));
+      else {
+        var cb = elt("input");
+        cb.type = "checkbox"; cb.id = "col-" + c.id; cb.checked = S.cols[c.id];
+        cb.setAttribute("aria-label", c.label + "の枠を入れる");
+        cb.onchange = function () { S.cols[c.id] = cb.checked; r.classList.toggle("off", !cb.checked); update(); };
+        r.appendChild(cb);
+      }
+      var t = elt("input");
+      t.type = "text"; t.id = "lab-" + c.id; t.maxLength = 20; t.value = S.labels[c.id];
+      t.setAttribute("aria-label", c.label + "の枠の言葉");
+      t.oninput = function () { S.labels[c.id] = t.value; update(); };
+      r.appendChild(t);
+      if (WORDS[c.id]) {
+        var dl = elt("datalist"); dl.id = "dl-" + c.id;
+        WORDS[c.id].forEach(function (w) { var o = elt("option"); o.value = w; dl.appendChild(o); });
+        t.setAttribute("list", dl.id);
+        r.appendChild(dl);
+      }
+      box.appendChild(r);
+    });
+  }
+  function drawForm() {
+    ["preset", "title", "grade", "dayfilter", "mark", "legendText"].forEach(function (k) { $(k).value = S[k]; });
+    $("count").value = String(S.count);
+    ["kana", "goal", "comment", "legend"].forEach(function (k) { $(k).checked = S[k]; });
+    $("legendText").hidden = !S.legend;
+    document.querySelectorAll(".form").forEach(function (b) {
+      var on = b.dataset.layout === S.layout;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function drawAll() { drawYM(); drawCols(); drawForm(); update(); }
 
   /* ---------- カードを作る ---------- */
-
-  function daysOfMonth(y, m, filter) {
-    var holidays = holidayMapOf(y);
-    var last = new Date(y, m, 0).getDate();
-    var rows = [];
+  function daysOfMonth(y, m) {
+    var hol = holidayMapOf(y), last = new Date(y, m, 0).getDate(), rows = [];
     for (var d = 1; d <= last; d++) {
-      var dt = new Date(y, m - 1, d);
-      var w = dt.getDay();
-      var k = key(y, m, d);
-      var hol = holidays[k] || "";
-      var off = (w === 0 || w === 6 || !!hol);
-      if (filter === "weekday" && off) continue;
-      rows.push({ d: d, w: w, hol: hol, off: off });
+      var w = new Date(y, m - 1, d).getDay(), h = hol[key(y, m, d)] || "", off = w === 0 || w === 6 || !!h;
+      if (S.dayfilter === "weekday" && off) continue;
+      rows.push({ d: d, w: w, hol: h, off: off });
     }
     return rows;
   }
+  // 見出しは、言葉の切れ目（「読めた」の前、「を」「の」のうしろ）で折り返す
+  function headText(t) {
+    var d = elt("div");
+    t.split(/(?=読めた|読めました|よめた|よめました|サイン|込めて|こめて)|(?<=[をの])(?=[^をの])/).forEach(function (w, i) {
+      if (i) d.appendChild(elt("wbr"));
+      d.appendChild(document.createTextNode(w));
+    });
+    return d;
+  }
+  function buildTable(rows, cols) {
+    var i = S.layout === "yoko" ? 1 : 0, table = elt("table"), cg = elt("colgroup");
+    cols.forEach(function (c) { var g = elt("col"); if (c.w) g.style.width = c.w[i] + "mm"; cg.appendChild(g); });
+    table.appendChild(cg);
+    var head = elt("thead"), tr = elt("tr");
+    cols.forEach(function (c) { var th = elt("th"); th.appendChild(headText(S.labels[c.id])); tr.appendChild(th); });
+    head.appendChild(tr); table.appendChild(head);
+    var body = elt("tbody"), free = cols.filter(function (c) { return !c.fixed; });
+    var holCol = (free.filter(function (c) { return c.id === "range"; })[0] || {}).id;
+    rows.forEach(function (r) {
+      var tr = elt("tr", r.off ? "off" : "");
+      var color = r.w === 0 || r.hol ? "sun" : r.w === 6 ? "sat" : "";
+      cols.forEach(function (c) {
+        if (c.id === "day") tr.appendChild(elt("td", color, r.d));
+        else if (c.id === "week") tr.appendChild(elt("td", color, WEEK[r.w]));
+        else if (c.id === holCol && r.hol) tr.appendChild(elt("td", "hol", r.hol));
+        else if (c.mark && S.mark === "print") tr.appendChild(elt("td", "mk", "◎○△"));
+        else tr.appendChild(elt("td"));
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    return table;
+  }
+  function makeSheet(y, m, cols) {
+    var yoko = S.layout === "yoko", k = S.kana, rows = daysOfMonth(y, m);
+    var sheet = elt("div", "sheet " + S.layout), card = elt("div", "card");
+    var head = elt("div", "card-head"), l = elt("div", "hd-l");
+    l.appendChild(elt("span", "card-title", S.title));
+    l.appendChild(elt("span", "card-ym", y + "年 " + m + "月"));
+    head.appendChild(l);
+    var nr = elt("div", "name-row"), box = function (text, after, cls) {
+      var d = elt("div"); d.appendChild(elt("span", "nb" + (cls ? " " + cls : ""), text)); d.appendChild(document.createTextNode(after)); return d; };
+    nr.appendChild(box(S.grade === "blank" ? "" : S.grade, k ? "ねん" : "年"));
+    nr.appendChild(box("", k ? "くみ" : "組"));
+    var nm = elt("div"); nm.appendChild(document.createTextNode(k ? "なまえ " : "名前 ")); nm.appendChild(elt("span", "nb long"));
+    nr.appendChild(nm);
+    head.appendChild(nr); card.appendChild(head);
+    if (S.goal) { var g = elt("div", "goal"); g.appendChild(elt("b", "", k ? "こんげつのめあて" : "今月のめあて")); card.appendChild(g); }
+    if (S.legend && S.legendText.trim()) card.appendChild(elt("div", "legend", S.legendText));
 
-  function activeColumns(s) {
-    return COLUMNS.filter(function (c) { return s.cols[c.id]; }).map(function (c) {
-      var label = s.kana ? c.kana : c.label;
-      if (c.id === "range" && s.colA) label = s.colA;
-      return { id: c.id, label: label, w: c.w };
+    var tb = elt("div", "tables"), parts = [rows];
+    if (yoko) parts = [rows.filter(function (r) { return r.d <= 15; }), rows.filter(function (r) { return r.d > 15; })];
+    parts.forEach(function (p) { tb.appendChild(buildTable(p, cols)); });
+    card.appendChild(tb);
+    if (S.comment) { var f = elt("div", "foot"); f.appendChild(elt("b", "", "ひとこと")); f.appendChild(elt("i")); card.appendChild(f); }
+    sheet.appendChild(card);
+    return { sheet: sheet, card: card, tables: tb, n: Math.max.apply(null, parts.map(function (p) { return p.length; })) };
+  }
+  // 1枚に必ず収まるように、行の高さを行数から決める（31日の月でも2枚目にこぼれない）
+  function fit(o) {
+    var yoko = S.layout === "yoko", H = (yoko ? 190 : 277) - 1, headH = yoko ? 13 : 12;
+    var other = (o.card.offsetHeight - o.tables.offsetHeight) / MM;
+    var h = Math.min(11, (H - other - headH - 0.8) / o.n);
+    o.tables.querySelectorAll("tbody tr").forEach(function (tr) { tr.style.height = h.toFixed(2) + "mm"; });
+    o.tables.querySelectorAll("thead tr").forEach(function (tr) { tr.style.height = headH + "mm"; });
+    // 見出しの言葉が長いときは、枠に入るまで字を小さくする
+    o.tables.querySelectorAll("th div").forEach(function (d) {
+      var fs = yoko ? 9 : 10;
+      d.style.fontSize = fs + "pt";
+      while (fs > 5 && (d.offsetHeight > (headH - 0.8) * MM || d.scrollWidth > d.clientWidth + 1)) { fs -= 0.5; d.style.fontSize = fs + "pt"; }
+    });
+    var l = o.card.querySelector(".hd-l"), t = l.firstChild, fs = 19;
+    while (fs > 9 && l.scrollWidth > l.clientWidth + 1) { fs -= 0.5; t.style.fontSize = fs + "pt"; }
+    var lg = o.card.querySelector(".legend"), f2 = 9;
+    while (lg && f2 > 5 && lg.scrollWidth > lg.clientWidth + 1) { f2 -= 0.5; lg.style.fontSize = f2 + "pt"; }
+  }
+  function scale() {
+    var W = (S.layout === "yoko" ? 297 : 210) * MM, H = (S.layout === "yoko" ? 210 : 297) * MM, st = $("stage");
+    var z = (st.clientWidth - 6) / W;
+    // パソコンでは、紙の全体が見える大きさにする（小さくしすぎない）
+    if (window.innerWidth > 900) z = Math.min(z, Math.max(0.62, (window.innerHeight - 110) / H));
+    z = Math.max(0.2, Math.min(1.4, z));
+    document.querySelectorAll(".pw").forEach(function (p) {
+      p.style.width = W * z + "px"; p.style.height = H * z + "px";
+      p.firstChild.style.transform = "scale(" + z + ")";
     });
   }
-
-  function makeCard(s, rows, cols, twoCol) {
-    var card = document.createElement("div");
-    card.className = "card";
-
-    var head = document.createElement("div");
-    head.className = "card-head";
-    var left = document.createElement("div");
-    var t = document.createElement("div");
-    t.className = "card-title";
-    t.textContent = s.title || "カード";
-    var sub = document.createElement("div");
-    sub.className = "card-sub";
-    sub.textContent = s.year + "年 " + s.month + "月";
-    left.appendChild(t);
-    left.appendChild(sub);
-
-    var nameRow = document.createElement("div");
-    nameRow.className = "name-row";
-    nameRow.innerHTML =
-      '<div><span class="name-box small">' + s.grade + '</span>' + (s.kana ? "ねん" : "年") + '</div>' +
-      '<div><span class="name-box small"></span>' + (s.kana ? "くみ" : "組") + '</div>' +
-      '<div>' + (s.kana ? "なまえ" : "名前") + ' <span class="name-box"></span></div>';
-
-    head.appendChild(left);
-    head.appendChild(nameRow);
-    card.appendChild(head);
-
-    if (s.goal) {
-      var g = document.createElement("div");
-      g.className = "goal";
-      g.innerHTML = "<b>" + (s.kana ? "こんげつのめあて" : "今月のめあて") + "</b><span class='blank'></span>";
-      card.appendChild(g);
-    }
-
-    // 表を1つ作る。2列のときは、同じ形の表を2つ並べる。
-    function buildTable(part) {
-      var table = document.createElement("table");
-      var thead = document.createElement("thead");
-      var htr = document.createElement("tr");
-      htr.innerHTML = "<th>" + (s.kana ? "ひ" : "日") + "</th><th>" + (s.kana ? "よう" : "曜") + "</th>";
-      cols.forEach(function (c) {
-        var th = document.createElement("th");
-        th.textContent = c.label;
-        if (c.w) th.style.width = c.w;
-        htr.appendChild(th);
-      });
-      thead.appendChild(htr);
-      table.appendChild(thead);
-
-      var tbody = document.createElement("tbody");
-      part.forEach(function (r) {
-        var tr = document.createElement("tr");
-        if (r.off) tr.className = "off";
-
-        var td1 = document.createElement("td");
-        td1.className = "day-num";
-        td1.textContent = r.d;
-
-        var td2 = document.createElement("td");
-        td2.className = "day-week" + (r.w === 6 ? " sat" : (r.w === 0 || r.hol) ? " sun" : "");
-        td2.textContent = WEEK[r.w];
-
-        tr.appendChild(td1);
-        tr.appendChild(td2);
-
-        cols.forEach(function (c, i) {
-          var td = document.createElement("td");
-          // 祝日の名前は、いちばん広い「読んだところ」の列に小さく入れる
-          if (i === 0 && r.hol) {
-            td.className = "hol";
-            td.style.textAlign = "left";
-            td.style.paddingLeft = "2mm";
-            td.style.width = "";
-            td.textContent = r.hol;
-          }
-          tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      });
-      table.appendChild(tbody);
-      return table;
-    }
-
-    if (twoCol) {
-      var half = Math.ceil(rows.length / 2);
-      var box = document.createElement("div");
-      box.className = "two-col";
-      box.appendChild(buildTable(rows.slice(0, half)));
-      box.appendChild(buildTable(rows.slice(half)));
-      card.appendChild(box);
-    } else {
-      card.appendChild(buildTable(rows));
-    }
-
-    if (s.comment) {
-      var f = document.createElement("div");
-      f.className = "foot-note";
-      f.innerHTML = "<b>" + (s.kana ? "ひとこと" : "ひとこと") + "</b><span class='blank'></span>";
-      card.appendChild(f);
-    }
-
-    return card;
-  }
-
-  // A4の1枚に必ず収まるように、行の高さを行数に合わせて決める。
-  // 31日の月でも2枚目にこぼれないようにするのが目的。
-  // 逆に「平日だけ」で行が少ないときは、行を高くして書きやすくする。
-  var MM = 96 / 25.4;
-  function fitRows(card, rowCount, availableMm) {
-    var cells = card.querySelectorAll("td, th");
-    if (!cells.length) return;
-    // いったん基準の高さにして、表より上下にある部分（題名・めあて・ひとこと）の高さを測る
-    var base = 7;
-    cells.forEach(function (c) { c.style.height = base + "mm"; });
-    var table = card.querySelector("table");
-    var fixedMm = (card.getBoundingClientRect().height - table.getBoundingClientRect().height) / MM;
-    var rowsTotal = rowCount + 1; // 見出しの行をふくむ
-    var h = (availableMm - fixedMm - 1) / rowsTotal;
-    if (h > 8.2) h = 8.2;
-    if (h < 4.4) h = 4.4;
-    cells.forEach(function (c) { c.style.height = h.toFixed(2) + "mm"; });
-  }
-
   function update() {
-    var s = currentSettings();
-    if (!s.year || s.year < 2020 || s.year > 2099) s.year = new Date().getFullYear();
-
-    var rows = daysOfMonth(s.year, s.month, s.dayfilter);
-    var cols = activeColumns(s);
-    if (cols.length === 0) {
-      // 列を全部外されたら、最低1つは残して空の表にならないようにする
-      cols = [{ id: "range", label: s.kana ? "よんだところ" : "よんだところ", w: "" }];
+    var cols = COLUMNS.filter(function (c) { return S.cols[c.id]; }), st = $("stage");
+    st.innerHTML = "";
+    for (var i = 0; i < S.count; i++) {
+      var n = S.month - 1 + i, o = makeSheet(S.year + Math.floor(n / 12), n % 12 + 1, cols), pw = elt("div", "pw");
+      pw.appendChild(o.sheet); st.appendChild(pw);
+      fit(o);
     }
-
-    el.wrap.innerHTML = "";
-    var half = (s.percard === "2");
-
-    // 印刷したときに中身が使える高さ（A4の高さ297mm − 上下の余白12mmずつ）
-    var PAGE_MM = 297 - 24;
-    var twoCol = (s.percard === "2");
-
-    var sheet = document.createElement("div");
-    sheet.className = "sheet";
-    var card = makeCard(s, rows, cols, twoCol);
-    sheet.appendChild(card);
-    el.wrap.appendChild(sheet);
-
-    // 2列のときは、縦に並ぶ行数が半分になるので、その数で高さを決める
-    var verticalRows = twoCol ? Math.ceil(rows.length / 2) : rows.length;
-    fitRows(card, verticalRows, PAGE_MM);
-
+    scale();
+    var yoko = S.layout === "yoko";
+    $("page-style").textContent = "@page { size: A4 " + (yoko ? "landscape" : "portrait") + "; margin: 10mm; }";
+    var e = S.month - 1 + S.count - 1, ey = S.year + Math.floor(e / 12);
+    $("print-info").textContent = "A4" + (yoko ? "よこ" : "たて") + "・" + S.count + "枚（" + S.year + "年" + S.month + "月" +
+      (S.count > 1 ? "〜" + (ey !== S.year ? ey + "年" : "") + (e % 12 + 1) + "月" : "") + "）　印刷画面の倍率は「100%」に";
     save();
   }
 
   /* ---------- つなぎこみ ---------- */
-
-  function onPresetChange() {
-    var p = PRESETS[el.preset.value];
-    if (!p) return;
-    if (el.preset.value !== "free") {
-      el.title.value = el.kana.checked && el.preset.value === "ondoku" ? "おんどくカード" : p.title;
-      el.colA.value = p.colA;
-    }
-    update();
-  }
-
-  buildMonthOptions();
-  buildColumnChecks();
-  applyDefaults();
-  applySettings(load());
-
-  ["change", "input"].forEach(function (ev) {
-    [el.title, el.year, el.month, el.grade, el.colA, el.dayfilter, el.percard,
-     el.kana, el.goal, el.comment].forEach(function (n) {
-      n.addEventListener(ev, update);
-    });
-  });
-  el.preset.addEventListener("change", onPresetChange);
-
-  document.getElementById("btn-print").addEventListener("click", function () {
-    window.print();
-  });
-
-  document.getElementById("btn-reset").addEventListener("click", function () {
-    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-    el.preset.value = "ondoku";
-    el.title.value = PRESETS.ondoku.title;
-    el.colA.value = PRESETS.ondoku.colA;
-    el.grade.value = "1";
-    el.dayfilter.value = "all";
-    el.percard.value = "1";
-    el.kana.checked = false;
-    el.goal.checked = true;
-    el.comment.checked = true;
+  for (var i = 1; i <= 12; i++) { var op = elt("option", "", i === 1 ? "この月だけ" : i + "か月分"); op.value = i; $("count").appendChild(op); }
+  document.querySelectorAll(".form").forEach(function (b) { b.onclick = function () { S.layout = b.dataset.layout; drawForm(); update(); }; });
+  ["grade", "dayfilter", "mark"].forEach(function (k) { $(k).onchange = function () { S[k] = $(k).value; update(); }; });
+  $("count").onchange = function () { S.count = +$("count").value; update(); };
+  ["title", "legendText"].forEach(function (k) { $(k).oninput = function () { S[k] = $(k).value; update(); }; });
+  ["goal", "comment", "legend"].forEach(function (k) { $(k).onchange = function () { S[k] = $(k).checked; drawForm(); update(); }; });
+  $("kana").onchange = function () {
+    var a = S.kana ? 1 : 0, b = 1 - a, p = PRESETS[S.preset];
+    // 自分で書きかえた言葉はそのまま残し、はじめの言葉だけ入れかえる
     COLUMNS.forEach(function (c) {
-      var cb = document.getElementById("col-" + c.id);
-      if (cb) cb.checked = c.on;
+      if (S.labels[c.id] === wordOf(S.preset, c.id, !!a)) S.labels[c.id] = wordOf(S.preset, c.id, !!b);
     });
-    applyDefaults();
-    update();
-  });
+    if (p && S.title === (a ? p.kana : p.title)) S.title = b ? p.kana : p.title;
+    if (S.legendText === LEGEND[a]) S.legendText = LEGEND[b];
+    S.kana = !!b;
+    drawAll();
+  };
+  $("preset").onchange = function () {
+    S.preset = $("preset").value;
+    var p = PRESETS[S.preset];
+    if (p) { S.title = S.kana ? p.kana : p.title; applyPresetCols(S); }
+    drawAll();
+    if (!p) { $("title").focus(); $("title").select(); }
+  };
+  $("btn-words").onclick = function () {
+    COLUMNS.forEach(function (c) { S.labels[c.id] = wordOf(S.preset, c.id, S.kana); });
+    drawAll();
+  };
+  $("btn-reset").onclick = function () { S = defaults(); drawAll(); };
+  $("btn-print").onclick = function () { window.print(); };
+  window.addEventListener("resize", scale);
 
-  update();
+  drawAll();
 })();
 </script>
 </body>
