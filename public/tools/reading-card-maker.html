@@ -140,7 +140,6 @@
   .sheet th { background: #eef2f7; font-weight: bold; }
   .sheet th div { word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; padding: 0 .4mm; }
   .sheet td { font-size: 11pt; line-height: 1; }
-  .sheet td.hol { font-size: 7pt; color: var(--sun); text-align: left; padding-left: 1.5mm; }
   .sheet td.mk { font-size: 9pt; color: #444; white-space: nowrap; letter-spacing: .12em; }
   .sat { color: var(--sat); }
   .sun { color: var(--sun); }
@@ -506,9 +505,10 @@
   function daysOfMonth(y, m) {
     var hol = holidayMapOf(y), last = new Date(y, m, 0).getDate(), rows = [];
     for (var d = 1; d <= last; d++) {
-      var w = new Date(y, m - 1, d).getDay(), h = hol[key(y, m, d)] || "", off = w === 0 || w === 6 || !!h;
-      if (S.dayfilter === "weekday" && off) continue;
-      rows.push({ d: d, w: w, hol: h, off: off });
+      // 祝日は紙に出さない。「平日だけ」で除くときにだけ使う
+      var w = new Date(y, m - 1, d).getDay(), off = w === 0 || w === 6;
+      if (S.dayfilter === "weekday" && (off || hol[key(y, m, d)])) continue;
+      rows.push({ d: d, w: w, off: off });
     }
     return rows;
   }
@@ -528,15 +528,13 @@
     var head = elt("thead"), tr = elt("tr");
     cols.forEach(function (c) { var th = elt("th"); th.appendChild(headText(S.labels[c.id])); tr.appendChild(th); });
     head.appendChild(tr); table.appendChild(head);
-    var body = elt("tbody"), free = cols.filter(function (c) { return !c.fixed; });
-    var holCol = (free.filter(function (c) { return c.id === "range"; })[0] || {}).id;
+    var body = elt("tbody");
     rows.forEach(function (r) {
       var tr = elt("tr", r.off ? "off" : "");
-      var color = r.w === 0 || r.hol ? "sun" : r.w === 6 ? "sat" : "";
+      var color = r.w === 0 ? "sun" : r.w === 6 ? "sat" : "";
       cols.forEach(function (c) {
         if (c.id === "day") tr.appendChild(elt("td", color, r.d));
         else if (c.id === "week") tr.appendChild(elt("td", color, WEEK[r.w]));
-        else if (c.id === holCol && r.hol) tr.appendChild(elt("td", "hol", r.hol));
         else if (c.mark && S.mark === "print") tr.appendChild(elt("td", "mk", "◎○△"));
         else tr.appendChild(elt("td"));
       });

@@ -37,7 +37,6 @@ const GROUPS: GroupDef[] = [
     slugs: [
       "kanji-test-maker",
       "reading-text-maker",
-      "reading-card-maker",
       "genkou-maker",
       "kanji-practice",
       "kotoba-land",
@@ -91,6 +90,7 @@ const GROUPS: GroupDef[] = [
       "group-divider",
       "group-maker",
       "toban-maker",
+      "reading-card-maker",
       "talk-card",
       "gakkyukai-poster",
       "orei-waku-maker",
