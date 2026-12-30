@@ -211,6 +211,8 @@
   .tplrow:first-child{border-top:none;}
   .tplrow .t{flex:1;min-width:0;font-size:14px;line-height:1.5;word-break:break-word;}
   .tplrow .t .c{font-size:11px;color:var(--sub);margin-left:7px;}
+  .tplrow .t{cursor:pointer;}
+  #tplItems{min-height:150px;font-size:14px;line-height:1.7;}
   .tplrow .x{
     flex:none;width:34px;height:34px;border:none;border-radius:50%;
     background:#eef3fb;color:#7c8798;font-size:17px;line-height:1;
@@ -665,12 +667,32 @@
 <div class="modal" id="tplModal">
   <div class="sheet">
     <h3><span id="tplTitle">テンプレート</span><button type="button" id="tplClose" aria-label="閉じる">×</button></h3>
-    <p class="hint" style="margin:0">くり返し書くまとまりを、名前をつけて残しておけます。「入れる」を押すと、いまの一覧の下に足されます。</p>
-    <div class="addrow" style="margin-top:12px">
-      <input type="text" id="tplName" placeholder="いまの内容に名前をつける" maxlength="20" autocomplete="off">
-      <button class="btn" id="tplSave" type="button">保存</button>
+
+    <div id="tplListView">
+      <p class="hint" style="margin:0">くり返し書くまとまりを、題名をつけて残しておけます。「入れる」を押すと、いまの一覧の下に足されます。題名を押すと中身を直せます。</p>
+      <div class="memofoot" style="justify-content:flex-start;margin-top:12px">
+        <button class="btn sm" id="tplNew" type="button">＋ 新しく作る</button>
+      </div>
+      <div id="tplList" style="margin-top:12px"></div>
     </div>
-    <div id="tplList" style="margin-top:14px"></div>
+
+    <div id="tplEditView" hidden>
+      <div class="drow" style="margin-top:6px">
+        <label for="tplName">題名</label>
+        <input type="text" id="tplName" maxlength="20" placeholder="例：毎週の買い出し" autocomplete="off">
+      </div>
+      <div class="drow">
+        <label for="tplItems">中身（1行に1つ）</label>
+        <textarea id="tplItems" maxlength="4000" placeholder="牛乳&#10;たまご&#10;食パン"></textarea>
+      </div>
+      <div class="memofoot" style="justify-content:flex-start">
+        <button class="btn ghost sm" id="tplFromList" type="button">いまの一覧を入れる</button>
+      </div>
+      <div class="shotbtns">
+        <button class="btn" id="tplSave" type="button">保存</button>
+        <button class="btn ghost" id="tplCancel" type="button">やめる</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1495,16 +1517,25 @@ function bind(){
     b.addEventListener("click", function(){ openTpl(b.dataset.tpl); });
   });
   $("tplClose").addEventListener("click", function(){ $("tplModal").classList.remove("on"); });
-  $("tplModal").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("on"); });
+  $("tplModal").addEventListener("click", function(e){
+    // 書いている最中は、まわりを押しても閉じない（書きかけが消えないように）
+    if (e.target === this && $("tplEditView").hidden) this.classList.remove("on");
+  });
+  $("tplNew").addEventListener("click", function(){ openTplEdit(null); });
   $("tplSave").addEventListener("click", saveTpl);
+  $("tplCancel").addEventListener("click", showTplList);
+  $("tplFromList").addEventListener("click", tplFromList);
   $("tplName").addEventListener("keydown", function(e){
-    if (e.key === "Enter"){ e.preventDefault(); saveTpl(); }
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === "Enter"){ e.preventDefault(); $("tplItems").focus(); }   // 題名のつぎは中身へ
   });
   $("tplList").addEventListener("click", function(e){
     var ins = e.target.closest("button[data-tplins]");
     if (ins){ insertTpl(ins.dataset.tplins); return; }
     var del = e.target.closest("button[data-tpldel]");
-    if (del){ delTpl(del.dataset.tpldel); }
+    if (del){ delTpl(del.dataset.tpldel); return; }
+    var ed = e.target.closest("span.t[data-tpledit]");
+    if (ed) openTplEdit(ed.dataset.tpledit);
   });
 
   // 買うものの写真
@@ -1919,41 +1950,88 @@ function tplsOf(kind){
   return state.templates[kind];
 }
 
+var tplEditId = null;   // 直しているテンプレート。新しく作るときは null
+
+function tplById(id){
+  var arr = tplsOf(tplKind);
+  for (var i=0;i<arr.length;i++){ if (arr[i].id === id) return arr[i]; }
+  return null;
+}
+
 function renderTpl(){
   var arr = tplsOf(tplKind);
   var box = $("tplList");
   if (!arr.length){
-    box.innerHTML = '<p class="nothing" style="text-align:center;padding:14px 8px">まだありません。いまの一覧に名前をつけて、上の「保存」を押してください。</p>';
+    box.innerHTML = '<p class="nothing">まだありません。「＋ 新しく作る」から、題名と中身を書いて作れます。</p>';
     return;
   }
   box.innerHTML = arr.map(function(t){
-    return '<div class="tplrow"><span class="t">' + esc(t.name) +
+    return '<div class="tplrow"><span class="t" data-tpledit="' + esc(t.id) + '">' + esc(t.name) +
       '<span class="c">' + t.items.length + "件</span></span>" +
       '<button class="btn ghost sm" type="button" data-tplins="' + esc(t.id) + '">入れる</button>' +
       '<button class="x" type="button" data-tpldel="' + esc(t.id) + '" aria-label="消す">×</button></div>';
   }).join("");
 }
 
+function tplKindName(){
+  return tplKind === "todo" ? "やること" : "買うもの";
+}
+
+function showTplList(){
+  tplEditId = null;
+  $("tplTitle").textContent = tplKindName() + "のテンプレート";
+  $("tplEditView").hidden = true;
+  $("tplListView").hidden = false;
+  renderTpl();
+}
+
+/** 題名と中身を書く画面。id があれば、そのテンプレートを直す */
+function openTplEdit(id){
+  var t = id ? tplById(id) : null;
+  if (!t && tplsOf(tplKind).length >= TPL_MAX){ toast("テンプレートは" + TPL_MAX + "個までです"); return; }
+  tplEditId = t ? t.id : null;
+  $("tplTitle").textContent = t ? "テンプレートを直す" : "テンプレートを作る";
+  $("tplName").value = t ? t.name : "";
+  $("tplItems").value = t ? t.items.join("\n") : "";
+  $("tplListView").hidden = true;
+  $("tplEditView").hidden = false;
+  $("tplName").focus();
+}
+
 function openTpl(kind){
   tplKind = kind;
-  $("tplTitle").textContent = (kind === "todo" ? "やること" : "買うもの") + "のテンプレート";
-  $("tplName").value = "";
-  renderTpl();
+  showTplList();
   $("tplModal").classList.add("on");
 }
 
+function tplFromList(){
+  var cur = memoOf(tplKind).map(function(m){ return m.text; });
+  if (!cur.length){ toast("いまの一覧が空です"); return; }
+  var ta = $("tplItems");
+  var base = ta.value.replace(/\s+$/, "");
+  ta.value = (base ? base + "\n" : "") + cur.join("\n");
+  toast(cur.length + "件を入れました");
+}
+
 function saveTpl(){
-  var el = $("tplName");
-  var name = el.value.trim();
-  var items = memoOf(tplKind).map(function(m){ return m.text; });
-  if (!items.length){ toast("いまの一覧が空です"); return; }
-  if (!name){ el.focus(); return; }
+  var name = $("tplName").value.trim().slice(0, 20);
+  var items = $("tplItems").value.split(/\r?\n/)
+    .map(function(x){ return x.trim().slice(0, 60); })
+    .filter(function(x){ return !!x; })
+    .slice(0, 60);
+  if (!name){ toast("題名を書いてください"); $("tplName").focus(); return; }
+  if (!items.length){ toast("中身を1つ以上書いてください"); $("tplItems").focus(); return; }
   var arr = tplsOf(tplKind);
-  if (arr.length >= TPL_MAX){ toast("テンプレートは" + TPL_MAX + "個までです"); return; }
-  arr.push({id: uid(), name: name.slice(0, 20), items: items.slice(0, 60)});
-  el.value = "";
+  var t = tplEditId ? tplById(tplEditId) : null;
+  if (t){
+    t.name = name;
+    t.items = items;
+  } else {
+    if (arr.length >= TPL_MAX){ toast("テンプレートは" + TPL_MAX + "個までです"); return; }
+    arr.push({id: uid(), name: name, items: items});
+  }
   save();
-  renderTpl();
+  showTplList();
   toast("保存しました");
 }
 
