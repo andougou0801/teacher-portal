@@ -174,6 +174,14 @@
     flex:1;min-width:0;width:auto;font-size:15px;padding:6px 9px;border-radius:9px;
   }
 
+  /* ---- 送る ---- */
+  #shareText{min-height:170px;font-size:14px;line-height:1.7;margin-top:12px;}
+  .sharechk{
+    display:flex;align-items:center;gap:8px;margin-top:10px;
+    font-size:13px;color:#44505f;cursor:pointer;
+  }
+  .sharechk input{width:20px;height:20px;flex:none;}
+
   /* ---- りれき ---- */
   .hday{font-size:11px;font-weight:700;color:#5a6474;margin:14px 0 4px;}
   .hday:first-child{margin-top:0;}
@@ -500,7 +508,8 @@
           <option value="month">月の順</option>
         </select>
       </div>
-      <div class="toolrow noprint">
+      <div class="toolrow noprint" style="gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="shareListBtn" type="button">📤 文字で送る</button>
         <button class="btn ghost sm" id="shotBtn" type="button">📷 ぜんぶを写真にする</button>
       </div>
       <div id="listBox"></div>
@@ -588,6 +597,7 @@
       </div>
       <div class="toolrow noprint" style="margin:10px 0 0;gap:8px;flex-wrap:wrap">
         <button class="btn ghost sm" id="histBtn" type="button">🕘 りれき</button>
+        <button class="btn ghost sm" id="shareTodayBtn" type="button">📤 送る</button>
         <button class="btn ghost sm" id="shotTodayBtn" type="button">📷 今日を写真にする</button>
       </div>
       <p class="hint">品物の右の 📷 から、買うものの写真をつけられます。ふだんは出ません。見たいときに 📷 を押すと出ます。<br>このメモは「やりたいこと」とは別に、この端末の中だけに残ります。文字を押すと書きなおせます。終わったものは × で消すと「りれき」に残ります。</p>
@@ -612,6 +622,7 @@
       <textarea id="noteText" maxlength="5000" placeholder="なんでも書いておけます。思いついたこと、連絡、覚えておきたいこと。"></textarea>
       <div class="notefoot noprint">
         <button class="btn ghost sm" id="notePhotoBtn" type="button">📷 写真を入れる</button>
+        <button class="btn ghost sm" id="shareNoteBtn" type="button">📤 送る</button>
         <span class="sp"></span>
         <button class="mic" id="noteMic" type="button" hidden aria-label="声で入力する">🎤</button>
       </div>
@@ -619,6 +630,24 @@
       <p class="hint">書いたそばから保存されます。写真は小さくしてから入れるので、何枚か入れても重くなりません。このメモもこの端末の中だけに残ります。</p>
     </div>
   </section>
+
+<!-- ============ 送る ============ -->
+<div class="modal" id="shareModal">
+  <div class="sheet">
+    <h3>送る<button type="button" id="shareClose" aria-label="閉じる">×</button></h3>
+    <p class="hint" style="margin:0">この文を、LINEやメールなどに渡します。送る前にここで書きなおせます。</p>
+    <textarea id="shareText" maxlength="8000"></textarea>
+    <label class="sharechk" id="sharePhotoRow" hidden>
+      <input type="checkbox" id="sharePhotos" checked>
+      <span id="sharePhotoLabel">写真もつける</span>
+    </label>
+    <div class="shotbtns">
+      <button class="btn" id="shareGo" type="button">送る</button>
+      <button class="btn ghost" id="shareCopy" type="button">文をコピー</button>
+    </div>
+    <p class="hint" id="shareHint"></p>
+  </div>
+</div>
 
 <!-- ============ りれき ============ -->
 <div class="modal" id="histModal">
@@ -1436,6 +1465,18 @@ function bind(){
     if (img) openPhoto("note", img.dataset.notephoto);
   });
 
+  // 送る
+  $("shareTodayBtn").addEventListener("click", function(){ openShare("today"); });
+  $("shareNoteBtn").addEventListener("click", function(){
+    saveNoteText($("noteText").value);            // 打ちかけの文も入るように
+    openShare("note");
+  });
+  $("shareListBtn").addEventListener("click", function(){ openShare("wishes"); });
+  $("shareClose").addEventListener("click", function(){ $("shareModal").classList.remove("on"); });
+  $("shareModal").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("on"); });
+  $("shareGo").addEventListener("click", doShare);
+  $("shareCopy").addEventListener("click", copyShareText);
+
   // りれき
   $("histBtn").addEventListener("click", function(){
     renderHist();
@@ -2094,6 +2135,118 @@ function endMemoEdit(kind, inp, commit){
   span.dataset.edit = id;
   span.textContent = m ? m.text : inp.value;
   if (inp.isConnected) inp.replaceWith(span);
+}
+
+/* ----- 送る -----
+   文字と写真を、端末の「共有」に渡す。押したときだけ、選んだ送り先に出ていく。 */
+
+var shareFiles = [];
+
+function safeFileName(text, n){
+  var base = String(text).replace(/[\\\/:*?"<>|\s]+/g, "_").slice(0, 20) || "photo";
+  return n + "_" + base + ".jpg";
+}
+
+function dataUrlToFile(dataUrl, name){
+  var m = /^data:([^;,]+);base64,(.*)$/.exec(dataUrl);
+  if (!m) return null;
+  try {
+    var bin = atob(m[2]);
+    var u8 = new Uint8Array(bin.length);
+    for (var i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+    return new File([u8], name, {type: m[1]});
+  } catch(e){ return null; }
+}
+
+/** 送る文と、つける写真をつくる。mode: "today" / "note" / "wishes" */
+function buildShare(mode){
+  var lines = [], files = [];
+  if (mode === "today"){
+    var todo = memoOf("todo"), buy = memoOf("buy");
+    if (todo.length){
+      lines.push("【今日のやること】");
+      todo.forEach(function(m){ lines.push("・" + m.text); });
+    }
+    if (buy.length){
+      if (lines.length) lines.push("");
+      lines.push("【今日の買うもの】");
+      buy.forEach(function(m){
+        var mark = "";
+        if (m.photo){
+          var f = dataUrlToFile(m.photo, safeFileName(m.text, files.length + 1));
+          if (f){ files.push(f); mark = "（写真" + files.length + "）"; }
+        }
+        lines.push("・" + m.text + mark);
+      });
+    }
+  } else if (mode === "note"){
+    var n = noteOf();
+    if (n.text.trim()) lines.push(n.text.replace(/\s+$/, ""));
+    n.photos.forEach(function(p){
+      var f = dataUrlToFile(p.data, safeFileName("メモ", files.length + 1));
+      if (f) files.push(f);
+    });
+  } else {
+    var items = shotItems();
+    if (items.length){
+      lines.push("【" + yearLabelText() + "にやりたいこと " + items.length + "】");
+      items.forEach(function(it, i){
+        lines.push((i + 1) + ". " + it.text + (it.done ? "（できた）" : ""));
+      });
+    }
+  }
+  return {text: lines.join("\n"), files: files};
+}
+
+function openShare(mode){
+  var d = buildShare(mode);
+  if (!d.text && !d.files.length){ toast("まだ何もありません"); return; }
+  shareFiles = d.files;
+  $("shareText").value = d.text;
+  $("sharePhotoRow").hidden = !d.files.length;
+  $("sharePhotos").checked = true;
+  $("sharePhotoLabel").textContent = "写真もつける（" + d.files.length + "枚）";
+  $("shareGo").hidden = !navigator.share;
+  $("shareHint").textContent = navigator.share
+    ? (d.files.length
+        ? "送り先のアプリによっては、写真といっしょだと文が入らないことがあります。そのときは「文をコピー」して貼ってください。"
+        : "うまく送れないときは「文をコピー」して、送り先に貼ってください。")
+    : "この端末は「送る」に対応していません。「文をコピー」して、送り先に貼ってください。";
+  $("shareModal").classList.add("on");
+}
+
+function copyShareText(){
+  var ta = $("shareText");
+  var text = ta.value;
+  function ok(){ toast("文をコピーしました"); }
+  function old(){
+    ta.focus(); ta.select();
+    var done = false;
+    try { done = document.execCommand("copy"); } catch(e){ done = false; }
+    if (done) ok(); else toast("コピーできませんでした。文を長おしして選んでください");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(ok, old);
+  } else old();
+}
+
+function doShare(){
+  if (!navigator.share){ copyShareText(); return; }
+  var data = {};
+  var text = $("shareText").value;
+  if (text) data.text = text;
+  var wantPhotos = !$("sharePhotoRow").hidden && $("sharePhotos").checked && shareFiles.length;
+  if (wantPhotos){
+    if (navigator.canShare && navigator.canShare({files: shareFiles})) data.files = shareFiles;
+    else toast("この端末では写真をつけられないので、文だけ送ります");
+  }
+  if (!data.text && !data.files){ toast("送るものがありません"); return; }
+  navigator.share(data).then(function(){
+    $("shareModal").classList.remove("on");
+  }, function(e){
+    if (e && e.name === "AbortError") return;      // 送り先をえらばずに閉じただけ
+    toast("送れませんでした。「文をコピー」をためしてください");
+  });
 }
 
 /* ----- りれき -----
