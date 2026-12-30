@@ -168,6 +168,29 @@
   }
   .thumb .x::after{content:"";position:absolute;inset:-7px;}
 
+  /* ---- その場で書きなおす ---- */
+  ul.memo li .t{cursor:text;}
+  ul.memo li .tin{
+    flex:1;min-width:0;width:auto;font-size:15px;padding:6px 9px;border-radius:9px;
+  }
+
+  /* ---- りれき ---- */
+  .hday{font-size:11px;font-weight:700;color:#5a6474;margin:14px 0 4px;}
+  .hday:first-child{margin-top:0;}
+  .hrow{
+    display:flex;align-items:center;gap:8px;
+    padding:7px 0;border-top:1px solid #eef2f8;
+  }
+  .hrow .t{
+    flex:1;min-width:0;font-size:14px;line-height:1.5;
+    word-break:break-word;color:#5a6474;
+  }
+  .hrow .k{
+    flex:none;font-size:10px;border-radius:99px;padding:2px 8px;
+    background:#eef3fb;color:#5a6474;white-space:nowrap;
+  }
+  .hrow .k.buy{background:#fff4e2;color:#a8761c;}
+
   /* ---- テンプレート ---- */
   .nothing{
     font-size:12px;color:var(--sub);line-height:1.9;
@@ -563,10 +586,11 @@
         <button class="btn ghost sm" data-tpl="buy" type="button">テンプレート</button>
         <button class="btn ghost sm" id="buyClear" type="button">ぜんぶ消す</button>
       </div>
-      <div class="toolrow noprint" style="margin:10px 0 0">
+      <div class="toolrow noprint" style="margin:10px 0 0;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="histBtn" type="button">🕘 りれき</button>
         <button class="btn ghost sm" id="shotTodayBtn" type="button">📷 今日を写真にする</button>
       </div>
-      <p class="hint">品物の右の 📷 から、買うものの写真をつけられます。ふだんは出ません。見たいときに 📷 を押すと出ます。<br>このメモは「やりたいこと」とは別に、この端末の中だけに残ります。終わったものは × で消してください。</p>
+      <p class="hint">品物の右の 📷 から、買うものの写真をつけられます。ふだんは出ません。見たいときに 📷 を押すと出ます。<br>このメモは「やりたいこと」とは別に、この端末の中だけに残ります。文字を押すと書きなおせます。終わったものは × で消すと「りれき」に残ります。</p>
     </div>
   </section>
 
@@ -595,6 +619,18 @@
       <p class="hint">書いたそばから保存されます。写真は小さくしてから入れるので、何枚か入れても重くなりません。このメモもこの端末の中だけに残ります。</p>
     </div>
   </section>
+
+<!-- ============ りれき ============ -->
+<div class="modal" id="histModal">
+  <div class="sheet">
+    <h3>りれき<button type="button" id="histClose" aria-label="閉じる">×</button></h3>
+    <p class="hint" style="margin:0">× で消したものが、新しい順に残っています。「もどす」で今日の一覧に戻せます。（200件まで。写真は残りません）</p>
+    <div id="histList" style="margin-top:12px"></div>
+    <div class="memofoot" style="margin-top:14px">
+      <button class="btn danger sm" id="histClear" type="button">りれきを空にする</button>
+    </div>
+  </div>
+</div>
 
 <!-- ============ テンプレート ============ -->
 <div class="modal" id="tplModal">
@@ -730,7 +766,8 @@ var EXAMPLES = {
 
 var KEY = "yaritai-list-v1";
 var state = {ver:1, yearNum:null, yearKind:"nendo", items:[], memo:{todo:[], buy:[]}, cats:CATS,
-  templates:{todo:[], buy:[]}, note:{text:"", photos:[]}};
+  templates:{todo:[], buy:[]}, note:{text:"", photos:[]},
+  memoHistory:[]};
 var ui = {view:"memo", openId:null, addCat:"want", fStatus:"all", fCat:"all", fSort:"cat"};
 
 /* ===================== ちいさな道具 ===================== */
@@ -777,7 +814,8 @@ function saveSafe(){
     localStorage.setItem(KEY, JSON.stringify({
       ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
       items:state.items, memo:state.memo, cats:state.cats,
-      templates:state.templates, note:state.note
+      templates:state.templates, note:state.note,
+      memoHistory:state.memoHistory
     }));
     return true;
   } catch(e){
@@ -828,6 +866,7 @@ function load(){
   state.memo = normalizeMemo(d.memo);
   state.templates = normalizeTemplates(d.templates);
   state.note = normalizeNote(d.note);
+  state.memoHistory = normalizeHistory(d.memoHistory);
   setCats(normalizeCats(d.cats));   // 項目より先に。カテゴリが決まらないと読みかえられない
   if (Array.isArray(d.items)){
     state.items = d.items.map(normalizeItem);
@@ -1353,7 +1392,21 @@ function bind(){
       var p = e.target.closest("button[data-photo]");
       if (p){ openPhoto("buy", p.dataset.photo); return; }
       var b = e.target.closest("button[data-del]");
-      if (b) delMemo(kind, b.dataset.del);
+      if (b){ delMemo(kind, b.dataset.del); return; }
+      var t = e.target.closest("span.t[data-edit]");
+      if (t) startMemoEdit(kind, t);
+    });
+    // 書きなおし中：Enter で決定、Esc でやめる、ほかを押したら決定
+    $(cfg.list).addEventListener("keydown", function(e){
+      var inp = e.target.closest("input[data-editing]");
+      if (!inp) return;
+      if (e.isComposing || e.keyCode === 229) return;   // かな漢字変換の確定のEnterでは決めない
+      if (e.key === "Enter"){ e.preventDefault(); endMemoEdit(kind, inp, true); }
+      else if (e.key === "Escape"){ e.preventDefault(); endMemoEdit(kind, inp, false); }
+    });
+    $(cfg.list).addEventListener("focusout", function(e){
+      var inp = e.target.closest("input[data-editing]");
+      if (inp) endMemoEdit(kind, inp, true);
     });
   });
 
@@ -1381,6 +1434,19 @@ function bind(){
     }
     var img = e.target.closest("img[data-notephoto]");
     if (img) openPhoto("note", img.dataset.notephoto);
+  });
+
+  // りれき
+  $("histBtn").addEventListener("click", function(){
+    renderHist();
+    $("histModal").classList.add("on");
+  });
+  $("histClose").addEventListener("click", function(){ $("histModal").classList.remove("on"); });
+  $("histModal").addEventListener("click", function(e){ if (e.target === this) this.classList.remove("on"); });
+  $("histClear").addEventListener("click", clearHist);
+  $("histList").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-histback]");
+    if (b) restoreHist(b.dataset.histback);
   });
 
   // テンプレート
@@ -1494,7 +1560,8 @@ function bind(){
     var data = JSON.stringify({
       ver:1, yearNum:state.yearNum, yearKind:state.yearKind,
       items:state.items, memo:state.memo, cats:state.cats,
-      templates:state.templates, note:state.note
+      templates:state.templates, note:state.note,
+      memoHistory:state.memoHistory
     }, null, 1);
     var blob = new Blob([data], {type:"application/json"});
     var a = document.createElement("a");
@@ -1523,6 +1590,7 @@ function bind(){
       state.memo = normalizeMemo(d.memo);
       state.templates = normalizeTemplates(d.templates);
       state.note = normalizeNote(d.note);
+      state.memoHistory = normalizeHistory(d.memoHistory);
       ui.addCat = CATS[0].k; ui.fCat = "all";
       save(); buildCatPick(); $("fCat").value = "all"; render();
       toast(state.items.length + "件を読み込みました");
@@ -1597,6 +1665,21 @@ function normalizeMemo(raw){
   return out;
 }
 
+function normalizeHistory(raw){
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(function(h){ return h && typeof h.text === "string" && h.text.trim(); })
+    .slice(0, HIST_MAX)
+    .map(function(h){
+      return {
+        id: h.id ? String(h.id) : uid(),
+        kind: h.kind === "buy" ? "buy" : "todo",
+        text: h.text.slice(0, 60),
+        at: (typeof h.at === "string" && !isNaN(new Date(h.at).getTime())) ? h.at : new Date().toISOString()
+      };
+    });
+}
+
 function normalizeNote(raw){
   var out = {text:"", photos:[]};
   if (!raw || typeof raw !== "object") return out;
@@ -1643,6 +1726,8 @@ function renderMemo(kind){
   var cfg = MEMO_KINDS[kind];
   var arr = memoOf(kind);
   var box = $(cfg.list);
+  if (memoEdit && memoEdit.kind === kind) memoEdit = null;   // 作り直すので、書きかけは閉じる
+  updateHistBtn();
   if (!arr.length){
     box.innerHTML = '<li class="memoempty">' + esc(cfg.empty) + "</li>";
     return;
@@ -1653,7 +1738,7 @@ function renderMemo(kind){
       photo = '<button class="ph' + (m.photo ? " on" : "") + '" type="button" data-photo="' +
         esc(m.id) + '" aria-label="' + (m.photo ? "写真を見る" : "写真をつける") + '">📷</button>';
     }
-    return "<li><span class=\"t\">" + esc(m.text) + "</span>" + photo +
+    return '<li><span class="t" data-edit="' + esc(m.id) + '">' + esc(m.text) + "</span>" + photo +
       '<button class="x" type="button" data-del="' + esc(m.id) + '" aria-label="消す">×</button></li>';
   }).join("");
 }
@@ -1967,6 +2052,126 @@ function removePhoto(){
   toast("写真を消しました");
 }
 
+/* ----- その場で書きなおす -----
+   文字を押すと入力欄に変わる。Enter か、ほかの場所を押すと決定。Esc でやめる。 */
+
+var memoEdit = null;   // {kind, id}
+
+function memoItem(kind, id){
+  var arr = memoOf(kind);
+  for (var i=0;i<arr.length;i++){ if (arr[i].id === id) return arr[i]; }
+  return null;
+}
+
+function startMemoEdit(kind, span){
+  var id = span.dataset.edit;
+  var m = memoItem(kind, id);
+  if (!m) return;
+  var inp = document.createElement("input");
+  inp.type = "text";
+  inp.className = "tin";
+  inp.maxLength = 60;
+  inp.autocomplete = "off";
+  inp.value = m.text;
+  inp.dataset.editing = id;
+  span.replaceWith(inp);          // 一覧を作り直さない（ほかのボタンを押しそこねないように）
+  memoEdit = {kind: kind, id: id};
+  inp.focus();
+  try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch(e){}
+}
+
+function endMemoEdit(kind, inp, commit){
+  if (!memoEdit || memoEdit.kind !== kind || memoEdit.id !== inp.dataset.editing) return;
+  var id = memoEdit.id;
+  memoEdit = null;
+  var m = memoItem(kind, id);
+  if (m && commit){
+    var text = inp.value.trim().slice(0, 60);
+    if (text && text !== m.text){ m.text = text; save(); }   // 空にしたときは元のまま
+  }
+  var span = document.createElement("span");
+  span.className = "t";
+  span.dataset.edit = id;
+  span.textContent = m ? m.text : inp.value;
+  if (inp.isConnected) inp.replaceWith(span);
+}
+
+/* ----- りれき -----
+   × で消したもの・ぜんぶ消したものを、新しい順に残す。写真は容量を食うので残さない。 */
+
+var HIST_MAX = 200;
+var WEEK = ["日","月","火","水","木","金","土"];
+
+function histOf(){
+  if (!Array.isArray(state.memoHistory)) state.memoHistory = [];
+  return state.memoHistory;
+}
+
+function pushHist(kind, m){
+  var h = histOf();
+  h.unshift({id: uid(), kind: kind, text: m.text, at: new Date().toISOString()});
+  if (h.length > HIST_MAX) h.length = HIST_MAX;
+}
+
+function updateHistBtn(){
+  var b = $("histBtn");
+  if (!b) return;
+  var n = histOf().length;
+  b.textContent = "🕘 りれき" + (n ? "（" + n + "）" : "");
+}
+
+function dayKey(d){
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+function renderHist(){
+  var h = histOf();
+  var box = $("histList");
+  $("histClear").hidden = !h.length;
+  if (!h.length){
+    box.innerHTML = '<p class="nothing">まだありません。やること・買うものを × で消すと、ここに残ります。</p>';
+    return;
+  }
+  var today = dayKey(new Date());
+  var html = "", last = "";
+  h.forEach(function(x){
+    var d = new Date(x.at);
+    var key = dayKey(d);
+    if (key !== last){
+      last = key;
+      html += '<p class="hday">' + (key === today ? "今日　" : "") +
+        (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WEEK[d.getDay()] + "）</p>";
+    }
+    html += '<div class="hrow"><span class="t">' + esc(x.text) + "</span>" +
+      '<span class="k' + (x.kind === "buy" ? " buy" : "") + '">' + (x.kind === "buy" ? "買うもの" : "やること") + "</span>" +
+      '<button class="btn ghost sm" type="button" data-histback="' + esc(x.id) + '">もどす</button></div>';
+  });
+  box.innerHTML = html;
+}
+
+function restoreHist(id){
+  var h = histOf();
+  var x = null;
+  for (var i=0;i<h.length;i++){ if (h[i].id === id) x = h[i]; }
+  if (!x) return;
+  memoOf(x.kind).push({id: uid(), text: x.text});
+  state.memoHistory = h.filter(function(y){ return y.id !== id; });
+  save();
+  renderMemo(x.kind);
+  renderHist();
+  toast("「" + (x.kind === "buy" ? "買うもの" : "やること") + "」にもどしました");
+}
+
+function clearHist(){
+  if (!histOf().length) return;
+  if (!confirm("りれきを空にします。元にはもどせません。よろしいですか？")) return;
+  state.memoHistory = [];
+  save();
+  renderHist();
+  updateHistBtn();
+  toast("りれきを空にしました");
+}
+
 function addMemo(kind){
   var el = $(MEMO_KINDS[kind].input);
   var text = el.value.trim();
@@ -1978,7 +2183,9 @@ function addMemo(kind){
 }
 
 function delMemo(kind, id){
-  state.memo[kind] = memoOf(kind).filter(function(m){ return m.id !== id; });
+  var arr = memoOf(kind);
+  for (var i=0;i<arr.length;i++){ if (arr[i].id === id) pushHist(kind, arr[i]); }
+  state.memo[kind] = arr.filter(function(m){ return m.id !== id; });
   save();
   renderMemo(kind);
 }
@@ -1986,11 +2193,13 @@ function delMemo(kind, id){
 function clearMemo(kind){
   var cfg = MEMO_KINDS[kind];
   if (!memoOf(kind).length){ toast("消すものがありません"); return; }
-  if (!confirm("「" + cfg.name + "」をぜんぶ消します。よろしいですか？")) return;
+  if (!confirm("「" + cfg.name + "」をぜんぶ消します。よろしいですか？\n（消したものは「りれき」に残ります）")) return;
+  var all = memoOf(kind).slice();
+  for (var i = all.length - 1; i >= 0; i--) pushHist(kind, all[i]);   // 上にあったものが、りれきでも上に来るように
   state.memo[kind] = [];
   save();
   renderMemo(kind);
-  toast("空にしました");
+  toast("空にしました（りれきに残っています）");
 }
 
 /* ===================== 写真にする =====================
