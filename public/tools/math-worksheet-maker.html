@@ -399,30 +399,31 @@
     .warizan-waku-gyou .warizan-warukazu {
       visibility: visible;
     }
+    /* わり算の かっこ。教科書と同じ「）」の形に、上の線の左はしから丸く下ろす。
+       上・右・下に同じ太さの線を引いて角を丸めると、まっすぐな所の長さが0になり、曲線だけが残る */
     .warizan-waraeru-waku {
       display: flex;
+      position: relative;
       border-top: 2px solid #000;
-      border-left: 2px solid #000;
-      padding-left: 4px;
+      padding-left: calc(var(--hissan-keta-haba) * 0.3);
     }
-    .warizan-shou-waku {
-      display: flex;
-      border-left: 2px solid transparent;
-      padding-left: 4px;
+    .warizan-waraeru-waku::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: -2px;
+      width: calc(var(--hissan-keta-haba) * 0.24);
+      height: calc(100% + 2px);
+      box-sizing: border-box;
+      border: 2px solid #000;
+      border-left: none;
+      border-radius: 0 100% 100% 0 / 0 50% 50% 0;
     }
+    /* 商と作業らんは、かっこのぶんだけ右へずらして、わられる数と列をそろえる */
+    .warizan-shou-waku,
     .warizan-shita-waku {
       display: flex;
-      border-left: 2px solid transparent;
-      padding-left: 4px;
-    }
-    .warizan-sagyou {
-      /* マス目は背景で描いている。ブラウザは既定で背景を印刷しないので、
-         この指定が無いと、印刷したときだけマス目が消える */
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-      background-image:
-        repeating-linear-gradient(to right, transparent, transparent calc(var(--hissan-keta-haba) - 1px), #aaa calc(var(--hissan-keta-haba) - 1px), #aaa var(--hissan-keta-haba)),
-        repeating-linear-gradient(to bottom, transparent, transparent calc(var(--hissan-keta-haba) - 1px), #aaa calc(var(--hissan-keta-haba) - 1px), #aaa var(--hissan-keta-haba));
+      padding-left: calc(var(--hissan-keta-haba) * 0.3);
     }
     .warizan-katei-gyou {
       display: flex;
@@ -433,6 +434,123 @@
       line-height: var(--hissan-keta-haba);
       white-space: nowrap;
       font-size: 0.75em;
+    }
+    /* ===== 筆算のマスと補助（方眼・くり上がりのマス・位の見出し・色の帯・商のしるし） ===== */
+    /* 色の帯とマスの白地は背景で描く。ブラウザは既定で背景を印刷しないので、この指定が要る */
+    .hissan-keta,
+    .hissan-kuri-keta,
+    .hissan-kuri-masu {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    /* 方眼のマス目。マスの右と下に線を引き、左はしの列と いちばん上の行だけ 左・上にも引く */
+    .hs-masume .hissan-keta,
+    .hs-masume .hissan-kuri-keta {
+      border-right: 1px solid #8f9aa3;
+      border-bottom: 1px solid #8f9aa3;
+    }
+    .hs-masume .hissan-simple-enzan + .hissan-keta,
+    .hs-masume .hissan-simple-enzan + .hissan-kuri-keta,
+    .hs-masume .warizan-shou-waku > .hissan-keta:first-child,
+    .hs-masume .warizan-waraeru-waku > .hissan-keta:first-child,
+    .hs-masume .warizan-katei-gyou > .hissan-keta:first-child {
+      border-left: 1px solid #8f9aa3;
+    }
+    .hs-masume .hs-ue > .hissan-keta,
+    .hs-masume .hs-ue > .hissan-kuri-keta,
+    .hs-masume .warizan-shou-gyou .hissan-keta {
+      border-top: 1px solid #8f9aa3;
+    }
+    /* 線を引く行は、行の太い線だけを見せる（マスの線と二重にしない） */
+    .hs-masume .hissan-simple-sen-gyou > .hissan-keta {
+      border-bottom-color: transparent;
+    }
+    /* わり算の とちゅうの線。マス目の線（1px・灰色）にまぎれないよう、マス目があるときは 2px にする
+       （1.5px は画面では 1px に丸まり、マス目の線と見分けがつかなかった） */
+    .hs-masume .hissan-keta.hissan-keta-sen {
+      border-bottom: 2px solid #000;
+    }
+    /* くり上がり・くり下がりを書く小さなマス。
+       マスの幅（--hissan-keta-haba）は em をふくむので、字を小さくするのは いちばん内がわの span だけにする
+       （外がわで font-size を変えると、マスの幅まで いっしょに小さくなる） */
+    .hissan-kuri-keta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--hissan-keta-haba);
+      height: calc(var(--hissan-keta-haba) * 0.62);
+      box-sizing: border-box;
+    }
+    .hissan-kuri-masu {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: calc(var(--hissan-keta-haba) * 0.44);
+      height: calc(var(--hissan-keta-haba) * 0.44);
+      border: 1px solid #555;
+      box-sizing: border-box;
+      background-color: #fff;
+    }
+    .hissan-kuri-moji {
+      font-size: 0.48em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    /* 位の見出し（千・百・十・一） */
+    .hissan-kurai-keta {
+      display: inline-flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: var(--hissan-keta-haba);
+      height: calc(var(--hissan-keta-haba) * 0.5);
+      box-sizing: border-box;
+    }
+    .hissan-kurai-moji {
+      font-size: 0.5em;
+      line-height: 1.15;
+      color: #333;
+      white-space: nowrap;
+    }
+    /* 小数の位の見出し（10分の1 など）。小さな分数の形で出す */
+    .hs-bun {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.8em;
+      line-height: 1;
+    }
+    .hs-bun > span:first-child {
+      border-bottom: 1px solid #333;
+      padding: 0 1px;
+    }
+    /* わり算の番号は、マスと同じ高さにする。行の高さ（文字の1.5倍ほど）のままだとマスより高くなり、
+       商の行と、わられる数の上の線のあいだに すき間ができる */
+    .warizan-gyou > .bangou {
+      height: var(--hissan-keta-haba);
+      line-height: var(--hissan-keta-haba);
+    }
+    /* 見出し・小さなマス・しるしの行は、ふつうのマスより低い。
+       左にある空き（記号・番号・わる数のぶん）がマス1つの高さのままだと、行が高くなって すき間ができる */
+    .hs-hikui > .hissan-simple-enzan,
+    .hs-hikui > .warizan-warukazu,
+    .hs-hikui > .bangou {
+      height: 0;
+      line-height: 0;
+      overflow: hidden;
+    }
+    /* わり算：商をたてはじめる位のしるし（▼） */
+    .hissan-shirushi-keta {
+      display: inline-flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: var(--hissan-keta-haba);
+      height: calc(var(--hissan-keta-haba) * 0.4);
+      box-sizing: border-box;
+    }
+    .hissan-shirushi-moji {
+      font-size: 0.5em;
+      line-height: 1;
+      color: #c2410c;
     }
     .hissan-mondai .bangou {
       min-width: 1.4em;
@@ -647,19 +765,35 @@
 
     <div id="kodawari-settings">
       <div class="kodawari-midashi" id="han-i-midashi">問題の数・答えの範囲</div>
+      <label id="keta-kumi-label">けた数からえらぶ：
+        <select id="keta-kumi" onchange="ketaKumiHenkou()">
+          <option value="" selected>えらばない（下の範囲を自分で決める）</option>
+          <option value="1-1">1けた と 1けた</option>
+          <option value="2-1">2けた と 1けた</option>
+          <option value="2-2">2けた と 2けた</option>
+          <option value="3-1">3けた と 1けた</option>
+          <option value="3-2">3けた と 2けた</option>
+          <option value="3-3">3けた と 3けた</option>
+          <option value="4-1">4けた と 1けた</option>
+          <option value="4-2">4けた と 2けた</option>
+          <option value="4-3">4けた と 3けた</option>
+          <option value="4-4">4けた と 4けた</option>
+        </select>
+      </label>
+      <div class="setsumei" id="keta-kumi-setsumei">※えらぶと、下の「数の範囲」を自動で入れます（「3けた と 2けた」なら、1つ目が 100〜999、2つ目が 10〜99）。筆算のプリントを作るときに便利です。かけ算・わり算で 2つ目が1けたのときは、2〜9 にします（×1・÷1 を出さないため）。下の数を自分で書きかえると、「えらばない」にもどります。</div>
       <div class="input-row" id="mondai-han-i">
-        <label><span id="mondai-saishou-moji">問題の数の最小値</span>：<input type="number" id="mondai-saishou" value="1" min="0" max="1000"></label>
-        <label><span id="mondai-saidai-moji">問題の数の最大値</span>：<input type="number" id="mondai-saidai" value="10" min="1" max="1000"></label>
+        <label><span id="mondai-saishou-moji">問題の数の最小値</span>：<input type="number" id="mondai-saishou" value="1" min="0" max="9999" oninput="ketaKumiModosu()"></label>
+        <label><span id="mondai-saidai-moji">問題の数の最大値</span>：<input type="number" id="mondai-saidai" value="10" min="1" max="9999" oninput="ketaKumiModosu()"></label>
       </div>
       <div class="input-row" id="b-han-i" style="display:none;">
-        <label>2つ目の数の最小値：<input type="number" id="b-saishou" value="2" min="0" max="1000"></label>
-        <label>2つ目の数の最大値：<input type="number" id="b-saidai" value="9" min="1" max="1000"></label>
+        <label>2つ目の数の最小値：<input type="number" id="b-saishou" value="2" min="0" max="9999" oninput="ketaKumiModosu()"></label>
+        <label>2つ目の数の最大値：<input type="number" id="b-saidai" value="9" min="1" max="9999" oninput="ketaKumiModosu()"></label>
       </div>
-      <label id="betsu-han-i-label"><input type="checkbox" id="betsu-han-i" onchange="settingHyoujiKousin()"> 1つ目の数と2つ目の数で、範囲を別々に決める</label>
+      <label id="betsu-han-i-label"><input type="checkbox" id="betsu-han-i" onchange="ketaKumiModosu(); settingHyoujiKousin()"> 1つ目の数と2つ目の数で、範囲を別々に決める</label>
       <div class="setsumei" id="betsu-han-i-setsumei">※けた数のちがう問題を作るときに使います。たとえば「2けた×1けた」は 1つ目を 10〜99、2つ目を 2〜9。「3けた÷1けた」は 1つ目を 100〜999、2つ目を 2〜9 にします。</div>
       <div class="input-row" id="kotae-han-i">
-        <label>答えの数の最小値：<input type="number" id="kotae-saishou" value="0" min="0" max="100000"></label>
-        <label>答えの数の最大値：<input type="number" id="kotae-saidai" value="1000" min="1" max="100000"></label>
+        <label>答えの数の最小値：<input type="number" id="kotae-saishou" value="0" min="0" max="100000000"></label>
+        <label>答えの数の最大値：<input type="number" id="kotae-saidai" value="1000" min="1" max="100000000"></label>
       </div>
       <div class="setsumei" id="han-i-setsumei">※4つの条件をすべて満たす問題を作ります。実際に作れる答えの範囲を自動で計算するので、答えの最大値を大きくしすぎても問題ありません。条件が本当に厳しすぎる場合はエラーになり、原因と思われる設定が赤くなります。</div>
       <div class="setsumei" id="naosu-han-i-setsumei" style="display:none;">※「なおす」だけを選んでいるので、「問題の数」は帯分数の整数部分（2と3分の1 の 2 のところ）の大きさに使われます。</div>
@@ -728,9 +862,12 @@
         <select id="kuriagari">
           <option value="shitei-nashi">指定しない</option>
           <option value="ari">あり（くりあがる／くりさがる）</option>
+          <option value="ari2">2回以上あり（くりあがり・くりさがりが2回以上）</option>
+          <option value="zero">ひき算で、0からくりさげる（304 − 128、1000 − 7 など）</option>
           <option value="nashi">なし（くりあがらない／くりさがらない）</option>
         </select>
       </label>
+      <div class="setsumei" id="kuriagari-setsumei">※かけ算は、2けた以上の数が入るときだけ、この設定を使います（九九には使いません）。「0からくりさげる」は ひき算だけの条件で、たし算・かけ算では「あり」と同じになります。</div>
 
       <label id="warizan-kotae-taipu-label">わり算の答え（分数が関わらないとき）：
         <select id="warizan-kotae-taipu" onchange="amariHyoujiKousin()">
@@ -788,6 +925,15 @@
     <label><input type="checkbox" id="kotae-hyouji" onchange="hyouji()"> 答えを表示する</label>
     <label id="hissan-label"><input type="checkbox" id="hissan-hyouji" onchange="hissanKirikae()"> 筆算（縦書き）で表示する</label>
     <div class="setsumei" id="hissan-setsumei">※たし算・ひき算・かけ算は、整数でも小数でも筆算になります。わり算は整数どうしのときだけ筆算になります。分数の問題と、小数のわり算は横書きのままです。2けた以上をかけるかけ算には、途中の計算を書く場所を空けます。3つ以上の数の式は、たし算だけのときに筆算になります。</div>
+    <div id="hissan-hojo" style="display:none;">
+      <div class="kodawari-midashi">筆算のマスと補助</div>
+      <label><input type="checkbox" id="hs-masume" checked onchange="hyouji()"> 方眼のマス目をつける</label>
+      <label><input type="checkbox" id="hs-kuri" onchange="hyouji()"> くり上がり・くり下がりを書く小さなマスをつける</label>
+      <label><input type="checkbox" id="hs-kurai" onchange="hyouji()"> 位の見出し（千・百・十・一）をつける</label>
+      <label><input type="checkbox" id="hs-iro" onchange="hyouji()"> 位ごとに色の帯をつける</label>
+      <label><input type="checkbox" id="hs-shou" onchange="hyouji()"> わり算で、商をたてはじめる位に しるし（▼）をつける</label>
+      <div class="setsumei" style="margin-top:2px;">※小さなマスは、たし算・ひき算と「×1けた」のかけ算につきます。「答えを表示する」にすると、くり上がりの数と、くり下がりで書き直した数（もとの数字には ななめの線）が入ります。位の見出しと色の帯は、小数のかけ算にはつきません（位がそろわないため）。色の帯は、白黒で印刷すると うすい灰色になります。わり算の作業らんの行の数は、同じけた数の問題どうしでそろえています（行の数で、商がどの位からたつかが分からないようにするため）。</div>
+    </div>
     <button onclick="tsukuru()">問題を作る</button>
     <button onclick="insatsuJikkou()">印刷する</button>
     <button onclick="hozonJikkou()">保存する</button>
@@ -945,7 +1091,7 @@
      * 答えの範囲も、空欄の場所も使わないので画面から消す。
      * 条件があちこちに散らばると食いちがうので、ここ1か所で決めている。
      */
-    function settingHyoujiKousin() {
+    function settingHyoujiKousinMoto() {
       function miseru(id, on, hyouji) {
         let el = document.getElementById(id);
         if (el) {
@@ -1033,7 +1179,8 @@
       miseru("b-bunsuu-taipu-label", hasKeisan && bShu === "bunsuu", "inline-flex");
 
       // 計算ごとの細かい設定
-      miseru("kuriagari-label", hasTasu || hasHiku);
+      miseru("kuriagari-label", hasTasu || hasHiku || hasKake);
+      miseru("kuriagari-setsumei", hasTasu || hasHiku || hasKake);
       miseru("warizan-kotae-taipu-label", hasWari);
       miseru("amari-label",
         hasWari && document.getElementById("warizan-kotae-taipu").value !== "shousuu");
@@ -1044,6 +1191,69 @@
       miseru("naosu-setsumei", hasNaosu);
       miseru("naosu-yakubun-label",
         hasNaosu && (naosuKind === "shousuu-bunsuu" || naosuKind === "random"));
+    }
+
+    /**
+     * 設定の出し入れ。本体は上の settingHyoujiKousinMoto。
+     * ここで「けた数からえらぶ」の反映と、「筆算のマスと補助」の出し入れを足す
+     */
+    function settingHyoujiKousin() {
+      ketaKumiTekiyou();
+      settingHyoujiKousinMoto();
+      let betsu = document.getElementById("betsu-han-i-label");
+      let mieru = !!betsu && betsu.style.display !== "none";
+      ["keta-kumi-label", "keta-kumi-setsumei"].forEach(function (id) {
+        let el = document.getElementById(id);
+        if (el) {
+          el.style.display = mieru ? "block" : "none";
+        }
+      });
+      hissanHojoHyoujiKousin();
+    }
+
+    /**
+     * 「けた数からえらぶ」で えらんだ けた数を、数の範囲に入れる。
+     * 計算の種類を変えたときにも呼ばれる（かけ算・わり算の2つ目は 2〜9 にする、など決まりが変わるため）
+     */
+    function ketaKumiTekiyou() {
+      let sentaku = document.getElementById("keta-kumi");
+      if (!sentaku || !sentaku.value) {
+        return;
+      }
+      let k = sentaku.value.split("-").map(Number);
+      let list = erabareteiruKeisan();
+      let kakeWari = list.includes("kakezan") || list.includes("warizan");
+      function shita(keta, futatsume) {
+        if (keta === 1) {
+          // 2けた以上に 1けたを かける・わるときは、×1・÷1 を出さない
+          return (futatsume && kakeWari && k[0] >= 2) ? 2 : 1;
+        }
+        return Math.pow(10, keta - 1);
+      }
+      function ue(keta) {
+        return Math.pow(10, keta) - 1;
+      }
+      document.getElementById("mondai-saishou").value = shita(k[0], false);
+      document.getElementById("mondai-saidai").value = ue(k[0]);
+      document.getElementById("b-saishou").value = shita(k[1], true);
+      document.getElementById("b-saidai").value = ue(k[1]);
+      document.getElementById("betsu-han-i").checked = true;
+      // 答えの最大値が小さいままだと、えらんだけた数の問題が作れない。足りないときだけ広げる
+      let kotaeUe = list.includes("kakezan") ? ue(k[0]) * ue(k[1]) : ue(k[0]) + ue(k[1]);
+      let kotae = document.getElementById("kotae-saidai");
+      if (Number(kotae.value) < kotaeUe) {
+        kotae.value = kotaeUe;
+      }
+    }
+
+    function ketaKumiHenkou() { settingHyoujiKousin(); }
+
+    /** 数の範囲を自分で書きかえたら、「けた数からえらぶ」は「えらばない」にもどす */
+    function ketaKumiModosu() {
+      let sentaku = document.getElementById("keta-kumi");
+      if (sentaku) {
+        sentaku.value = "";
+      }
     }
 
     /* 画面のタグから呼ばれている名前は残し、中身は1か所にまとめた */
@@ -1097,6 +1307,10 @@
         list.push("kotae-saishou", "kotae-saidai");
       }
       if ((keisanList.includes("tashizan") || keisanList.includes("hikizan")) && kuriagariSettei !== "shitei-nashi" && aShuTaipu !== "bunsuu" && bShuTaipu !== "bunsuu" && Math.max(mondaiSaidai, bSaidai) < 10) {
+        list.push("kuriagari", "mondai-saidai");
+      }
+      // 「0からくりさげる」ひき算は、ひかれる数が3けた以上（小数なら 10.0 以上）でないと作れない
+      if (keisanList.includes("hikizan") && kuriagariSettei === "zero" && aShuTaipu !== "bunsuu" && bShuTaipu !== "bunsuu" && mondaiSaidai < ((aShuTaipu === "seisuu" && bShuTaipu === "seisuu") ? 100 : 10)) {
         list.push("kuriagari", "mondai-saidai");
       }
       if (keisanList.includes("warizan") && warizanKotaeTaipu === "shousuu" && aShuTaipu === "seisuu" && bShuTaipu === "seisuu") {
@@ -1586,6 +1800,68 @@
       return ariKaisho;
     }
 
+    /** たし算で、くり上がる回数（いちばん上の位から、新しい位へくり上がるのも1回に数える） */
+    function tashizanKuriagariKaisuu(ia, ib) {
+      let sa = String(ia);
+      let sb = String(ib);
+      let keta = Math.max(sa.length, sb.length);
+      let kuriage = 0;
+      let kaisuu = 0;
+      for (let i = 0; i < keta; i++) {
+        let goukei = (Number(sa[sa.length - 1 - i]) || 0) + (Number(sb[sb.length - 1 - i]) || 0) + kuriage;
+        kuriage = goukei >= 10 ? 1 : 0;
+        kaisuu += kuriage;
+      }
+      return kaisuu;
+    }
+
+    /**
+     * ひき算で、くり下がる回数と、「0からくり下げる」所があるか。
+     * zero … となりにかそうとした位が0で、もう1つ上の位からかりてくる（304 − 128 の十の位）
+     */
+    function hikizanKurisagariShirabe(ia, ib) {
+      let sa = String(ia);
+      let sb = String(ib);
+      let kari = 0;
+      let kekka = { kaisuu: 0, zero: false };
+      for (let i = 0; i < sa.length; i++) {
+        let moto = Number(sa[sa.length - 1 - i]) || 0;
+        if (kari === 1 && moto === 0) {
+          kekka.zero = true;
+        }
+        kari = (moto - kari < (Number(sb[sb.length - 1 - i]) || 0)) ? 1 : 0;
+        kekka.kaisuu += kari;
+      }
+      return kekka;
+    }
+
+    /** かけ算の筆算で、くり上がる回数（1けたずつかけるときと、途中の計算をたすとき） */
+    function kakezanKuriagariKaisuu(ia, ib) {
+      let sa = String(ia);
+      let sb = String(ib);
+      let kaisuu = 0;
+      let wa = 0;
+      for (let j = 0; j < sb.length; j++) {
+        let kakeru = Number(sb[sb.length - 1 - j]);
+        if (kakeru === 0) {
+          continue;
+        }
+        let kuriage = 0;
+        for (let i = 0; i < sa.length; i++) {
+          kuriage = Math.floor((Number(sa[sa.length - 1 - i]) * kakeru + kuriage) / 10);
+          if (kuriage > 0) {
+            kaisuu++;
+          }
+        }
+        let bubun = ia * kakeru * Math.pow(10, j);
+        if (wa > 0) {
+          kaisuu += tashizanKuriagariKaisuu(wa, bubun);
+        }
+        wa += bubun;
+      }
+      return kaisuu;
+    }
+
     function kuriagariHanteiYou(a, b, shurui, settei) {
       if (settei === "shitei-nashi") {
         return true;
@@ -1593,17 +1869,32 @@
       let keta = (!Number.isInteger(a) || !Number.isInteger(b)) ? 10 : 1;
       let ia = Math.round(a * keta);
       let ib = Math.round(b * keta);
-      let ari;
+      let kaisuu;
+      let zero = false;
       if (shurui === "tashizan") {
-        ari = tashizanKuriagariAri(ia, ib);
+        kaisuu = tashizanKuriagariKaisuu(ia, ib);
+      } else if (shurui === "kakezan") {
+        // 九九（1けたどうし）には使わない。2けた以上の数が入る、筆算でとくかけ算だけ
+        if (Math.max(ia, ib) < 10) {
+          return true;
+        }
+        kaisuu = kakezanKuriagariKaisuu(ia, ib);
       } else {
-        ari = hikizanKurisagariAri(ia, ib);
+        let shirabe = hikizanKurisagariShirabe(ia, ib);
+        kaisuu = shirabe.kaisuu;
+        zero = shirabe.zero;
       }
       if (settei === "ari") {
-        return ari;
-      } else {
-        return !ari;
+        return kaisuu >= 1;
       }
+      if (settei === "ari2") {
+        return kaisuu >= 2;
+      }
+      if (settei === "zero") {
+        // ひき算だけの条件。たし算・かけ算は「あり」と同じにあつかう
+        return shurui === "hikizan" ? zero : kaisuu >= 1;
+      }
+      return kaisuu === 0;
     }
 
     function randomSeisuu(min, max) {
@@ -1935,10 +2226,16 @@
             return null;
           }
           let b = randomSeisuu(shita, ue);
+          if (!kuriagariHanteiYou(a, b, "kakezan", kuriagariSettei)) {
+            return null;
+          }
           return { a: a, b: b, kotae: a * b };
         }
         let a = (aTaipu === "seisuu") ? randomSeisuu(aMin, aMax) : randomShousuu(aMin, aMax);
         let b = (bTaipu === "seisuu") ? randomSeisuu(bMin, bMax) : randomShousuu(bMin, bMax);
+        if (!kuriagariHanteiYou(a, b, "kakezan", kuriagariSettei)) {
+          return null;
+        }
         return { a: a, b: b, kotae: Number((a * b).toFixed(2)) };
       }
 
@@ -4722,19 +5019,216 @@
       return gyou;
     }
 
-    /** 筆算のマスのならびを、右づめで keta マスぶんのHTMLにする */
-    function hissanCellsHTML(cells, keta) {
-      let html = "";
-      for (let i = cells.length; i < keta; i++) {
-        html += "<span class='hissan-keta'>&nbsp;</span>";
+    /* =========================================================
+       筆算のマスと補助（方眼・くり上がりのマス・位の見出し・色の帯・商のしるし）
+       ========================================================= */
+
+    /** 画面の「筆算のマスと補助」のチェックを読む */
+    function hissanHojoSettei() {
+      function on(id) {
+        let el = document.getElementById(id);
+        return !!(el && el.checked);
       }
-      cells.forEach(function (cell) {
+      return { masume: on("hs-masume"), kuri: on("hs-kuri"), kurai: on("hs-kurai"), iro: on("hs-iro"), shou: on("hs-shou") };
+    }
+
+    /** 「筆算のマスと補助」は、筆算にしているときだけ見せる */
+    function hissanHojoHyoujiKousin() {
+      let waku = document.getElementById("hissan-hojo");
+      let label = document.getElementById("hissan-label");
+      let check = document.getElementById("hissan-hyouji");
+      if (!waku || !label || !check) {
+        return;
+      }
+      waku.style.display = (label.style.display !== "none" && check.checked) ? "block" : "none";
+    }
+
+    // 位の名前（0＝一の位、1＝十の位 …）
+    const KURAI_MEI = ["一", "十", "百", "千", "万", "十万", "百万", "千万", "億"];
+    // 位ごとの帯の色（Wordに書き出すときも同じ色）。色だけにたよらないよう、位の見出しとあわせて使える
+    const KURAI_IRO = ["#fff2bf", "#d9ebff", "#ffe1e8", "#def3d6", "#ece3f9"];
+    const KURAI_IRO_SHOUSUU = ["#fde5cc", "#dff2ee", "#eeeeee"];
+
+    /** 位（0＝一の位、−1＝10分の1の位）の帯の色 */
+    function kuraiIro(k) {
+      if (k === null || k === undefined) {
+        return "";
+      }
+      if (k >= 0) {
+        return KURAI_IRO[k % KURAI_IRO.length];
+      }
+      return KURAI_IRO_SHOUSUU[(-k - 1) % KURAI_IRO_SHOUSUU.length];
+    }
+
+    /** マス1つぶんの、色の帯の指定（style 属性）。帯を使わないときは空 */
+    function kuraiIroStyle(hojo, col, settei) {
+      if (!settei || !settei.iro || !hojo || hojo.kurai[col] === null || hojo.kurai[col] === undefined) {
+        return "";
+      }
+      return " style='background-color:" + kuraiIro(hojo.kurai[col]) + ";'";
+    }
+
+    /**
+     * たし算・ひき算・かけ算の筆算の補助を、マスのならび（左から keta こ）で返す。
+     *   kurai[col]  … その列の位（0＝一、1＝十、−1＝10分の1）。位がそろわない式（小数のかけ算）は null
+     *   kuri[col]   … 小さなマスを置く列は文字（問題の紙では ""、答えの紙では くり上がりの数や書き直した数）、置かない列は null
+     *   shasen[col] … ひき算の答えの紙で、ひかれる数に ななめの線を引く列
+     * 小さなマスは、たし算・ひき算と「×1けた」のかけ算に置く。
+     * （2けた以上をかけるかけ算は、くり上がりを書く場所が段ごとにちがうので置かない）
+     */
+    function hissanHojoTsukuru(mondai, keta, kotaeHyouji) {
+      let hojo = { kurai: [], kuri: [], shasen: [], kuraiAri: true, kuriAri: false };
+      for (let i = 0; i < keta; i++) {
+        hojo.kurai.push(null);
+        hojo.kuri.push(null);
+        hojo.shasen.push(false);
+      }
+      // narabi：上からならぶ数の、数字のならび（右はしをそろえる。小数点をそろえて空いたマスは " "）
+      let narabi = [];
+      let shousuuKeta = 0;
+      let kakezan = (!mondai.kou && mondai.op === "×");
+      let kakeru = null;
+      if (mondai.kou) {
+        let bunkai = mondai.kou.map(suujiBunkai);
+        shousuuKeta = suujiBunkai(mondai.kotae).shousuuKeta;
+        bunkai.forEach(function (x) {
+          shousuuKeta = Math.max(shousuuKeta, x.shousuuKeta);
+        });
+        narabi = bunkai.map(function (x) {
+          return x.suuji + " ".repeat(shousuuKeta - x.shousuuKeta);
+        });
+      } else {
+        let a = suujiBunkai(mondai.a);
+        let b = suujiBunkai(mondai.b);
+        if (kakezan) {
+          // かけ算は右はしをそろえるので、小数があると位がそろわない
+          hojo.kuraiAri = (a.shousuuKeta + b.shousuuKeta === 0);
+          narabi = [a.suuji];
+          kakeru = (b.suuji.length === 1) ? Number(b.suuji) : null;
+        } else {
+          shousuuKeta = Math.max(a.shousuuKeta, b.shousuuKeta, suujiBunkai(mondai.kotae).shousuuKeta);
+          narabi = [a.suuji + " ".repeat(shousuuKeta - a.shousuuKeta), b.suuji + " ".repeat(shousuuKeta - b.shousuuKeta)];
+        }
+      }
+      if (hojo.kuraiAri) {
+        for (let col = 0; col < keta; col++) {
+          hojo.kurai[col] = (keta - 1 - col) - shousuuKeta;
+        }
+      }
+      if (kakezan && kakeru === null) {
+        return hojo;
+      }
+
+      let haba = 1;
+      narabi.forEach(function (s) {
+        haba = Math.max(haba, s.length);
+      });
+      haba = Math.min(haba, keta);
+      // 右から r 番目（0＝右はし）の数字。空いたマスや、数字の無い所は 0 として計算する
+      function kazu(s, r) {
+        let c = s[s.length - 1 - r];
+        return (c === undefined || c === " ") ? 0 : Number(c);
+      }
+      function suujiAru(s, r) {
+        let c = s[s.length - 1 - r];
+        return c !== undefined && c !== " ";
+      }
+      function oku(r, moji) {
+        hojo.kuri[keta - 1 - r] = moji;
+      }
+      // 小さなマスは、いちばん右の列をのぞいた、数のならぶ列の上に置く
+      for (let r = 1; r < haba; r++) {
+        oku(r, "");
+        hojo.kuriAri = true;
+      }
+      if (!kotaeHyouji || !hojo.kuriAri) {
+        return hojo;
+      }
+
+      if (!mondai.kou && mondai.op === "-") {
+        // ひき算：となりからかりられた位は、1へった数に書き直す（0 からは かりられないので 9 になる）
+        let kari = 0;
+        for (let r = 0; r < haba; r++) {
+          let moto = kazu(narabi[0], r);
+          if (kari === 1) {
+            oku(r, String(moto === 0 ? 9 : moto - 1));
+            hojo.shasen[keta - 1 - r] = suujiAru(narabi[0], r);
+          }
+          kari = (moto - kari < kazu(narabi[1], r)) ? 1 : 0;
+        }
+        return hojo;
+      }
+
+      // たし算・かけ算：上の位にくり上がる数を、その位の上のマスに書く
+      let agari = 0;
+      for (let r = 0; r < haba; r++) {
+        let goukei = agari;
+        if (kakezan) {
+          goukei += kazu(narabi[0], r) * kakeru;
+        } else {
+          narabi.forEach(function (s) {
+            goukei += kazu(s, r);
+          });
+        }
+        agari = Math.floor(goukei / 10);
+        if (agari > 0 && r + 1 < haba) {
+          oku(r + 1, String(agari));
+        }
+      }
+      return hojo;
+    }
+
+    /** 位の見出しの中身。小数の位は「10分の1」の形の小さな分数で出す */
+    function kuraiMidashiHTML(k) {
+      if (k === null || k === undefined) {
+        return "&nbsp;";
+      }
+      if (k >= 0) {
+        return KURAI_MEI[k] || "&nbsp;";
+      }
+      return "<span class='hs-bun'><span>1</span><span>" + Math.pow(10, -k) + "</span></span>";
+    }
+
+    /** 位の見出しの行（マス keta こぶん） */
+    function hissanKuraiGyouHTML(hojo, keta) {
+      let html = "";
+      for (let col = 0; col < keta; col++) {
+        html += "<span class='hissan-kurai-keta'><span class='hissan-kurai-moji'>" + kuraiMidashiHTML(hojo.kurai[col]) + "</span></span>";
+      }
+      return html;
+    }
+
+    /** くり上がり・くり下がりを書く小さなマスの行（マス keta こぶん） */
+    function hissanKuriGyouHTML(hojo, keta, settei) {
+      let html = "";
+      for (let col = 0; col < keta; col++) {
+        let moji = hojo.kuri[col];
+        html += "<span class='hissan-kuri-keta'" + kuraiIroStyle(hojo, col, settei) + ">"
+          + (moji === null ? "" : "<span class='hissan-kuri-masu'><span class='hissan-kuri-moji'>" + moji + "</span></span>")
+          + "</span>";
+      }
+      return html;
+    }
+
+    /**
+     * 筆算のマスのならびを、右づめで keta マスぶんのHTMLにする。
+     * hojo・settei があれば位の色の帯をつける。shasenAri なら、くり下げた数字に ななめの線を引く
+     */
+    function hissanCellsHTML(cells, keta, hojo, settei, shasenAri) {
+      let html = "";
+      let aki = keta - cells.length;
+      for (let i = 0; i < aki; i++) {
+        html += "<span class='hissan-keta'" + kuraiIroStyle(hojo, i, settei) + ">&nbsp;</span>";
+      }
+      cells.forEach(function (cell, ban) {
+        let col = aki + ban;
+        let kesu = cell.kesu || (shasenAri && hojo && hojo.shasen[col]);
         let kurasu = "hissan-keta"
           + (cell.ten ? " hissan-keta-ten" : "")
           + (cell.ana ? " hissan-keta-ana" : "")
-          + (cell.kesu ? " hissan-keta-kesu" : "");
+          + (kesu ? " hissan-keta-kesu" : "");
         let nakami = cell.ana ? "<span class='hissan-masu'></span>" : (cell.c === "" ? "&nbsp;" : cell.c);
-        html += "<span class='" + kurasu + "'>" + nakami + "</span>";
+        html += "<span class='" + kurasu + "'" + kuraiIroStyle(hojo, col, settei) + ">" + nakami + "</span>";
       });
       return html;
     }
@@ -4753,26 +5247,40 @@
       return saidai;
     }
 
-    function hissanKetaCellsHTML(moji, endCol, keta, senAri) {
+    function hissanKetaCellsHTML(moji, endCol, keta, senAri, hojo, settei) {
       let html = "";
       for (let col = 0; col < keta; col++) {
         let idx = moji.length - 1 - (endCol - col);
         let aru = (idx >= 0 && idx < moji.length);
         let kurasu = "hissan-keta" + (senAri ? " hissan-keta-sen" : "");
-        html += "<span class='" + kurasu + "'>" + (aru ? moji[idx] : "&nbsp;") + "</span>";
+        html += "<span class='" + kurasu + "'" + kuraiIroStyle(hojo, col, settei) + ">" + (aru ? moji[idx] : "&nbsp;") + "</span>";
       }
       return html;
     }
 
     function hissanHTMLTsukuru(mondai, i, aIsAna, bIsAna, kotaeIsAna, keta, kotaeHyouji) {
+      let settei = hissanHojoSettei();
+      let hojo = hissanHojoTsukuru(mondai, keta, kotaeHyouji);
+      let enzanAki = "<span class='hissan-simple-enzan'></span>";
       let html = "";
-      hissanGyouTsukuru(mondai, aIsAna, bIsAna, kotaeIsAna, kotaeHyouji).forEach(function (g) {
-        html += "<div class='hissan-simple-gyou" + (g.sen ? " hissan-simple-sen-gyou" : "") + "'>"
+      if (settei.kurai && hojo.kuraiAri) {
+        html += "<div class='hissan-simple-gyou hs-hikui'>" + enzanAki + hissanKuraiGyouHTML(hojo, keta) + "</div>";
+      }
+      // マス目のいちばん上の行（hs-ue）にだけ、上の線を引く
+      let ueZumi = false;
+      if (settei.kuri && hojo.kuriAri) {
+        html += "<div class='hissan-simple-gyou hs-hikui hs-ue'>" + enzanAki + hissanKuriGyouHTML(hojo, keta, settei) + "</div>";
+        ueZumi = true;
+      }
+      hissanGyouTsukuru(mondai, aIsAna, bIsAna, kotaeIsAna, kotaeHyouji).forEach(function (g, ban) {
+        html += "<div class='hissan-simple-gyou" + (g.sen ? " hissan-simple-sen-gyou" : "") + (ueZumi ? "" : " hs-ue") + "'>"
           + "<span class='hissan-simple-enzan'>" + enzanMoji(g.enzan) + "</span>"
-          + hissanCellsHTML(g.cells, keta)
+          // ななめの線は、答えの紙の、ひかれる数（いちばん上の行）にだけ引く
+          + hissanCellsHTML(g.cells, keta, hojo, settei, kotaeHyouji && ban === 0)
           + "</div>";
+        ueZumi = true;
       });
-      return "<div class='hissan-mondai'>"
+      return "<div class='hissan-mondai" + (settei.masume ? " hs-masume" : "") + "'>"
         + "<span class='bangou'>" + maruSuuji(i + 1, genzaiNoMondai.length) + "</span>"
         + "<div class='hissan-simple'>" + html + "</div></div>";
     }
@@ -4801,32 +5309,82 @@
       return katei.steps.length > 0 ? katei.steps.length * 2 : 1;
     }
 
-    function warizanKateiHTMLTsukuru(dividendStr, divisor, keta) {
+    /**
+     * わり算の作業らんの行の数を、紙の中でそろえる。
+     * 問題ごとに行の数がちがうと、「行が少ない＝はじめの位には商がたたない」と、解く前に分かってしまう。
+     * けた数の同じ問題（3けた÷1けた どうし など）の中で、いちばん多い行数に合わせる
+     */
+    function warizanGyousuuSoroe(mondai) {
+      function katachi(m) {
+        return String(m.a).length + "-" + String(m.b).length;
+      }
+      let saidai = warizanKateiGyousuu(String(mondai.a), mondai.b);
+      genzaiNoMondai.forEach(function (m) {
+        if (warizanHissanTaishou(m) && katachi(m) === katachi(mondai)) {
+          saidai = Math.max(saidai, warizanKateiGyousuu(String(m.a), m.b));
+        }
+      });
+      return saidai;
+    }
+
+    /** 商をたてはじめる列（左から0）。わられる数の左から、はじめてわれるところ */
+    function warizanShouHajime(dividendStr, divisor) {
+      let katei = warizanKeisanKatei(dividendStr, divisor);
+      return katei.steps.length > 0 ? katei.steps[0].endCol : dividendStr.length - 1;
+    }
+
+    /** わり算の筆算の補助（位の色だけ）。わられる数の右はしが一の位 */
+    function warizanHojoTsukuru(keta) {
+      let hojo = { kurai: [], kuri: [], shasen: [] };
+      for (let col = 0; col < keta; col++) {
+        hojo.kurai.push(keta - 1 - col);
+      }
+      return hojo;
+    }
+
+    /** 何も書いていないマスの行を、gyousuu 行ぶん */
+    function warizanAkiGyouHTML(gyousuu, keta, hojo, settei) {
+      let html = "";
+      for (let g = 0; g < gyousuu; g++) {
+        html += "<div class='warizan-katei-gyou'>" + hissanKetaCellsHTML("", 0, keta, false, hojo, settei) + "</div>";
+      }
+      return html;
+    }
+
+    function warizanKateiHTMLTsukuru(dividendStr, divisor, keta, hojo, settei, gyousuu) {
       let katei = warizanKeisanKatei(dividendStr, divisor);
       let html = "";
+      let kaita = 0;
       katei.steps.forEach(function (step, ban) {
         // 1回目の「ひかれる数」は、わられる数そのもの。もう一度書くと
         // 同じ数が2行ならび、実際の筆算とちがう形になるので出さない
         if (ban > 0) {
-          html += "<div class='warizan-katei-gyou'>" + hissanKetaCellsHTML(String(step.value), step.endCol, keta, false) + "</div>";
+          html += "<div class='warizan-katei-gyou'>" + hissanKetaCellsHTML(String(step.value), step.endCol, keta, false, hojo, settei) + "</div>";
+          kaita++;
         }
-        html += "<div class='warizan-katei-gyou'>" + hissanKetaCellsHTML(String(step.product), step.endCol, keta, true) + "</div>";
+        html += "<div class='warizan-katei-gyou'>" + hissanKetaCellsHTML(String(step.product), step.endCol, keta, true, hojo, settei) + "</div>";
+        kaita++;
       });
       if (katei.steps.length > 0) {
-        html += "<div class='warizan-katei-gyou'>" + hissanKetaCellsHTML(String(katei.saigoNoAmari), keta - 1, keta, false) + "</div>";
+        html += "<div class='warizan-katei-gyou'>" + hissanKetaCellsHTML(String(katei.saigoNoAmari), keta - 1, keta, false, hojo, settei) + "</div>";
+        kaita++;
       }
+      // 問題の紙と同じ高さにする（行の数をそろえたぶん、下に空いた行をつける）
+      html += warizanAkiGyouHTML(Math.max(0, (gyousuu || 0) - kaita), keta, hojo, settei);
       return "<div>" + html + "</div>";
     }
 
     function warizanHissanHTMLTsukuru(mondai, i, aIsAna, bIsAna, kotaeIsAna, kotaeHyouji) {
+      let settei = hissanHojoSettei();
       let wareruMoji = String(mondai.a);
       let wareruKeta = wareruMoji.length;
       let migi = wareruKeta - 1;
+      let hojo = warizanHojoTsukuru(wareruKeta);
       // 空らんは□で見せる。以前は、わられる数は何も無い空白、わる数は長い下線で、
       // どこに何けたの数を書くのかが分からなかった
       let wareruHTML = aIsAna
-        ? hissanCellsHTML(hissanCellsTsukuru(wareruMoji, 0, 0, true, false), wareruKeta)
-        : hissanKetaCellsHTML(wareruMoji, migi, wareruKeta, false);
+        ? hissanCellsHTML(hissanCellsTsukuru(wareruMoji, 0, 0, true, false), wareruKeta, hojo, settei, false)
+        : hissanKetaCellsHTML(wareruMoji, migi, wareruKeta, false, hojo, settei);
       let waruHTML = String(mondai.b);
       if (bIsAna) {
         waruHTML = "";
@@ -4837,28 +5395,48 @@
 
       let isRemainder = (typeof mondai.kotae === "object" && mondai.kotae !== null && "remainder" in mondai.kotae);
       let shouMoji = kotaeIsAna ? "" : String(isRemainder ? mondai.kotae.quotient : mondai.kotae);
-      let shouHTML = hissanKetaCellsHTML(shouMoji, migi, wareruKeta, false);
+      let shouHTML = hissanKetaCellsHTML(shouMoji, migi, wareruKeta, false, hojo, settei);
 
       // 筆算では、あまりは計算の一番下の行に出るため、横に「あまり◯」は並べない
       let amariHTML = "";
 
+      let gyousuu = bIsAna ? Math.max(1, wareruKeta) : warizanGyousuuSoroe(mondai);
       let sagyouNakami;
       if (kotaeHyouji && !aIsAna && !bIsAna) {
-        sagyouNakami = warizanKateiHTMLTsukuru(wareruMoji, mondai.b, wareruKeta);
+        sagyouNakami = warizanKateiHTMLTsukuru(wareruMoji, mondai.b, wareruKeta, hojo, settei, gyousuu);
       } else {
-        let gyousuu = bIsAna ? Math.max(1, wareruKeta) : warizanKateiGyousuu(wareruMoji, mondai.b);
-        sagyouNakami = "<div class='warizan-sagyou' style='height:calc(var(--hissan-keta-haba) * " + gyousuu + "); width:calc(var(--hissan-keta-haba) * " + wareruKeta + ");'></div>";
+        sagyouNakami = "<div>" + warizanAkiGyouHTML(gyousuu, wareruKeta, hojo, settei) + "</div>";
       }
 
       let bangouMoji = maruSuuji(i + 1, genzaiNoMondai.length);
       let bangouYohaku = "<span class='bangou' style='visibility:hidden;'>" + bangouMoji + "</span>";
       let bangou = "<span class='bangou'>" + bangouMoji + "</span>";
+      // わる数のぶんの幅を空けて、商・わられる数・作業らんの左はしをそろえる
+      let waruAki = "<span class='warizan-warukazu'>" + waruHTML + "</span>";
 
-      return "<div class='hissan-mondai'>"
+      let ue = "";
+      if (settei.kurai) {
+        ue += "<div class='warizan-gyou hs-hikui'>" + bangouYohaku + waruAki
+          + "<span class='warizan-shou-waku'>" + hissanKuraiGyouHTML(hojo, wareruKeta) + "</span></div>";
+      }
+      // 商をたてはじめる位のしるし。わられる数や わる数が空らんの問題では、答えの手がかりになるので出さない
+      if (settei.shou && !aIsAna && !bIsAna) {
+        let hajime = warizanShouHajime(wareruMoji, mondai.b);
+        let shirushi = "";
+        for (let col = 0; col < wareruKeta; col++) {
+          shirushi += "<span class='hissan-shirushi-keta'>"
+            + (col === hajime ? "<span class='hissan-shirushi-moji'>▼</span>" : "") + "</span>";
+        }
+        ue += "<div class='warizan-gyou hs-hikui'>" + bangouYohaku + waruAki
+          + "<span class='warizan-shou-waku'>" + shirushi + "</span></div>";
+      }
+
+      return "<div class='hissan-mondai" + (settei.masume ? " hs-masume" : "") + "'>"
         + "<div class='warizan-hissan'>"
-        + "<div class='warizan-gyou'>" + bangouYohaku + "<span class='warizan-warukazu'>" + waruHTML + "</span><span class='warizan-shou-waku'>" + shouHTML + "</span></div>"
-        + "<div class='warizan-gyou warizan-waku-gyou'>" + bangou + "<span class='warizan-warukazu'>" + waruHTML + "</span><span class='warizan-waraeru-waku'>" + wareruHTML + "</span>" + amariHTML + "</div>"
-        + "<div class='warizan-gyou'>" + bangouYohaku + "<span class='warizan-warukazu'>" + waruHTML + "</span><span class='warizan-shita-waku'>" + sagyouNakami + "</span></div>"
+        + ue
+        + "<div class='warizan-gyou warizan-shou-gyou'>" + bangouYohaku + waruAki + "<span class='warizan-shou-waku'>" + shouHTML + "</span></div>"
+        + "<div class='warizan-gyou warizan-waku-gyou'>" + bangou + waruAki + "<span class='warizan-waraeru-waku'>" + wareruHTML + "</span>" + amariHTML + "</div>"
+        + "<div class='warizan-gyou'>" + bangouYohaku + waruAki + "<span class='warizan-shita-waku'>" + sagyouNakami + "</span></div>"
         + "</div>"
         + "</div>";
     }
@@ -5371,6 +5949,7 @@
 
     function hissanKirikae() {
       let hissanOn = document.getElementById("hissan-hyouji").checked;
+      hissanHojoHyoujiKousin();
       if (hissanOn && Number(kibouFontSize) < 30) {
         hissanMaeNoFontSize = kibouFontSize;
         kibouFontSize = 32;
@@ -5491,32 +6070,79 @@
       return Math.max(hissanKetaSaishouMm(fontSize), emMm).toFixed(1);
     }
 
+    /** Word用：マス1つぶんの、マス目の線と位の色 */
+    function wordMasuSutairu(hojo, col, settei) {
+      let s = "";
+      if (settei && settei.masume) {
+        s += "border:1px solid #8f9aa3; ";
+      }
+      if (settei && settei.iro && hojo && hojo.kurai[col] !== null && hojo.kurai[col] !== undefined) {
+        s += "background:" + kuraiIro(hojo.kurai[col]) + "; ";
+      }
+      return s;
+    }
+
+    /** Word用：位の見出し。小数の位は「1/10」と書く（Wordでは小さな分数の形を作れない） */
+    function wordKuraiMei(k) {
+      if (k === null || k === undefined) {
+        return "&nbsp;";
+      }
+      return k >= 0 ? (KURAI_MEI[k] || "&nbsp;") : "1/" + Math.pow(10, -k);
+    }
+
+    /** Word用：位の見出しの行（<td> を keta こ） */
+    function wordKuraiTdHTML(hojo, keta, habaMm, fontSize) {
+      let html = "";
+      for (let col = 0; col < keta; col++) {
+        html += "<td style='width:" + habaMm + "mm; text-align:center; vertical-align:bottom; font-size:" + Math.round(Number(fontSize) * 0.4) + "px;'>"
+          + wordKuraiMei(hojo.kurai[col]) + "</td>";
+      }
+      return html;
+    }
+
     /** Word用：筆算のマスのならびを、右づめで keta マスぶんの <td> にする */
-    function wordHissanTdHTML(cells, keta, senAri, habaMm) {
+    function wordHissanTdHTML(cells, keta, senAri, habaMm, hojo, settei, shasenAri) {
       let kihon = "width:" + habaMm + "mm; height:" + habaMm + "mm; text-align:center; ";
       let sen = senAri ? "border-bottom:2.5px solid #000; " : "";
       let html = "";
-      for (let i = cells.length; i < keta; i++) {
-        html += "<td style='" + kihon + sen + "'>&nbsp;</td>";
+      let aki = keta - cells.length;
+      for (let i = 0; i < aki; i++) {
+        html += "<td style='" + kihon + wordMasuSutairu(hojo, i, settei) + sen + "'>&nbsp;</td>";
       }
-      cells.forEach(function (cell) {
+      cells.forEach(function (cell, ban) {
+        let col = aki + ban;
         // 空らんは、マスそのものを四角でかこむ
         let waku = cell.ana ? "border:1.5px solid #000; " : sen;
         let moji = cell.c === "" ? "&nbsp;" : cell.c;
-        if (cell.kesu) {
+        if (cell.kesu || (shasenAri && hojo && hojo.shasen[col])) {
           moji = "<s>" + moji + "</s>";
         }
-        html += "<td style='" + kihon + waku + "'>" + moji + (cell.ten ? "." : "") + "</td>";
+        html += "<td style='" + kihon + wordMasuSutairu(hojo, col, settei) + waku + "'>" + moji + (cell.ten ? "." : "") + "</td>";
       });
       return html;
     }
 
     function wordHissanHTMLTsukuru(mondai, i, aIsAna, bIsAna, kotaeIsAna, keta, fontSize, kotaeHyouji) {
       let habaMm = wordKetaHabaMm(fontSize);
+      let settei = hissanHojoSettei();
+      let hojo = hissanHojoTsukuru(mondai, keta, kotaeHyouji);
       let html = "";
-      hissanGyouTsukuru(mondai, aIsAna, bIsAna, kotaeIsAna, kotaeHyouji).forEach(function (g) {
+      if (settei.kurai && hojo.kuraiAri) {
+        html += "<tr><td></td>" + wordKuraiTdHTML(hojo, keta, habaMm, fontSize) + "</tr>";
+      }
+      if (settei.kuri && hojo.kuriAri) {
+        // Wordは小さな四角を細かく置けないので、書きこむ所は「□」の字で見せる
+        html += "<tr><td></td>";
+        for (let col = 0; col < keta; col++) {
+          let moji = hojo.kuri[col];
+          html += "<td style='width:" + habaMm + "mm; text-align:center; font-size:" + Math.round(Number(fontSize) * 0.5) + "px; " + wordMasuSutairu(hojo, col, settei) + "'>"
+            + (moji === null ? "&nbsp;" : (moji === "" ? "□" : moji)) + "</td>";
+        }
+        html += "</tr>";
+      }
+      hissanGyouTsukuru(mondai, aIsAna, bIsAna, kotaeIsAna, kotaeHyouji).forEach(function (g, ban) {
         html += "<tr><td style='width:1.3em; font-weight:bold; text-align:left;'>" + enzanMoji(g.enzan) + "</td>"
-          + wordHissanTdHTML(g.cells, keta, g.sen, habaMm) + "</tr>";
+          + wordHissanTdHTML(g.cells, keta, g.sen, habaMm, hojo, settei, kotaeHyouji && ban === 0) + "</tr>";
       });
       return "<span style='font-size:" + fontSize + "px;'>" + maruSuuji(i + 1, genzaiNoMondai.length) + "</span>　"
         + "<table style='display:inline-table; border-collapse:collapse; font-size:" + fontSize + "px;'>"
@@ -5524,36 +6150,45 @@
         + "</table>";
     }
 
-    function retsuHaichiTdHTML(moji, endCol, keta, sutairu, habaMm) {
+    function retsuHaichiTdHTML(moji, endCol, keta, sutairu, habaMm, hojo, settei) {
       let html = "";
       let haba = habaMm || 10;
       for (let col = 0; col < keta; col++) {
         let idx = moji.length - 1 - (endCol - col);
         let aru = (idx >= 0 && idx < moji.length);
-        html += "<td style='width:" + haba + "mm; height:" + haba + "mm; text-align:center; " + sutairu + "'>" + (aru ? moji[idx] : "&nbsp;") + "</td>";
+        html += "<td style='width:" + haba + "mm; height:" + haba + "mm; text-align:center; " + wordMasuSutairu(hojo, col, settei) + sutairu + "'>" + (aru ? moji[idx] : "&nbsp;") + "</td>";
       }
       return html;
     }
 
-    function wordWarizanKateiHTMLTsukuru(dividendStr, divisor, keta, habaMm) {
+    function wordWarizanKateiHTMLTsukuru(dividendStr, divisor, keta, habaMm, hojo, settei, gyousuu) {
       let katei = warizanKeisanKatei(dividendStr, divisor);
       let html = "<table style='display:inline-table; border-collapse:collapse;'>";
+      let kaita = 0;
       katei.steps.forEach(function (step, ban) {
         // 画面と同じく、1回目の「ひかれる数」（わられる数そのもの）は書かない
         if (ban > 0) {
-          html += "<tr>" + retsuHaichiTdHTML(String(step.value), step.endCol, keta, "", habaMm) + "</tr>";
+          html += "<tr>" + retsuHaichiTdHTML(String(step.value), step.endCol, keta, "", habaMm, hojo, settei) + "</tr>";
+          kaita++;
         }
-        html += "<tr>" + retsuHaichiTdHTML(String(step.product), step.endCol, keta, "border-bottom:1.5px solid #000;", habaMm) + "</tr>";
+        html += "<tr>" + retsuHaichiTdHTML(String(step.product), step.endCol, keta, "border-bottom:1.5px solid #000;", habaMm, hojo, settei) + "</tr>";
+        kaita++;
       });
       if (katei.steps.length > 0) {
-        html += "<tr>" + retsuHaichiTdHTML(String(katei.saigoNoAmari), keta - 1, keta, "", habaMm) + "</tr>";
+        html += "<tr>" + retsuHaichiTdHTML(String(katei.saigoNoAmari), keta - 1, keta, "", habaMm, hojo, settei) + "</tr>";
+        kaita++;
+      }
+      // マス目や色の帯を使うときは、画面と同じように空いた行もつけて高さをそろえる
+      if (settei && (settei.masume || settei.iro)) {
+        for (let g = kaita; g < (gyousuu || 0); g++) {
+          html += "<tr>" + retsuHaichiTdHTML("", 0, keta, "", habaMm, hojo, settei) + "</tr>";
+        }
       }
       html += "</table>";
       return html;
     }
 
     function wordWarizanHissanHTMLTsukuru(mondai, i, aIsAna, bIsAna, kotaeIsAna, kotaeHyouji, fontSize) {
-      let wareruNaiyou = aIsAna ? wordSenHTML(String(mondai.a).length) : String(mondai.a);
       // Wordは四角を細かく置けないので、わる数の空らんは「□」の字をけた数ぶんならべる
       let waruNaiyou = bIsAna ? "□".repeat(String(mondai.b).length) : String(mondai.b);
       let isRemainder = (typeof mondai.kotae === "object" && mondai.kotae !== null && "remainder" in mondai.kotae);
@@ -5566,23 +6201,46 @@
       let migi = wareruKeta - 1;
       let habaMm = wordKetaHabaMm(fontSize);
       let wakuSutairu = "border-top:2px solid #000; border-left:2px solid #000; padding-left:4px;";
+      let settei = hissanHojoSettei();
+      let hojo = warizanHojoTsukuru(wareruKeta);
 
+      let gyousuu = bIsAna ? Math.max(1, wareruKeta) : warizanGyousuuSoroe(mondai);
       let sagyouHTML;
       if (kotaeHyouji && !aIsAna && !bIsAna) {
-        sagyouHTML = wordWarizanKateiHTMLTsukuru(String(mondai.a), mondai.b, wareruKeta, habaMm);
+        sagyouHTML = wordWarizanKateiHTMLTsukuru(String(mondai.a), mondai.b, wareruKeta, habaMm, hojo, settei, gyousuu);
+      } else if (settei.masume || settei.iro) {
+        sagyouHTML = "<table style='display:inline-table; border-collapse:collapse;'>";
+        for (let g = 0; g < gyousuu; g++) {
+          sagyouHTML += "<tr>" + retsuHaichiTdHTML("", 0, wareruKeta, "", habaMm, hojo, settei) + "</tr>";
+        }
+        sagyouHTML += "</table>";
       } else {
-        let gyousuu = bIsAna ? Math.max(1, wareruKeta) : warizanKateiGyousuu(String(mondai.a), mondai.b);
         sagyouHTML = "<div style='border:1px dashed #999; width:" + (habaMm * wareruKeta).toFixed(1) + "mm; height:" + (habaMm * gyousuu).toFixed(1) + "mm;'></div>";
       }
 
       let wareruCells = aIsAna
-        ? wordHissanTdHTML(hissanCellsTsukuru(String(mondai.a), 0, 0, true, false), wareruKeta, false, habaMm)
-        : retsuHaichiTdHTML(String(mondai.a), migi, wareruKeta, "", habaMm);
-      let shouCells = retsuHaichiTdHTML(kotaeIsAna ? "" : shouNaiyou, migi, wareruKeta, "", habaMm);
+        ? wordHissanTdHTML(hissanCellsTsukuru(String(mondai.a), 0, 0, true, false), wareruKeta, false, habaMm, hojo, settei, false)
+        : retsuHaichiTdHTML(String(mondai.a), migi, wareruKeta, "", habaMm, hojo, settei);
+      let shouCells = retsuHaichiTdHTML(kotaeIsAna ? "" : shouNaiyou, migi, wareruKeta, "", habaMm, hojo, settei);
+
+      // 商の上にのせる行（位の見出し、商をたてはじめる位のしるし）
+      let ue = "";
+      if (settei.kurai) {
+        ue += "<tr>" + wordKuraiTdHTML(hojo, wareruKeta, habaMm, fontSize) + "</tr>";
+      }
+      if (settei.shou && !aIsAna && !bIsAna) {
+        let hajime = warizanShouHajime(String(mondai.a), mondai.b);
+        ue += "<tr>";
+        for (let col = 0; col < wareruKeta; col++) {
+          ue += "<td style='width:" + habaMm + "mm; text-align:center; vertical-align:bottom; color:#c2410c; font-size:" + Math.round(Number(fontSize) * 0.4) + "px;'>"
+            + (col === hajime ? "▼" : "&nbsp;") + "</td>";
+        }
+        ue += "</tr>";
+      }
 
       return "<span style='font-size:" + fontSize + "px;'>" + maruSuuji(i + 1, genzaiNoMondai.length) + "</span>　"
         + "<table style='display:inline-table; border-collapse:collapse; font-size:" + fontSize + "px;'>"
-        + "<tr><td style='" + warukazuSutairu + "'></td><td style='padding-left:6px;'><table style='display:inline-table; border-collapse:collapse;'><tr>" + shouCells + "</tr></table></td><td></td></tr>"
+        + "<tr><td style='" + warukazuSutairu + "'></td><td style='padding-left:6px;'><table style='display:inline-table; border-collapse:collapse;'>" + ue + "<tr>" + shouCells + "</tr></table></td><td></td></tr>"
         + "<tr><td style='" + warukazuSutairu + "'>" + waruNaiyou + "</td><td style='" + wakuSutairu + "'><table style='display:inline-table; border-collapse:collapse;'><tr>" + wareruCells + "</tr></table></td>" + amariTd + "</tr>"
         + "<tr><td></td><td style='padding-left:6px;'>" + sagyouHTML + "</td><td></td></tr>"
         + "</table>";
